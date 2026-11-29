@@ -963,7 +963,7 @@ let
         "7.1.0.21" = "sha256-3X36q0sKHYLLprj4lZ0zyuggRCyiMnH4aFnkgDqtusw=";
         "7.1.0.22" = "sha256-nPhAfFndtZbz7zmh1QoRO7fQpyOkaT78Bm/4xreJxfY=";
         "7.1.0.23" = "sha256-YsJDYokdCvK+moHQERcZW6DsjmmCx1aBlaMwGb/IIYg=";
-        "7.1.0.24" = "sha256-V8NxK5LI5HQDmQzq1PXF9LX1C+Ol7p52AtRQHbbr7RM=";
+        "7.1.0.24" = perlModuleRepair def "7.1.0.24" "sha256-V8NxK5LI5HQDmQzq1PXF9LX1C+Ol7p52AtRQHbbr7RM=";
         "7.1.0.25" = "sha256-9IYSCZR0z10ls6bv9SgVMinGYUYf0Pl3NnRebGEaQXM=";
         "7.1.0.26" = perlModuleRepair def "7.1.0.26" "sha256-q79aw3nJjTZkbSLg8kqf0uv5yST4iLinri4X7ZjXS9Q=";
         "7.1.0.27" = "sha256-4NsM8NjLk76Xk/a27D2skRlKdTuAn/LPyouP+0By1jw=";
