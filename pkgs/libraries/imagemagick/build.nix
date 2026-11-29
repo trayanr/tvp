@@ -109,11 +109,14 @@ let
     "6.8.3.10"
     "6.9.10.54"
   ];
-  perlVersionRepair = {
-    "6.9.5.7" = { old = "6.94"; new = "6.95"; };
-    "7.1.0.32" = { old = "7.0.12"; new = "7.1.0"; };
-    "7.1.0.39" = { old = "7.0.12"; new = "7.1.0"; };
-  }.${final.version} or null;
+  needsPerlModuleInstallRepair = lib.elem final.version [
+    "6.9.5.7"
+    "7.0.5.3"
+    "7.1.0.24"
+    "7.1.0.32"
+    "7.1.0.39"
+    "7.1.1.14"
+  ];
   elfPaths = [
     "bin"
     "lib"
@@ -267,7 +270,7 @@ in
         sed -i "s/^\$VERSION = '6[.]9A';$/\$VERSION = '6.9.10';/" PerlMagick/Magick.pm
       '')
     )
-    (lib.optional (final.perl != null && final.version == "7.0.5.3") (
+    (lib.optional (final.perl != null && needsPerlModuleInstallRepair) (
       command "imagemagick.perl-module-install-order" ''
         # The default subdirectory installs the generated Image::Magick module.
         # Keep the top-level XS build from writing a second copy to the same path.
@@ -433,23 +436,6 @@ in
             ${tools.patchelf}/bin/patchelf --add-rpath "$perlArchlib/CORE" "$module"
           fi
         done
-      '';
-    })
-    (lib.optional (final.perl != null && perlVersionRepair != null) {
-      name = "imagemagick.perl-bootstrap-version";
-      tools = [
-        tools.grep
-        tools.sed
-      ];
-      run = ''
-        # The installed module carries a stale literal, while XS uses the release version.
-        shopt -s globstar nullglob
-        modules=("$out/${final.installedInterface.perlModuleDirectory}"/**/Image/Magick.pm)
-        test "''${#modules[@]}" = 1
-        module="''${modules[0]}"
-        test "$(grep -Fxc "\$VERSION = '${perlVersionRepair.old}';" "$module")" = 1
-        test "$(grep -c '^[$]VERSION = ' "$module")" = 1
-        sed -i "s/^[$]VERSION = .*;\$/\$VERSION = '${perlVersionRepair.new}';/" "$module"
       '';
     })
     (outputs.development { libraries = final.environment.libraries; })
