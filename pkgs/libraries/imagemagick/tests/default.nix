@@ -19,6 +19,10 @@ let
   reportedImageFormat = if reportsPnm then "PNM" else imageFormat;
   parts = lib.splitString "." package.version;
   upstreamVersion = lib.concatStringsSep "." (lib.take 3 parts) + "-" + lib.last parts;
+  # These releases only normalize the forward FFT when requested explicitly.
+  explicitFourierNormalization =
+    (lib.versionAtLeast package.version "6.9.11.32" && lib.versionOlder package.version "6.9.11.62")
+    || (lib.versionAtLeast package.version "7.0.10.32" && lib.versionOlder package.version "7.0.10.62");
 in
 context.mkSuite {
   inherit package;
@@ -167,7 +171,7 @@ context.mkSuite {
         readelf -d "${package}"/lib/libMagickCore*.so > needed
         grep -F 'Shared library: [libfftw3.so.3]' needed >&2
         ${cli} -size 8x8 gradient:black-white -colorspace Gray input.miff
-        ${cli} input.miff -fft spectrum.miff
+        ${cli} input.miff${lib.optionalString explicitFourierNormalization " -define fourier:normalize=forward"} -fft spectrum.miff
         test "$(identify -format '%wx%h\n' spectrum.miff)" = "$(printf '8x8\n8x8')"
         ${cli} spectrum.miff -ift result.miff
         test "$(identify -format '%wx%h' result.miff)" = '8x8'

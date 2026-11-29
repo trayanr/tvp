@@ -56,7 +56,9 @@ in
       final.webp
       final.x265
       final.zlib
-    ];
+    ]
+    # The example executables link against libheif and need x265's NUMA library.
+    ++ final.x265.specification.runtime.libraries;
   };
   runtime.libraries = final.environment.libraries;
   plan = steps.sequence [

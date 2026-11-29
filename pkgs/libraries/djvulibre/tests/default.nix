@@ -5,6 +5,7 @@ context.mkSuite {
   libraries = [ package ];
   tests = {
     api = {
+      libraries = [ package ] ++ package.specification.runtime.libraries;
       script = ''
         cat > api.c <<'C'
         #include <libdjvu/ddjvuapi.h>

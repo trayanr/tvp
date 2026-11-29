@@ -77,11 +77,22 @@ in
     (command "glib.build" ''${mesonCommand} compile -C build -j "$NIX_BUILD_CORES"'')
     (command "glib.install" "${mesonCommand} install -C build --no-rebuild")
     (steps.split "glib.finalize")
-    (outputs.copyArtifacts { outputs = final.outputs; })
+    (outputs.copyArtifacts {
+      outputs = final.outputs;
+      preserveHardlinks = false;
+    })
     {
       name = "glib.relocate";
-      tools = [ tools.python ];
-      run = ''${tools.python}/bin/python3 -B ${../jdk-support-relocate.py} "$out" "$TVP_ARTIFACT_ROOT"'';
+      tools = [
+        tools.coreutils
+        tools.python
+      ];
+      run = ''
+        ${tools.python}/bin/python3 -B ${../jdk-support-relocate.py} "$out" "$TVP_ARTIFACT_ROOT"
+        # GDB looks up these scripts by the absolute shared-library path.
+        autoload="$out/share/gdb/auto-load"
+        ${tools.coreutils}/bin/mv -T -- "$autoload$TVP_ARTIFACT_ROOT" "$autoload$out"
+      '';
     }
     (outputs.shebangs {
       paths = [ "bin" ];
