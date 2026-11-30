@@ -52,7 +52,12 @@ in
     (steps.split "liblqr.finalize")
     (outputs.copyArtifacts { outputs = final.outputs; })
     (outputs.libtool { paths = [ "lib" ]; })
-    (outputs.relocateText { paths = [ "lib/pkgconfig" ]; })
+    (outputs.relocateText {
+      paths = [
+        "lib/liblqr-1.la"
+        "lib/pkgconfig"
+      ];
+    })
     {
       name = "liblqr.pkg-config-library-directory";
       tools = [

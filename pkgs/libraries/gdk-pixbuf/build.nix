@@ -56,8 +56,9 @@ in
     (command "gdk-pixbuf.configure" ''
       export LDFLAGS="''${LDFLAGS-} -Wl,-rpath,$out/lib"
       # Keep the standard loaders built in so no mutable loader cache is needed.
+      # Meson otherwise requires the separate Glycin backend on Linux.
       meson setup build --prefix="$out" --libdir=lib --buildtype=release --wrap-mode=nodownload \
-        -Ddefault_library=shared -Dbuiltin_loaders=all -Dintrospection=disabled \
+        -Ddefault_library=shared -Dbuiltin_loaders=all -Dglycin=disabled -Dintrospection=disabled \
         -Dpng=enabled -Djpeg=enabled -Dtiff=enabled -Dgif=enabled -Dgio_sniffing=false \
         -Dman=false -Dtests=false -Dinstalled_tests=false
     '')
@@ -65,7 +66,18 @@ in
     (command "gdk-pixbuf.install" "meson install -C build --no-rebuild")
     (steps.split "gdk-pixbuf.finalize")
     (outputs.copyArtifacts { outputs = final.outputs; })
-    (outputs.relocateText { paths = [ "lib/pkgconfig" ]; })
+    {
+      name = "gdk-pixbuf.relocate";
+      tools = [
+        tools.python
+        tools.patchelf
+      ];
+      # The loader tools and thumbnailer descriptor embed the install prefix.
+      run = ''
+        ${tools.python}/bin/python3 -B ${../../../lib/relocate.py} "$out" "$TVP_ARTIFACT_ROOT" \
+          ${tools.patchelf}/bin/patchelf
+      '';
+    }
     (outputs.strip { inherit paths; })
     (outputs.rpaths {
       inherit paths;

@@ -59,6 +59,20 @@ in
       src = final.src;
       compression = "xz";
     })
+    {
+      name = "pango.fontconfig-header";
+      cwd = "source";
+      tools = [
+        tools.grep
+        tools.sed
+      ];
+      run = ''
+        # Fontconfig 2.18 declares FcFreeTypeQueryAll in its FreeType header.
+        file=pango/pangofc-fontmap.c
+        test "$(${tools.grep}/bin/grep -Fxc '#include <hb-ft.h>' "$file")" = 1
+        ${tools.sed}/bin/sed -i '/^#include <hb-ft[.]h>$/a\#include <fontconfig/fcfreetype.h>' "$file"
+      '';
+    }
     (command "pango.configure" ''
       export LDFLAGS="''${LDFLAGS-} -Wl,-rpath,$out/lib"
       meson setup build --prefix="$out" --libdir=lib --buildtype=release --wrap-mode=nodownload \
