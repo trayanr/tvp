@@ -122,7 +122,12 @@ in
     (steps.split "librsvg.finalize")
     (outputs.copyArtifacts { outputs = final.outputs; })
     (outputs.libtool { paths = [ "lib" ]; })
-    (outputs.relocateText { paths = [ "lib/pkgconfig" ]; })
+    (outputs.relocateText {
+      paths = [
+        "lib/librsvg-2.la"
+        "lib/pkgconfig"
+      ];
+    })
     (outputs.strip { inherit paths; })
     (outputs.rpaths {
       inherit paths;
