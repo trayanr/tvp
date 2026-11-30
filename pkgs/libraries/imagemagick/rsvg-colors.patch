@@ -13,7 +13,7 @@ Backport only the channel correction and retain the closing brace.
 diff --git a/coders/svg.c b/coders/svg.c
 --- a/coders/svg.c
 +++ b/coders/svg.c
-@@ -612,10 +612,10 @@ static Image *RenderRSVGImage(const ImageInfo *image_info,Image *image,
+@@ -611,8 +611,8 @@ static Image *RenderRSVGImage(const ImageInfo *image_info,Image *image,
              gamma=1.0-QuantumScale*(MagickRealType) fill_color.opacity;
              gamma=PerceptibleReciprocal(gamma);
 -            fill_color.blue=(Quantum) ((MagickRealType) fill_color.red*gamma);
@@ -24,5 +24,3 @@ diff --git a/coders/svg.c b/coders/svg.c
 +            fill_color.blue=(Quantum) ((MagickRealType) fill_color.blue*gamma);
            }
  #endif
-           MagickCompositeOver(&fill_color,fill_color.opacity,q,
-             (MagickRealType) q->opacity,q);
