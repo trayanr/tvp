@@ -23,6 +23,8 @@ let
   explicitFourierNormalization =
     (lib.versionAtLeast package.version "6.9.11.32" && lib.versionOlder package.version "6.9.11.62")
     || (lib.versionAtLeast package.version "7.0.10.32" && lib.versionOlder package.version "7.0.10.62");
+  # The RSVG: input alias first appears in ImageMagick 6.9.13-39.
+  rsvgNeedsSvgPrefix = lib.versionOlder package.version "6.9.13.39";
 in
 context.mkSuite {
   inherit package;
@@ -230,15 +232,38 @@ context.mkSuite {
         readelf -d "${package}"/lib/libMagickCore*.so > needed
         grep -F 'Shared library: [librsvg-2.so.2]' needed >&2
         grep -F 'Shared library: [libcairo.so.2]' needed >&2
-        cat > shape.svg <<'SVG'
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
-          <rect width="16" height="12" fill="blue"/>
-          <rect width="8" height="12" fill="red"/>
-        </svg>
-        SVG
-        ${cli} RSVG:shape.svg -format '%wx%h %[fx:p{2,2}.r] %[fx:p{12,2}.b]' info:
+        ${lib.removeSuffix "\n" (
+          if rsvgNeedsSvgPrefix then
+            ''
+              # Exclude the external converter. The internal MSVG renderer cannot apply this filter.
+              cat > shape.svg <<'SVG'
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+                <defs>
+                  <filter id="green">
+                    <feColorMatrix values="0 0 0 0 0  1 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
+                  </filter>
+                </defs>
+                <rect width="16" height="12" fill="blue"/>
+                <rect width="10" height="12" fill="red"/>
+                <rect width="5" height="12" fill="red" filter="url(#green)"/>
+              </svg>
+              SVG
+              env -i PATH=/nonexistent "${package}/bin/${cli}" SVG:shape.svg \
+                -format '%wx%h %[fx:p{2,2}.r] %[fx:p{2,2}.g] %[fx:p{2,2}.b] %[fx:p{7,2}.r] %[fx:p{12,2}.b]' info:
+            ''
+          else
+            ''
+              cat > shape.svg <<'SVG'
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+                <rect width="16" height="12" fill="blue"/>
+                <rect width="8" height="12" fill="red"/>
+              </svg>
+              SVG
+              ${cli} RSVG:shape.svg -format '%wx%h %[fx:p{2,2}.r] %[fx:p{12,2}.b]' info:
+            ''
+        )}
       '';
-      expected = "16x12 1 1";
+      expected = if rsvgNeedsSvgPrefix then "16x12 0 1 0 1 1" else "16x12 1 1";
     };
   }
   // lib.optionalAttrs (builtins.elem "lqr" delegates) {

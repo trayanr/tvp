@@ -242,6 +242,39 @@ in
     })
     (lib.optional
       (
+        enabledDelegates ? rsvg
+        && lib.versionAtLeast final.version "6.9.13.0"
+        && lib.versionOlder final.version "6.9.13.15"
+      )
+      {
+        # These releases overwrite blue with red before scaling the red channel.
+        name = "imagemagick.rsvg-colors";
+        cwd = "source";
+        tools = [ tools.patch ];
+        run = "${tools.patch}/bin/patch --batch --forward --fuzz=0 -p1 < ${./rsvg-colors.patch}";
+      }
+    )
+    (lib.optional
+      (
+        enabledDelegates ? heic
+        && lib.elem final.version [
+          "6.9.13.45"
+          "6.9.13.46"
+          "6.9.13.47"
+          "6.9.13.48"
+          "6.9.13.61"
+        ]
+      )
+      {
+        # Backport the HEIC module registration for releases that reject unnamed modules.
+        name = "imagemagick.heic-module";
+        cwd = "source";
+        tools = [ tools.patch ];
+        run = "${tools.patch}/bin/patch --batch --forward --fuzz=0 -p1 < ${./heic-module.patch}";
+      }
+    )
+    (lib.optional
+      (
         enabledDelegates ? fftw
         && lib.elem final.version [
           "6.9.12.94"

@@ -1,0 +1,28 @@
+From a016cb7bafb5a813db278f5a9c2f43b666c6a4f4 Mon Sep 17 00:00:00 2001
+From: Dirk Lemstra <dirk@lemstra.org>
+Date: Sat, 17 Aug 2024 12:00:14 +0200
+Subject: [PATCH] Corrected gamma multiplication to resolve the issue reported
+ in #335.
+
+Backport only the channel correction and retain the closing brace.
+
+---
+ coders/svg.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/coders/svg.c b/coders/svg.c
+--- a/coders/svg.c
++++ b/coders/svg.c
+@@ -612,10 +612,10 @@ static Image *RenderRSVGImage(const ImageInfo *image_info,Image *image,
+             gamma=1.0-QuantumScale*(MagickRealType) fill_color.opacity;
+             gamma=PerceptibleReciprocal(gamma);
+-            fill_color.blue=(Quantum) ((MagickRealType) fill_color.red*gamma);
++            fill_color.red=(Quantum) ((MagickRealType) fill_color.red*gamma);
+             fill_color.green=(Quantum) ((MagickRealType) fill_color.green*
+               gamma);
+-            fill_color.red=(Quantum) ((MagickRealType) fill_color.blue*gamma);
++            fill_color.blue=(Quantum) ((MagickRealType) fill_color.blue*gamma);
+           }
+ #endif
+           MagickCompositeOver(&fill_color,fill_color.opacity,q,
+             (MagickRealType) q->opacity,q);
