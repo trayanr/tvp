@@ -89,6 +89,7 @@ in
       ];
       run = ''
         ${tools.python}/bin/python3 -B ${../jdk-support-relocate.py} "$out" "$TVP_ARTIFACT_ROOT"
+        ${tools.python}/bin/python3 -B ${./relocate-charset-alias.py} "$out" "$TVP_ARTIFACT_ROOT"
         # GDB looks up these scripts by the absolute shared-library path.
         autoload="$out/share/gdb/auto-load"
         ${tools.coreutils}/bin/mv -T -- "$autoload$TVP_ARTIFACT_ROOT" "$autoload$out"

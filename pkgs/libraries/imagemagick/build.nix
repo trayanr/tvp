@@ -126,6 +126,19 @@ let
     "6.8.3.10"
     "6.9.10.54"
   ];
+  fourierPhaseFix =
+    if isMagick7 then
+      {
+        release = "7.1.1-18";
+        sourceDirectory = "MagickCore";
+        realType = "double";
+      }
+    else
+      {
+        release = "6.9.12-96";
+        sourceDirectory = "magick";
+        realType = "MagickRealType";
+      };
   elfPaths = [
     "bin"
     "lib"
@@ -231,16 +244,18 @@ in
       (
         enabledDelegates ? fftw
         && lib.elem final.version [
+          "6.9.12.94"
+          "6.9.12.95"
           "7.1.1.16"
           "7.1.1.17"
         ]
       )
       (
         command "imagemagick.fourier-phase" ''
-          # Backport 7.1.1-18's complex multiplier in the inverse Fourier transform.
-          file=MagickCore/fourier.c
-          test "$(grep -Fc '(double) I*' "$file")" = 2
-          sed -i 's/(double) I\*/I*/g' "$file"
+          # Backport ${fourierPhaseFix.release}'s complex multiplier in the inverse Fourier transform.
+          file=${fourierPhaseFix.sourceDirectory}/fourier.c
+          test "$(grep -Fc '(${fourierPhaseFix.realType}) I*' "$file")" = 2
+          sed -i 's/(${fourierPhaseFix.realType}) I\*/I*/g' "$file"
         ''
       )
     )

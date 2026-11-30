@@ -275,7 +275,7 @@ let
         "6.9.8.8" = "sha256-I/MmAE7FkbgET88MUPvrWgii8m2P0/aGbpnGR6Jv/Nw=";
         "6.9.8.9" = "sha256-s3v3yEQGdDgOZanYgl04iPhxb1HoBbG2sQqlj8a2Vcw=";
         "6.9.8.10" = "sha256-W9To8v7tCrHvCVfpmFOApxXLusnzaxfWmansIWt0m6A=";
-        "6.9.9.0" = "sha256-NRe9mNTBkVKdekwZVoXHIMCccVEPhTYcgluiqGjkVuE=";
+        "6.9.9.0" = perlModuleRepair def "6.9.9.0" "sha256-NRe9mNTBkVKdekwZVoXHIMCccVEPhTYcgluiqGjkVuE=";
         "6.9.9.1" = "sha256-5odk4LXy4uwUpbooZo4vgYXp3BsCUXo0xaFJdYP/fag=";
         "6.9.9.2" = "sha256-kGkfJTyr+Mv+zmMjxb4vSmW3giGWS501GaKpamQyUKM=";
         "6.9.9.3" = "sha256-1MKuwdvSacWedQj+PZlpXK26UDeLNpX+GJQ+0PfxW+A=";
@@ -966,7 +966,7 @@ let
         "7.1.0.24" = perlModuleRepair def "7.1.0.24" "sha256-V8NxK5LI5HQDmQzq1PXF9LX1C+Ol7p52AtRQHbbr7RM=";
         "7.1.0.25" = "sha256-9IYSCZR0z10ls6bv9SgVMinGYUYf0Pl3NnRebGEaQXM=";
         "7.1.0.26" = perlModuleRepair def "7.1.0.26" "sha256-q79aw3nJjTZkbSLg8kqf0uv5yST4iLinri4X7ZjXS9Q=";
-        "7.1.0.27" = "sha256-4NsM8NjLk76Xk/a27D2skRlKdTuAn/LPyouP+0By1jw=";
+        "7.1.0.27" = perlModuleRepair def "7.1.0.27" "sha256-4NsM8NjLk76Xk/a27D2skRlKdTuAn/LPyouP+0By1jw=";
         "7.1.0.28" = "sha256-dxU4vpLWsTFDRdneslM70Yf/hwHw8SnCXJxjT5uR+Nw=";
         "7.1.0.29" = "sha256-iJvhhf0Xqbmz1AkOKK7N7CiaT2kJZKeWS0+JPHqOwhw=";
         "7.1.0.30" = "sha256-y7wBIWhhOfeCDQG/VcNcXlbR/hcGk5xmpyw4R4XPiq8=";
