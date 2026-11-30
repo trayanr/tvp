@@ -49,10 +49,10 @@ let
       });
     }
   ) (builtins.filter (package: package ? source) packages);
-  make = ''
+  make = targets: ''
     export CARGO_HOME="$TVP_SOURCE_ROOT/cargo-home" CARGO_NET_OFFLINE=true
     export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="$CC"
-    ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${tools.bash}/bin/bash
+    ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${tools.bash}/bin/bash ${lib.escapeShellArgs targets}
   '';
 in
 {
@@ -117,8 +117,8 @@ in
         --enable-shared --disable-static --disable-gtk-doc --enable-introspection=no \
         --enable-vala=no --disable-pixbuf-loader
     '')
-    (command "librsvg.build" make)
-    (command "librsvg.install" "${make} install")
+    (command "librsvg.build" (make [ ]))
+    (command "librsvg.install" (make [ "install" ]))
     (steps.split "librsvg.finalize")
     (outputs.copyArtifacts { outputs = final.outputs; })
     (outputs.libtool { paths = [ "lib" ]; })
