@@ -83,7 +83,18 @@ in
     (command "pango.install" "meson install -C build --no-rebuild")
     (steps.split "pango.finalize")
     (outputs.copyArtifacts { outputs = final.outputs; })
-    (outputs.relocateText { paths = [ "lib/pkgconfig" ]; })
+    {
+      name = "pango.relocate";
+      tools = [
+        tools.patchelf
+        tools.python
+      ];
+      # libpango embeds the configuration and library directories in its ELF data.
+      run = ''
+        ${tools.python}/bin/python3 -B ${../../../lib/relocate.py} "$out" "$TVP_ARTIFACT_ROOT" \
+          ${tools.patchelf}/bin/patchelf
+      '';
+    }
     (outputs.strip { inherit paths; })
     (outputs.rpaths {
       inherit paths;
