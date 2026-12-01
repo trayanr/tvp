@@ -157,8 +157,9 @@ let
       && has "${font}/lib/libfontconfig.so" (builtins.head edited.tests.desktop.buildSteps).run
       && has "${cups}/lib/libcups.so" (builtins.head edited.tests.desktop.buildSteps).run;
     independentRecipe = p.tvp.builder == "build-owned-21.0.13.nix";
-    nineTests =
+    completeInstalledTests =
       builtins.attrNames p.tests == [
+        "assembly-reproducibility"
         "desktop"
         "image"
         "native"
