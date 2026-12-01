@@ -29,10 +29,19 @@ context.mkSuite {
         "$CC" $(pkg-config --cflags x265) depths.c -o depths $(pkg-config --libs x265)
         test "$(env -i ./depths)" = '8 10 12'
         # Also resolve all three depth APIs from the combined static archive.
+        # Keep its private dependencies, without admitting a second shared x265.
+        static_flags=$(pkg-config --libs --static x265)
+        static_deps=()
+        for flag in $static_flags; do
+          if [[ "$flag" != -lx265 ]]; then static_deps+=("$flag"); fi
+        done
         "$CXX" $(pkg-config --cflags x265) depths.c -o depths-static \
-          ${package}/lib/libx265.a $(pkg-config --libs --static x265)
+          ${package}/lib/libx265.a "''${static_deps[@]}"
         readelf -d depths-static > static-needed
-        ! grep -F 'Shared library: [libx265.so' static-needed
+        if grep -F 'Shared library: [libx265.so' static-needed >&2; then
+          printf 'Static x265 consumer unexpectedly linked shared x265\n' >&2
+          exit 1
+        fi
         env -i ./depths-static
       '';
       expected = "8 10 12";
