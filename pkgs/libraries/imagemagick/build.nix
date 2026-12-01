@@ -8,10 +8,15 @@
   png ? null,
   zlib,
   bzip2 ? null,
+  djvulibre ? null,
+  fftw ? null,
   fontconfig ? null,
   freetype ? null,
   lcms2 ? null,
+  libheif ? null,
   libice ? null,
+  liblqr ? null,
+  librsvg ? null,
   libsm ? null,
   libtiff ? null,
   libwebp ? null,
@@ -20,10 +25,13 @@
   libxml2 ? null,
   libxt ? null,
   libzip ? null,
+  openexr ? null,
   openjpeg ? null,
   perl ? null,
   xz ? null,
   zstd ? null,
+  historicalCoderRepair ? null,
+  repairPerlModuleInstall ? false,
   buildFeatures ? { },
   sourceCompression ? "xz",
 }:
@@ -38,14 +46,22 @@ let
     magick6: magick7: lib.versionAtLeast final.version (if isMagick7 then magick7 else magick6);
   delegates = {
     bzlib = final.bzip2;
+    fftw = final.fftw;
     fontconfig = final.fontconfig;
     freetype = final.freetype;
     tiff = final.libtiff;
     xml = final.libxml2;
   }
+  // lib.optionalAttrs (atLeast "6.9.4.0" "7.0.1.0") { djvu = final.djvulibre; }
   // lib.optionalAttrs (atLeast "6.6.0.10" "7.0.1.0") { lcms = final.lcms2; }
   // lib.optionalAttrs (atLeast "6.6.6.10" "7.0.1.0") { lzma = final.xz; }
   // lib.optionalAttrs (atLeast "6.6.8.10" "7.0.1.0") { webp = final.libwebp; }
+  // lib.optionalAttrs (atLeast "6.9.13.0" "7.1.1.42") {
+    heic = final.libheif;
+    lqr = final.liblqr;
+    rsvg = final.librsvg;
+    inherit (final) openexr;
+  }
   // lib.optionalAttrs (atLeast "6.8.8.10" "7.0.1.0") { openjp2 = final.openjpeg; }
   // lib.optionalAttrs (atLeast "6.9.10.13" "7.0.8.13") { zstd = final.zstd; }
   // lib.optionalAttrs (isMagick7 && lib.versionAtLeast final.version "7.0.10.62") {
@@ -76,6 +92,7 @@ let
   );
   enabledMacros =
     map delegateMacro (builtins.attrNames enabledDelegates)
+    ++ lib.optional (enabledDelegates ? rsvg) "CAIRO_DELEGATE"
     ++ lib.optional (xLibraries != [ ]) "X11_DELEGATE";
   toggle = flag: enabled: "--${if enabled then "enable" else "disable"}-${flag}";
   # These are the first releases with the upstream libjpeg-turbo guards.
@@ -109,11 +126,19 @@ let
     "6.8.3.10"
     "6.9.10.54"
   ];
-  perlVersionRepair = {
-    "6.9.5.7" = { old = "6.94"; new = "6.95"; };
-    "7.1.0.32" = { old = "7.0.12"; new = "7.1.0"; };
-    "7.1.0.39" = { old = "7.0.12"; new = "7.1.0"; };
-  }.${final.version} or null;
+  fourierPhaseFix =
+    if isMagick7 then
+      {
+        release = "7.1.1-18";
+        sourceDirectory = "MagickCore";
+        realType = "double";
+      }
+    else
+      {
+        release = "6.9.12-96";
+        sourceDirectory = "magick";
+        realType = "MagickRealType";
+      };
   elfPaths = [
     "bin"
     "lib"
@@ -131,10 +156,15 @@ in
     png
     zlib
     bzip2
+    djvulibre
+    fftw
     fontconfig
     freetype
     lcms2
+    libheif
     libice
+    liblqr
+    librsvg
     libsm
     libtiff
     libwebp
@@ -143,6 +173,7 @@ in
     libxml2
     libxt
     libzip
+    openexr
     openjpeg
     perl
     xz
@@ -186,6 +217,13 @@ in
     ]
     ++ lib.optional (final.png != null) final.png
     ++ builtins.attrValues enabledDelegates
+    ++ lib.optionals (enabledDelegates ? heic) final.libheif.specification.environment.libraries
+    ++ lib.optionals (enabledDelegates ? lqr) final.liblqr.specification.environment.libraries
+    ++ lib.optionals (enabledDelegates ? rsvg) final.librsvg.specification.environment.libraries
+    ++ lib.optionals (enabledDelegates ? openexr) [
+      final.openexr.specification.imath
+      final.openexr.specification.zstd
+    ]
     ++ xLibraries;
   };
   # The XML and X11 delegate link flags also add their providers' libraries.
@@ -202,6 +240,58 @@ in
       src = final.src;
       inherit (final.sourceLayout) compression;
     })
+    (lib.optional
+      (
+        enabledDelegates ? rsvg
+        && lib.versionAtLeast final.version "6.9.13.0"
+        && lib.versionOlder final.version "6.9.13.15"
+      )
+      {
+        # These releases overwrite blue with red before scaling the red channel.
+        name = "imagemagick.rsvg-colors";
+        cwd = "source";
+        tools = [ tools.patch ];
+        run = "${tools.patch}/bin/patch --batch --forward --fuzz=0 -p1 < ${./rsvg-colors.patch}";
+      }
+    )
+    (lib.optional
+      (
+        enabledDelegates ? heic
+        && lib.elem final.version [
+          "6.9.13.45"
+          "6.9.13.46"
+          "6.9.13.47"
+          "6.9.13.48"
+          "6.9.13.61"
+        ]
+      )
+      {
+        # Backport the HEIC module registration for releases that reject unnamed modules.
+        name = "imagemagick.heic-module";
+        cwd = "source";
+        tools = [ tools.patch ];
+        run = "${tools.patch}/bin/patch --batch --forward --fuzz=0 -p1 < ${./heic-module.patch}";
+      }
+    )
+    (lib.optional
+      (
+        enabledDelegates ? fftw
+        && lib.elem final.version [
+          "6.9.12.94"
+          "6.9.12.95"
+          "7.1.1.16"
+          "7.1.1.17"
+        ]
+      )
+      (
+        command "imagemagick.fourier-phase" ''
+          # Backport ${fourierPhaseFix.release}'s complex multiplier in the inverse Fourier transform.
+          file=${fourierPhaseFix.sourceDirectory}/fourier.c
+          test "$(grep -Fc '(${fourierPhaseFix.realType}) I*' "$file")" = 2
+          sed -i 's/(${fourierPhaseFix.realType}) I\*/I*/g' "$file"
+        ''
+      )
+    )
     (lib.optional needsJpegGuards {
       name = "imagemagick.jpeg-compatibility";
       cwd = "source";
@@ -255,19 +345,28 @@ in
       ''
     ))
     (lib.optional
-      (final.perl != null && lib.elem final.version [ "6.9.10.0" "6.9.10.1" "6.9.10.2" ])
-      (command "imagemagick.perl-numeric-version" ''
-        # Backport 6.9.10-3's numeric version to both the XS build and loader.
-        # Keep the shipped configure current with respect to its version.sh prerequisite.
-        test "$(grep -Fxc "PACKAGE_PERL_VERSION='6.9A'" version.sh)" = 1
-        test "$(grep -Fxc "\$VERSION = '6.9A';" PerlMagick/Magick.pm)" = 1
-        touch -r version.sh "$TMPDIR/imagemagick-version-mtime"
-        sed -i "s/^PACKAGE_PERL_VERSION='6[.]9A'$/PACKAGE_PERL_VERSION='6.9.10'/" version.sh
-        touch -r "$TMPDIR/imagemagick-version-mtime" version.sh
-        sed -i "s/^\$VERSION = '6[.]9A';$/\$VERSION = '6.9.10';/" PerlMagick/Magick.pm
-      '')
+      (
+        final.perl != null
+        && lib.elem final.version [
+          "6.9.10.0"
+          "6.9.10.1"
+          "6.9.10.2"
+        ]
+      )
+      (
+        command "imagemagick.perl-numeric-version" ''
+          # Backport 6.9.10-3's numeric version to both the XS build and loader.
+          # Keep the shipped configure current with respect to its version.sh prerequisite.
+          test "$(grep -Fxc "PACKAGE_PERL_VERSION='6.9A'" version.sh)" = 1
+          test "$(grep -Fxc "\$VERSION = '6.9A';" PerlMagick/Magick.pm)" = 1
+          touch -r version.sh "$TMPDIR/imagemagick-version-mtime"
+          sed -i "s/^PACKAGE_PERL_VERSION='6[.]9A'$/PACKAGE_PERL_VERSION='6.9.10'/" version.sh
+          touch -r "$TMPDIR/imagemagick-version-mtime" version.sh
+          sed -i "s/^\$VERSION = '6[.]9A';$/\$VERSION = '6.9.10';/" PerlMagick/Magick.pm
+        ''
+      )
     )
-    (lib.optional (final.perl != null && final.version == "7.0.5.3") (
+    (lib.optional (final.perl != null && repairPerlModuleInstall) (
       command "imagemagick.perl-module-install-order" ''
         # The default subdirectory installs the generated Image::Magick module.
         # Keep the top-level XS build from writing a second copy to the same path.
@@ -285,39 +384,39 @@ in
       ''
     ))
     (lib.optional
-      (enabledDelegates ? webp && lib.elem final.version [ "6.9.9.5" "7.0.6.5" ])
-      (command "imagemagick.webp-decoder-output" ''
-        # The next releases keep the initialized pointer to configure.output.
-        file=coders/webp.c
-        test "$(grep -Fxc '    *magick_restrict webp_image = &configure.output;' "$file")" = 1
-        test "$(grep -Fxc '  webp_image=(WebPDecBuffer *) NULL;' "$file")" = 1
-        sed -i '/^  webp_image=(WebPDecBuffer [*]) NULL;$/d' "$file"
-      '')
+      (
+        enabledDelegates ? webp
+        && lib.elem final.version [
+          "6.9.9.5"
+          "7.0.6.5"
+        ]
+      )
+      (
+        command "imagemagick.webp-decoder-output" ''
+          # The next releases keep the initialized pointer to configure.output.
+          file=coders/webp.c
+          test "$(grep -Fxc '    *magick_restrict webp_image = &configure.output;' "$file")" = 1
+          test "$(grep -Fxc '  webp_image=(WebPDecBuffer *) NULL;' "$file")" = 1
+          sed -i '/^  webp_image=(WebPDecBuffer [*]) NULL;$/d' "$file"
+        ''
+      )
     )
     (lib.optional
-      (lib.elem final.version [
-        "6.6.7.10"
-        "6.6.8.10"
-        "6.7.6.10"
-        "6.9.9.41"
-        "6.9.12.99"
-        "7.0.7.29"
-        "7.0.8.13"
-      ] || (enabledDelegates ? openjp2 && lib.elem final.version [
-        "6.8.8.10"
-        "6.9.8.7"
-        "7.0.5.8"
-      ]) || (enabledDelegates ? webp && lib.elem final.version [
-        "7.0.7.12"
-        "7.0.7.13"
-        "7.0.7.14"
-        "7.0.7.15"
-      ]))
+      (
+        historicalCoderRepair != null
+        && (historicalCoderRepair.path != "coders/jp2.c" || enabledDelegates ? openjp2)
+        && (historicalCoderRepair.path != "coders/webp.c" || enabledDelegates ? webp)
+      )
       {
         name = "imagemagick.historical-coders";
         cwd = "source";
         tools = [ tools.python ];
-        run = "${tools.python}/bin/python3 -B ${./historical-coders.py} ${lib.escapeShellArg final.version}";
+        run = "${tools.python}/bin/python3 -B ${./historical-coders.py} ${
+          lib.escapeShellArgs [
+            historicalCoderRepair.repair
+            historicalCoderRepair.path
+          ]
+        }";
       }
     )
     (lib.optional
@@ -433,23 +532,6 @@ in
             ${tools.patchelf}/bin/patchelf --add-rpath "$perlArchlib/CORE" "$module"
           fi
         done
-      '';
-    })
-    (lib.optional (final.perl != null && perlVersionRepair != null) {
-      name = "imagemagick.perl-bootstrap-version";
-      tools = [
-        tools.grep
-        tools.sed
-      ];
-      run = ''
-        # The installed module carries a stale literal, while XS uses the release version.
-        shopt -s globstar nullglob
-        modules=("$out/${final.installedInterface.perlModuleDirectory}"/**/Image/Magick.pm)
-        test "''${#modules[@]}" = 1
-        module="''${modules[0]}"
-        test "$(grep -Fxc "\$VERSION = '${perlVersionRepair.old}';" "$module")" = 1
-        test "$(grep -c '^[$]VERSION = ' "$module")" = 1
-        sed -i "s/^[$]VERSION = .*;\$/\$VERSION = '${perlVersionRepair.new}';/" "$module"
       '';
     })
     (outputs.development { libraries = final.environment.libraries; })

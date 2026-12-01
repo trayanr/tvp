@@ -50,6 +50,24 @@ let
       "https://codeload.github.com/ImageMagick/${repository}/tar.gz/refs/tags/${upstreamTag version}";
     inherit discovery;
   };
+  coderRepair = definition: version: repair: path: sha256: {
+    inherit sha256;
+    def = definition // {
+      name = version;
+      opts = (definition.opts or { }) // {
+        historicalCoderRepair = { inherit repair path; };
+      };
+    };
+  };
+  perlModuleRepair = definition: version: sha256: {
+    inherit sha256;
+    def = definition // {
+      name = version;
+      opts = (definition.opts or { }) // {
+        repairPerlModuleInstall = true;
+      };
+    };
+  };
   versionTable = tvp.lib.packages.mkTable [
     # These releases use png_info fields that libpng 1.6 makes opaque.
     {
@@ -57,6 +75,8 @@ let
         builder = ./build.nix;
         deps = {
           bzip2 = tvp.packages.bzip2;
+          djvulibre = tvp.packages.djvulibre;
+          fftw = tvp.packages.fftw;
           fontconfig = tvp.packages.fontconfig;
           freetype = tvp.packages.freetype;
           jpeg = tvp.packages.libjpeg-turbo;
@@ -83,11 +103,13 @@ let
         "6.6.0.10" = "sha256-yGVWjFGwxrF63/Za62UL69jsVpysogIcWtKaMGgwhsQ=";
       };
     }
-    {
+    rec {
       def = {
         builder = ./build.nix;
         deps = {
           bzip2 = tvp.packages.bzip2;
+          djvulibre = tvp.packages.djvulibre;
+          fftw = tvp.packages.fftw;
           fontconfig = tvp.packages.fontconfig;
           freetype = tvp.packages.freetype;
           jpeg = tvp.packages.libjpeg-turbo;
@@ -101,6 +123,10 @@ let
           libxml2 = tvp.packages.libxml2_2;
           libxt = tvp.packages.libxt;
           libzip = tvp.packages.libzip;
+          libheif = tvp.packages.libheif_1;
+          liblqr = tvp.packages.liblqr;
+          librsvg = tvp.packages.librsvg;
+          openexr = tvp.packages.openexr;
           openjpeg = tvp.packages.openjpeg;
           perl = tvp.packages.perl_5;
           png = tvp.packages.libpng_1;
@@ -116,8 +142,12 @@ let
         "6.6.4.10" = "sha256-hkz4F0EcXnuI+GrBE6t5SffOEkslxpcZzkGjN6jTqVw=";
         "6.6.5.10" = "sha256-g+ZnyqkLZQftQXTF8iepXBQ0Uu43qWjYnNmFK4vkjNw=";
         "6.6.6.10" = "sha256-03GHrjBjAw2CYk5VSNtfeI3P2OXJ3j7cFcazbjLJPp4=";
-        "6.6.7.10" = "sha256-nnei+mSVay0i9L7ZXEazTDwnRfak/t/hQxm8DnbibC8=";
-        "6.6.8.10" = "sha256-umv4F8ADmXLcrHuMzsoHk5PVe2LnyaXXrkRaN+Jtcgo=";
+        "6.6.7.10" =
+          coderRepair def "6.6.7.10" "png-palette" "coders/png.c"
+            "sha256-nnei+mSVay0i9L7ZXEazTDwnRfak/t/hQxm8DnbibC8=";
+        "6.6.8.10" =
+          coderRepair def "6.6.8.10" "dicom-bytes" "coders/dcm.c"
+            "sha256-umv4F8ADmXLcrHuMzsoHk5PVe2LnyaXXrkRaN+Jtcgo=";
         "6.6.9.10" = "sha256-rMMWTdKQPeo+mMQSZDdOFve59Qwmoplj+NmB/0iaNWQ=";
         "6.7.0.10" = "sha256-jBDS8sOCwO/cEwdZGlqzu6v/pKAxJT1WsgdXZzbG+sk=";
         "6.7.1.10" = "sha256-v8bNB4mMQki6MU2YbUn73zb0jzAeuRwr47hcN6LBW8w=";
@@ -125,7 +155,9 @@ let
         "6.7.3.10" = "sha256-pO+QG1Ot7wlCWI3j+0Q4z3Dt1P1uIJd4lpRX+J9Ut/8=";
         "6.7.4.10" = "sha256-SuDmJ3eYPmRk/5YQjP6ciT5mfVJrGxd3lsLiiDw/6xU=";
         "6.7.5.10" = "sha256-UBbcx/bThtjlMh8lvQnO+FGdqFHoCb5vDLIyHXIYeQw=";
-        "6.7.6.10" = "sha256-yHKzkkk0hWEFkIRzSOXWqFAAr5TD/6rGAVdotNzWy5c=";
+        "6.7.6.10" =
+          coderRepair def "6.7.6.10" "wand-cache-arguments" "wand/wand-view.c"
+            "sha256-yHKzkkk0hWEFkIRzSOXWqFAAr5TD/6rGAVdotNzWy5c=";
         "6.7.7.10" = "sha256-hbD5r+EixSqCEAGXak9UrgEbs9lKh7l+MRLlFRhXMa0=";
         "6.7.8.10" = "sha256-K/wNvdysHPCOqrdt8b0yEx6X1QVErFptZi8diF4raBQ=";
         "6.7.9.10" = "sha256-NpfeZ0i5mbHtf5EyxL9pZnaSaWh3/dJAYtTL0L9J95A=";
@@ -137,7 +169,9 @@ let
         "6.8.5.10" = "sha256-oVcS5vt+Lovrck7FeKegOmzF6Lgodb/sMgroJZsFcog=";
         "6.8.6.10" = "sha256-6X1m/xRQbWts/o7jkgfONA3lm6Nh6cM0+ccpZu/5f8s=";
         "6.8.7.10" = "sha256-lcWIJLV8sXFfqwcsaQzpqnaerHMtvjXkWGhVsj8MgiQ=";
-        "6.8.8.10" = "sha256-8xx3ce0LgFCDconwx7VTAxcuMazABbDuDRIHJ+JXLTM=";
+        "6.8.8.10" =
+          coderRepair def "6.8.8.10" "openjpeg-stream-api" "coders/jp2.c"
+            "sha256-8xx3ce0LgFCDconwx7VTAxcuMazABbDuDRIHJ+JXLTM=";
         "6.8.9.10" = "sha256-ysXdoWWrYDovVhENr0GBEjPZPG/dhOlKhDDgVwQdjmg=";
         "6.9.0.0" = "sha256-EjMckExpHLEohl/cl+X4omVFdvmwMuJ0t03XYXqhubY=";
         "6.9.0.10" = "sha256-0fXc0yqTEw/rnpgKipdRfTosgUqLYI0TnUdWUWVIdIw=";
@@ -154,11 +188,13 @@ let
         "7.1.1.42" = "sha256-sCOkSCAY9DeRQ5Gw58p1t9WqkxjJp/UcqGSzuTxATBQ=";
       };
     }
-    {
+    rec {
       def = {
         builder = ./build.nix;
         deps = {
           bzip2 = tvp.packages.bzip2;
+          djvulibre = tvp.packages.djvulibre;
+          fftw = tvp.packages.fftw;
           fontconfig = tvp.packages.fontconfig;
           freetype = tvp.packages.freetype;
           jpeg = tvp.packages.libjpeg-turbo;
@@ -172,6 +208,10 @@ let
           libxml2 = tvp.packages.libxml2_2;
           libxt = tvp.packages.libxt;
           libzip = tvp.packages.libzip;
+          libheif = tvp.packages.libheif_1;
+          liblqr = tvp.packages.liblqr;
+          librsvg = tvp.packages.librsvg;
+          openexr = tvp.packages.openexr;
           openjpeg = tvp.packages.openjpeg;
           perl = tvp.packages.perl_5;
           png = tvp.packages.libpng_1;
@@ -200,7 +240,7 @@ let
         "6.9.5.4" = "sha256-RVDYppwxJKevmbZUKXCZO5Z7hA0Qy1DYM4x2c6pIURM=";
         "6.9.5.5" = "sha256-4cWF1jneRlnTuo5/h9lzG96+CDt7Z3i4o+BrimTkRbs=";
         "6.9.5.6" = "sha256-BeQp71HcGRt+kx2tE4QaZ927wRYy7xvDfiSEA/mjHrk=";
-        "6.9.5.7" = "sha256-3pXpHMrdAx+8U5mwpMAuUfd9mPwzRz8WutJsGsneIqQ=";
+        "6.9.5.7" = perlModuleRepair def "6.9.5.7" "sha256-3pXpHMrdAx+8U5mwpMAuUfd9mPwzRz8WutJsGsneIqQ=";
         "6.9.5.8" = "sha256-n+o+i9+EgLW3UX2OZO1GkjAoKC2i+QlnJBC4aLzKESA=";
         "6.9.5.9" = "sha256-Axqcmv5Lt129irrPkJEJWFqZshn8QzLWBat7qouVj4c=";
         "6.9.5.10" = "sha256-e5I1jCjgBgwfnmUrP6+BhSdwWwueEW8hnOxkPlkkCmQ=";
@@ -229,11 +269,13 @@ let
         "6.9.8.4" = "sha256-Kr44wZQ3n99MHy7IesodrhY3a4EVEQxymvoPxZ0dcj0=";
         "6.9.8.5" = "sha256-FIxlPF4Gqy4jn/cMjoKqAlTAi6MitfsVyxTd3NYBvJI=";
         "6.9.8.6" = "sha256-/tQ3wQ2gafHzw5EYmdNMX15ECZrfzYOMhW8MZALGw3E=";
-        "6.9.8.7" = "sha256-OJCqwxO71fFy/Sja6knzSIm1eywDeqtwnjLDJHrWgpE=";
+        "6.9.8.7" =
+          coderRepair def "6.9.8.7" "openjpeg-ping" "coders/jp2.c"
+            "sha256-OJCqwxO71fFy/Sja6knzSIm1eywDeqtwnjLDJHrWgpE=";
         "6.9.8.8" = "sha256-I/MmAE7FkbgET88MUPvrWgii8m2P0/aGbpnGR6Jv/Nw=";
         "6.9.8.9" = "sha256-s3v3yEQGdDgOZanYgl04iPhxb1HoBbG2sQqlj8a2Vcw=";
         "6.9.8.10" = "sha256-W9To8v7tCrHvCVfpmFOApxXLusnzaxfWmansIWt0m6A=";
-        "6.9.9.0" = "sha256-NRe9mNTBkVKdekwZVoXHIMCccVEPhTYcgluiqGjkVuE=";
+        "6.9.9.0" = perlModuleRepair def "6.9.9.0" "sha256-NRe9mNTBkVKdekwZVoXHIMCccVEPhTYcgluiqGjkVuE=";
         "6.9.9.1" = "sha256-5odk4LXy4uwUpbooZo4vgYXp3BsCUXo0xaFJdYP/fag=";
         "6.9.9.2" = "sha256-kGkfJTyr+Mv+zmMjxb4vSmW3giGWS501GaKpamQyUKM=";
         "6.9.9.3" = "sha256-1MKuwdvSacWedQj+PZlpXK26UDeLNpX+GJQ+0PfxW+A=";
@@ -273,7 +315,9 @@ let
         "6.9.9.38" = "sha256-X5x6XMYoR7jN/s3Qt6WeC4/VfcdSoTDPKFmjheXi9eY=";
         "6.9.9.39" = "sha256-QZIrgrFMDPowfbJA93WZlG/MlSvSGBpdykh6FeZBIzM=";
         "6.9.9.40" = "sha256-Gv10uDkuQYuZiAyq/AD2/hOa+0pkYm0/j8+PP+XbyLo=";
-        "6.9.9.41" = "sha256-alzf2TE8Lxpn/KKnAqAYR1RdsykjCefGHBfeEIiTYu0=";
+        "6.9.9.41" =
+          coderRepair def "6.9.9.41" "svg-compliance" "magick/draw.c"
+            "sha256-alzf2TE8Lxpn/KKnAqAYR1RdsykjCefGHBfeEIiTYu0=";
         "6.9.9.42" = "sha256-Inawn3zOg6OMtRBHaogMfiuDHVyDOT39u4pyvhqSKhI=";
         "6.9.9.43" = "sha256-0fBtsE5t6l1+4hXgx9i0Elmp9Uxw4CBq/c9RZ+UgmH0=";
         "6.9.9.44" = "sha256-pxAzYXEbgSv6uPKe9OAPy5qSvxyfkU3sWPdA8Q39I28=";
@@ -533,13 +577,17 @@ let
         "6.9.12.90" = "sha256-0XvatLo9vnNQJsu+ggRqKOitNv+L8JC+N7009K7cjXg=";
         "6.9.12.91" = "sha256-1V+QaJfugG6Pw7pKIK/iKQYDQ12z93VSIDXFATWPWzI=";
         "6.9.12.92" = "sha256-IfLFG34jW1pSylZnluQKAawbscoa/qCzVSzgZJm3nTk=";
-        "6.9.12.93" = "sha256-pE//lZfl70B2Ai5APmLQ4aO8XDIY/UJLHDBaFN/S7k0=";
+        "6.9.12.93" =
+          perlModuleRepair def "6.9.12.93"
+            "sha256-pE//lZfl70B2Ai5APmLQ4aO8XDIY/UJLHDBaFN/S7k0=";
         "6.9.12.94" = "sha256-GUrE2dJgSaPSWPql5vvVo9QJGTdWV4nb0i7C+6kUkc0=";
         "6.9.12.95" = "sha256-9a1alAVhZ1qQMYM5gG5SwllqHmm43GVBLNPD3pVYUvY=";
         "6.9.12.96" = "sha256-YkxDqPDFeeXVlG89/VcCelo7CubUajY3d6aXKjM19WM=";
         "6.9.12.97" = "sha256-gI53KtLSMMOmh7xiyg3Rt5oP6DZYrgYzN1K6NA2NTvQ=";
         "6.9.12.98" = "sha256-az5i3Nv9ohoR3Ak+Rl66aFBj6UhMOojmtjgseLJzs3A=";
-        "6.9.12.99" = "sha256-l0zGcoOJ23ounso5gI6aE+ndAVsXvo8BlKmzlK06bgw=";
+        "6.9.12.99" =
+          coderRepair def "6.9.12.99" "bmp-row-stride" "coders/bmp.c"
+            "sha256-l0zGcoOJ23ounso5gI6aE+ndAVsXvo8BlKmzlK06bgw=";
         "6.9.13.0" = "sha256-KIXeSehGSBKt2BmJvUACMdr2aCX3Daa2F86lVLg7WV0=";
         "6.9.13.1" = "sha256-8uy341LGrL7LRDZuQVcBdm1U1RSZFgdzdCvxY3iKMbI=";
         "6.9.13.2" = "sha256-+GG/oIR2jAjjXg8olrWZmRqJQcyrkC6G7o8oTv8AxjE=";
@@ -644,15 +692,17 @@ let
         "7.0.4.8" = "sha256-+POQbX1Y+ynDFK7kYdbpfLtXdmYbT36okkBPvAI5dMo=";
         "7.0.4.9" = "sha256-AIziT1TTRfXxDkRbE4P1kBTkNld4VfcTFz/YZdAjDQ0=";
         "7.0.4.10" = "sha256-DwmLbdNjcRMsrbxARr/8UixKVKDwuP6r8RLib4ZYGJ4=";
-        "7.0.5.0" = "sha256-8sDjFgad9jDkL2OmNQaO2UP7PTcWJ+yZicO0YLaeJ1g=";
+        "7.0.5.0" = perlModuleRepair def "7.0.5.0" "sha256-8sDjFgad9jDkL2OmNQaO2UP7PTcWJ+yZicO0YLaeJ1g=";
         "7.0.5.1" = "sha256-OGrVOzcutpHwDQWxpx/M+XIkpIoKS/sOFt2+b8V2wgE=";
         "7.0.5.2" = "sha256-2c97c2IMlv+i6bLCzPsFBPwXdoOO01e6dyXwYJnlbk8=";
-        "7.0.5.3" = "sha256-vRmhplQ/qIUvoopOwQOVANO+XJfEjusuYi6df1m8ke4=";
+        "7.0.5.3" = perlModuleRepair def "7.0.5.3" "sha256-vRmhplQ/qIUvoopOwQOVANO+XJfEjusuYi6df1m8ke4=";
         "7.0.5.4" = "sha256-PKnvTPmpMcwzsJi+bfmyUEcd1jdtIQldPHHbKmiOagw=";
         "7.0.5.5" = "sha256-Iwavsl98H61KOuoEmB5C5hEbmiVk920K/OQA1rVx/dI=";
         "7.0.5.6" = "sha256-4MKFfA0uO36pRUNDEulmHaXzyKy8VxtdgehiWezn4x0=";
         "7.0.5.7" = "sha256-XbAO5r39VAocTKGfjWlyFN6aiIJe/xCRmze8N2dT3U4=";
-        "7.0.5.8" = "sha256-qbrduy+/FZAS47uXnzhvF2D9Np5rjj/AsbT87shodXA=";
+        "7.0.5.8" =
+          coderRepair def "7.0.5.8" "openjpeg-ping" "coders/jp2.c"
+            "sha256-qbrduy+/FZAS47uXnzhvF2D9Np5rjj/AsbT87shodXA=";
         "7.0.5.9" = "sha256-uFsmng7RYo6I6EAFOCP4ozwxSyJx8Edi9D0z6dC00mQ=";
         "7.0.5.10" = "sha256-vZZdNqZcvNQg7HmlCaXODs3+8DZ3DNyH/NU3S57RXqc=";
         "7.0.6.0" = "sha256-OmshNS7Q65hL29CUNHHfhgW5eLUnElkh6X5bQE8r7jo=";
@@ -676,10 +726,18 @@ let
         "7.0.7.9" = "sha256-ezyimEs9PRJI8+1NCzOe5TkBYRJDryJ614FR6oLsrcI=";
         "7.0.7.10" = "sha256-kk0RYe0jmby3L5hBkHKzEwpGbgfZpvzkPSdFj/qQf/o=";
         "7.0.7.11" = "sha256-rxnyQPj6LDup41I4mEMyziRtm6jPRTXoVkYk9XJG5k0=";
-        "7.0.7.12" = "sha256-HyMDLgJyWcPlZZbEazisMIiPOhZiBLuBpSXyM3Go+VE=";
-        "7.0.7.13" = "sha256-dQdHI5//kZaau6lQg5iLylbxnjvN0e4mAVC4zhZRYuo=";
-        "7.0.7.14" = "sha256-V/xLGcCigbi63+KEd7R/1qfovhyzJIGbyHw1qh7Gw/8=";
-        "7.0.7.15" = "sha256-s25EMMxErP8tEfYNs4iTCfpJR1dkY4TapOH2X1ameSg=";
+        "7.0.7.12" =
+          coderRepair def "7.0.7.12" "webp-progress-context" "coders/webp.c"
+            "sha256-HyMDLgJyWcPlZZbEazisMIiPOhZiBLuBpSXyM3Go+VE=";
+        "7.0.7.13" =
+          coderRepair def "7.0.7.13" "webp-progress-context" "coders/webp.c"
+            "sha256-dQdHI5//kZaau6lQg5iLylbxnjvN0e4mAVC4zhZRYuo=";
+        "7.0.7.14" =
+          coderRepair def "7.0.7.14" "webp-progress-context" "coders/webp.c"
+            "sha256-V/xLGcCigbi63+KEd7R/1qfovhyzJIGbyHw1qh7Gw/8=";
+        "7.0.7.15" =
+          coderRepair def "7.0.7.15" "webp-progress-context" "coders/webp.c"
+            "sha256-s25EMMxErP8tEfYNs4iTCfpJR1dkY4TapOH2X1ameSg=";
         "7.0.7.16" = "sha256-vY11eZm1alW9G0+iVzWhWSEjHRz+fg7Jbr1y5/uGdDQ=";
         "7.0.7.17" = "sha256-psQ0CexU3t7AuKToydFrGQUoZFB8tBpbxqmva1jX84s=";
         "7.0.7.18" = "sha256-uKUwQn+v72FsWm5sQbsoTlFbd0AmU1NumGcpIizYPvI=";
@@ -693,9 +751,11 @@ let
         "7.0.7.26" = "sha256-IC1uAjfFIpp1FmEHSGUvDm3pvTWVMkAm4MPQ3t1lJBE=";
         "7.0.7.27" = "sha256-cjoo+cvFxhMPSWBl/AHIOQg+l78+STD5QKA8AVUEYXA=";
         "7.0.7.28" = "sha256-viw03q5wVLvV9lMldcC8syXsIEsnbRaCgVxcqpttu/c=";
-        "7.0.7.29" = "sha256-vhcdE+WLsZaFs2CA7fnTa5uVYzsDMfv35wtZl6NQHWU=";
+        "7.0.7.29" =
+          coderRepair def "7.0.7.29" "svg-compliance" "MagickCore/draw.c"
+            "sha256-vhcdE+WLsZaFs2CA7fnTa5uVYzsDMfv35wtZl6NQHWU=";
         "7.0.7.30" = "sha256-3ZjZ4bq2eLfoaykreQOy81fQGl7kkyiD2BbOvqXUPJQ=";
-        "7.0.7.31" = "sha256-Igjra5NV/aQnntGGFSODCuwfmwo5v4wgcY0cj1rUJxA=";
+        "7.0.7.31" = perlModuleRepair def "7.0.7.31" "sha256-Igjra5NV/aQnntGGFSODCuwfmwo5v4wgcY0cj1rUJxA=";
         "7.0.7.32" = "sha256-8Xha34u/N4tH54nHTC/Z691ewcTeEuUzBvj261tV1lY=";
         "7.0.7.33" = "sha256-s+gQ//zPDnHOAzOP56a/BIWSL6eaLcNCbe9NWmbArVk=";
         "7.0.7.34" = "sha256-lJliYJ3c3KwVLsT/KMMLaTEIMIrAeyc6OJwyLFxkelE=";
@@ -717,7 +777,9 @@ let
         "7.0.8.10" = "sha256-EZ+Z54SYBXQfvwp4kLrgsKZTD9qzXdPzkYWy3duicvg=";
         "7.0.8.11" = "sha256-leTaX6EJvItZteelTN/PGvMjAGfJWt9gj/IcCOyh3iA=";
         "7.0.8.12" = "sha256-zTolGD1DPzrU+O1jAcWuXfsJWcHwmwWazuRHuziBv5k=";
-        "7.0.8.13" = "sha256-EBnhTvzlIPpSh8lVz3w6mJ27o3VFSYZ3Z50k0QqWV5U=";
+        "7.0.8.13" =
+          coderRepair def "7.0.8.13" "magic-priority" "MagickCore/magic.c"
+            "sha256-EBnhTvzlIPpSh8lVz3w6mJ27o3VFSYZ3Z50k0QqWV5U=";
         "7.0.8.14" = "sha256-CBT1WZgFrH39b0bu/H6ljApA3sbrFrCn7g1JnTNI4sY=";
         "7.0.8.15" = "sha256-o+u2S4LQQs0ikNFxwW9IKnT/X4bFEjfaXfy3V1P8z7Q=";
         "7.0.8.16" = "sha256-uS+jl8WRWAx1IbBgsu08UGBFIqW9pjtwh93FPpHsOBw=";
@@ -786,8 +848,8 @@ let
         "7.0.9.12" = "sha256-0LMYfN5pFfIkg/wemuBAme04BpVyypwxMZQkmUwmSJg=";
         "7.0.9.13" = "sha256-TUiKvlvUwilNcQdOzMI49LTPY7juLwervEC95/mcIf8=";
         "7.0.9.14" = "sha256-KwBKyFS5aWAPcH61+AAbsrL0/8KJp9oopHqpMiupVSk=";
-        "7.0.9.15" = "sha256-ac6d1M79bomDXMlOhMlBUlbg2lbbWtffsOnwIItP9iw=";
-        "7.0.9.16" = "sha256-wuawIygRD+GQ/BuKHUwJahjByyuqHGm7N+lNc1nDSzs=";
+        "7.0.9.15" = perlModuleRepair def "7.0.9.15" "sha256-ac6d1M79bomDXMlOhMlBUlbg2lbbWtffsOnwIItP9iw=";
+        "7.0.9.16" = perlModuleRepair def "7.0.9.16" "sha256-wuawIygRD+GQ/BuKHUwJahjByyuqHGm7N+lNc1nDSzs=";
         "7.0.9.17" = "sha256-lEj85CB68pBsZK3Q9K/VDRjO/i0U2iXLTmCZXg1MPB8=";
         "7.0.9.18" = "sha256-fzj66A53v/r0V6sh+NkB7M8yaPKkSfYhQFk3MaChhQA=";
         "7.0.9.19" = "sha256-fD5tMbrEHm7qoSrqG1686uXZHJiNMoV9Uc8IxnYGckM=";
@@ -880,7 +942,7 @@ let
         "7.1.0.0" = "sha256-5P59vrqx0PtfQAwfj9WjQn5eBerH+429kddzpBh60VA=";
         "7.1.0.1" = "sha256-GWmGwYYBz02xr9ppwJHJbNY1FdrGvA3mbPpnifjPA1s=";
         "7.1.0.2" = "sha256-zSkPD5JAv4JuGW2QYTljSV0sFF5KivVojOtajVUtmqQ=";
-        "7.1.0.3" = "sha256-xi5XQk36EGJfFBhJJbBuKbD+7AAXgo9Wib0BEjJ2UjI=";
+        "7.1.0.3" = perlModuleRepair def "7.1.0.3" "sha256-xi5XQk36EGJfFBhJJbBuKbD+7AAXgo9Wib0BEjJ2UjI=";
         "7.1.0.4" = "sha256-PoQOAYSak8r6XzFAh9IoFCL/fsHrEEuQeHCVxMKY6Dc=";
         "7.1.0.5" = "sha256-A/n0vSU/AGGsw7PxPMvKhp2i7w+o9dwZUwkpgOfVGcY=";
         "7.1.0.6" = "sha256-DpJaHmGSvykIv88ame7CcfNoRGY6s7bSaQzaqhG5KMc=";
@@ -891,32 +953,32 @@ let
         "7.1.0.11" = "sha256-FFLxo96kjN2XrLyazBGkUWoLub+7eRQrmCLvIipM5qM=";
         "7.1.0.12" = "sha256-vgzzd11+EMF5Sbm4QhwH1u5kWQpiVMvrRBL8E6mTgi8=";
         "7.1.0.13" = "sha256-cnLb+Jc0ows+GAHf/NYTnHcbuatd4avT7J76N5j9/Aw=";
-        "7.1.0.14" = "sha256-fDH/x8zwxvXAfYWSicjhnFRfxm46CROyNWHd+UwAJik=";
+        "7.1.0.14" = perlModuleRepair def "7.1.0.14" "sha256-fDH/x8zwxvXAfYWSicjhnFRfxm46CROyNWHd+UwAJik=";
         "7.1.0.15" = "sha256-CwJyuLvesxsVwG91dkuTsiGYRT73/Oq7wHZV6Q88c8I=";
         "7.1.0.16" = "sha256-buwzKQZVxAOvftQVaeHJqdHCn0HfUbGoMgfl2o75C2E=";
-        "7.1.0.17" = "sha256-PwIosh3KUg05S58frJazoOO80JAFzDia6FBBkKxjJgs=";
+        "7.1.0.17" = perlModuleRepair def "7.1.0.17" "sha256-PwIosh3KUg05S58frJazoOO80JAFzDia6FBBkKxjJgs=";
         "7.1.0.18" = "sha256-gGez9xCHq/wF5kjf+se8pfLURrQzb5C9cA8kkJNTnmw=";
         "7.1.0.19" = "sha256-OFylvYzps35oV3nEaGgXGvlJJlydtABnwcTXRC28cj4=";
         "7.1.0.20" = "sha256-x1JsqLNB5C8Cb4FXYysXIlVfDQFcKBhh2cTTFMDI94w=";
         "7.1.0.21" = "sha256-3X36q0sKHYLLprj4lZ0zyuggRCyiMnH4aFnkgDqtusw=";
         "7.1.0.22" = "sha256-nPhAfFndtZbz7zmh1QoRO7fQpyOkaT78Bm/4xreJxfY=";
         "7.1.0.23" = "sha256-YsJDYokdCvK+moHQERcZW6DsjmmCx1aBlaMwGb/IIYg=";
-        "7.1.0.24" = "sha256-V8NxK5LI5HQDmQzq1PXF9LX1C+Ol7p52AtRQHbbr7RM=";
+        "7.1.0.24" = perlModuleRepair def "7.1.0.24" "sha256-V8NxK5LI5HQDmQzq1PXF9LX1C+Ol7p52AtRQHbbr7RM=";
         "7.1.0.25" = "sha256-9IYSCZR0z10ls6bv9SgVMinGYUYf0Pl3NnRebGEaQXM=";
-        "7.1.0.26" = "sha256-q79aw3nJjTZkbSLg8kqf0uv5yST4iLinri4X7ZjXS9Q=";
-        "7.1.0.27" = "sha256-4NsM8NjLk76Xk/a27D2skRlKdTuAn/LPyouP+0By1jw=";
+        "7.1.0.26" = perlModuleRepair def "7.1.0.26" "sha256-q79aw3nJjTZkbSLg8kqf0uv5yST4iLinri4X7ZjXS9Q=";
+        "7.1.0.27" = perlModuleRepair def "7.1.0.27" "sha256-4NsM8NjLk76Xk/a27D2skRlKdTuAn/LPyouP+0By1jw=";
         "7.1.0.28" = "sha256-dxU4vpLWsTFDRdneslM70Yf/hwHw8SnCXJxjT5uR+Nw=";
         "7.1.0.29" = "sha256-iJvhhf0Xqbmz1AkOKK7N7CiaT2kJZKeWS0+JPHqOwhw=";
         "7.1.0.30" = "sha256-y7wBIWhhOfeCDQG/VcNcXlbR/hcGk5xmpyw4R4XPiq8=";
         "7.1.0.31" = "sha256-LRkD8kRM8m0GDGSpS5egsLWQVfOCYdAxMeRotYFTiDs=";
-        "7.1.0.32" = "sha256-Ij2Swd5UvajAFEacw7PzDRivq908AE8EbPMJmZNnldw=";
+        "7.1.0.32" = perlModuleRepair def "7.1.0.32" "sha256-Ij2Swd5UvajAFEacw7PzDRivq908AE8EbPMJmZNnldw=";
         "7.1.0.33" = "sha256-3RgEVhTBnRFzkxGyB2iMLNSA7TCdRmaF8YEfehHfmO4=";
         "7.1.0.34" = "sha256-alvJYn7P+Mw1+Zp+ELOV3mwCtN3ORlIunWNiqQ96EEM=";
         "7.1.0.35" = "sha256-s2inkqPxBMgZtJa0lTSOU64ouNFbccGM7Yhgg4Iv8ww=";
         "7.1.0.36" = "sha256-73NoZHgRK92rr7soUevlXX0jTRlLo8++Qj5gdfF0p88=";
         "7.1.0.37" = "sha256-pUiIoaRtu4CHBaPmxrXsuT7jAYmorm6g8CMAoKsNCZY=";
         "7.1.0.38" = "sha256-wEq9a4c+Fgpn6XGznySMbL/Ced0/SBLZoK1jswqwBjo=";
-        "7.1.0.39" = "sha256-64FQUXkzyq1iiKD78B52Fr/pXQ9lD6widUFmjuEK/wU=";
+        "7.1.0.39" = perlModuleRepair def "7.1.0.39" "sha256-64FQUXkzyq1iiKD78B52Fr/pXQ9lD6widUFmjuEK/wU=";
         "7.1.0.40" = "sha256-HnKQc9/73culmalnBuRlekDEMWKeFgQdcW/ni6NBpEg=";
         "7.1.0.41" = "sha256-+OwGtcgsurRzSxZrgg8VEyPHj0OFgNqhds7cY5kMAKI=";
         "7.1.0.42" = "sha256-1dbYu6BDrNG7vNk8UVrJGKDaPhUxMlkv580qRbpT3zs=";
@@ -951,10 +1013,10 @@ let
         "7.1.1.8" = "sha256-ysLkdm8s8b0wG5TdzIbWlA1SGQv8HzEFbqo56c8qvkI=";
         "7.1.1.9" = "sha256-CWr/Zwi/XkWnyUn733+2/VTwnQ755CEhpRvytqkqEx4=";
         "7.1.1.10" = "sha256-UAjYJ6eLVtQ29TLmtve21KaapZNCzj2uADg/RoZxjIk=";
-        "7.1.1.11" = "sha256-mLsng9p9WwbnVDUpvQe1DQNPumEf8V6IF6D09zlX2TQ=";
+        "7.1.1.11" = perlModuleRepair def "7.1.1.11" "sha256-mLsng9p9WwbnVDUpvQe1DQNPumEf8V6IF6D09zlX2TQ=";
         "7.1.1.12" = "sha256-UVZ9Efy8pb1ZHRkc6f34IeLtGxLBrYvCovE9pcYxPzM=";
         "7.1.1.13" = "sha256-jjzhqq0Z2p8spEQHK8xjHRk6IZ4+4RwTrW08iVBEFCw=";
-        "7.1.1.14" = "sha256-cwnte2bIqo9ngFKegT22ViddwIk/R3DP8hdqKUmigvo=";
+        "7.1.1.14" = perlModuleRepair def "7.1.1.14" "sha256-cwnte2bIqo9ngFKegT22ViddwIk/R3DP8hdqKUmigvo=";
         "7.1.1.15" = "sha256-I3IZKnavm+Q8BUPdeubfvzSxH8AgNYNFPOP59wfDa8w=";
         "7.1.1.16" = "sha256-d39T24/MY7bvVSnHQE80o9ST/ZDE45yw3X/dCe5SYuU=";
         "7.1.1.17" = "sha256-j3hAED9xAxKlCm3WonIvGJE5wCJmB7Fq98M/lrzzzr0=";
