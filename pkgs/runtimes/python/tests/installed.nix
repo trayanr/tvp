@@ -62,6 +62,14 @@ context.mkSuite {
       script = "python3 ${./fixtures/stdlib.py}";
       expected = "general-purpose";
     };
+    bytecode-reproducibility = {
+      tools = [ tools.python ];
+      script = ''
+        ${tools.python}/bin/python3 -B ${./native-bytecode.py} ${package} \
+          ${../native/install.py} ${package.runtime.shell}/bin/bash
+      '';
+      expected = "reproducible";
+    };
     subprocess-core = {
       script = ''python3 -c 'import subprocess; print(subprocess.Popen("printf 42", shell=True, stdout=subprocess.PIPE).communicate()[0].decode())' '';
       expected = "42";
