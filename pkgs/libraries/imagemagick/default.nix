@@ -849,7 +849,7 @@ let
         "7.0.9.13" = "sha256-TUiKvlvUwilNcQdOzMI49LTPY7juLwervEC95/mcIf8=";
         "7.0.9.14" = "sha256-KwBKyFS5aWAPcH61+AAbsrL0/8KJp9oopHqpMiupVSk=";
         "7.0.9.15" = perlModuleRepair def "7.0.9.15" "sha256-ac6d1M79bomDXMlOhMlBUlbg2lbbWtffsOnwIItP9iw=";
-        "7.0.9.16" = "sha256-wuawIygRD+GQ/BuKHUwJahjByyuqHGm7N+lNc1nDSzs=";
+        "7.0.9.16" = perlModuleRepair def "7.0.9.16" "sha256-wuawIygRD+GQ/BuKHUwJahjByyuqHGm7N+lNc1nDSzs=";
         "7.0.9.17" = "sha256-lEj85CB68pBsZK3Q9K/VDRjO/i0U2iXLTmCZXg1MPB8=";
         "7.0.9.18" = "sha256-fzj66A53v/r0V6sh+NkB7M8yaPKkSfYhQFk3MaChhQA=";
         "7.0.9.19" = "sha256-fD5tMbrEHm7qoSrqG1686uXZHJiNMoV9Uc8IxnYGckM=";
