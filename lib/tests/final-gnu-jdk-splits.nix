@@ -174,7 +174,8 @@ let
       p: builtins.all (t: t.tvp.kind == "owned-test") (builtins.attrValues p.tests)
     ) (builtins.attrValues scope);
     completeInstalledFactories =
-      builtins.length (builtins.attrNames jdk.tests) == 9
+      builtins.length (builtins.attrNames jdk.tests) == 10
+      && jdk.tests ? assembly-reproducibility
       && builtins.length (builtins.attrNames glibc.tests) > 5
       && builtins.length (builtins.attrNames gcc.tests) == 14;
   };

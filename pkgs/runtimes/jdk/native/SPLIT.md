@@ -3,10 +3,20 @@
 A retains configure, exploded-image, images and raw installation, with no
 runtime-aware ELF repair. Its Nix checkpoint retains the full exploded JDK
 (compiled module classes, tools, release/jrt data), modules_libs/cmds/conf/include/
-man/legal, src.zip, link_opt/classlist/JLI data, optional demo image, make scripts,
+man/legal, src.zip, final link_opt/classlist/JLI data, optional demo image, make scripts,
 text generated specs and source module/legal metadata. It excludes native/Java
 implementation source and test inputs. Exact checkpoint size is UNKNOWN until
-later bounded compilation. The retained legacy/bootstrap procedures are unchanged.
+later bounded compilation. Both 21.0.13 source procedures share this checkpoint
+selection; the binary bootstrap procedure is unchanged.
+
+Checkpoint tar ownership and timestamps are canonical, using SOURCE_DATE_EPOCH.
+Only the final class list and JLI trace are retained from link_opt; profiling
+intermediates and unordered JarArchive input lists are construction scratch state.
+The generated reassembly spec omits construction-only configure comments, command
+line, CPU/memory hints and build-kernel version fields. The original spec is
+recorded in the private build log. Native target flags, source-date settings,
+compiled products and finished demo JARs remain intact. A small save/restore
+regression varies worker metadata and checks identical checkpoint bytes.
 
 F copies only the raw public image and epoch receipt, repairs its loaders and
 RPATHs, strips native products, then mirrors the repaired bytes into exact matching
@@ -24,7 +34,7 @@ compile-dependent optimization is dispatched. CC/CXX/JAVAC are explicitly false;
 only the two native packaging makefiles are invoked, never Main.gmk/top-level
 images. Native jmod/jlink/java come from the repaired public image. No shell
 forwarder is installed. The selected configurationName/imageDirectory remain
-explicit. Nine installed factory tests remain registered separately.
+explicit. Ten installed factory tests remain registered separately.
 
 Field classification:
 
