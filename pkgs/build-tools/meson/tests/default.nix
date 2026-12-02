@@ -100,9 +100,27 @@ context.mkSuite {
     };
     zipapp = {
       script = ''
-        ${package.runtime.python}/bin/python3 -I -c 'import zipfile; z=zipfile.ZipFile("${package}/libexec/meson.pyz"); assert len(z.infolist())>100; assert all(i.compress_type==zipfile.ZIP_DEFLATED for i in z.infolist() if not i.is_dir()); print("compressed")'
+        ${package.runtime.python}/bin/python3 -I - <<'PYTHON'
+        import zipfile
+        z = zipfile.ZipFile('${package}/libexec/meson.pyz')
+        entries = z.infolist()
+        assert len(entries) > 100
+        assert all(i.compress_type == zipfile.ZIP_DEFLATED for i in entries if not i.is_dir())
+        assert z.namelist() == sorted(z.namelist())
+        assert len({i.date_time for i in entries}) == 1
+        assert z.testzip() is None
+        print('compressed')
+        PYTHON
       '';
       expected = "compressed";
+    };
+    zipapp-reproducibility = {
+      tools = [ package.runtime.python ];
+      script = ''
+        ${package.runtime.python}/bin/python3 -B ${./zipapp-reproducibility.py} \
+          ${../owned/normalize-zipapp.py}
+      '';
+      expected = "zipapp-reproducible";
     };
   };
 }

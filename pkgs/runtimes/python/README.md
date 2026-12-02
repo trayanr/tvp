@@ -24,6 +24,11 @@ ensurepip installs the release's own Pip and Setuptools wheels offline.
 The Tk, NIS and Berkeley DB extensions need additional TVP providers.
 The default `python` alias selects Python 3.
 
+The general-purpose Python 3 builds install shared `libpython` in the same
+output as the interpreter, headers and developer metadata. The interpreter and
+embedding consumers use that release's shared library. The static archive
+remains available for consumers that explicitly link it.
+
 `python-minimal/build.nix` and `python-build/build.nix` are complete independent
 public reduced-profile procedures. The direct `python-build/owned` bootstrap
 provider remains an explicit earlier generation; duplicate old public builders
@@ -36,6 +41,11 @@ name, bytecode/prefix relocation, shell rebinding and target-interpreter cache
 regeneration. Runtime shell/library changes remain distinct from construction
 providers. Standard-tool customization uses the effective base or selected steps.
 Actual module/library/interface facts remain editable through grouped fields.
+
+Cache regeneration sorts both sources and optimization caches. CPython's marshal
+string-intern state can otherwise vary with filesystem enumeration order, even
+when bytecode headers use checked source hashes. The installed reproducibility
+check reverses that enumeration and compares all three optimization levels.
 
 `tests/installed.nix` contains one general-purpose suite. The two reduced profiles
 share `tests/build-profiles.nix`, with whole-profile guards for their actual TLS
