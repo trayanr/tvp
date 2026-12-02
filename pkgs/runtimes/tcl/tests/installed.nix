@@ -96,8 +96,9 @@ suite {
               return ok ? 0 : 1;
             }
             C
-            export PKG_CONFIG_LIBDIR=${tcl}/lib/pkgconfig:${tcl}/share/pkgconfig
-            "$CC" embed.c $(pkg-config --cflags --libs tcl) -o embed
+            # The owned environment includes Tcl's public development dependencies.
+            flags=$(pkg-config --cflags --libs tcl)
+            "$CC" embed.c $flags -o embed
             env -u LD_LIBRARY_PATH LD_TRACE_LOADED_OBJECTS=1 ./embed > linked
             grep -F '=> ${tcl}/lib/libtcl' linked >&2
             env -u LD_LIBRARY_PATH ./embed
