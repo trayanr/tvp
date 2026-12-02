@@ -32,6 +32,10 @@ in
 procedure
 // {
   inherit linkLibraries;
+  # Bundled module sources carry the licence of their matching PHP release.
+  meta = procedure.meta // {
+    inherit (final.php.meta) license;
+  };
   environment =
     procedure.environment
     // lib.optionalAttrs (final.linkLibraries != [ ]) {

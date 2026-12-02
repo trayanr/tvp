@@ -24,9 +24,9 @@ import ../build-bundled.nix args (
   // {
     # GNU libc supplies libintl.h and the gettext symbols on this platform.
     configureOptions = final.configureOptions ++ [ "--with-gettext=${lib.getDev final.base.libc}" ];
-    # PHP 8.5 references the test locale through its full source-tree layout.
+    # Since PHP 8.5, configure references the locale through the full source tree.
     patches =
       final.patches
-      ++ lib.optional (lib.versions.majorMinor final.php.version == "8.5") ./standalone-locale-path.patch;
+      ++ lib.optional (lib.versionAtLeast final.php.version "8.5") ./standalone-locale-path.patch;
   }
 )

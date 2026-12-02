@@ -3,11 +3,12 @@
 let
   inherit (pkgs) lib;
   php = tvp.packages.php_8_5;
+  phpName = tvp.lib.versions.attrName "php" php.version;
   redis = php.extensions.redis;
   igbinary = php.extensions.igbinary;
   apcu = php.extensions.apcu;
   dblib = php.extensions.pdo_dblib;
-  dblibEngine = tvp.canonical.php_8_5_12;
+  dblibEngine = php;
   dblibOtherRelease = tvp.canonical.php_8_5_11;
   engines = lib.filterAttrs (name: _: lib.hasPrefix "php_" name) tvp.canonical;
   countEngines =
@@ -17,6 +18,23 @@ let
         builtins.attrValues engines
       )
     );
+  redisPairs =
+    countEngines {
+      min = "5.2";
+      before = "6.0";
+    }
+    + countEngines {
+      min = "5.3";
+      before = "7.4";
+    }
+    + countEngines {
+      min = "7.2";
+      before = "8.3";
+    }
+    + countEngines {
+      min = "7.4";
+      before = "8.6";
+    };
   igbinaryPairs = countEngines {
     min = "7.0";
     before = "8.6";
@@ -83,7 +101,7 @@ let
       "zip"
     ];
   extensionPairs =
-    296
+    redisPairs
     + 2 * igbinaryPairs
     + mongodbPairs
     + xdebugPairs
@@ -482,7 +500,6 @@ let
               def.opts = {
                 phpCompatibility = {
                   min = "8.2";
-                  before = "8.6";
                 };
                 sourceMode = "auto";
               };
@@ -499,6 +516,17 @@ let
       && tvp.packages.php_7_3.extensions.redis.version == "6.0.2"
       && tvp.packages.php_5_6.extensions.redis.version == "4.3.0";
     unsupportedEngine = rejects tvp.packages.php_5_1.extensions.redis;
+    currentProfilesRespectCompatibility =
+      let
+        current = tvp.packages.php;
+        policies = tvp.php.metadata.families;
+      in
+      lib.all (
+        family:
+        (tvp.php.profiles ? ${family}) == !(builtins.elem (tvp.lib.versions.attrName "php" current.version)
+          policies.${family}.unsupportedPHP
+        )
+      ) (builtins.attrNames policies);
     unsupportedExactRelease = rejects php.extensions.redis_2_2_8;
     igbinaryReleaseSelection =
       igbinary.version == "3.2.17RC1"
@@ -740,7 +768,7 @@ let
       && edited.drvPath == overridden.drvPath
       && explicitBase.specification.base.compiler.drvPath == tvp.bases.gcc_16.full.compiler.drvPath;
     explicitMatrix =
-      tvp.php.metadata.families.redis.declaredPairs == 296
+      tvp.php.metadata.families.redis.declaredPairs == redisPairs
       && tvp.php.metadata.families.igbinary.declaredPairs == igbinaryPairs
       && tvp.php.metadata.families.apcu.declaredPairs == igbinaryPairs
       && tvp.php.metadata.families.mongodb.declaredPairs == mongodbPairs
@@ -753,12 +781,14 @@ let
       && tvp.php.metadata.declaredPairs == extensionPairs
       && builtins.length (builtins.attrNames tvp.php.extensionTests) == extensionPairs
       && tvp.php.metadata.namedTests == 2 * extensionPairs
-      && tvp.php.extensionMatrix.php_8_5_12--redis_6_3_0.package.drvPath == redis.drvPath
-      && tvp.php.extensionMatrix.php_8_5_12--igbinary_3_2_17RC1.package.drvPath == igbinary.drvPath
-      && tvp.php.extensionMatrix.php_8_5_12--apcu_5_1_28.package.drvPath == apcu.drvPath
+      && tvp.php.extensionMatrix."${phpName}--redis_6_3_0".package.drvPath == redis.drvPath
+      && tvp.php.extensionMatrix."${phpName}--igbinary_3_2_17RC1".package.drvPath == igbinary.drvPath
+      && tvp.php.extensionMatrix."${phpName}--apcu_5_1_28".package.drvPath == apcu.drvPath
       && tvp.php.extensionMatrix.php_8_2_35--mongodb_1_21_13.package.drvPath == mongodb.drvPath
       && tvp.php.extensionMatrix.php_8_2_35--mongodb_1_19_0.package.drvPath == mongodb119.drvPath
-      && tvp.php.extensionMatrix.php_8_5_12--pdo_dblib_8_5_12.package.drvPath == dblib.drvPath
+      &&
+        tvp.php.extensionMatrix."${phpName}--${tvp.lib.versions.attrName "pdo_dblib" dblib.version}".package.drvPath
+        == dblib.drvPath
       && tvp.php.metadata.families.igbinary.extensionVersions == [ "3.2.17RC1" ]
       && tvp.php.metadata.upstreamIncluded == false;
     matrixInCatalogue = lib.all (

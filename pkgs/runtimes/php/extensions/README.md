@@ -14,6 +14,14 @@ the engine exactly. Inside the callback, `redis` selects the newest declared
 compatible PHPRedis release; `redis_6_3_0` pins that extension exactly. Extension
 packages are also accessible directly as `php_8_5.extensions.redis`.
 
+The default `php` alias now selects PHP 8.6. Bundled modules use that exact
+release's sources and SDK. APCu, igbinary, IMAP, Redis, MongoDB and Xdebug retain
+their declared PHP compatibility limits; their current TVP releases do not
+declare PHP 8.6 support. Select `php_8_5` for those modules.
+`php.profiles` exposes only built-in or declared-compatible modules for the
+default engine. Per-engine selectors continue to reject unsupported pairs;
+`php.metadata.families` reports the remaining compatibility gaps.
+
 Each module is built with the selected engine's `phpize`, headers and
 `php-config`. Loading a module built for a different PHP derivation is rejected
 during evaluation. This also covers PHP builds with different configuration,
