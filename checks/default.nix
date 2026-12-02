@@ -161,6 +161,7 @@
         cp ${../tools/provenance.py} provenance.py
         cp ${../tools/dependencies/test_provenance.py} test_provenance.py
         python3 -m unittest -v test_report test_recursive test_tree test_provenance >&2
+        PYTHONPATH=${../tools/consumer} python3 -B ${../tools/consumer/test_cli_dispatch.py} -v >&2
         printf '%s\n' 'Dependency inventory contracts passed.' > "$out"
       '';
   dependency-policy =

@@ -4,10 +4,17 @@ filters, comparison and default text are unchanged.
 For a readable focused query:
 
 ```sh
+tvp dependencies --tree nodejs_22_13_0
 nix run .#dependencies -- --tree nodejs_22_13_0
 nix run .#dependencies -- --tree nodejs_22_13_0 --depth 3
 nix run .#dependencies -- --recursive nodejs_22_13_0 --json > node-graph.json
 ```
+
+`tvp dependencies` forwards to this same tool, defaults to the immutable TVP
+source providing the installed CLI, and requires no downstream flake or
+lockfile. Pass `--flake` explicitly to query another TVP source. The standalone
+`tvp-dependencies` / `.#dependencies` command retains its current-directory
+default for repository work.
 
 The package shorthand selects `packages.NAME`; `--tree` implies `--recursive`.
 Root depth is zero and the default tree depth is two. Shared derivations are

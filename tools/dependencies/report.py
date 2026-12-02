@@ -297,7 +297,7 @@ def print_human(inventory, args):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="tvp-dependencies", description=__doc__)
     parser.add_argument("package", nargs="?", help="Canonical package name for a focused recursive query")
     parser.add_argument("--flake", default=".", help="Flake to snapshot once before evaluation (default: current directory)")
     parser.add_argument("--system", default=os.environ.get("TVP_DEPENDENCIES_SYSTEM", "x86_64-linux"))
