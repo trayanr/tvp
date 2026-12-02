@@ -285,14 +285,21 @@ in
       tools = [
         tools.grep
         tools.sed
+        tools.pkg-config
       ];
       run = ''
         pc="$out/lib/pkgconfig/libxml-2.0.pc"
         test "$(grep -c '^Libs\.private:' "$pc")" = 1
         test "$(grep -c '^Libs\.private:.*[[:space:]]-licu' "$pc" || true)" = 0
+        test "$(grep -c '^Requires\.private:' "$pc" || true)" = 0
+        test "$(grep -c '^Requires:' "$pc")" = 1
+        export PKG_CONFIG_LIBDIR=${lib.getDev final.icu}/lib/pkgconfig:${lib.getDev final.icu}/share/pkgconfig
+        export PKG_CONFIG_PATH=
         icu_libs="$(sed -n 's/^LDFLAGS = *//p' "$TVP_ARTIFACT_ROOT/${checkpoint}/source/Makefile")"
-        test "$icu_libs" = ${lib.escapeShellArg "-L${lib.getLib final.icu}/lib -licui18n -licuuc -licudata"}
-        sed -i "/^Libs\\.private:/s|$| $icu_libs|" "$pc"
+        test "$icu_libs" = "$(${tools.pkg-config}/bin/pkg-config --libs icu-i18n)"
+        # ICU 79 makes Common/Data private requirements. Let its metadata
+        # provide their complete static closure rather than copying shared flags.
+        sed -i '/^Requires:/aRequires.private: icu-i18n' "$pc"
       '';
     }
     (outputs.shebangs {
