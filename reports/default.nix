@@ -82,6 +82,12 @@ in
       strict = true;
     }
   );
+  dependencyRootsFor = import ../lib/dependency-selection.nix {
+    inherit (pkgs) lib;
+    inherit canonical variants construction compositions tools checks;
+    bases = legacyBases;
+    smokeBatches = tvp.smokeTests.batches;
+  };
   dependencyRoots = import ../lib/dependency-roots.nix {
     inherit (pkgs) lib;
     inherit tools checks;

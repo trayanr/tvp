@@ -5,6 +5,7 @@ ownedCLI.python {
   files = {
     "report.py" = ./report.py;
     "recursive.py" = ./recursive.py;
+    "tree.py" = ./tree.py;
   };
   entrypoint = "report.py";
   systemVariable = "TVP_DEPENDENCIES_SYSTEM";

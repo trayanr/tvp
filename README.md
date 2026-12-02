@@ -44,6 +44,24 @@ nix run .#dependencies -- --flake 'github:trayanr/tvp/REVISION' --system x86_64-
 nix run .#dependencies -- --json --compare dependencies.json
 ```
 
+For a focused build dependency tree, with shared dependencies shown once:
+
+```sh
+nix run .#tvp -- dependencies --tree nodejs_22_13_0
+nix run .#dependencies -- --tree nodejs_22_13_0
+nix run .#dependencies -- --tree nodejs_22_13_0 --depth 3
+nix run .#dependencies -- --recursive nodejs_22_13_0 --json > node-graph.json
+```
+
+These select the root before evaluating recipes. The tree describes transitive
+build inputs, including construction tools; it is not the installed runtime
+closure. See [dependency queries](tools/dependencies/README.md) for root groups,
+JSON formats and dependency-chain explanations.
+
+The public `tvp dependencies` command defaults to the TVP revision providing the
+CLI and works outside a TVP checkout. Use `--flake` to query a different TVP
+source. Other catalogue-maintenance tools remain separate flake apps.
+
 The report separates per-release edges from shared definition choices, requested
 selectors, and resolved releases. Bootstrap construction, matched SDK artifacts,
 broken releases, and borrowed infrastructure have separate scopes.

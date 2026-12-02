@@ -187,24 +187,28 @@ def compare(before, after):
     }
 
 
-def evaluate(flake, system):
+def snapshot(flake, system):
     metadata = json.loads(subprocess.check_output(
         ["nix", "flake", "metadata", "--json", "--no-write-lock-file", flake], text=True
     ))
     source = metadata.get("path")
     if not isinstance(source, str) or not source.startswith("/nix/store/"):
         raise ValueError("Nix did not return an immutable store source for --flake")
-    immutable = "path:" + source
-    inventory = json.loads(subprocess.check_output(
-        ["nix", "eval", "--json", "--offline", "--no-write-lock-file",
-         "--option", "allow-import-from-derivation", "false",
-         immutable + "#legacyPackages." + system + ".dependencyInventory"], text=True
-    ))
-    inventory["snapshot"] = {
-        "requestedFlake": flake, "flake": immutable, "system": system,
+    return {
+        "requestedFlake": flake, "flake": "path:" + source, "system": system,
         "locked": metadata.get("locked"), "revision": metadata.get("revision"),
         "fingerprint": metadata.get("fingerprint"),
     }
+
+
+def evaluate(flake, system):
+    frozen = snapshot(flake, system)
+    inventory = json.loads(subprocess.check_output(
+        ["nix", "eval", "--json", "--offline", "--no-write-lock-file",
+         "--option", "allow-import-from-derivation", "false",
+         frozen["flake"] + "#legacyPackages." + system + ".dependencyInventory"], text=True
+    ))
+    inventory["snapshot"] = frozen
     return inventory
 
 
@@ -293,10 +297,11 @@ def print_human(inventory, args):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="tvp-dependencies", description=__doc__)
+    parser.add_argument("package", nargs="?", help="Canonical package name for a focused recursive query")
     parser.add_argument("--flake", default=".", help="Flake to snapshot once before evaluation (default: current directory)")
     parser.add_argument("--system", default=os.environ.get("TVP_DEPENDENCIES_SYSTEM", "x86_64-linux"))
-    parser.add_argument("--json", action="store_true", help="Emit full evaluated inventory, summary and snapshot provenance")
+    parser.add_argument("--json", action="store_true", help="Emit the inventory or selected recursive graph with snapshot provenance")
     parser.add_argument("--details", action="store_true", help="Show individual matching choices and reasons")
     parser.add_argument("--kind", action="append", choices=KINDS, help="Filter by selector kind; repeatable")
     parser.add_argument("--scope", action="append", help="Filter by inventory scope; repeatable")
@@ -304,10 +309,22 @@ def main(argv=None):
     parser.add_argument("--exceptions", action="store_true", help="Show choices with structured compatibility/pin reasons")
     parser.add_argument("--compare", type=Path, help="Compare against a previous --json snapshot")
     parser.add_argument("--recursive", action="store_true", help="Inventory intended native build inputs; default roots: @canonical")
+    parser.add_argument("--tree", action="store_true", help="Show a readable dependency tree (implies --recursive)")
+    parser.add_argument("--depth", type=int, default=None, help="Tree depth, starting at zero for roots (default: 2)")
     parser.add_argument("--root", action="append", help="Recursive root label or @group from --list-roots; repeatable")
     parser.add_argument("--list-roots", action="store_true", help="List recursive root catalogue and groups")
     parser.add_argument("--why", help="Explain a reachable store path in recursive mode")
     args = parser.parse_args(argv)
+    if args.tree:
+        args.recursive = True
+    if args.depth is not None and (not args.tree or args.depth < 0):
+        parser.error("--depth requires --tree and a nonnegative depth")
+    if args.package:
+        if not args.recursive:
+            parser.error("a package name requires --recursive or --tree")
+        args.root = (args.root or []) + ["packages." + args.package]
+    if args.tree and (args.json or args.details or args.list_roots or args.why):
+        parser.error("--tree cannot be combined with --json, --details, --list-roots or --why")
     if (args.root or args.list_roots or args.why) and not args.recursive:
         parser.error("--root, --list-roots and --why require --recursive")
     if args.recursive and (args.compare or args.kind or args.scope or args.family or args.exceptions):
@@ -315,16 +332,22 @@ def main(argv=None):
     if args.list_roots and (args.root or args.why):
         parser.error("--list-roots cannot be combined with --root or --why")
     try:
-        inventory = evaluate(args.flake, args.system)
-        inventory["summary"] = summarize(inventory)
         if args.recursive:
             import recursive
-            inventory["recursive"] = recursive.collect(inventory["snapshot"], args.root, args.why, args.list_roots)
+            # A focused build graph must not first expand all selector choices,
+            # PHP pairs, checks, SDKs and unrelated package definitions.
+            frozen = snapshot(args.flake, args.system)
+            result = recursive.collect(frozen, args.root, args.why, args.list_roots)
             if args.json:
-                print(json.dumps(inventory, indent=2, sort_keys=True))
+                print(json.dumps({"schema": 2, "snapshot": frozen, "recursive": result}, indent=2, sort_keys=True))
+            elif args.tree:
+                from tree import print_tree
+                print_tree(result, max_depth=2 if args.depth is None else args.depth)
             else:
-                recursive.print_human(inventory["recursive"], args.details)
-            return 1 if inventory["recursive"]["state"] == "partial" else 0
+                recursive.print_human(result, args.details)
+            return 1 if result["state"] == "partial" else 0
+        inventory = evaluate(args.flake, args.system)
+        inventory["summary"] = summarize(inventory)
         if args.compare:
             before = json.loads(args.compare.read_text())
             summarize(before)

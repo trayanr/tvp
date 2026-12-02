@@ -59,6 +59,7 @@
             php
             graph
             dependencyRoots
+            dependencyRootsFor
             dependencyInventory
             provenanceDeclarations
             upstreamIsolationInventory
