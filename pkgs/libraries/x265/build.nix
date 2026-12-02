@@ -88,6 +88,9 @@ in
       SAVE
       END
       EOF_AR
+      # MRI SAVE timestamps the symbol index even with deterministic object
+      # members. Normalize it before retaining A, not only when stripping F.
+      ${tools.binutils}/bin/ranlib -D "$out/lib/libx265.a"
       test -f "$out/lib/pkgconfig/x265.pc"
     '')
     (steps.split "x265.finalize")
