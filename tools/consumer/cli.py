@@ -16,6 +16,8 @@ from audit import SEVERITIES, audit, exit_status, format_audit
 def parser():
     command_parser = argparse.ArgumentParser(prog="tvp", description=__doc__)
     commands = command_parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("dependencies", add_help=False,
+                        help="inspect TVP package dependencies (forwards to tvp-dependencies)")
     used = commands.add_parser("used", help="show the selected TVP packages")
     compare = commands.add_parser("diff", help="compare two existing lockfiles")
     update = commands.add_parser("update", help="preview a TVP input update")
@@ -124,8 +126,24 @@ def format_report(args, result):
     return "\n".join(lines)
 
 
-def main():
-    args = parser().parse_args()
+def dependency_flake():
+    # Installed alongside this entrypoint by the owned CLI definition.
+    config = Path(__file__).with_name("dependencies.json")
+    return json.loads(config.read_text())["flake"]
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    # Dependency queries target TVP itself, not a downstream flake's lockfile.
+    # The owned launcher prepends the declared dependency CLI provider to PATH.
+    if argv[:1] == ["dependencies"]:
+        try:
+            os.execvp("tvp-dependencies", ["tvp-dependencies", "--flake", dependency_flake(), *argv[1:]])
+        except (OSError, ValueError, KeyError) as error:
+            print(f"tvp: dependencies: {error}", file=sys.stderr)
+            return 1
+        return 0
+    args = parser().parse_args(argv)
     try:
         args.flake = args.flake.resolve(strict=True)
         if not (args.flake / "flake.nix").is_file():

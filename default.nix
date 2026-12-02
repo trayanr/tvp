@@ -125,6 +125,7 @@ let
       recipeSplitReport
       recipeSplitStrict
       dependencyRoots
+      dependencyRootsFor
       dependencyInventory
       provenanceDeclarations
       graph

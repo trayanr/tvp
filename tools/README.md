@@ -1,6 +1,6 @@
 # Repository tools
 
-All six apps are copied by `tools/lib/owned-cli.nix`, a direct derivation run by
+Repository apps are copied by `tools/lib/owned-cli.nix`, a direct derivation run by
 TVP Bash with TVP coreutils. It installs explicit Bash shebangs and checks each
 script with `bash -n` and TVP's package of the official static ShellCheck
 release. That validator has an explicit binary origin. The helper uses no stdenv
@@ -10,7 +10,7 @@ The four shell commands retain `errexit`, `nounset` and `pipefail`, and prepend
 their declared tools in order to the caller's PATH. The Python entrypoints exec
 TVP Python, forward every argument, and set their system variable from the
 selected native platform. The `tvp` command prepends its declared Nixpkgs Grype
-tooling dependency to PATH; other Python entrypoints leave PATH alone.
+tooling dependency and TVP dependency-query tool to PATH; other Python entrypoints leave PATH alone.
 The helper supports these scripts only; it is not a general packaging API.
 
 Explicit runtime utilities and interpreters, including jq, are TVP packages,
@@ -47,7 +47,27 @@ establish neither fresh execution, source approval nor ABI compatibility.
 
 ## Downstream TVP selections
 
-Run the `tvp` app from the consumer flake directory after it has a `flake.lock`.
+Install the `tvp` command into your user profile:
+
+```sh
+nix profile add github:trayanr/tvp#tvp
+```
+
+Then run `tvp used`, `tvp audit`, `tvp diff` or `tvp update --preview` from a
+consumer flake directory that has a `flake.lock`. The same package is exported as
+`inputs.tvp.packages.${system}.tvp` for development shells, Home Manager's
+`home.packages` and NixOS's `environment.systemPackages`. Installing or upgrading
+the CLI does not update the consumer's TVP input.
+
+The existing `nix run` app remains available.
+
+The public CLI also exposes `tvp dependencies`, which inspects TVP's own package
+build graph. It forwards all dependency-tool options and defaults to the TVP
+source providing the CLI, independently of the current directory. For example,
+`tvp dependencies --tree nodejs_22_13_0 --depth 1` prints a bounded text tree;
+use `--flake` to select another TVP source. Catalogue-maintenance tools remain
+separate apps rather than public `tvp` subcommands.
+
 Without `--attr`, all four consumer commands discover the current platform's
 `devShells`, `packages`, `checks` and `formatter` outputs. This evaluates their
 declared TVP inventory without building packages or running checks. The top-level

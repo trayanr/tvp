@@ -18,6 +18,7 @@ let
     consumer = pkgs.callPackage ./consumer {
       python3 = tvp.packages.python_3;
       grype = pkgs.grype;
+      dependencies = tools.dependencies;
       inherit ownedCLI;
     };
     dependencies = pkgs.callPackage ./dependencies {

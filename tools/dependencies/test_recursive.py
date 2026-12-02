@@ -4,7 +4,7 @@ import copy
 import io
 import json
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
 import recursive as r
@@ -136,10 +136,42 @@ class RecursiveTests(unittest.TestCase):
     def test_flags_fail_before_evaluation(self):
         for args in [["--root", "x"], ["--recursive", "--compare", "x"], ["--recursive", "--kind", "exact"],
                      ["--recursive", "--scope", "ordinary"], ["--recursive", "--exceptions"],
-                     ["--recursive", "--family", "x"], ["--recursive", "--list-roots", "--why", "x"]]:
+                     ["--recursive", "--family", "x"], ["--recursive", "--list-roots", "--why", "x"],
+                     ["--tree", "--json"], ["--depth", "1"], ["--tree", "--depth", "-1"],
+                     ["nodejs_22_13_0"], ["--tree", "--details"]]:
             with patch("report.evaluate") as evaluate, redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 report.main(args)
             evaluate.assert_not_called()
+
+    def test_recursive_query_skips_global_selector_inventory(self):
+        frozen = {"flake": "path:" + p("source"), "system": "x86_64-linux"}
+        graph = {"schema": 1, "state": "complete", "nodes": {}}
+        output = io.StringIO()
+        with patch("report.evaluate", side_effect=AssertionError("unrelated inventory evaluated")), \
+                patch("report.snapshot", return_value=frozen), \
+                patch("recursive.collect", return_value=graph) as collect, redirect_stdout(output):
+            self.assertEqual(report.main(["--recursive", "nodejs_22_13_0", "--json"]), 0)
+        collect.assert_called_once_with(frozen, ["packages.nodejs_22_13_0"], None, False)
+        self.assertEqual(json.loads(output.getvalue()), {"schema": 2, "snapshot": frozen, "recursive": graph})
+
+    def test_tree_shorthand_is_focused_and_retains_partial_exit_status(self):
+        graph = {"state": "partial"}
+        with patch("report.evaluate", side_effect=AssertionError("unrelated inventory evaluated")), \
+                patch("report.snapshot", return_value={}), \
+                patch("recursive.collect", return_value=graph) as collect, patch("tree.print_tree") as tree:
+            self.assertEqual(report.main(["--tree", "nodejs_22_13_0", "--depth", "3"]), 1)
+        collect.assert_called_once_with({}, ["packages.nodejs_22_13_0"], None, False)
+        tree.assert_called_once_with(graph, max_depth=3)
+
+    def test_root_labels_are_literal_data_in_nix_selection_expression(self):
+        label = 'packages.${builtins.abort "root label was interpolated"}'
+        with patch("recursive.evaluate", return_value={}) as evaluate, \
+                patch("recursive.collect_manifest", return_value={}) as collect:
+            r.collect({}, [label])
+        expression = evaluate.call_args.args[2]
+        self.assertIn(r'\${builtins.abort', expression)
+        self.assertEqual(evaluate.call_args.args[1], "dependencyRootsFor")
+        collect.assert_called_once_with({}, [label], None, False)
 
     def test_native_query_errors_are_structured_and_commands_are_metadata_only(self):
         manifest, _ = fixture()
@@ -152,6 +184,8 @@ class RecursiveTests(unittest.TestCase):
             self.assertEqual(result["state"], "partial")
             self.assertTrue(any(d["kind"] == "native-query-failed" for d in result["diagnostics"]))
             self.assertIn("--offline", evaluation.call_args.args[0])
+            self.assertTrue(any(".dependencyRootsFor" in arg for arg in evaluation.call_args.args[0]))
+            self.assertIn("--apply", evaluation.call_args.args[0])
             command = query.call_args.args[0]
             self.assertEqual(command[:3], ["nix", "derivation", "show"])
             self.assertIn("--stdin", command)

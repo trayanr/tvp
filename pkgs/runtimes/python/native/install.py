@@ -38,11 +38,12 @@ for p in root.rglob('*'):
 
 # Recompile only caches installed by upstream, using the target interpreter.
 # This repairs changed source hashes and avoids using construction Python's ABI.
+# Stable order also fixes marshal string-intern state across filesystem layouts.
 import json
 import subprocess
 caches = []
-for p in root.rglob('*.py'):
-    for cache in (p.parent / '__pycache__').glob(p.stem + '.*.pyc'):
+for p in sorted(root.rglob('*.py')):
+    for cache in sorted((p.parent / '__pycache__').glob(p.stem + '.*.pyc')):
         optimize = 2 if '.opt-2.' in cache.name else 1 if '.opt-1.' in cache.name else 0
         caches.append((str(p), str(cache), optimize))
 subprocess.run([str(root / 'bin/python3'), '-I', '-c', '''

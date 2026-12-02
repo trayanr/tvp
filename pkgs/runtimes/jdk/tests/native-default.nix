@@ -18,6 +18,14 @@ in
 package.testContext.mkSuite {
   inherit package tools;
   tests = {
+    assembly-reproducibility = {
+      tools = tools ++ [ spec.python ];
+      script = ''
+        ${spec.python}/bin/python3 -B ${./assembly-reproducibility.py} \
+          ${spec.assemblyStateScript} ${spec.assemblyScript}
+      '';
+      expected = "assembly-reproducible";
+    };
     version = {
       script = ''java -XshowSettings:properties -version 2>&1 | awk '$1=="java.version" {print $3}' '';
       expected = package.version;

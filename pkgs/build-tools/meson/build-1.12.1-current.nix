@@ -103,6 +103,8 @@ in
     (command "meson.build" ''
       ${final.python}/bin/python3 packaging/create_zipapp.py . --outfile meson.pyz \
         --interpreter "" --compress
+      # Patched files and their parent directories have build-clock mtimes.
+      ${final.python}/bin/python3 -B ${./owned/normalize-zipapp.py} meson.pyz
     '')
     (command "meson.install" ''
       install -Dm755 meson.pyz "$out/libexec/meson.pyz"
