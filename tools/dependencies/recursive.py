@@ -229,7 +229,10 @@ def inventory(manifest, roots, document, errors=()):
                     "derivations": len(result_nodes), "derivationEdges": edges,
                     "sourceInputs": len(sources), "sourceEdges": sum(len(n["inputSrcs"]) for n in result_nodes.values()),
                     "dynamicEdges": dynamic, "classifications": dict(sorted(classes.items()))},
-        "limits": LIMITS,
+        "registrationScope": manifest.get("registrationScope", "catalogue"),
+        "limits": LIMITS + ([
+            "Origin registrations cover selected roots only; unqueried catalogue and borrowed-provider classifications are omitted."
+        ] if manifest.get("registrationScope") == "selected-roots" else []),
     }
 
 
@@ -287,7 +290,15 @@ def collect_manifest(manifest, labels, target=None, list_roots=False):
 
 
 def collect(snapshot, labels, target=None, list_roots=False):
-    return collect_manifest(evaluate(snapshot, "dependencyRoots"), labels, target, list_roots)
+    if list_roots:
+        manifest = evaluate(snapshot, "dependencyRoots")
+    else:
+        # JSON encoding is a Nix string literal, never an expression supplied by
+        # a root label. The exported selector validates labels and groups.
+        literal = json.dumps(json.dumps(labels or ["@canonical"])).replace("${", "\\${")
+        apply = "select: select (builtins.fromJSON %s)" % literal
+        manifest = evaluate(snapshot, "dependencyRootsFor", apply)
+    return collect_manifest(manifest, labels, target, list_roots)
 
 
 def print_human(result, details=False):

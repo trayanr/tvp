@@ -139,6 +139,10 @@
   };
   bootstrap-audit-contracts = import ../bootstrap/check.nix { inherit tvp; };
   dependency-inventory =
+    let
+      selectionContracts = import ../lib/tests/dependency-selection.nix { inherit (pkgs) lib; };
+    in
+    assert builtins.all (value: value) (builtins.attrValues selectionContracts);
     pkgs.runCommand "tvp-dependency-inventory-tests"
       {
         nativeBuildInputs = [
@@ -152,9 +156,11 @@
         cp ${../tools/dependencies/test_report.py} test_report.py
         cp ${../tools/dependencies/recursive.py} recursive.py
         cp ${../tools/dependencies/test_recursive.py} test_recursive.py
+        cp ${../tools/dependencies/tree.py} tree.py
+        cp ${../tools/dependencies/test_tree.py} test_tree.py
         cp ${../tools/provenance.py} provenance.py
         cp ${../tools/dependencies/test_provenance.py} test_provenance.py
-        python3 -m unittest -v test_report test_recursive test_provenance >&2
+        python3 -m unittest -v test_report test_recursive test_tree test_provenance >&2
         printf '%s\n' 'Dependency inventory contracts passed.' > "$out"
       '';
   dependency-policy =
