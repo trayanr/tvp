@@ -7,6 +7,13 @@ util-linux's libuuid provider. The installed integration check loads all three
 procedural languages and the `xml2` and `uuid-ossp` extensions into a temporary
 server and exercises their behavior.
 
+PostgreSQL 10.0–10.12, 11.0–11.7, and 12.0–12.2 discover XML libraries through
+`xml2-config`. Its transitive ICU search directory can precede PostgreSQL's
+selected ICU provider. These recipes pass absolute ICU library operands to
+configure, so both versioned ICU providers can coexist. The integration check
+verifies the selected ICU libraries and exercises an ICU collation alongside
+the XML and XSLT extensions.
+
 | Feature | Release coverage |
 | --- | --- |
 | LZ4 compression | PostgreSQL 14 and later expose `--with-lz4`. |

@@ -159,7 +159,15 @@ in
       # OpenLDAP 2.5 merged the threaded libldap_r implementation into libldap.
       grep -Fq -- '-lldap_r' configure
       sed -i 's/-lldap_r\>/-lldap/g' configure
-      "$CONFIG_SHELL" ./configure --prefix="$out" --libdir="$out/lib" \
+      ${lib.optionalString needsXml2Config ''
+        # xml2-config adds its ICU library directory before PostgreSQL's own
+        # ICU_LIBS. Bind the declared provider explicitly when those differ.
+        grep -Fq 'pkg_cv_ICU_LIBS="$ICU_LIBS"' configure
+        export ICU_LIBS="${lib.getLib final.icu}/lib/libicui18n.so ${lib.getLib final.icu}/lib/libicuuc.so ${lib.getLib final.icu}/lib/libicudata.so"
+        for library in $ICU_LIBS; do
+          test -f "$library"
+        done
+      ''}"$CONFIG_SHELL" ./configure --prefix="$out" --libdir="$out/lib" \
         CFLAGS="''${CFLAGS:--O2} -std=gnu17" \
         --enable-nls --with-openssl --with-gssapi --with-icu --with-libxml --with-libxslt \
         --with-ldap --with-pam --with-uuid=e2fs --with-perl --with-python \

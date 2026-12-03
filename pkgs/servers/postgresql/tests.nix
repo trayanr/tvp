@@ -51,6 +51,13 @@ context.mkSuite {
         grep -Fxq '#define USE_LDAP 1' "$config"
         grep -Fxq '#define USE_PAM 1' "$config"
         grep -Fxq '#define ENABLE_NLS 1' "$config"
+        ${lib.optionalString features.icu ''
+          grep -Fxq '#define USE_ICU 1' "$config"
+          LD_TRACE_LOADED_OBJECTS=1 "${bin}/postgres" > libraries
+          for library in icui18n icuuc icudata; do
+            grep -Fq "${lib.getLib package.specification.icu}/lib/lib$library.so." libraries
+          done
+        ''}
         ${lib.optionalString features.numa ''
           grep -Fxq '#define USE_LIBNUMA 1' "$config"
         ''}
@@ -70,6 +77,11 @@ context.mkSuite {
           '<xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" version="1.0"><xsl:output method="text"/><xsl:template match="/"><xsl:value-of select="/data/value"/></xsl:template></xsl:stylesheet>'
         );
         SELECT uuid_generate_v5(uuid_ns_dns(), 'postgresql.org');
+        ${lib.optionalString features.icu ''
+          CREATE COLLATION tvp_icu (provider = icu, locale = 'en-US');
+          SELECT collprovider FROM pg_collation WHERE collname = 'tvp_icu';
+          SELECT lower('ABC' COLLATE tvp_icu), 'a' COLLATE tvp_icu < 'z';
+        ''}
         ${lib.optionalString features.lz4 ''
           CREATE TABLE lz4_data (value text COMPRESSION lz4);
           INSERT INTO lz4_data VALUES (repeat('tvp-', 4096));
@@ -85,6 +97,10 @@ context.mkSuite {
           "4|5|6"
           "7"
           "bc1c2b7f-cb7d-5fd7-8575-14d84d987e15"
+        ]
+        ++ lib.optionals features.icu [
+          "i"
+          "abc|t"
         ]
         ++ lib.optional features.lz4 "lz4"
         ++ lib.optional features.jit "t"
