@@ -234,7 +234,7 @@ let
         "6.9.4.9" = "sha256-CpKdGbY0g/KtUwFHfkxdciawLmxM5iYX3e4euSvaX8g=";
         "6.9.4.10" = "sha256-wZqM1FeeBW0W0NZy6U/BehBz+/X+Mrmav2lXamDSIfY=";
         "6.9.5.0" = "sha256-rrTJ5zEVh+hsd1e5SaIBNpUzm1IUAtYXAobZRZswvyk=";
-        "6.9.5.1" = "sha256-vjx4ZRtAqgqxeG66nwoGmX9VK5In/IXoUQPvjcVf9Lo=";
+        "6.9.5.1" = perlModuleRepair def "6.9.5.1" "sha256-vjx4ZRtAqgqxeG66nwoGmX9VK5In/IXoUQPvjcVf9Lo=";
         "6.9.5.2" = "sha256-vuWbFopniPl2UtkqPJoH9ea1+dlAdsa4uLOHlObu4Ss=";
         "6.9.5.3" = "sha256-Psnh1258Xu23mPkJE3U9F0cq+HsRUxyKxVvTNWV146A=";
         "6.9.5.4" = "sha256-RVDYppwxJKevmbZUKXCZO5Z7hA0Qy1DYM4x2c6pIURM=";
@@ -947,7 +947,7 @@ let
         "7.1.0.5" = "sha256-A/n0vSU/AGGsw7PxPMvKhp2i7w+o9dwZUwkpgOfVGcY=";
         "7.1.0.6" = "sha256-DpJaHmGSvykIv88ame7CcfNoRGY6s7bSaQzaqhG5KMc=";
         "7.1.0.7" = "sha256-YHu57V1P6mdh9X0dLaDMz1GCFzhKkEMalknxP1Xgkts=";
-        "7.1.0.8" = "sha256-PZsx/264QIz2EMi7uCC15GAQwhrswSlrkFvmDuHRJ6c=";
+        "7.1.0.8" = perlModuleRepair def "7.1.0.8" "sha256-PZsx/264QIz2EMi7uCC15GAQwhrswSlrkFvmDuHRJ6c=";
         "7.1.0.9" = perlModuleRepair def "7.1.0.9" "sha256-sEOy968G9Yr5eJ4cQqrrg98oBJRP4UtM2rKtDIXjaJM=";
         "7.1.0.10" = "sha256-ohOdqafC6X8ohh37GJhvHQNDXPcujuTMcgpJl7X6jWY=";
         "7.1.0.11" = "sha256-FFLxo96kjN2XrLyazBGkUWoLub+7eRQrmCLvIipM5qM=";
