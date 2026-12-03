@@ -34,6 +34,11 @@ in
 procedure
 // {
   inherit freetds;
+  # PHP 8.6's SDK links FreeTDS's TLS libraries directly into the module.
+  # Resolve them through FreeTDS's provider, which can differ from PHP's TLS ABI.
+  runtime.libraries =
+    procedure.runtime.libraries
+    ++ lib.optional (lib.versionAtLeast final.php.version "8.6") final.freetds.specification.openssl;
   plan = context.steps.insertAfter "source.unpack" [
     {
       name = "php-pdo_dblib.select-source";

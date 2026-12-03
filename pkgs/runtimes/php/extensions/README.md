@@ -283,6 +283,10 @@ checks use a temporary loopback FTP fixture and perform an encrypted login
 and command exchange. The OpenSSL CLI creates the fixture certificate during
 testing.
 
+PHP 8.6 deprecates mbstring's Oniguruma regular-expression functions. They
+remain enabled; the installed check verifies the expected deprecation notices
+alongside the multibyte text and regular-expression results.
+
 GD, Gettext, GMP, and Sodium also use the matching source and SDK for every
 packaged PHP release from 8.2 onward. GD uses PHP's bundled libgd with PNG,
 JPEG, WebP, and FreeType. AVIF and XPM are disabled. The codec libraries and
