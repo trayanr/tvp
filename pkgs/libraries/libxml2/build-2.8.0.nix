@@ -241,90 +241,139 @@ in
       tools = environment.tools ++ [ tools.python ];
     };
   upstreamProfile = "source-bound-capture";
-  plan = final.productionPlan ++ [
-    (steps.split "libxml2.finalize")
-    (outputs.copyArtifacts { })
-    {
-      name = "libxml2.drop-build-tree";
-      tools = [ tools.coreutils ];
-      run = ''rm -rf -- "$out/${checkpoint}"'';
-    }
-    {
-      name = "libxml2.relocate";
+  plan =
+    final.productionPlan
+    ++ [
+      (steps.split "libxml2.finalize")
+      (outputs.copyArtifacts { })
+      {
+        name = "libxml2.drop-build-tree";
+        tools = [ tools.coreutils ];
+        run = ''rm -rf -- "$out/${checkpoint}"'';
+      }
+      {
+        name = "libxml2.relocate";
+        tools = [
+          tools.python
+          tools.binutils
+          tools.patchelf
+        ];
+        run = ''
+          mkdir finalize-helper
+          cp ${./ordinary/finalize.py} finalize-helper/finalize.py
+          cp ${./ordinary/elf.py} finalize-helper/elf.py
+          ${tools.python}/bin/python3 -B finalize-helper/finalize.py "$out" "$TVP_ARTIFACT_ROOT" ${tools.binutils}/bin/readelf ${tools.patchelf}/bin/patchelf
+        '';
+      }
+      {
+        name = "libxml2.repair-static-pkg-config";
+        enabled = final.installedInterface.repairPrivateLzma or false;
+        tools = [
+          tools.grep
+          tools.sed
+        ];
+        run = ''
+          pc="$out/lib/pkgconfig/libxml-2.0.pc"
+          test "$(grep -c '^Libs\.private:' "$pc")" = 1
+          test "$(grep -c '^Libs\.private:.*[[:space:]]-llzma\([[:space:]]\|$\)' "$pc" || true)" = 0
+          lzma_libs="$(sed -n 's/^LZMA_LIBS = //p' "$TVP_ARTIFACT_ROOT/${checkpoint}/source/Makefile")"
+          test "$lzma_libs" = ${lib.escapeShellArg "-L${lib.getDev final.liblzma}/lib -llzma"}
+          sed -i "/^Libs\\.private:/s|$| $lzma_libs|" "$pc"
+        '';
+      }
+      {
+        name = "libxml2.repair-static-icu-pkg-config";
+        enabled = (final.installedInterface.repairPrivateIcu or false) && final.icu != null;
+        tools = [
+          tools.grep
+          tools.sed
+          tools.pkg-config
+        ];
+        run = ''
+          pc="$out/lib/pkgconfig/libxml-2.0.pc"
+          test "$(grep -c '^Libs\.private:' "$pc")" = 1
+          test "$(grep -c '^Libs\.private:.*[[:space:]]-licu' "$pc" || true)" = 0
+          test "$(grep -c '^Requires\.private:' "$pc" || true)" = 0
+          test "$(grep -c '^Requires:' "$pc")" = 1
+          export PKG_CONFIG_LIBDIR=${lib.getDev final.icu}/lib/pkgconfig:${lib.getDev final.icu}/share/pkgconfig
+          export PKG_CONFIG_PATH=
+          icu_libs="$(sed -n 's/^LDFLAGS = *//p' "$TVP_ARTIFACT_ROOT/${checkpoint}/source/Makefile")"
+          test "$icu_libs" = "$(${tools.pkg-config}/bin/pkg-config --libs icu-i18n)"
+          # ICU 79 makes Common/Data private requirements. Let its metadata
+          # provide their complete static closure rather than copying shared flags.
+          sed -i '/^Requires:/aRequires.private: icu-i18n' "$pc"
+        '';
+      }
+    ]
+    ++ lib.optional (final.icu != null && !(final.installedInterface.repairPrivateIcu or false)) {
+      name = "libxml2.complete-static-icu-pkg-config";
       tools = [
+        tools.grep
+        tools.sed
+        tools.pkg-config
         tools.python
-        tools.binutils
-        tools.patchelf
-      ];
-      run = ''
-        mkdir finalize-helper
-        cp ${./ordinary/finalize.py} finalize-helper/finalize.py
-        cp ${./ordinary/elf.py} finalize-helper/elf.py
-        ${tools.python}/bin/python3 -B finalize-helper/finalize.py "$out" "$TVP_ARTIFACT_ROOT" ${tools.binutils}/bin/readelf ${tools.patchelf}/bin/patchelf
-      '';
-    }
-    {
-      name = "libxml2.repair-static-pkg-config";
-      enabled = final.installedInterface.repairPrivateLzma or false;
-      tools = [
-        tools.grep
-        tools.sed
       ];
       run = ''
         pc="$out/lib/pkgconfig/libxml-2.0.pc"
         test "$(grep -c '^Libs\.private:' "$pc")" = 1
-        test "$(grep -c '^Libs\.private:.*[[:space:]]-llzma\([[:space:]]\|$\)' "$pc" || true)" = 0
-        lzma_libs="$(sed -n 's/^LZMA_LIBS = //p' "$TVP_ARTIFACT_ROOT/${checkpoint}/source/Makefile")"
-        test "$lzma_libs" = ${lib.escapeShellArg "-L${lib.getDev final.liblzma}/lib -llzma"}
-        sed -i "/^Libs\\.private:/s|$| $lzma_libs|" "$pc"
-      '';
-    }
-    {
-      name = "libxml2.repair-static-icu-pkg-config";
-      enabled = (final.installedInterface.repairPrivateIcu or false) && final.icu != null;
-      tools = [
-        tools.grep
-        tools.sed
-      ];
-      run = ''
-        pc="$out/lib/pkgconfig/libxml-2.0.pc"
-        test "$(grep -c '^Libs\.private:' "$pc")" = 1
-        test "$(grep -c '^Libs\.private:.*[[:space:]]-licu' "$pc" || true)" = 0
-        icu_libs="$(sed -n 's/^LDFLAGS = *//p' "$TVP_ARTIFACT_ROOT/${checkpoint}/source/Makefile")"
-        test "$icu_libs" = ${lib.escapeShellArg "-L${lib.getLib final.icu}/lib -licui18n -licuuc -licudata"}
-        sed -i "/^Libs\\.private:/s|$| $icu_libs|" "$pc"
-      '';
-    }
-    (outputs.shebangs {
-      paths = [ "bin/xml2-config" ];
-      names = [
-        "sh"
-        "bash"
-      ];
-      interpreter = "${final.runtime.shell}/bin/bash";
-    })
-    (outputs.strip {
-      paths = elfPaths;
-      flags = [
-        "-S"
-        "-p"
-      ];
-      elfKinds = [ "runtime" ];
-    })
-    (outputs.stripArchives { paths = [ "lib/libxml2.a" ]; })
-    (outputs.rpaths {
-      base = final.base;
-      paths = elfPaths;
-      libraries = final.runtime.libraries;
-      elfKinds = [ "runtime" ];
-    })
-    (outputs.development { libraries = final.runtime.libraries; })
+        test "$(grep -c '^Requires\.private:' "$pc" || true)" = 0
+        test "$(grep -c '^Requires:' "$pc")" = 1
+        export PKG_CONFIG_LIBDIR=${lib.getDev final.icu}/lib/pkgconfig:${lib.getDev final.icu}/share/pkgconfig
+        export PKG_CONFIG_PATH=
+        icu_libs="$(sed -n 's/^ICU_LIBS = *//p' "$TVP_ARTIFACT_ROOT/${checkpoint}/source/Makefile")"
+        test -n "$icu_libs"
+        test "$icu_libs" = "$(${tools.pkg-config}/bin/pkg-config --libs icu-i18n)"
+        # 2.9 records ICU's shared flags. Its provider owns the complete static
+        # closure, including Common/Data after ICU 79 made them private inputs.
+        ${tools.python}/bin/python3 -B - "$pc" "$icu_libs" <<'PY'
+        from pathlib import Path
+        import sys
 
-    (outputs.checkPaths {
-      paths = elfPaths;
-      elfKinds = [ "runtime" ];
-    })
-  ];
+        path = Path(sys.argv[1])
+        prefix = "Libs.private: " + sys.argv[2]
+        lines = path.read_text().splitlines()
+        matches = [index for index, line in enumerate(lines) if line.startswith(prefix)]
+        assert len(matches) == 1, "Expected the captured ICU flags in Libs.private"
+        index = matches[0]
+        lines[index] = "Libs.private:" + lines[index][len(prefix):]
+        assert "-licu" not in lines[index], "Unexpected remaining ICU link flags"
+        index = lines.index("Requires:")
+        lines.insert(index + 1, "Requires.private: icu-i18n")
+        path.write_text("\n".join(lines) + "\n")
+        PY
+      '';
+    }
+    ++ [
+      (outputs.shebangs {
+        paths = [ "bin/xml2-config" ];
+        names = [
+          "sh"
+          "bash"
+        ];
+        interpreter = "${final.runtime.shell}/bin/bash";
+      })
+      (outputs.strip {
+        paths = elfPaths;
+        flags = [
+          "-S"
+          "-p"
+        ];
+        elfKinds = [ "runtime" ];
+      })
+      (outputs.stripArchives { paths = [ "lib/libxml2.a" ]; })
+      (outputs.rpaths {
+        base = final.base;
+        paths = elfPaths;
+        libraries = final.runtime.libraries;
+        elfKinds = [ "runtime" ];
+      })
+      (outputs.development { libraries = final.runtime.libraries; })
+
+      (outputs.checkPaths {
+        paths = elfPaths;
+        elfKinds = [ "runtime" ];
+      })
+    ];
   tvp.features = {
     inherit (final) doCheck;
     libraryAbi = final.installedInterface.sonameMajor;
