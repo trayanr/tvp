@@ -700,6 +700,7 @@ let
         "8.2.33" = "sha256-mlJdTbEjft5AjkVLRvWpO55F2D1xdTWS4/khkD2Rfgc=";
         "8.2.34" = "sha256-tCpYgXrN8+Zy1Jeo9TFMHugBtMqU665Bh4vSnPd2QQU=";
         "8.2.35" = "sha256-nbQgTwotGREneugyGF4Hu0w7NVl3J1OnDSloyjRtaRA=";
+        "8.2.36" = "sha256-yHHb3BzT2JjkhjLItfzHPxsOHLsV74Flec7X8q4Wlqg=";
       };
     }
 
@@ -792,6 +793,7 @@ let
         "8.3.33" = "sha256-9DVm2kgqvrFhSlEtq+2nSWeEfOjhdql3OQ16EV54Ev0=";
         "8.3.35" = "sha256-5gOWJ2/VfoIQ+IkZ2azUqrmNZfu39DHBMoXKH7BP8gU=";
         "8.3.36" = "sha256-yT80Qfh/arFWvvRDLbIV1+YcosAYO7OiqijZiGq1n1M=";
+        "8.3.37" = "sha256-zdLthnyxBOzs/3wCkhQsgHxoprbaGxFOrU1Yb7piik8=";
       };
     }
     {
@@ -816,6 +818,7 @@ let
         "8.4.25" = "sha256-XN4dqXa3KPoJ5rVJpMivzQwYAzcCjazzT3OxG+UCU9s=";
         "8.4.26" = "sha256-wkirrrxLt3e4CWjwdg2g2o6YmDbolsn/Y3tnddfTdmI=";
         "8.4.27" = "sha256-W6/tmZTBpJeWsltfYcIskYO/4Ea2rMezY4QtA8d/ly8=";
+        "8.4.28" = "sha256-3v/IjGD8+5n2g6n2aJ6ckc9Bt8ulC9XwGiMqmMJ/LNQ=";
       };
     }
     {
@@ -856,7 +859,26 @@ let
 
         };
       };
-      releases."8.5.12" = "sha256-gaD0UDSehLCOtD+qhfikyDVoTzzBxQRxd10TF6BGxSU=";
+      releases = {
+        "8.5.12" = "sha256-gaD0UDSehLCOtD+qhfikyDVoTzzBxQRxd10TF6BGxSU=";
+        "8.5.13" = "sha256-Ousgp+Zn4ZeSl0f3YEdAkZb5HwFyNXQ5MZy6NE34s+E=";
+      };
+    }
+    {
+      def = {
+        builder = ./build-native-8.5.12.nix;
+        # PHP and Zend sources switch to BSD-3-Clause starting with PHP 8.6.
+        opts.packageLicense = pkgs.lib.licenses.bsd3;
+        deps = {
+          openssl = tvp.packages.openssl;
+          zlib = tvp.packages.zlib_1;
+          libxml2 = tvp.packages.libxml2_2;
+          readline = tvp.packages.readline_8;
+          ncurses = tvp.packages.ncurses_6;
+          sqlite = tvp.packages.sqlite_3;
+        };
+      };
+      releases."8.6.0" = "sha256-YjN9zN49n8w5eX1FKfQmN2EwNurzh1NTwgaHTlgTo8E=";
     }
 
   ];

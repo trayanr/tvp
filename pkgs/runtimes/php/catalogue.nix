@@ -50,6 +50,9 @@ in
   profiles =
     let
       php = tvp.packages.php;
+      available = lib.filterAttrs (
+        name: _: extensions.builtIn php name || compatibleReleases php name != { }
+      ) extensions.versionTables;
     in
     builtins.mapAttrs (
       name: _:
@@ -57,7 +60,7 @@ in
         extensions =
           if extensions.builtIn php name then [ ] else extensions.runtimeModules php php.extensions.${name};
       }
-    ) extensions.versionTables
+    ) available
     // {
       mysql = php.withExtensions {
         extensions = available: [

@@ -12,6 +12,7 @@
   readline,
   ncurses,
   sqlite,
+  packageLicense ? lib.licenses.php301,
   testFeatures ? { },
   doCheck ? true,
 }:
@@ -38,6 +39,7 @@ in
     readline
     ncurses
     sqlite
+    packageLicense
     testFeatures
     doCheck
     ;
@@ -188,7 +190,7 @@ in
   meta = {
     description = "General-purpose PHP interpreter";
     homepage = "https://www.php.net/";
-    license = lib.licenses.php301;
+    license = final.packageLicense;
     platforms = [ "x86_64-linux" ];
     mainProgram = "php";
   };
