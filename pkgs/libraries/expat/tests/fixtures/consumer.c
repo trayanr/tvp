@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 static int count;
-static void start(void *ctx, const char *name, const char **attrs) { ++count; }
+static void start(void *ctx, const XML_Char *name, const XML_Char **attrs) { ++count; }
 int main(void) {
   XML_Parser p=XML_ParserCreate(NULL);
   XML_SetElementHandler(p, start, NULL);

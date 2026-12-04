@@ -2,6 +2,7 @@
 { package }:
 let
   p = package;
+  upstreamSupported = p.specification.characterType == "char";
   force = q: builtins.tryEval (builtins.deepSeq q.drvPath true);
   same = q: q.drvPath == p.drvPath && q.artifact.drvPath == p.artifact.drvPath;
   source = p.override { src = builtins.toFile "customization-source" "explicit source control"; };
@@ -78,18 +79,22 @@ let
     specificationDisablesPolicy =
       !(editedPolicy.specification.upstreamCheck.enabled) && !(editedPolicy.tests ? upstream);
     specificationReenablesPolicy =
-      reenabled.specification.upstreamCheck.enabled && reenabled.tests ? upstream;
+      reenabled.specification.upstreamCheck.enabled == upstreamSupported
+      && (reenabled.tests ? upstream) == upstreamSupported;
     directPolicyDisables =
       !(directPolicy.specification.upstreamCheck.enabled) && !(directPolicy.tests ? upstream);
     metadataDoesNotDrivePolicy =
-      metadataOnly.specification.upstreamCheck.enabled && metadataOnly.tests ? upstream;
+      metadataOnly.specification.upstreamCheck.enabled == upstreamSupported
+      && (metadataOnly.tests ? upstream) == upstreamSupported;
     testPolicyReusesProduction =
       same unchecked && same editedPolicy && same reenabled && same directPolicy;
     disabledPolicyIsLazy = same poisoned && !(poisoned.tests ? upstream);
     commandIsIndependent =
-      same changedCommand && changedCommand.tests.upstream.drvPath != p.tests.upstream.drvPath;
+      same changedCommand
+      && (!upstreamSupported || changedCommand.tests.upstream.drvPath != p.tests.upstream.drvPath);
     preparationIsIndependent =
-      same changedPreparation && changedPreparation.tests.upstream.drvPath != p.tests.upstream.drvPath;
+      same changedPreparation
+      && (!upstreamSupported || changedPreparation.tests.upstream.drvPath != p.tests.upstream.drvPath);
     disabledFeatureReportsPolicy = !(unchecked.specification.tvp.features.doCheck);
   };
   failed = builtins.filter (name: !results.${name}) (builtins.attrNames results);
