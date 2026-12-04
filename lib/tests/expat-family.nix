@@ -71,11 +71,42 @@ let
   historical = import ../../pkgs/libraries/expat/tests/construction-callers.nix { inherit pkgs tvp; };
   rejects = value: !(builtins.tryEval (builtins.deepSeq value true)).success;
   results = {
-    wholeFamily = builtins.attrNames versionTable == [
-      "2.11.0"
-      "2.9.0"
-    ];
-    oneProcedure = builtins.all (release: builtins.baseNameOf release.def.builder == "build.nix") releases;
+    wholeFamily =
+      builtins.attrNames versionTable == [
+        "2.11.0"
+        "2.9.0"
+      ];
+    oneProcedure = builtins.all (
+      release: builtins.baseNameOf release.def.builder == "build.nix"
+    ) releases;
+    namedProfiles =
+      builtins.attrNames family.variants == [
+        "static"
+        "utf16"
+        "utf16-static"
+      ];
+    profilesCoverBothReleases = builtins.all (
+      profile: builtins.attrNames profile == builtins.attrNames family.canonical
+    ) (builtins.attrValues family.variants);
+    staticProfile = builtins.all (
+      q:
+      q.tvp.features.static
+      && !q.tvp.features.shared
+      && lib.hasInfix "--static" (builtins.head q.tests.consumer.buildSteps).run
+    ) (builtins.attrValues family.variants.static);
+    utf16Profiles = builtins.all (
+      q:
+      q.specification.characterType == "ushort"
+      && q.specification.installedInterface.characterBytes == 2
+      && q.specification.installedInterface.consumerDefines == [ "XML_UNICODE" ]
+      && q.specification.installedInterface.soname == "libexpatw.so.1"
+      && !(q.tests ? upstream)
+      && !(q.tests ? xmlwf)
+      && q.tests ? api-features
+      && q.tests ? entity
+      && q.tests ? cmake
+    ) (builtins.attrValues family.variants.utf16 ++ builtins.attrValues family.variants.utf16-static);
+    unsupportedWcharRejected = rejects (p.override { characterType = "wchar_t"; }).drvPath;
     implicitNoLibraryDependencies = builtins.all (release: release.def.deps == { }) releases;
     oneSplit = builtins.length (builtins.filter (s: (s.kind or "") == "split") p.buildSteps) == 1;
     productionHasNoTests =

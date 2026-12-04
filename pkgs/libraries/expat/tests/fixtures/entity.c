@@ -1,12 +1,12 @@
 #include <expat.h>
 #include <stdio.h>
 #include <string.h>
-static char text[16];
+static XML_Char text[16];
 static size_t used;
-static void characters(void *context, const char *data, int length) {
+static void characters(void *context, const XML_Char *data, int length) {
   (void)context;
-  if (length < 0 || used + (size_t)length >= sizeof text) return;
-  memcpy(text + used, data, (size_t)length);
+  if (length < 0 || used + (size_t)length >= sizeof text / sizeof text[0]) return;
+  memcpy(text + used, data, (size_t)length * sizeof text[0]);
   used += (size_t)length;
   text[used] = 0;
 }
@@ -17,7 +17,7 @@ int main(void) {
   XML_SetCharacterDataHandler(parser, characters);
   int ok = XML_Parse(parser, xml, (int)strlen(xml), XML_TRUE) == XML_STATUS_OK;
   XML_ParserFree(parser);
-  if (!ok || strcmp(text, "42")) return 2;
-  puts(text);
+  if (!ok || used != 2 || text[0] != '4' || text[1] != '2') return 2;
+  puts("42");
   return 0;
 }

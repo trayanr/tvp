@@ -34,10 +34,30 @@ let
     tests = import ./tests;
   };
   canonical = tvp.lib.packages.mkVersions family;
+  variants = tvp.lib.packages.mkVariants (
+    family
+    // {
+      inherit pkgs;
+      profiles =
+        builtins.mapAttrs
+          (_: opts: {
+            base = family.versionTable."2.9.0".def.base;
+            versions = builtins.mapAttrs (_: _: { inherit opts; }) family.versionTable;
+          })
+          {
+            static.buildFeatures.shared = false;
+            utf16.characterType = "ushort";
+            utf16-static = {
+              characterType = "ushort";
+              buildFeatures.shared = false;
+            };
+          };
+    }
+  );
 in
 {
   recipes.expat = family;
-  inherit canonical;
+  inherit canonical variants;
   inherit (family) instantiate;
   aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
 }

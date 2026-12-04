@@ -6,6 +6,7 @@
   src,
   version,
   doCheck ? true,
+  characterType ? "char",
   cmakeFlags ? [ ],
   buildFeatures ? { },
   sourceLayout ? { },
@@ -20,8 +21,23 @@ let
     environment = final.environment;
   };
   checkpoint = "nix-support/expat-build-tree";
+  wide = final.characterType == "ushort";
+  libraryName = "expat${lib.optionalString wide "w"}";
   onOff = value: if value then "ON" else "OFF";
   productionFlags =
+    assert
+      lib.elem final.characterType [
+        "char"
+        "ushort"
+      ]
+      || throw "Expat: characterType must be char or ushort; wchar_t needs a matching short-wchar libc";
+    assert
+      !wide
+      || !(final.buildFeatures.tools || final.buildFeatures.examples)
+      || throw "Expat: upstream does not support tools or examples with characterType ushort";
+    assert
+      !(builtins.any (flag: lib.hasPrefix "-DEXPAT_CHAR_TYPE" flag) final.cmakeFlags)
+      || throw "Expat: select the character ABI through characterType, not cmakeFlags";
     assert
       !(builtins.any (flag: lib.hasPrefix "-DEXPAT_BUILD_TESTS" flag) final.cmakeFlags)
       || throw "Expat: configure upstream tests through upstreamPolicy, not production cmakeFlags";
@@ -36,6 +52,7 @@ let
       "-DEXPAT_BUILD_TOOLS=${onOff final.buildFeatures.tools}"
       "-DEXPAT_BUILD_EXAMPLES=${onOff final.buildFeatures.examples}"
     ]
+    ++ lib.optional wide "-DEXPAT_CHAR_TYPE=ushort"
     ++ final.cmakeFlags
     ++ [ "-DEXPAT_BUILD_TESTS=OFF" ];
 in
@@ -46,14 +63,15 @@ in
     src
     version
     doCheck
+    characterType
     cmakeFlags
     ;
   inherit (tools) bash coreutils;
   buildFeatures = {
     docs = false;
     shared = true;
-    tools = true;
-    examples = true;
+    tools = !wide;
+    examples = !wide;
   }
   // buildFeatures;
   # Keep the compiled CMake tree under source, so the shared checkpoint helper
@@ -69,7 +87,10 @@ in
       "lib/pkgconfig"
       "lib/cmake"
     ];
-    soname = "libexpat.so.1";
+    inherit libraryName;
+    soname = "lib${libraryName}.so.1";
+    characterBytes = if wide then 2 else 1;
+    consumerDefines = lib.optional wide "XML_UNICODE";
   }
   // installedInterface;
   environment = {
@@ -148,28 +169,40 @@ in
         ${lib.escapeShellArgs final.upstreamPolicy.ctestFlags} -j "$NIX_BUILD_CORES"
     '')
     // {
-      enabled = final.doCheck;
+      # Upstream does not support its tools, examples or test runner for ushort.
+      # The named UTF-16 profiles retain their own installed consumer checks.
+      enabled = final.doCheck && !wide;
     };
-  plan = final.productionPlan ++ [
-    (steps.split "expat.finalize")
-    (outputs.copyArtifacts { })
-    {
-      name = "expat.drop-build-tree";
-      tools = [ tools.coreutils ];
-      run = ''${tools.coreutils}/bin/rm -rf -- "$out/${checkpoint}"'';
-    }
-    (outputs.relocateText { paths = final.installedInterface.relocatedText; })
-    (outputs.strip { paths = final.installedInterface.elfPaths; })
-    (outputs.rpaths {
-      paths = final.installedInterface.elfPaths;
-      libraries = final.runtime.libraries;
-      dlopenDirectories = final.runtime.dlopenDirectories or [ ];
-    })
-    (outputs.development { libraries = final.development.libraries; })
-    (outputs.checkPaths { paths = final.installedInterface.elfPaths; })
-  ];
+  plan =
+    final.productionPlan
+    ++ [
+      (steps.split "expat.finalize")
+      (outputs.copyArtifacts { })
+      {
+        name = "expat.drop-build-tree";
+        tools = [ tools.coreutils ];
+        run = ''${tools.coreutils}/bin/rm -rf -- "$out/${checkpoint}"'';
+      }
+      (outputs.relocateText { paths = final.installedInterface.relocatedText; })
+      (outputs.strip { paths = final.installedInterface.elfPaths; })
+    ]
+    ++ lib.optional (!final.buildFeatures.shared) (
+      outputs.stripArchives { paths = [ "lib/lib${libraryName}.a" ]; }
+    )
+    ++ [
+      (outputs.rpaths {
+        paths = final.installedInterface.elfPaths;
+        libraries = final.runtime.libraries;
+        dlopenDirectories = final.runtime.dlopenDirectories or [ ];
+      })
+      (outputs.development { libraries = final.development.libraries; })
+      (outputs.checkPaths { paths = final.installedInterface.elfPaths; })
+    ];
   tvp.features = {
     doCheck = final.upstreamCheck.enabled;
+    characterType = final.characterType;
+    characterBytes = final.installedInterface.characterBytes;
+    utf16 = wide;
     shared = final.buildFeatures.shared;
     static = !final.buildFeatures.shared;
   };
