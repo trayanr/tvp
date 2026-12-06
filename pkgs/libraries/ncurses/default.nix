@@ -172,10 +172,25 @@ let
     tests = import ./tests/installed.nix;
   };
   canonical = tvp.lib.packages.mkVersions family;
+  variants = tvp.lib.packages.mkVariants (
+    family
+    // {
+      inherit pkgs;
+      profiles.termlib = {
+        # Upstream supports a separate libtinfo ABI alongside the wide curses
+        # library. Keep the existing monolithic releases independently selectable.
+        base = family.versionTable."5.9".def.base;
+        versions = {
+          "5.9".opts.termlib = true;
+          "6.6".opts.termlib = true;
+        };
+      };
+    }
+  );
 in
 {
   recipes.ncurses = family;
-  inherit canonical;
+  inherit canonical variants;
   inherit (family) instantiate;
   aliases = tvp.lib.packages.mkAliases {
     inherit pname versionTable canonical;

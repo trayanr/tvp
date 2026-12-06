@@ -9,6 +9,7 @@
   doCheck ? true,
   cStandard ? null,
   cxxStandard ? null,
+  termlib ? false,
 }:
 final:
 let
@@ -31,6 +32,7 @@ in
     doCheck
     cStandard
     cxxStandard
+    termlib
     ;
   inherit (tools) bash coreutils;
   buildFeatures = {
@@ -42,6 +44,7 @@ in
     widec = true;
     cxx = true;
     pkgConfig = true;
+    termlib = final.termlib;
     libName = "ncursesw";
     shared = true;
     static = true;
@@ -53,7 +56,8 @@ in
     (if final.features.widec then "--enable-widec" else "--disable-widec")
     (if final.features.cxx then "--with-cxx-binding" else "--without-cxx-binding")
     (if final.features.pkgConfig then "--enable-pc-files" else "--disable-pc-files")
-  ];
+  ]
+  ++ lib.optional final.features.termlib "--with-termlib=tinfo";
   environment = {
     tools = [
       tools.gnumake

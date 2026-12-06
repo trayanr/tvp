@@ -11,6 +11,7 @@
   hardeningDisable ? [ "format" ],
   cStandard ? "gnu89",
   cxxStandard ? "gnu++98",
+  termlib ? false,
 }:
 final:
 let
@@ -47,6 +48,7 @@ in
     hardeningDisable
     cStandard
     cxxStandard
+    termlib
     ;
   inherit (tools) bash coreutils;
   buildFeatures = {
@@ -60,6 +62,7 @@ in
     cxx = true;
     constUserData = true;
     pkgConfig = true;
+    termlib = final.termlib;
     libName = "ncursesw";
     shared = true;
     static = true;
@@ -72,7 +75,8 @@ in
     (if final.features.widec then "--enable-widec" else "--disable-widec")
     (if final.features.cxx then "--with-cxx-binding" else "--without-cxx-binding")
     "--enable-pc-files"
-  ];
+  ]
+  ++ lib.optional final.features.termlib "--with-termlib=tinfo";
   environment = {
     tools = [
       tools.gnumake

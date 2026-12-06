@@ -9,6 +9,11 @@
   jdk,
   python,
   unzip,
+  findutils,
+  sed,
+  ncurses5,
+  ncurses6,
+  runtimeCompiler,
 }@args:
 final:
 let
@@ -57,8 +62,22 @@ in
   ];
   runtime = {
     inherit jdk python coreutils;
+    inherit findutils sed;
     shell = bash;
-    libraries = [ ];
+    # Native-platform ships distinct ncurses 5 and 6 JNI variants. Retain both
+    # and resolve their ELF dependencies without rewriting the bundled JARs.
+    libraries = [
+      ncurses5
+      ncurses6
+      runtimeCompiler
+    ];
+    binPath = lib.makeBinPath [
+      jdk
+      coreutils
+      findutils
+      sed
+    ];
+    ldLibraryPath = lib.makeLibraryPath final.runtime.libraries;
   };
   buildEnvironment =
     { tool, ... }:
@@ -86,7 +105,8 @@ in
           lib.escapeShellArgs [
             (toString final.runtime.shell)
             (toString final.runtime.jdk)
-            (toString final.runtime.coreutils)
+            final.runtime.binPath
+            final.runtime.ldLibraryPath
             (toString final.runtime.python)
             final.version
             "${final.seedTemplate}"

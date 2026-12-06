@@ -104,6 +104,33 @@ context.mkSuite {
     };
   }
 
+  // lib.optionalAttrs (features.termlib or false) {
+    # JNI and terminal-only consumers require the independently named ABI,
+    # rather than the canonical monolithic libncursesw interface.
+    termlib = {
+      script = ''
+        unset COLUMNS LINES TERMINFO TERMINFO_DIRS
+        export TERM=xterm TERMINFO=${ncurses}/share/terminfo TERMINFO_DIRS=${ncurses}/share/terminfo
+        test -s ${ncurses}/lib/libtinfo.a
+        ${ncurses.specification.base.compiler.bintools}/bin/readelf -d ${ncurses}/lib/libtinfo.so.${lib.versions.major ncurses.version} > dynamic
+        grep -F 'Library soname: [libtinfo.so.${lib.versions.major ncurses.version}]' dynamic >/dev/null
+        cc ${cFlags} -I${ncurses}/include/ncursesw -I${ncurses}/include ${./fixtures/terminfo.c} -L${ncurses}/lib -Wl,-rpath,${ncurses}/lib -ltinfo -o termlib
+        test "$(./termlib)" = 80
+        LD_TRACE_LOADED_OBJECTS=1 ./termlib > loaded
+        grep -F '${ncurses}/lib/libtinfo.so.${lib.versions.major ncurses.version}' loaded >/dev/null
+        cc ${cFlags} -I${ncurses}/include/ncursesw -I${ncurses}/include ${./fixtures/terminfo.c} ${ncurses}/lib/libtinfo.a -o static-termlib
+        test "$(./static-termlib)" = 80
+        export PKG_CONFIG_LIBDIR=${ncurses}/lib/pkgconfig
+        test "$(pkg-config --modversion tinfo | cut -d. -f1,2)" = ${ncurses.version}
+        cc ${cFlags} ${./fixtures/terminfo.c} $(pkg-config --cflags --libs tinfo) -Wl,-rpath,${ncurses}/lib -o pkg-config-termlib
+        test "$(./pkg-config-termlib)" = 80
+        printf termlib-shared-static
+      '';
+      expected = "termlib-shared-static";
+      tools = ccInputs ++ [ ncurses.specification.base.compiler.bintools ];
+    };
+  }
+
   // lib.optionalAttrs (features.userData or false) {
     cxx-user-pointer = {
       script = ''
