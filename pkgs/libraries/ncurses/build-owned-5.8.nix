@@ -116,10 +116,17 @@ in
         ${tools.patch}/bin/patch -p1 < "$file"
       done
     '')
-    (command "prepare" ''
-      ${tools.sed}/bin/sed -i 's/preprocessor="$1 /preprocessor="$1 -P /' ncurses/base/MKlib_gen.sh
-      ${tools.python}/bin/python3 -B ${./terminal-production-source.py} ${tools.bash}/bin/bash ${final.perl}/bin/perl '["configure", "config.guess", "config.sub", "install-sh", "misc", "progs", "include", "ncurses", "c++", "man"]'
-    '')
+    (command "prepare" (
+      ''
+        ${tools.sed}/bin/sed -i 's/preprocessor="$1 /preprocessor="$1 -P /' ncurses/base/MKlib_gen.sh
+        ${tools.python}/bin/python3 -B ${./terminal-production-source.py} ${tools.bash}/bin/bash ${final.perl}/bin/perl '["configure", "config.guess", "config.sub", "install-sh", "misc", "progs", "include", "ncurses", "c++", "man"]'
+      ''
+      + lib.optionalString final.features.termlib ''
+        # This era's generator only recognizes wide curses/C++ suffixes. The
+        # explicitly named split terminal library needs its own configured suffix.
+        ${tools.patch}/bin/patch -p1 < ${./patches/split-termlib-pkg-config-5.8.patch}
+      ''
+    ))
     (command "configure" ''
       export CONFIG_SHELL=${tools.bash}/bin/bash SHELL=${tools.bash}/bin/bash FORCE_UNSAFE_CONFIGURE=1
       export CFLAGS="''${CFLAGS:--O2} -std=${final.cStandard}"
