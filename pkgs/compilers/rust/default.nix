@@ -18,6 +18,28 @@ let
       };
       releases."1.97.1" = "sha256-tM28fMaw7gomZrGHJ2n9sq2Dk7KLY5UvZJO0tADkgys=";
     }
+    {
+      def = {
+        builder = ./build-owned-1.97.1.nix;
+        deps = {
+          runtimeLibc = tvp.packages.glibc_2;
+          runtimeCompiler = tvp.packages.gcc_16;
+          zlib = tvp.packages.zlib_1;
+        };
+        # The installation procedure is unchanged. Pin the new host inventory,
+        # LLVM linker script and exact upstream RPATHs as release-specific inputs.
+        opts = {
+          hostInventory = ./native/host-inventory-1.100.1.py;
+          hostLibraryRuntime = ./native/link-host-runtime-1.100.1.py;
+        };
+        blob = {
+          reason = "Upstream's binary distribution. rustc is self-hosting and TVP has no Rust chain, so there is nothing in the catalogue that could compile it.";
+          needs = "A from-source chain: mrustc (C++, reaches ~1.54) and then a walk forward, or a period rustc able to build this one. Until then this package exists only for the platforms upstream publishes a binary for, which is what bounds the architectures TVP can serve.";
+          blocked.package = "rustc-from-source";
+        };
+      };
+      releases."1.100.1" = "sha256-C5ry2+jSVzOtyqwtpFL74+Q89DACVRAtINTRwuOGk10=";
+    }
   ];
   family = tvp.lib.packages.mkFamily {
     inherit pname versionTable;
