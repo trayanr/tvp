@@ -25,7 +25,9 @@ context.mkSuite {
         export TERMINFO=${package}/share/terminfo TERMINFO_DIRS=${package}/share/terminfo
         cc -std=gnu17 -I${package}/include/ncursesw ${./fixtures/ordinary-interfaces.c} -lformw -lmenuw -lpanelw -lncursesw -o interfaces
         ./interfaces
-        cc -std=gnu17 -I${package}/include/ncursesw ${./fixtures/ordinary-interfaces.c} ${package}/lib/libformw.a ${package}/lib/libmenuw.a ${package}/lib/libpanelw.a ${package}/lib/libncursesw.a -o static-interfaces
+        cc -std=gnu17 -I${package}/include/ncursesw ${./fixtures/ordinary-interfaces.c} ${package}/lib/libformw.a ${package}/lib/libmenuw.a ${package}/lib/libpanelw.a ${package}/lib/libncursesw.a${
+          lib.optionalString (package.tvp.features.termlib or false) " ${package}/lib/libtinfo.a"
+        } -o static-interfaces
         ./static-interfaces
       '';
       expected = "wide-form-menu-panel\nwide-form-menu-panel";

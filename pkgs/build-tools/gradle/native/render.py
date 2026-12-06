@@ -5,7 +5,7 @@ import stat
 import sys
 
 
-def render(out, shell, jdk, core, python, version, template):
+def render(out, shell, jdk, runtime_path, runtime_libraries, python, version, template):
     root = Path(out)
     def directory(path):
         info = path.lstat()
@@ -19,7 +19,16 @@ def render(out, shell, jdk, core, python, version, template):
         if not stat.S_ISDIR(ancestor.lstat().st_mode):
             raise ValueError('non-directory output ancestor')
     directory(root)
-    launcher = f'#!{shell}/bin/bash\nexport JAVA_HOME={jdk}\nexport PATH={jdk}/bin:{core}/bin:$PATH\nexec {jdk}/bin/java -classpath "{out}/libexec/gradle/lib/gradle-launcher-{version}.jar" org.gradle.launcher.GradleMain "$@"\n'
+    # Keep upstream option parsing, its instrumentation agent and CLI entrypoint.
+    # Only the owned runtime and native dependency search paths are supplied here.
+    launcher = (
+        f'#!{shell}/bin/bash\n'
+        f'export JAVA_HOME={jdk}\n'
+        f'export PATH={runtime_path}:$PATH\n'
+        f'export LD_LIBRARY_PATH={runtime_libraries}'
+        '${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}\n'
+        f'exec "{out}/libexec/gradle/bin/gradle" "$@"\n'
+    )
     text = Path(template).read_text()
     for name, value in {'python': f'{python}/bin/python3', 'version': version, 'archive': f'{out}/share/gradle/gradle-{version}-all.zip'}.items():
         text = text.replace('@' + name + '@', value)

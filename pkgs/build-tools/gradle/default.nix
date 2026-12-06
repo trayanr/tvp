@@ -9,6 +9,11 @@ let
           jdk = tvp.packages.jdk_21;
           python = tvp.packages.python_3;
           unzip = tvp.packages.unzip;
+          findutils = tvp.packages.findutils;
+          sed = tvp.packages.gnused;
+          ncurses5 = tvp.variants.termlib.ncurses_5_9;
+          ncurses6 = tvp.variants.termlib.ncurses_6_6;
+          runtimeCompiler = tvp.packages.gcc_16;
         };
         blob = {
           reason = "Pinned upstream Gradle distribution with its bundled Java bytecode and native service libraries.";
@@ -18,6 +23,7 @@ let
       };
       releases = {
         "9.3.1" = "sha256-F/J3hn9pFNYbGqAu+rG6e7Q5rWUspIXNjKaEL8zsbkM=";
+        "9.9.3" = "sha256-Wyg4m2zmxlH0sE19GQRi5DavypKC0WwsZGykFv2eJ0c=";
       };
     }
   ];

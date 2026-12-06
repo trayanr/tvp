@@ -35,24 +35,45 @@ context.mkSuite {
       expected = "roundtrip";
     };
     static-layout = {
-      script = ''
-        export PKG_CONFIG_LIBDIR=${package}/lib/pkgconfig
-        for module in ncursesw formw menuw panelw ncurses++w; do
-          test -s ${package}/lib/lib$module.a
-          test "$(pkg-config --modversion "$module" | cut -d. -f1,2)" = ${package.version}
-          pkg-config --static --libs "$module" > flags
-          if grep -- '-ltinfo' flags; then exit 1; fi
-        done
-        test ! -e ${package}/lib/libncurses++w.so
-        test ! -e ${package}/lib/libtinfo.so
-        cc ${./fixtures/terminfo.c} ${package}/lib/libncursesw.a -o static-terminfo
-        unset COLUMNS LINES
-        export TERMINFO=${package}/share/terminfo TERMINFO_DIRS=${package}/share/terminfo
-        test "$(./static-terminfo)" = 80
-        LD_TRACE_LOADED_OBJECTS=1 ${package}/bin/tput > loaded
-        grep -F '${package}/lib/libncursesw.so.6' loaded >/dev/null
-        echo wide-static-and-shared
-      '';
+      script =
+        if package.tvp.features.termlib or false then
+          ''
+            export PKG_CONFIG_LIBDIR=${package}/lib/pkgconfig
+            for module in ncursesw formw menuw panelw ncurses++w; do
+              test -s ${package}/lib/lib$module.a
+              test "$(pkg-config --modversion "$module" | cut -d. -f1,2)" = ${package.version}
+              pkg-config --static --libs "$module" > flags
+              grep -F -- '-ltinfo' flags >/dev/null
+            done
+            test ! -e ${package}/lib/libncurses++w.so
+            test -s ${package}/lib/libtinfo.so
+            cc ${./fixtures/terminfo.c} ${package}/lib/libncursesw.a ${package}/lib/libtinfo.a -o static-terminfo
+            unset COLUMNS LINES
+            export TERMINFO=${package}/share/terminfo TERMINFO_DIRS=${package}/share/terminfo
+            test "$(./static-terminfo)" = 80
+            LD_TRACE_LOADED_OBJECTS=1 ${package}/bin/tput > loaded
+            grep -F '${package}/lib/libtinfo.so.6' loaded >/dev/null
+            echo wide-static-and-shared
+          ''
+        else
+          ''
+            export PKG_CONFIG_LIBDIR=${package}/lib/pkgconfig
+            for module in ncursesw formw menuw panelw ncurses++w; do
+              test -s ${package}/lib/lib$module.a
+              test "$(pkg-config --modversion "$module" | cut -d. -f1,2)" = ${package.version}
+              pkg-config --static --libs "$module" > flags
+              if grep -- '-ltinfo' flags; then exit 1; fi
+            done
+            test ! -e ${package}/lib/libncurses++w.so
+            test ! -e ${package}/lib/libtinfo.so
+            cc ${./fixtures/terminfo.c} ${package}/lib/libncursesw.a -o static-terminfo
+            unset COLUMNS LINES
+            export TERMINFO=${package}/share/terminfo TERMINFO_DIRS=${package}/share/terminfo
+            test "$(./static-terminfo)" = 80
+            LD_TRACE_LOADED_OBJECTS=1 ${package}/bin/tput > loaded
+            grep -F '${package}/lib/libncursesw.so.6' loaded >/dev/null
+            echo wide-static-and-shared
+          '';
       expected = "wide-static-and-shared";
     };
   };

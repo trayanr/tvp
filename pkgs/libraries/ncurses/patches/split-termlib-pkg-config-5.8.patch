@@ -1,0 +1,18 @@
+--- a/misc/gen-pkgconfig.in
++++ b/misc/gen-pkgconfig.in
+@@ -48,1 +48,2 @@
+-CXX_LIB_SUFFIX=@CXX_LIB_SUFFIX@
++CXX_LIB_SUFFIX=@CXX_LIB_SUFFIX@
++TINFO_DEP_SUFFIX=@TINFO_DEP_SUFFIX@
+@@ -80,4 +81,7 @@
+-		root=`basename $name "$CXX_LIB_SUFFIX"`
+-		if test "$name" = "$root" ; then
+-			continue
+-		fi
++		root=`basename $name "$CXX_LIB_SUFFIX"`
++		if test "$name" = "$root" ; then
++			root=`basename $name "$TINFO_DEP_SUFFIX"`
++			if test "$name" = "$root" ; then
++				continue
++			fi
++		fi

@@ -49,7 +49,13 @@ class Helpers(unittest.TestCase):
                     if kind=='symlink': dest.symlink_to(sentinel)
                     elif kind=='hardlink': os.link(sentinel,dest)
                     else: dest.mkdir()
-                with self.assertRaises(ValueError): m.render(str(out),'/shell','/jdk','/core','/python','9.3.1',str(seed))
+                with self.assertRaises(ValueError):
+                    m.render(
+                        str(out), '/shell', '/jdk',
+                        '/jdk/bin:/core/bin:/findutils/bin:/sed/bin',
+                        '/ncurses5/lib:/ncurses6/lib:/compiler/lib',
+                        '/python', '9.3.1', str(seed),
+                    )
                 self.assertEqual(sentinel.read_bytes(),b'outside')
                 self.assertEqual({p.name for p in external.iterdir()},{'sentinel'})
 
