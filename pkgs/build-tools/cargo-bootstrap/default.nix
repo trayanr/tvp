@@ -18,6 +18,7 @@ let
       };
       releases = {
         "1.97.1" = "sha256-tM28fMaw7gomZrGHJ2n9sq2Dk7KLY5UvZJO0tADkgys=";
+        "1.100.1" = "sha256-ll0VTqGT+PRGSCtie/Y2aQkj6gWs68laVP/JVFBl7ZY=";
       };
     }
   ];
@@ -26,9 +27,15 @@ let
   };
   family = tvp.lib.packages.mkFamily {
     inherit pname versionTable testDeps;
-    source = tvp.lib.sources.directory {
-      url = "https://static.rust-lang.org/dist/";
-      archive = "rust-{version}-x86_64-unknown-linux-gnu.tar.gz";
+    source = tvp.lib.sources.archive {
+      url =
+        version:
+        let
+          # Retain earlier bootstrap inputs. New releases use the official
+          # Cargo component; its payload matches the parent Rust distribution.
+          component = if builtins.compareVersions version "1.100.1" < 0 then "rust" else "cargo";
+        in
+        "https://static.rust-lang.org/dist/${component}-${version}-x86_64-unknown-linux-gnu.tar.gz";
       discovery = {
         # Cargo is bundled in this exact Rust distribution.
         type = "git-tags";
