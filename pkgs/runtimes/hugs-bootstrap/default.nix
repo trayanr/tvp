@@ -15,6 +15,10 @@ let
             file = ./patches/0003-hugs-bigger-control-stack.patch;
             reason = "Retain the documented MicroHs bootstrap interpreter capacity, confined to this construction profile; the later MicroHs build must also supply an adequate process stack.";
           }
+          {
+            file = ./patches/0004-bootstrap-posix-cfiles.patch;
+            reason = "System.Posix.Internals declares three CFILES, but the bootstrap ffihugs invocation omits them. Link those declared providers so hscore helpers resolve at -O0, preserving the original header linkage and unoptimized GC-sensitive interpreter files.";
+          }
         ];
       };
       releases."2006.09" = "sha256-qvrKnKVEVy6+9wu+hrXrCrql18EcC3ZtfbcqRrAivtU=";

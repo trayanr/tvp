@@ -32,7 +32,9 @@ replace("libraries/Makefile.in", "runhugs $(hugsdir)", "$(bindir)/runhugs $(hugs
 replace("libraries/Makefile.in", "runhugs -98 $(hugsdir)", "$(bindir)/runhugs -98 $(hugsdir)")
 replace("libraries/tools/make_bootlib", "tmpdir_root=/tmp", 'tmpdir_root="${TMPDIR:?}"')
 replace("libraries/tools/make_bootlib", 'trap "rm -rf $tmpdir; exit 0" 0 1 2 3 15', 'trap \'result=$?; rm -rf "$tmpdir"; exit "$result"\' 0')
-replace("libraries/tools/make_bootlib", "#!/bin/sh\n", "#!/bin/sh\nset -e\n")
+replace("libraries/tools/make_bootlib", "#!/bin/sh\n", "#!/bin/sh\nset -e\nset -o pipefail\n")
+replace("libraries/tools/make_bootlib", 'cp "$1" $cpp_input', 'sed \'1s/^#!.*$//\' "$1" > "$cpp_input"')
+replace("libraries/tools/make_bootlib", "| grep -v '^#' | cat -s", "| sed '/^#/d' | cat -s")
 replace("libraries/tools/convert_libraries", "#!/bin/sh\n", "#!/bin/sh\nset -e\n")
 path = root / "libraries/tools/convert_libraries"
 data = path.read_text()

@@ -24,6 +24,13 @@ their application to the pinned archive produces the same source bytes as the
 reference patches. Parser generation runs from patched `parser.y`
 with declared TVP Bison, rather than consuming the shipped generated parser.
 
+TVP's additional patch links the three C files declared by
+`System.Posix.Internals`, which the bootstrap invocation previously omitted.
+They supply its base-library helpers at `-O0`, preserving the upstream header
+linkage and unoptimized GC-sensitive interpreter files. Source-library
+preprocessing blanks a script's initial shebang and propagates C preprocessor
+failures, including through pipes.
+
 The capacity patch reserves 40,000,000 interpreter cells and raises the evaluator
 depth limit. These are the reference bootstrap settings, not measured minima.
 They do not raise the process's C stack: the subsequent MicroHs construction

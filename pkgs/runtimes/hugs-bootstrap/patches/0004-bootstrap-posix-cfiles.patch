@@ -1,0 +1,8 @@
+--- libraries/tools/make_bootlib.orig
++++ libraries/tools/make_bootlib
+@@ -168 +168,4 @@
+-	$ffihugs '-i"HsBase.h"' System.Posix.Internals $base_includes
++	$ffihugs '-i"HsBase.h"' System.Posix.Internals $base_includes \
++		$source/base/cbits/PrelIOUtils.c \
++		$source/base/cbits/dirUtils.c \
++		$source/base/cbits/consUtils.c $base_libs

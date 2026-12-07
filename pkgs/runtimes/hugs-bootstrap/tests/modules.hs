@@ -4,6 +4,7 @@ import qualified Data.Map as Map
 import Text.ParserCombinators.Parsec
 import Control.Monad.State
 import System.Posix.Process (getProcessID)
+import qualified System.Posix.Internals as Posix
 
 main = do
   pid <- getProcessID
@@ -12,5 +13,6 @@ main = do
   if sort [3,1,2] == [1,2,3]
       && Map.lookup "answer" (Map.fromList [("answer",42)]) == Just (42 :: Int)
       && parsed == Right "42" && stateValue == 42 && pid > 0
+      && Posix.sizeof_sigset_t > 0
     then putStrLn "modules-ok"
     else error "installed bootstrap module integration failed"
