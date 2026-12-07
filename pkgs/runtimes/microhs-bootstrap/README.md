@@ -1,0 +1,80 @@
+# Source-built MicroHs compiler-construction profile
+
+This is the deliberate portable `compiler-bootstrap` profile of MicroHs
+0.17.0.0, needed by the source Haskell ladder in #491 and primary ShellCheck
+issue #473. Full public MicroHs profiles and distribution tools remain tracked
+on [#495](https://github.com/trayanr/tvp/issues/495).
+
+The official v0.17.0.0 tag identifies commit
+`3346ca96fad1c701c55dd263b01975969a676278`. Its 3,856,104-byte archive has
+SHA256 `69332175c632fb98f99f1fd757fc2421a656c4f30fdfc2e82986bb4d8de659e9`;
+independent downloads agree. Makefile, Cabal and Haskell version metadata agree.
+
+## Construction and qualification
+
+The initial floor remains TVP's existing source-owned C chain. The first
+Haskell provider is the validated `hugs-bootstrap_2006_09`, landed in PR494 and
+validated on master by catalogue315. This family adds no downloaded Haskell
+compiler or Nixpkgs Haskell closure.
+
+Before construction, remove the entire shipped `generated/` tree (including
+compiler C, serialized base package and JavaScript) and the precompiled
+`web-mhs/mhs-embed.js`/`.wasm`. No shipped compiler artifact is compiled or run.
+Regenerate `src/runtime/MachDeps.h` from its source with the owned C compiler.
+
+1. Hugs interprets MicroHs's Haskell sources and emits fresh `hmhs.c`.
+2. The owned C compiler builds that first native compiler. It recompiles the
+   same Haskell sources into fresh `mhs.c`, which becomes the installed compiler.
+3. An automatic installed check recompiles those same sources and compares the
+   resulting C byte-for-byte with generation 2.
+
+This follows the reviewed source route in
+[ghc-bootstrap at cc45d7960ac167c257deebf15124c68beebd398e](https://github.com/andreabedini/ghc-bootstrap/tree/cc45d7960ac167c257deebf15124c68beebd398e/mhs).
+MicroHs 0.17.0.0 already supplies its Hugs compatibility modules; do not apply
+the reference's older 0.16.8 shim patch. The Hugs generation deliberately omits
+`-z`: compression is explicitly unavailable in the Hugs compatibility layer.
+The process stack limit is raised for that interpreted construction step.
+
+Both native generations use the same relative module search paths and clear
+package lookup. Source locations are embedded in generated error strings, so
+the installed fixed-point check retains these relative names. Our declared
+preprocessor defaults differ from upstream's ambient command names; this is a
+source fixed-point qualification, not a claim of byte identity with the
+release's shipped compiler C. No broad upstream regression suite is launched.
+
+Upstream documents arithmetic-overflow compatibility concerns for historical
+Hugs. The selected Hugs profile and source route are qualified by ordinary CI;
+any confirmed provider defect belongs in that provider, preserving assertions.
+
+## Features and remaining public work
+
+| Interface | This construction profile / outstanding work |
+| --- | --- |
+| Compiler/runtime | Native `mhs`, combinator evaluator `mhseval`, source libraries and runtime/compiler sources. Upstream language extensions remain enabled. |
+| Integer | Upstream portable bundled imath. A separately selectable GMP implementation needs explicit GMP wiring and qualification on #495. The two backends cannot coexist in one runtime. |
+| Native Unix | Upstream defaults retain concurrency/STM, sockets/nonblocking IO, UTF8, math, files/directories/time, serialization/compression and profiling ticks. Bundled native line editing adds no readline/haskeline dependency. |
+| Native compilation | Installed Unix/LTO/x86/debug configurations name the declared source-owned C compiler. The upstream explicit environment-driven target remains selectable. |
+| CPP and `.hsc` | Defaults name the declared Hugs `cpphs-hugs` and `hsc2hs-hugs`. Environment overrides remain upstream interfaces. Installed native/FFI checks exercise both integrations. |
+| Public tools/packages | Standalone cpphs, mcabal and compiled base-package distribution remain on #495. No shipped generated C/package payload is used to stand in for their missing source. |
+| Alternate targets | TCC and Emscripten/Web need their own declared compatible providers and checked profiles on #495. Windows/other architectures are outside this native x86_64 GNU/Linux profile. No RISC-V port is claimed. |
+| Optional counters | WANT_KPERF CPU/kernel-permission qualification remains public-profile work on #495; upstream default is retained. |
+| FFI limits | C import/export are supported. Wrapper/dynamic imports are unimplemented upstream; JavaScript FFI requires the Emscripten target. |
+| Notices/docs | Preserve Apache2 root license, bundled source MIT/BSD/public-domain notices, upstream README and compiler documentation. |
+
+The source archive omits cpphs's pinned source gitlink
+`3ec065411afb499f4c73d74be0e70e2454d0ed29`. MicroCabal is named in upstream
+metadata but has no gitlink in this tag: its source needs an independently
+verified compatible pin before the public tool distribution can be rebuilt.
+These are actionable public integration prerequisites, not reasons to consume
+their shipped generated artifacts.
+
+Install production programs and data before the artifact split. Finalization
+copies the artifact, relocates declared prefixes and repairs owned ELF runtime
+paths. The in-place layout lets installed `mhs` find its own library, runtime
+and configuration without an ambient MHSDIR. Default package configuration
+excludes ambient home package databases; explicit caller overrides remain.
+
+Automatic CI owns compilation and three installed checks: language/Integer/UTF8
+and combinator execution; declared CPP/hsc2hs plus native C FFI compilation;
+and source self-recompilation. Full public coverage stays open on #495 after
+this prerequisite lands.

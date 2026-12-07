@@ -8,6 +8,7 @@ tvp.lib.packages.mergeNamespaces {
   npm = import ./npm { inherit pkgs tvp; };
   bash = import ./bash { inherit pkgs tvp; };
   hugs-bootstrap = import ./hugs-bootstrap { inherit pkgs tvp; };
+  microhs-bootstrap = import ./microhs-bootstrap { inherit pkgs tvp; };
   perl = import ./perl { inherit pkgs tvp; };
   python-minimal = import ./python-minimal { inherit pkgs tvp; };
   php = import ./php { inherit pkgs tvp; };
