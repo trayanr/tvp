@@ -9,8 +9,11 @@ let
     coreutils = package.specification.base.coreutils;
     binutils = package.specification.base.compiler.bintools;
   };
+  # Use the same small web/compiler/package assertions as the source SDK,
+  # bound to this exact upstream binary SDK and its declared test providers.
+  sdk = import ../../dart/tests/installed.nix { inherit package lib context; };
 in
-context.mkSuite {
+(context.mkSuite {
   inherit package;
   tools = [
     providers.coreutils
@@ -36,5 +39,19 @@ context.mkSuite {
       '';
       expected = "42";
     };
+    payload = {
+      tools = [
+        providers.python
+        providers.patchelf
+      ];
+      script = ''
+        ${providers.python}/bin/python3 -B ${./payload.py} ${package.specification.src} \
+          ${package.artifact} ${package} ${package.tvp.dynamicLinker} ${providers.patchelf}/bin/patchelf
+      '';
+      expected = "payload-preserved";
+    };
   };
+})
+// {
+  inherit (sdk) javascript wasm pub;
 }

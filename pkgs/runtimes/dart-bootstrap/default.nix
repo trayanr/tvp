@@ -41,7 +41,10 @@ let
           blocked.package = "dart-devtools-from-source";
         };
       };
-      releases."3.13.7" = "sha256-65mu0mbvvLYVxq4hwS9Sz+k1ufIIvMxf6n9kwh6Gcik=";
+      releases = {
+        "3.13.7" = "sha256-65mu0mbvvLYVxq4hwS9Sz+k1ufIIvMxf6n9kwh6Gcik=";
+        "3.14.2" = "sha256-DNR6B+u43EXZethFFEjAjbVFRBAFtFknc0QeWGQKzWE=";
+      };
     }
   ];
   family = tvp.lib.packages.mkFamily {
@@ -61,7 +64,7 @@ let
       };
     };
     tests = import ./tests/installed.nix;
-    testDeps = { };
+    testDeps.nodejs = tvp.packages.nodejs_26;
   };
   canonical = tvp.lib.packages.mkVersions family;
 in
