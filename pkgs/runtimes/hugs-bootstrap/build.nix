@@ -100,9 +100,16 @@ in
       interpreter = "${tools.bash}/bin/bash";
     })
     (command "hugs-bootstrap.configure" ''
+      trap 'result=$?; if test "$result" -ne 0; then
+        for log in config.log libraries/config.log; do
+          if test -f "$log"; then cat "$log" >&2; fi
+        done
+      fi; exit "$result"' EXIT
       export CONFIG_SHELL=${tools.bash}/bin/bash SHELL=${tools.bash}/bin/bash
       export CC="${final.runtime.compiler}/bin/gcc -std=gnu89 -fcommon -fpermissive"
-      export CPP="${final.runtime.compiler}/bin/cpp -traditional-cpp"
+      # Autoconf's C-header probes require the ordinary C preprocessor.
+      # libraries/configure separately selects CPP_TRADITIONAL for Haskell.
+      export CPP="$CC -E"
       export CFLAGS=-O0
       export YACC="${final.bison}/bin/bison -y"
       ./configure --prefix="$out" --enable-ffi --enable-char-encoding=utf8 --enable-timer --enable-path-canonicalization
