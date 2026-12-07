@@ -1,0 +1,16 @@
+module Main where
+import Data.List (sort)
+import qualified Data.Map as Map
+import Text.ParserCombinators.Parsec
+import Control.Monad.State
+import System.Posix.Process (getProcessID)
+
+main = do
+  pid <- getProcessID
+  let parsed = parse (many1 digit) "fixture" "42"
+      stateValue = evalState (modify (+ 41) >> get) (1 :: Int)
+  if sort [3,1,2] == [1,2,3]
+      && Map.lookup "answer" (Map.fromList [("answer",42)]) == Just (42 :: Int)
+      && parsed == Right "42" && stateValue == 42 && pid > 0
+    then putStrLn "modules-ok"
+    else error "installed bootstrap module integration failed"
