@@ -37,6 +37,12 @@ repaired to allocate an entire `struct ucred`, rather than one `CInt`. The
 installed module check verifies both peers' credentials and transfers a byte
 through a Unix socket pair.
 
+Bundled Cabal also passes its C definitions through hsc2hs's `--cflag`, alongside
+the existing source-style `-D` arguments. The latter are emitted after the
+template's system headers and cannot establish libc feature visibility alone.
+The installed FFI check includes an hsc2hs GNU credential-type probe before
+compiling and loading the C binding.
+
 The capacity patch reserves 40,000,000 interpreter cells and raises the evaluator
 depth limit. These are the reference bootstrap settings, not measured minima.
 They do not raise the process's C stack: the subsequent MicroHs construction

@@ -1,0 +1,5 @@
+--- packages/Cabal/Distribution/PreProcess.hs.orig
++++ packages/Cabal/Distribution/PreProcess.hs
+@@ -238 +238 @@
+-                         ++ ["--cflag=" ++ opt | opt@('-':'U':_) <- ccOptions bi]
++                         ++ ["--cflag=" ++ opt | opt@('-':c:_) <- ccOptions bi, c == 'D' || c == 'U']

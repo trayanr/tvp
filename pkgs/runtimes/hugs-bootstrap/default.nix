@@ -23,6 +23,10 @@ let
             file = ./patches/0005-network-peer-credentials.patch;
             reason = "Enable GNU socket declarations for bundled network 2.0 preprocessing and FFI compilation, and allocate a complete struct ucred rather than one CInt in getPeerCred.";
           }
+          {
+            file = ./patches/0006-cabal-hsc2hs-c-definitions.patch;
+            reason = "Forward Cabal C definitions through hsc2hs --cflag as well as its source-style -D option, so feature macros reach the helper compiler before template headers select libc features.";
+          }
         ];
       };
       releases."2006.09" = "sha256-qvrKnKVEVy6+9wu+hrXrCrql18EcC3ZtfbcqRrAivtU=";
