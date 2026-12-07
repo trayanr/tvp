@@ -32,8 +32,8 @@ context.mkSuite {
       expected = "modules-ok";
     };
     ffi = {
-      tools = [ package.specification.runtime.compiler ];
       script = ''
+        export PATH=${tools.coreutils}/bin
         cp ${./credentials.hsc} Credentials.hsc
         ${package}/bin/hsc2hs-hugs -D_GNU_SOURCE --cflag=-D_GNU_SOURCE -o Credentials.hs Credentials.hsc >&2
         test "$(${package}/bin/runhugs -98 Credentials.hs)" = True

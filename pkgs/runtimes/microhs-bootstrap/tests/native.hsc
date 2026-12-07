@@ -1,0 +1,29 @@
+#include <limits.h>
+#include <sys/socket.h>
+#if TVP_ANSWER != 42
+#error declared CPP integration failed
+#endif
+module Main where
+import Foreign.C.Types (CInt, CSize)
+import Foreign.C.String (CString, peekCString)
+import Foreign.C.Error (Errno(..), eNOENT, eRANGE, errnoToIOError)
+import Foreign.Marshal.Alloc (allocaBytes)
+import System.IO.Error (IOException(..), isDoesNotExistError)
+foreign import ccall "stdlib.h abs" c_abs :: CInt -> CInt
+foreign import ccall "string.h strerror_r"
+  c_errorMessage :: CInt -> CString -> CSize -> IO CInt
+errnoValue :: Errno -> CInt
+errnoValue (Errno value) = value
+main = do
+  (status, message) <- allocaBytes 512 $ \buffer -> do
+    status <- c_errorMessage (errnoValue eNOENT) buffer 512
+    message <- if status == 0 then peekCString buffer else return ""
+    return (status, message)
+  shortStatus <- allocaBytes 1 $ \buffer ->
+    c_errorMessage (errnoValue eNOENT) buffer 1
+  let ioErrorValue = errnoToIOError "fixture" eNOENT Nothing (Just "missing")
+  if (#const CHAR_BIT) == (8 :: Int) && (#const sizeof(struct ucred)) > (0 :: Int)
+    && status == 0 && not (null message) && shortStatus == errnoValue eRANGE
+    && isDoesNotExistError ioErrorValue && ioe_description ioErrorValue == message
+  then print (c_abs (-TVP_ANSWER))
+  else error "installed native preprocessing/FFI/errno integration failed"

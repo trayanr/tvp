@@ -1,10 +1,12 @@
 """Bind the deliberate bootstrap library set and fail on incomplete conversion."""
 from pathlib import Path
+import json
 import sys
 
 root = Path(sys.argv[1])
 coreutils = sys.argv[2]
 packages = sys.argv[3]
+compiler = sys.argv[4]
 
 
 def replace(path, before, after):
@@ -35,6 +37,13 @@ replace("libraries/tools/make_bootlib", 'trap "rm -rf $tmpdir; exit 0" 0 1 2 3 1
 replace("libraries/tools/make_bootlib", "#!/bin/sh\n", "#!/bin/sh\nset -e\nset -o pipefail\n")
 replace("libraries/tools/make_bootlib", 'cp "$1" $cpp_input', 'sed \'1s/^#!.*$//\' "$1" > "$cpp_input"')
 replace("libraries/tools/make_bootlib", "| grep -v '^#' | cat -s", "| sed '/^#/d' | cat -s")
+# A declared absolute compiler must not pass through this old base library's
+# findExecutable, which blindly prefixes PATH even for absolute names.
+replace("hsc2hs/Main.hs", 'default_compiler = "gcc"',
+        'default_compiler = ' + json.dumps(compiler + "/bin/gcc"))
+replace("hsc2hs/Main.hs",
+        '        []  -> do\n\t    mb_path <- findExecutable default_compiler\n\t    case mb_path of\n\t\tNothing -> die ("Can\'t find "++default_compiler++"\\n")\n\t\tJust path -> return path\n',
+        '        [] -> return default_compiler\n')
 replace("libraries/tools/convert_libraries", "#!/bin/sh\n", "#!/bin/sh\nset -e\n")
 path = root / "libraries/tools/convert_libraries"
 data = path.read_text()

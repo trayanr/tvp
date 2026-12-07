@@ -43,6 +43,11 @@ template's system headers and cannot establish libc feature visibility alone.
 The installed FFI check includes an hsc2hs GNU credential-type probe before
 compiling and loading the C binding.
 
+Installed hsc2hs defaults directly to the declared runtime C compiler, avoiding
+both an ambient GCC search and the old base library's incorrect absolute-path
+search. Explicit `--cc` overrides remain available. Its installed FFI check uses
+a Coreutils-only PATH to exercise that ownership boundary.
+
 The Unix dynamic-linker primitive module links the existing `cbits/HsUnix.c`
 through a Hugs `CFILES` pragma, following the bundled process module. That C
 source supplies the out-of-line RTLD helpers needed at `-O0`. The installed

@@ -84,7 +84,7 @@ in
     }
     (steps.prepareAutotools { name = "hugs-bootstrap.prepare-autotools"; })
     (command "hugs-bootstrap.prepare" ''
-      ${tools.python}/bin/python3 -B ${./prepare.py} . ${tools.coreutils} ${lib.escapeShellArg (lib.concatStringsSep " " (builtins.tail final.buildFeatures.packages))}
+      ${tools.python}/bin/python3 -B ${./prepare.py} . ${tools.coreutils} ${lib.escapeShellArg (lib.concatStringsSep " " (builtins.tail final.buildFeatures.packages))} ${final.runtime.compiler}
       (cd src; ${final.bison}/bin/bison -y -o parser.c parser.y)
     '')
     (steps.shebangs {
