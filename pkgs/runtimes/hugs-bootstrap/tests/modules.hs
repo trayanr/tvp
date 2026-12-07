@@ -23,11 +23,13 @@ main = do
       payload <- Socket.recv b 1
       return (pa == fromIntegral pid && pb == fromIntegral pid
         && sent == 1 && payload == "x"))
-  let parsed = parse (many1 digit) "fixture" "42"
+  let parsedOk = case parse (many1 digit) "fixture" "42" of
+        Right value -> value == "42"
+        Left _ -> False
       stateValue = evalState (modify (+ 41) >> get) (1 :: Int)
   if sort [3,1,2] == [1,2,3]
       && Map.lookup "answer" (Map.fromList [("answer",42)]) == Just (42 :: Int)
-      && parsed == Right "42" && stateValue == 42 && pid > 0
+      && parsedOk && stateValue == 42 && pid > 0
       && Posix.sizeof_sigset_t > 0 && peerOk
       && DL.haveRtldNext && DL.undl DL.Next /= nullPtr
       && DL.undl DL.Default == nullPtr && dynamicSymbol /= nullFunPtr
