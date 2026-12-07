@@ -14,6 +14,10 @@ let
             file = ./patches/0002-lazy-text-span.patch;
             reason = "Implement the pinned upstream lazy Text span/break interface instead of accidentally re-exporting MiniPrelude's list functions; preserve Polyparse's Text and StateText APIs.";
           }
+          {
+            file = ./patches/0003-cpphs-utc-time.patch;
+            reason = "Replace the cpphscompat epoch-string and undefined-locale stubs with the English UTC formatting required by cpphs __DATE__/__TIME__; preserve both defaultTimeLocale interfaces.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";
