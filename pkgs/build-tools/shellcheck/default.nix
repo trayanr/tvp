@@ -14,6 +14,21 @@ let
       };
       releases."0.10.0" = "sha256-bIgasGmOTm6iNSRfIoMoYFRPF7o4ZEL+fp1in4y+34c=";
     }
+    {
+      def = {
+        builder = ./build.nix;
+        opts = {
+          sourceLayout.manualPage = "shellcheck.1";
+          installedInterface.editorConfig = true;
+        };
+        blob = {
+          reason = "Official static ShellCheck release with all production analysis and formatter modules.";
+          needs = "A TVP GHC bootstrap, Cabal and pinned source dependencies for source-built ShellCheck and its supported dev-mode/shellcheck-dev profile; GHC prerequisite: https://github.com/trayanr/tvp/issues/491.";
+          blocked.package = "shellcheck-from-source";
+        };
+      };
+      releases."0.12.0" = "sha256-KIJ5cNQWb1gykYKgWT9QbqVLQONPGEFP9DOSuv+dx1Q=";
+    }
   ];
   family = tvp.lib.packages.mkFamily {
     inherit pname versionTable;
