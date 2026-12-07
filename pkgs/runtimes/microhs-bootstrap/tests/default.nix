@@ -9,9 +9,10 @@ context.mkSuite {
       script = ''
         test "$(${package}/bin/mhs --numeric-version)" = '${package.version}'
         cp ${./language.hs} Main.hs
-        ${package}/bin/mhs -a Main -olanguage.comb >&2
+        cp ${./time.hs} TimeChecks.hs
+        ${package}/bin/mhs -a -i${package}/cpphscompat Main -olanguage.comb >&2
         test "$(${package}/bin/mhseval +RTS -rlanguage.comb -RTS)" = language-ok
-        ${package}/bin/mhs -a -r Main
+        ${package}/bin/mhs -a -i${package}/cpphscompat -r Main
       '';
       expected = "language-ok";
     };

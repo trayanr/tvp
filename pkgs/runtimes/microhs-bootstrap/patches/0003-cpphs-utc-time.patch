@@ -1,0 +1,55 @@
+--- cpphscompat/Data/Time/Format.hs.orig
++++ cpphscompat/Data/Time/Format.hs
+@@ -0,0 +1,2 @@
++-- English UTC formatting used by cpphs's __DATE__ and __TIME__ macros.
++-- This compatibility module is not a replacement for the public time package.
+@@ -4 +6,4 @@
+-data TimeLocale
++data TimeLocale = TimeLocale
++
++defaultTimeLocale :: TimeLocale
++defaultTimeLocale = TimeLocale
+@@ -7 +12,31 @@
+-formatTime _ _ (UTCTime t) = show t ++ "s"
++formatTime TimeLocale format (UTCTime seconds) = render format
++  where
++    (days, secondOfDay) = seconds `divMod` 86400
++    -- 2000-01-01 is 10957 days after the POSIX epoch.  Gregorian leap
++    -- years repeat every 400 years (146097 days), including before 1970.
++    (era, dayOfEra) = (days - 10957) `divMod` 146097
++    (year, dayOfYear) = findYear (2000 + era * 400) dayOfEra
++    leap y = y `mod` 4 == 0 && (y `mod` 100 /= 0 || y `mod` 400 == 0)
++    yearDays y = if leap y then 366 else 365
++    findYear y d | d < yearDays y = (y, d)
++                 | otherwise = findYear (y + 1) (d - yearDays y)
++    monthDays = [31, if leap year then 29 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
++    (month, day) = findMonth 1 dayOfYear monthDays
++    findMonth m d (n:ns) | d < n = (m, d + 1)
++                         | otherwise = findMonth (m + 1) (d - n) ns
++    findMonth _ _ [] = error "cpphscompat formatTime: invalid calendar date"
++    months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
++    pad width n | n < 0 = '-' : pad width (-n)
++                | otherwise = let s = show n in replicate (max 0 (width - length s)) '0' ++ s
++    field 'd' = pad 2 day
++    field 'b' = months !! (month - 1)
++    field 'Y' = pad 4 year
++    field 'H' = pad 2 (secondOfDay `div` 3600)
++    field 'M' = pad 2 ((secondOfDay `div` 60) `mod` 60)
++    field 'S' = pad 2 (secondOfDay `mod` 60)
++    field _ = error "cpphscompat formatTime: unsupported directive"
++    render [] = []
++    render ('%':'%':xs) = '%' : render xs
++    render ('%':c:xs) = field c ++ render xs
++    render ['%'] = error "cpphscompat formatTime: incomplete directive"
++    render (c:xs) = c : render xs
+--- cpphscompat/TimeCompat.hs.orig
++++ cpphscompat/TimeCompat.hs
+@@ -1,6 +1,2 @@
+-module TimeCompat(module TimeCompat) where
+-import Prelude
+-import Data.Time.Format
+-
+-defaultTimeLocale :: TimeLocale
+-defaultTimeLocale = error "defaultTimeLocale"
++module TimeCompat(defaultTimeLocale) where
++import Data.Time.Format(defaultTimeLocale)

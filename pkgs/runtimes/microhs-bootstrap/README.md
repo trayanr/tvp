@@ -108,3 +108,21 @@ only a prefix when the later input is undefined. Polyparse's automatic streams
 check keeps its original Text/StateText assertions and adds no-match, exact
 failure/state/remainder and Unicode-reparse coverage. All three compiler checks
 and all three Polyparse consumers remain enabled in ordinary automatic CI.
+
+## cpphs UTC compatibility provider
+
+The next cpphs1.20.9 source prerequisite (#499) needs __DATE__/__TIME__ from
+this package's private cpphscompat modules. Upstream Format.hs ignores locale
+and format and prints epoch seconds; TimeCompat.defaultTimeLocale is undefined.
+Replace those stubs in the owning provider, retaining both locale interfaces.
+The English UTC compatibility formatter supports exactly the required
+%d/%b/%Y/%H/%M/%S fields, literals and %%; other directives fail explicitly.
+It is not a public time-package implementation or ABI. The existing Clock
+module converts the native POSIX gettimeofday microsecond clock to seconds.
+
+Gregorian conversion uses bounded 400-year cycles with floor divMod so dates
+before1970 and leap-century boundaries behave correctly. The existing language
+smoke adds nine deterministic independent datetime-oracle vectors, including
+1900/2000/2100/2400, pre1970, midnight and the two default locale interfaces.
+The cpphs CLI/API checks exercise actual quoted UTC date/time macros. Keep all
+existing MicroHs assertions and native/fixedpoint checks enabled.
