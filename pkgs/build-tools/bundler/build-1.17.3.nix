@@ -61,7 +61,9 @@ in
       }
     )
     (steps.split "bundler.finalize")
-    (outputs.copyArtifacts { })
+    # Store deduplication can link share/man pages to the gem's original manuals.
+    # Gzip must replace the public copies independently after the split.
+    (outputs.copyArtifacts { preserveHardlinks = false; })
     (outputs.relocateText {
       # Gem executables live under lib; top-level bin is created by wrappers below.
       paths = [ "lib" ];

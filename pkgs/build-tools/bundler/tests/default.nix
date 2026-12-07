@@ -49,6 +49,14 @@ in
       '';
       expected = "${deps.ruby}/bin/ruby";
     };
+
+    manuals = {
+      tools = [ deps.ruby ];
+      script = ''
+        ${deps.ruby}/bin/ruby ${./manuals.rb} ${bundler} ${bundler}/${bundler.specification.ruby.gemPath}/gems/bundler-${bundler.version}
+      '';
+      expected = "manuals-ok";
+    };
   };
 })
 // lib.optionalAttrs package.specification.installedInterface.offlineControls (
