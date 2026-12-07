@@ -1,14 +1,17 @@
 """Compare both stages to every pinned rust-std component payload file."""
 import hashlib
+import re
 from pathlib import Path
 import sys
 import tarfile
-archive, artifact, final = sys.argv[1:]
+archive, artifact, final, version = sys.argv[1:]
+if re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version) is None:
+    raise ValueError('expected an exact pinned compiler release')
 count = 0
 expected_paths = set()
 suffixes = set()
 with tarfile.open(archive) as source:
-    prefix = 'rust-1.97.1-x86_64-unknown-linux-gnu/rust-std-x86_64-unknown-linux-gnu/'
+    prefix = f'rust-{version}-x86_64-unknown-linux-gnu/rust-std-x86_64-unknown-linux-gnu/'
     for member in source:
         if not member.name.startswith(prefix) or not member.isfile():
             continue
@@ -32,7 +35,7 @@ for output in [artifact, final]:
     if {str(p.relative_to(output)) for p in library.iterdir()} != expected_paths:
         raise ValueError('target library membership changed')
 with tarfile.open(archive) as source:
-    prefix = 'rust-1.97.1-x86_64-unknown-linux-gnu/rustc/'
+    prefix = f'rust-{version}-x86_64-unknown-linux-gnu/rustc/'
     for member in source:
         if not member.name.startswith(prefix) or not member.isfile():
             continue

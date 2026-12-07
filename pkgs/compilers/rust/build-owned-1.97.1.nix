@@ -9,6 +9,8 @@
   runtimeLibc,
   runtimeCompiler,
   zlib,
+  hostInventory ? ./native/host-inventory.py,
+  hostLibraryRuntime ? ./native/link-host-runtime.py,
 }:
 final:
 let
@@ -49,6 +51,8 @@ in
     runtimeLibc
     runtimeCompiler
     zlib
+    hostInventory
+    hostLibraryRuntime
     ;
   runtime = {
     libc = final.runtimeLibc;
@@ -98,7 +102,7 @@ in
     {
       name = "rustc.validate-host-roles";
       tools = [ final.python ];
-      run = ''${final.python}/bin/python3 -B ${./native/host-inventory.py} "$out"'';
+      run = ''${final.python}/bin/python3 -B ${final.hostInventory} "$out"'';
     }
     (outputs.hostELF {
       python = final.python;
@@ -141,7 +145,7 @@ in
         final.binutils
         final.patchelf
       ];
-      run = ''${final.python}/bin/python3 -B ${./native/link-host-runtime.py} "$out" ${
+      run = ''${final.python}/bin/python3 -B ${final.hostLibraryRuntime} "$out" ${
         lib.escapeShellArg (
           builtins.toJSON {
             libraries = map (p: "${lib.getLib p}/lib") final.runtime.libraries;

@@ -25,6 +25,16 @@ context.mkSuite {
       expected = "6";
       tools = [ cc ];
     };
+    rustdoc = {
+      script = ''
+        rustdoc --edition 2024 --crate-name tvp_fixture -o docs ${./fixtures/docs.rs}
+        test -s docs/tvp_fixture/index.html
+        ${s.grep}/bin/grep -Fq 'Add two integers' docs/tvp_fixture/fn.add.html
+        printf rustdoc
+      '';
+      tools = [ s.grep ];
+      expected = "rustdoc";
+    };
     staticlib = {
       script = "rustc --crate-type=staticlib ${./fixtures/hello.rs} -o libtvp.a; test -s libtvp.a && echo ok";
       expected = "ok";
@@ -59,7 +69,7 @@ context.mkSuite {
     };
     target-bytes = {
       script = ''
-        ${s.python}/bin/python3 -B ${./target-bytes.py} ${s.src} ${package.artifact} ${package}
+        ${s.python}/bin/python3 -B ${./target-bytes.py} ${s.src} ${package.artifact} ${package} ${lib.escapeShellArg package.version}
       '';
       tools = [ s.python ];
       expected = "pinned target payload preserved";

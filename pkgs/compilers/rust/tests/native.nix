@@ -55,7 +55,7 @@ package.testContext.mkSuite {
     };
     target-bytes = {
       script = ''
-        ${s.python}/bin/python3 -B ${./target-bytes.py} ${s.src} ${package.artifact} ${package}
+        ${s.python}/bin/python3 -B ${./target-bytes.py} ${s.src} ${package.artifact} ${package} "${package.version}"
       '';
       tools = [ s.python ];
       expected = "pinned target payload preserved";
