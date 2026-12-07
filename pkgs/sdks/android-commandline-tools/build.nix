@@ -47,11 +47,19 @@ in
   // sourceLayout;
   installedInterface = {
     sdkPath = "cmdline-tools/23.0";
+    sdkmanagerCli = true;
+    sdkmanagerNoDowngrade = false;
   }
   // installedInterface;
   testsEnabled = true;
   runtime = {
     shell = "${final.bash}/bin/bash";
+    tools = [
+      final.coreutils
+      tools.sed
+      tools.grep
+      tools.gawk
+    ];
     loader = "${final.runtimeLibc}/lib/ld-linux-x86-64.so.2";
     libraries = [
       final.runtimeLibc
@@ -87,7 +95,9 @@ in
               ln -s ${final.androidCli}/bin/android "$component/bin/android"
       for script in "$component"/bin/*; do
                 if test -f "$script" && ! test -L "$script" && head -c2 "$script" | grep -q '#!'; then
-                  ${tools.sed}/bin/sed -i 's|/bin/ls|ls|g; 2i export JAVA_HOME=${final.jdk}\nexport PATH=${final.jdk}/bin:$PATH' "$script"
+                  ${tools.sed}/bin/sed -i 's|/bin/ls|ls|g; 2i export JAVA_HOME=${final.jdk}\nexport PATH=${
+                    lib.makeBinPath ([ final.jdk ] ++ final.runtime.tools)
+                  }:$PATH' "$script"
                 fi
               done
 
