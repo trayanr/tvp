@@ -33,6 +33,17 @@ which records the edits in malcolm-wallace-universe commit
 instances and compatible source layout. The exact patch retains whitespace in
 removed upstream lines; its added code and other changed files are clean.
 
+A second source patch makes the ByteString Maybe parser's error-formatter
+composition explicit: `++) . indent 2` instead of `++).indent 2`. MicroHs0.17
+always enables record-dot syntax, so the adjacent `.indent` enters the record
+selection parser. Its fallback to composition occurs after fixity resolution
+and groups the application incorrectly. Spacing the operator matches the
+existing plain Text.Parse implementation and retains the original error
+prefix/indentation.
+Catalogue320 exposed this source-era syntax boundary after all three repaired
+MicroHs checks passed. The streams consumer checks Just/Nothing values, the
+exact invalid-constructor diagnostic and its remaining input.
+
 Before preprocessing, adapt the MicroHs branch of the specialized ByteString
 integer parser. Upstream MicroHs0.17 does not implement Char8.readInteger;
 Polyparse already supplies a generic decimal parser. Retain the original first

@@ -10,6 +10,10 @@ let
             file = ./patches/0001-microhs-monadfail.patch;
             reason = "Retain the MonadFail and source-layout adaptation from the pinned cpphs source-bootstrap reference; all parser variants remain installed.";
           }
+          {
+            file = ./patches/0002-explicit-composition.patch;
+            reason = "Separate the Maybe error formatter's composition operator from indent so MicroHs's always-enabled record-dot syntax preserves the intended function composition.";
+          }
         ];
       };
       releases."1.12" = "sha256-9UxjWErOloOB3koGvXMotq3D4adP0zbhhEng3XZQvhU=";

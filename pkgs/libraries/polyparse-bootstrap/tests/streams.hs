@@ -14,6 +14,9 @@ decimal = ParseBytes.parseDec
 signedInteger :: ParseBytes.TextParser Integer
 signedInteger = ParseBytes.parse
 
+maybeInteger :: ParseBytes.TextParser (Maybe Integer)
+maybeInteger = ParseBytes.parse
+
 rejectedUnsigned :: String -> Bool
 rejectedUnsigned input =
   case ParseBytes.runParser ParseBytes.parseUnsignedInteger (Chars.pack input) of
@@ -61,8 +64,19 @@ main =
       leadingZero = case ParseBytes.runParser ParseBytes.parseUnsignedInteger (Chars.pack "00042;") of
         (Right value, rest) -> value == 42 && Chars.unpack rest == ";"
         _ -> False
+      maybeJust = case ParseBytes.runParser maybeInteger (Chars.pack "Just 42;") of
+        (Right (Just value), rest) -> value == 42 && Chars.unpack rest == ";"
+        _ -> False
+      maybeNothing = case ParseBytes.runParser maybeInteger (Chars.pack "Nothing;") of
+        (Right Nothing, rest) -> Chars.unpack rest == ";"
+        _ -> False
+      maybeFailure = case ParseBytes.runParser maybeInteger (Chars.pack "Bogus;") of
+        (Left message, rest) -> message == "expected a Maybe (Just or Nothing)\n  expected Just got Bogus\n"
+          && Chars.unpack rest == ";"
+        _ -> False
   in if bytes && chars && text && stateText && number && largeSigned && leadingZero
       && textNoMatch && textFailure && stateTextFailure && textReparse
+      && maybeJust && maybeNothing && maybeFailure
       && all rejectedUnsigned ["", "x", "+42"]
     then putStrLn "streams-ok"
     else error "installed Polyparse ByteString/Text integration failed"
