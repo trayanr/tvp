@@ -43,6 +43,12 @@ template's system headers and cannot establish libc feature visibility alone.
 The installed FFI check includes an hsc2hs GNU credential-type probe before
 compiling and loading the C binding.
 
+The Unix dynamic-linker primitive module links the existing `cbits/HsUnix.c`
+through a Hugs `CFILES` pragma, following the bundled process module. That C
+source supplies the out-of-line RTLD helpers needed at `-O0`. The installed
+module check verifies the GNU/Linux `Next` and `Default` handles and resolves
+the process-ID symbol through `Default`.
+
 The capacity patch reserves 40,000,000 interpreter cells and raises the evaluator
 depth limit. These are the reference bootstrap settings, not measured minima.
 They do not raise the process's C stack: the subsequent MicroHs construction

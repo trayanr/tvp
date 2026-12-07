@@ -5,11 +5,14 @@ import Text.ParserCombinators.Parsec
 import Control.Monad.State
 import Control.Exception (bracket, finally)
 import qualified Network.Socket as Socket
+import Foreign.Ptr (nullPtr, nullFunPtr)
+import qualified System.Posix.DynamicLinker as DL
 import System.Posix.Process (getProcessID)
 import qualified System.Posix.Internals as Posix
 
 main = do
   pid <- getProcessID
+  dynamicSymbol <- DL.dlsym DL.Default "getpid"
   peerOk <- bracket
     (Socket.socketPair Socket.AF_UNIX Socket.Stream 0)
     (\(a, b) -> Socket.sClose a `finally` Socket.sClose b)
@@ -26,5 +29,7 @@ main = do
       && Map.lookup "answer" (Map.fromList [("answer",42)]) == Just (42 :: Int)
       && parsed == Right "42" && stateValue == 42 && pid > 0
       && Posix.sizeof_sigset_t > 0 && peerOk
+      && DL.haveRtldNext && DL.undl DL.Next /= nullPtr
+      && DL.undl DL.Default == nullPtr && dynamicSymbol /= nullFunPtr
     then putStrLn "modules-ok"
     else error "installed bootstrap module integration failed"

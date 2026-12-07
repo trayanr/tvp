@@ -27,6 +27,10 @@ let
             file = ./patches/0006-cabal-hsc2hs-c-definitions.patch;
             reason = "Forward Cabal C definitions through hsc2hs --cflag as well as its source-style -D option, so feature macros reach the helper compiler before template headers select libc features.";
           }
+          {
+            file = ./patches/0007-unix-dynamic-linker-cfiles.patch;
+            reason = "Link unix's existing cbits/HsUnix.c provider into the Hugs DynamicLinker.Prim module, as its Process module already does, so both RTLD helpers have out-of-line definitions at -O0.";
+          }
         ];
       };
       releases."2006.09" = "sha256-qvrKnKVEVy6+9wu+hrXrCrql18EcC3ZtfbcqRrAivtU=";
