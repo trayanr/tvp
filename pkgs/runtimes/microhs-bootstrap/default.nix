@@ -10,6 +10,10 @@ let
             file = ./patches/0001-posix-strerror-r.patch;
             reason = "Preserve the runtime's POSIX strerror_r integer-status and caller-buffer interface when consumer C flags enable glibc's GNU pointer-returning variant.";
           }
+          {
+            file = ./patches/0002-lazy-text-span.patch;
+            reason = "Implement the pinned upstream lazy Text span/break interface instead of accidentally re-exporting MiniPrelude's list functions; preserve Polyparse's Text and StateText APIs.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";

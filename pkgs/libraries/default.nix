@@ -1,5 +1,6 @@
 { pkgs, tvp }:
 tvp.lib.packages.mergeNamespaces {
+  polyparse-bootstrap = import ./polyparse-bootstrap { inherit pkgs tvp; };
   json-c = import ./json-c { inherit pkgs tvp; };
   nghttp2 = import ./nghttp2 { inherit pkgs tvp; };
   libxfixes = import ./libxfixes { inherit pkgs tvp; };

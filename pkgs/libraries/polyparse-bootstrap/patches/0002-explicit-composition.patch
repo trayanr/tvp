@@ -1,0 +1,5 @@
+--- src/Text/Parse/ByteString.hs.orig
++++ src/Text/Parse/ByteString.hs
+@@ -485 +485 @@
+-            `adjustErr` (("expected a Maybe (Just or Nothing)\n"++).indent 2)
++            `adjustErr` (("expected a Maybe (Just or Nothing)\n"++) . indent 2)

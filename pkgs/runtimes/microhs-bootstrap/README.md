@@ -86,3 +86,25 @@ This preserves integer status, caller-buffer output and short-buffer errors.
 The installed native check exercises successful text/status, ERANGE for a short
 buffer and the Haskell `errnoToIOError` description, alongside GNU credential
 visibility, preprocessing and the existing C binding.
+
+## Lazy Text provider repair
+
+Polyparse's Text consumer exposed a pinned upstream 0.17.0.0 defect in catalogue
+319: `Data.Text.Lazy` exports `span` and `break` but defines neither, so they
+accidentally re-export MiniPrelude's list functions. The upstream and previously
+installed TVP module are identical; Polyparse's Text/StateText signatures are
+correct. Repair the provider rather than change the consumer's Text interface.
+
+The source patch hides the list names and implements lazy Text splitting over
+strict chunks, using the existing UTF8-aware `Data.Text.span`. A lazy recursive
+pair keeps the matching prefix productive without forcing later input; a
+nonempty suffix retains the untouched tail. `break` uses the complementary
+predicate. This is a directly required source-library correction, not a new
+compiler generation or a separate package migration.
+
+The existing language smoke check now qualifies both Text-typed functions,
+empty/no/all matches, Unicode, splits inside and between chunks, and consuming
+only a prefix when the later input is undefined. Polyparse's automatic streams
+check keeps its original Text/StateText assertions and adds no-match, exact
+failure/state/remainder and Unicode-reparse coverage. All three compiler checks
+and all three Polyparse consumers remain enabled in ordinary automatic CI.
