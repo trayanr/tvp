@@ -1,0 +1,11 @@
+--- Data/Functor/Constant.hs.orig
++++ Data/Functor/Constant.hs
+@@ -2 +2 @@
+-#if __GLASGOW_HASKELL__ >= 800
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 800
+@@ -54 +54 @@
+-#if __GLASGOW_HASKELL__ >= 800
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 800
+@@ -64 +64 @@
+-#if __GLASGOW_HASKELL__ >= 800
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 800
