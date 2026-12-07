@@ -5,6 +5,8 @@
   base,
   src,
   version,
+  sourceLayout ? { },
+  installedInterface ? { },
 }:
 final:
 let
@@ -14,6 +16,14 @@ in
   pname = "shellcheck";
   inherit base src version;
   inherit (tools) bash coreutils;
+  sourceLayout = {
+    manualPage = null;
+  }
+  // sourceLayout;
+  installedInterface = {
+    editorConfig = false;
+  }
+  // installedInterface;
   plan = steps.sequence [
     (steps.unpack {
       src = final.src;
@@ -26,6 +36,10 @@ in
       run = ''
         install -Dm755 shellcheck "$out/bin/shellcheck"
         install -Dm644 LICENSE.txt "$out/share/licenses/shellcheck/LICENSE.txt"
+        install -Dm644 README.txt "$out/share/doc/shellcheck/README.txt"
+        ${lib.optionalString (final.sourceLayout.manualPage != null) ''
+          install -Dm644 ${lib.escapeShellArg final.sourceLayout.manualPage} "$out/share/man/man1/shellcheck.1"
+        ''}
       '';
     }
     (steps.split "shellcheck.finalize")
