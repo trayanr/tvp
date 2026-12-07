@@ -53,6 +53,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="tvp-cpphs-native-") as temp:
         work = Path(temp)
         shutil.copytree(fixture_dir, work, dirs_exist_ok=True)
+        # copytree preserves the Nix-store fixture directory's read-only mode.
+        work.chmod(0o700)
         def run(*args, expected_code=0):
             proc = subprocess.run([cpphs, *args], cwd=work, capture_output=True,
                                   env={**os.environ, "LC_ALL": "C", "TZ": "UTC"})
