@@ -85,6 +85,11 @@ context.mkSuite {
     configuration = {
       tools = [ tools.python ];
       script = ''
+        trap 'result=$?; if test "$result" -ne 0; then
+          for report in enabled.json default.json optional.txt; do
+            if test -f "$report"; then cat "$report" >&2; fi
+          done
+        fi; exit "$result"' EXIT
         printf '%s\n' '#!/bin/bash' '[[ "$1" = "$2" ]]' > modern.sh
         printf '%s\n' modern.sh > files
         printf '%s\n' 'root=true' '[*.sh]' 'shellcheck.enable=require-double-equals' > .editorconfig
@@ -97,8 +102,17 @@ context.mkSuite {
         assert any(c["code"] == 2338 for c in json.load(open("enabled.json"))["comments"])
         assert json.load(open("default.json"))["comments"] == []
         PY
-        optional=$(${package}/bin/shellcheck --list-optional)
-        [[ "$optional" == *'name: require-double-equals'* && "$optional" == *'id: SC2338'* ]]
+        ${package}/bin/shellcheck --list-optional > optional.txt
+        ${tools.python}/bin/python3 -B - <<'PY'
+        entries = []
+        for line in open("optional.txt"):
+            key, separator, value = line.partition(":")
+            if separator and key == "name":
+                entries.append({"name": value.strip()})
+            elif separator and key == "id" and entries:
+                entries[-1]["id"] = value.strip()
+        assert any(e.get("name") == "require-double-equals" and e.get("id") == "SC2338" for e in entries)
+        PY
         printf configuration-ok
       '';
       expected = "configuration-ok";
