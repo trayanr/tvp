@@ -36,6 +36,22 @@ main =
         (5 :: Int) (Text.pack "λx;") of
           (Right value, state, rest) -> Text.unpack value == "λx" && state == 6 && Text.unpack rest == ";"
           _ -> False
+      textNoMatch = case TextParser.runParser (TextParser.manySatisfy (== ';')) (Text.pack "λx;") of
+        (Right value, rest) -> Text.null value && Text.unpack rest == "λx;"
+        _ -> False
+      textFailure = case TextParser.runParser (TextParser.many1Satisfy (== ';')) (Text.pack "λx;") of
+        (Left message, rest) -> message == "Parse.many1Satisfy: failed" && Text.unpack rest == "λx;"
+        _ -> False
+      stateTextFailure = case StateText.runParser
+        (StateText.many1Satisfy (== ';')) (5 :: Int) (Text.pack "λx;") of
+          (Left message, state, rest) -> message == "Parse.many1Satisfy: failed"
+            && state == 5 && Text.unpack rest == "λx;"
+          _ -> False
+      textReparse = case TextParser.runParser
+        (do TextParser.reparse (Text.pack "λ"); TextParser.many1Satisfy (/= ';'))
+        (Text.pack "x;") of
+          (Right value, rest) -> Text.unpack value == "λx" && Text.unpack rest == ";"
+          _ -> False
       number = case ParseBytes.runParser decimal (Chars.pack "42;") of
         (Right value, rest) -> value == 42 && Chars.unpack rest == ";"
         _ -> False
@@ -46,6 +62,7 @@ main =
         (Right value, rest) -> value == 42 && Chars.unpack rest == ";"
         _ -> False
   in if bytes && chars && text && stateText && number && largeSigned && leadingZero
+      && textNoMatch && textFailure && stateTextFailure && textReparse
       && all rejectedUnsigned ["", "x", "+42"]
     then putStrLn "streams-ok"
     else error "installed Polyparse ByteString/Text integration failed"

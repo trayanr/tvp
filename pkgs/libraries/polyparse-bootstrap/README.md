@@ -57,6 +57,15 @@ Large signed integers, leading zeroes, remainders and rejection behavior qualify
 the ByteString adaptation. Source review/import coverage is not a substitute
 for those automatic installed results.
 
+Catalogue319 found that upstream MicroHs0.17 accidentally re-exports list
+`span`/`break` from `Data.Text.Lazy`, instead of providing their Text interfaces.
+Polyparse's Text/StateText API stays intact. The same prerequisite PR repairs
+those two functions in the MicroHs provider and qualifies lazy chunk/Unicode
+behavior there. The streams consumer retains its original assertions and also
+checks no-match success, exact failure with unchanged state/remainder, and
+Unicode reparsing. This provider change affects the declared validation compiler
+and its consumers; it does not alter Polyparse's production source artifact.
+
 ## Notices
 
 Keep the complete modified module source, COPYRIGHT, LICENCE-LGPL and
