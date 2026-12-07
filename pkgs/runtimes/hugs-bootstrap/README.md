@@ -31,6 +31,12 @@ linkage and unoptimized GC-sensitive interpreter files. Source-library
 preprocessing blanks a script's initial shebang and propagates C preprocessor
 failures, including through pipes.
 
+Bundled network 2.0 receives GNU socket feature visibility through its Cabal C
+options, which reach both hsc2hs and FFI compilation. Its `getPeerCred` buffer is
+repaired to allocate an entire `struct ucred`, rather than one `CInt`. The
+installed module check verifies both peers' credentials and transfers a byte
+through a Unix socket pair.
+
 The capacity patch reserves 40,000,000 interpreter cells and raises the evaluator
 depth limit. These are the reference bootstrap settings, not measured minima.
 They do not raise the process's C stack: the subsequent MicroHs construction

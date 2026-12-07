@@ -19,6 +19,10 @@ let
             file = ./patches/0004-bootstrap-posix-cfiles.patch;
             reason = "System.Posix.Internals declares three CFILES, but the bootstrap ffihugs invocation omits them. Link those declared providers so hscore helpers resolve at -O0, preserving the original header linkage and unoptimized GC-sensitive interpreter files.";
           }
+          {
+            file = ./patches/0005-network-peer-credentials.patch;
+            reason = "Enable GNU socket declarations for bundled network 2.0 preprocessing and FFI compilation, and allocate a complete struct ucred rather than one CInt in getPeerCred.";
+          }
         ];
       };
       releases."2006.09" = "sha256-qvrKnKVEVy6+9wu+hrXrCrql18EcC3ZtfbcqRrAivtU=";
