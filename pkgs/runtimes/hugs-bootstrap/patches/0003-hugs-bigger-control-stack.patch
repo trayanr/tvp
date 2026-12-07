@@ -1,0 +1,8 @@
+--- src/prelude.h.orig
++++ src/prelude.h
+@@ -755 +755 @@
+-#define NUM_STACK          Pick(1800,   16000,      160000)
++#define NUM_STACK          Pick(1800,   16000,      40000000)
+@@ -774 +774 @@
+-#define MAX_EVAL_DEPTH	   Pick(1024,	4096,	    16384)
++#define MAX_EVAL_DEPTH	   Pick(1024,	4096,	    4000000)
