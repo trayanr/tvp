@@ -5,6 +5,7 @@
   src,
   version,
   hugs,
+  patches ? [ ],
 }:
 final:
 let
@@ -20,6 +21,7 @@ in
     src
     version
     hugs
+    patches
     ;
   inherit (tools) bash coreutils;
   buildFeatures = {
@@ -50,6 +52,14 @@ in
       src = final.src;
       compression = "gzip";
     })
+    {
+      name = "microhs-bootstrap.patch";
+      cwd = "source";
+      tools = [ tools.patch ];
+      run = lib.concatMapStringsSep "\n" (
+        p: "${tools.patch}/bin/patch --batch --fuzz=0 -p0 < ${p}"
+      ) final.patches;
+    }
     (command "microhs-bootstrap.prepare" ''
       ${tools.python}/bin/python3 -B ${./prepare.py} . ${final.runtime.compiler} ${final.runtime.preprocessors}
     '')

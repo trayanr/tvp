@@ -5,6 +5,12 @@ let
     {
       def = {
         builder = ./build.nix;
+        patches = [
+          {
+            file = ./patches/0001-posix-strerror-r.patch;
+            reason = "Preserve the runtime's POSIX strerror_r integer-status and caller-buffer interface when consumer C flags enable glibc's GNU pointer-returning variant.";
+          }
+        ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";
           reason = "The source MicroHs 0.17 bootstrap is qualified with the patched Sep2006 Hugs interpreter and its declared pattern-guard/control-stack profile, not an arbitrary future compiler generation.";

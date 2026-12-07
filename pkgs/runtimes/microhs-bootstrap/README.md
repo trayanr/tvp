@@ -78,3 +78,11 @@ Automatic CI owns compilation and three installed checks: language/Integer/UTF8
 and combinator execution; declared CPP/hsc2hs plus native C FFI compilation;
 and source self-recompilation. Full public coverage stays open on #495 after
 this prerequisite lands.
+
+Consumer GNU feature flags also affect runtime C compilation. On glibc with
+GNU interfaces selected, bind the runtime's POSIX `strerror_r` wrapper to
+glibc's exported POSIX entry point; retain the ordinary API on other branches.
+This preserves integer status, caller-buffer output and short-buffer errors.
+The installed native check exercises successful text/status, ERANGE for a short
+buffer and the Haskell `errnoToIOError` description, alongside GNU credential
+visibility, preprocessing and the existing C binding.

@@ -1,0 +1,13 @@
+--- src/runtime/ffi_errno.c.orig
++++ src/runtime/ffi_errno.c
+@@ -404 +404,9 @@
++/* Foreign.C.Error expects POSIX status/buffer semantics, even with GNU C flags. */
++#if defined(__GLIBC__) && defined(__USE_GNU)
++extern int __xpg_strerror_r(int, char *, size_t);
++#define MHS_STRERROR_R __xpg_strerror_r
++#else
++#define MHS_STRERROR_R strerror_r
++#endif
+-from_t mhs_strerror_r(int s) { return mhs_from_CInt(s, 3, strerror_r(mhs_to_CInt(s, 0), mhs_to_Ptr(s, 1), mhs_to_CSize(s, 2))); }
++from_t mhs_strerror_r(int s) { return mhs_from_CInt(s, 3, MHS_STRERROR_R(mhs_to_CInt(s, 0), mhs_to_Ptr(s, 1), mhs_to_CSize(s, 2))); }
++#undef MHS_STRERROR_R
