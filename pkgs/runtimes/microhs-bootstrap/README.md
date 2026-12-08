@@ -177,3 +177,14 @@ Keep the language source, Data/cast assertions, serialized execution and compile
 runner unchanged. Native, fixed-point and dependent package checks remain enabled.
 Do not disable collection or enlarge the heap to mask the stale-root defect.
 Runtime qualification of this backport belongs to the new automatic CI head.
+
+Catalogue328 confirms that compilation completes, but standalone mhseval still
+fails while executing the serialized image. The upstream GC repair does not
+resolve that remaining failure. Preserve the exact language source and assertions
+while adding failure-only diagnostics to set_IND: retain its fatal non-node
+destination check and report the caller's runtime source line plus virtual tag.
+The macro captures the actual call site, including SETIND/GOIND reductions, so
+the automatic CI log can distinguish parser, collector and evaluator updates.
+Successful updates and quiet configurations retain their behavior. The issue
+stays open; this diagnostic change does not claim a repaired runtime or passing
+language check. Do not remove the failed serialized execution or its Data tests.

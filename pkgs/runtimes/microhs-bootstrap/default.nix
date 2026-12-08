@@ -26,6 +26,10 @@ let
             file = ./patches/0005-deserializer-gc-roots.patch;
             reason = "Backport upstream 50ddca7b01c8e0e3fb103608a187c325942e7db6: retain and update deserializer label-table GC roots and protect the parsed result, preserving the serialized language execution that failed with set_IND in CI327.";
           }
+          {
+            file = ./patches/0006-indirection-diagnostics.patch;
+            reason = "Locate the remaining CI328 serialized-runtime failure by reporting the invalid indirection's caller line and virtual tag; preserve the fatal assertion, update behavior and exact language fixture.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";
