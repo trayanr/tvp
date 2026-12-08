@@ -70,6 +70,19 @@ modes, with the module declaration only where 1.21 supports stripping it. They
 require both header parts in the emitted data module and retain every original
 ambiguity/error/EOF/debug assertion. Runtime qualification awaits the new CI head.
 
+Catalogue348 passes MicroHs's complete language/native/fixed-point checks and
+the Happy1.21 representative, then reaches Happy1.19.5 in the normal full phase.
+Its first complete generation fails because the historical parser monad uses
+ReaderT over Either String, while its three explicit fail calls require the
+removed Either MonadFail instance. Add an owning failP operation implemented
+with ReaderT/Left, following modern Happy's failure mechanism. Replace the three
+calls in ParseMonad's consumers: both authored grammar inputs and the lexer.
+Preserve the bare attribute error, parser line prefix and lexical line/message
+exactly. Both freshly generated generations inherit the authored-input repair;
+no generated parser is patched and no global instance is added. The existing
+old ordinary check now requires nonzero parser/lexer/attribute failures with the
+original diagnostics, alongside every existing consumer/regeneration assertion.
+
 MicroHs enables supported language extensions by default and rejects most -X
 switches, so do not pass invented GHC flags. Explicit __MHS__ and the inspected
 base API 4.19.1 predicate select compatible source interfaces. HAPPY_BOOTSTRAP is

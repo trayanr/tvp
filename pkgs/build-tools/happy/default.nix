@@ -22,6 +22,10 @@ let
             file = ./patches/0004-microhs-composition-1.19.5.patch;
             reason = "Separate actual function-composition operators from lowercase names so MicroHs' always-enabled record-dot parser does not regroup GLR header rendering or lexer predicates; preserve every backend and its semantics.";
           }
+          {
+            file = ./patches/0006-explicit-parse-failure-1.19.5.patch;
+            reason = "Return parser and lexer failures explicitly through ReaderT/Left, as in the modern upstream failure mechanism, instead of requiring a removed Either String MonadFail instance; preserve all three original messages and authored grammar regeneration.";
+          }
         ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {

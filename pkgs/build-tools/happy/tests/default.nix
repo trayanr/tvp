@@ -91,6 +91,32 @@ context.mkSuite {
         ${happy} ${diagnosticFlags} -oDeveloper.hs Ordinary.y > diagnostics.log
         test -s diagnostics.log
         test -s Developer.hs
+        ${
+          if oracleBootstrap then
+            ""
+          else
+            ''
+              cp ${./error-parser.y} error-parser.y
+              cp ${./error-lexer.y} error-lexer.y
+              cp ${./error-attributes.y} error-attributes.y
+              for failure in parser lexer attributes; do
+                case "$failure" in
+                  parser) diagnostic='4: Parse error' ;;
+                  lexer) diagnostic='1: unrecognised directive: %tvpinvalid' ;;
+                  attributes) diagnostic='error in attribute grammar rules: Parse error' ;;
+                esac
+                printf '%s\n' "happy: reject invalid $failure input with its original diagnostic" >&2
+                if ${happy} -oRejected.hs "error-$failure.y" >rejected.stdout 2>rejected.stderr; then
+                  printf '%s\n' "accepted invalid $failure input" >&2
+                  exit 1
+                fi
+                case "$(cat rejected.stderr)" in
+                  *"$diagnostic"*) ;;
+                  *) cat rejected.stderr >&2; exit 1 ;;
+                esac
+              done
+            ''
+        }
         for mode in default arrays strict debug; do
           case "$mode" in
             default) options= ;;
