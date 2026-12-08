@@ -1,0 +1,106 @@
+--- src/Main.hs.orig
++++ src/Main.hs
+@@ -23,0 +24,3 @@
++#if defined(__MHS__)
++import Control.Exception ( bracketOnError )
++#else
+@@ -24,0 +28 @@
++#endif
+@@ -160 +164 @@
+-importsToInject _ cli = always_imports ++ debug_imports ++ glaexts_import
++importsToInject target cli = base_imports ++ debug_imports ++ glaexts_import
+@@ -161,0 +166,4 @@
++        base_imports = case target of
++          GhcTarget -> always_imports
++          HaskellTarget -> portable_imports
++
+@@ -165 +173,3 @@
+-	debug_imports  | OptDebugParser `elem` cli = import_debug
++	debug_imports  | OptDebugParser `elem` cli = case target of
++                          GhcTarget -> import_debug
++                          HaskellTarget -> portable_import_debug
+@@ -170,0 +181,15 @@
++
++-- Generated portable consumers select their actual MicroHs source interface;
++-- retain the historical GHC imports for every other consuming compiler.
++portable_imports :: String
++portable_imports = "#if defined(__MHS__)\n" ++
++                   "import Data.Array\n" ++
++                   "import Data.Char (ord)\n" ++
++                   "#else\n" ++ always_imports ++ "#endif\n"
++
++portable_import_debug :: String
++portable_import_debug = "#if defined(__MHS__)\n" ++
++                        "import System.IO\n" ++
++                        "import System.IO.Unsafe\n" ++
++                        "import Debug.Trace\n" ++
++                        "#else\n" ++ import_debug ++ "#endif\n"
+@@ -305,0 +331 @@
++#if !defined(__MHS__)
+@@ -318,0 +345 @@
++#endif
+--- src/Map.hs.orig
++++ src/Map.hs
+@@ -16 +16 @@
+-#if __GLASGOW_HASKELL__ >= 603
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 603
+--- src/NFA.hs.orig
++++ src/NFA.hs
+@@ -26 +26 @@
+-import Control.Monad ( zipWithM, zipWithM_ )
++import Control.Monad ( zipWithM, zipWithM_, ap, liftM )
+@@ -169,0 +170,10 @@
++#if defined(__MHS__)
++instance Functor NFAM where
++  fmap = liftM
++
++instance Applicative NFAM where
++  pure = return
++  (<*>) = ap
++
++#endif
++
+--- src/ParseMonad.hs.orig
++++ src/ParseMonad.hs
+@@ -20,0 +21 @@
++import Control.Monad ( ap, liftM )
+@@ -71,0 +73,10 @@
++
++#if defined(__MHS__)
++instance Functor P where
++  fmap = liftM
++
++instance Applicative P where
++  pure = return
++  (<*>) = ap
++
++#endif
+--- src/Output.hs.orig
++++ src/Output.hs
+@@ -74 +74 @@
+-	= brack (interleave_shows (char ',') (map (paren.outputAcc) accs))
++	= brack (interleave_shows (char ',') (map (paren . outputAcc) accs))
+--- src/Scan.x.orig
++++ src/Scan.x
+@@ -127 +127 @@
+-macdef ln (_ : str) = takeWhile (not.isSpace) str
++macdef ln (_ : str) = takeWhile (not . isSpace) str
+--- templates/wrappers.hs.orig
++++ templates/wrappers.hs
+@@ -66,0 +67,16 @@
++
++-- Defer this compiler choice until the generated scanner is compiled.  The
++-- wrapper template is preprocessed earlier only to select its wrapper mode.
++#define ALEX_IF_MHS #if defined(__MHS__)
++#define ALEX_ENDIF_MHS #endif
++ALEX_IF_MHS
++instance Functor Alex where
++  fmap f x = x >>= (return . f)
++
++instance Applicative Alex where
++  pure = return
++  f <*> x = do
++    fun <- f
++    arg <- x
++    return (fun arg)
++ALEX_ENDIF_MHS
