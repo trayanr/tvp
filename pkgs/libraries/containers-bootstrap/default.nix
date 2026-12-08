@@ -10,6 +10,10 @@ let
             file = ./patches/0001-data-0.8.patch;
             reason = "Enable portable Data reflection and Seq IsString under explicit __MHS__ guards while retaining GHC-only Generic, Template Haskell and optimizer branches.";
           }
+          {
+            file = ./patches/0003-checked-int-0.8.patch;
+            reason = "Keep trie sign-prefix negation, prefix predecessor and portable bitmap scan sentinels in modular Word arithmetic; preserve extreme signed keys under MicroHs' checked Int arithmetic.";
+          }
         ];
         deps = {
           cpphs = tvp.lib.packages.withConstraint {
@@ -32,6 +36,10 @@ let
           {
             file = ./patches/0002-data-0.8.1.patch;
             reason = "Enable portable Data reflection and Seq IsString under explicit __MHS__ guards while retaining GHC-only Generic, Template Haskell and optimizer branches.";
+          }
+          {
+            file = ./patches/0004-checked-int-0.8.1.patch;
+            reason = "Keep trie sign-prefix negation and portable bitmap scan sentinels in modular Word arithmetic; preserve extreme signed keys under MicroHs' checked Int arithmetic.";
           }
         ];
         deps = {

@@ -6,6 +6,7 @@ import TimeChecks (timeChecks)
 import DataChecks (dataChecks)
 import TupleChecks (tupleChecks)
 import QuantifiedChecks (quantifiedChecks)
+import ApplicativeChecks (applicativeChecks)
 
 spanText :: (Char -> Bool) -> LazyText.Text -> (LazyText.Text, LazyText.Text)
 spanText = LazyText.span
@@ -44,5 +45,6 @@ main =
     && dataChecks
     && tupleChecks
     && quantifiedChecks
+    && applicativeChecks
   then putStrLn "language-ok"
   else error "installed source compiler language/library integration failed"

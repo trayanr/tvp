@@ -306,3 +306,18 @@ Do not guard away the invalid update or change the runtime's argument count:
 that would not restore the missing dictionary application. Broader higher-rank
 subsumption adaptation remains compiler work on #495; this repair qualifies the
 complete generated Data interface through the unchanged installed consumers.
+
+## Applicative lifting and containers sorting
+
+Catalogue340 compiled the containers consumers, then sequence sorting stopped
+making progress at the three-element stable-sort assertion. Both supported
+containers eras define their internal State Functor with `fmap = liftA` and
+an independent monadic Applicative application. MicroHs instead implemented
+`liftA f a = f <$> a`, recursively re-entering that same `fmap`.
+
+Define the owning `Control.Applicative.liftA` through `pure f <*> a`. The existing
+language smoke adds an independent Applicative whose Functor uses `liftA` and
+checks values and effect order through fmap/liftA/liftA2/liftA3, in both serialized
+and compiler-runner execution. Keep the containers stable-sort and ordinary-sort
+assertions as installed consumer coverage. Runtime qualification of this repair
+belongs to the new automatic CI head.

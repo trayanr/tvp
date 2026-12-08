@@ -74,3 +74,22 @@ during production. Three automatic consumers per release exercise maps,
 sets/merging and graph/sequence/tree behavior, reflection, strings, strictness
 and actual deep-evaluation interfaces. Buildbot owns execution and publication;
 no ad hoc local build or broad upstream suite is part of this qualification.
+
+## Signed-key and sorting compatibility
+
+Catalogue340 compiled the 0.8.1 consumers but the IntMap and IntSet signed-key
+checks raised arithmetic overflow. MicroHs deliberately checks signed Int
+arithmetic; upstream trie algorithms assume modular negation of the sign-bit
+prefix. Use Word arithmetic for those bit patterns and for the lowest-bit mask
+in fromRange. Version 0.8 also needs a modular prefix predecessor in withoutKeys.
+Portable bitmap scans advance beyond maxBound only to construct an unused
+terminal sentinel; keep that increment modular as well. GHC's fast scan branch
+and MicroHs' checked Int policy stay intact. The original signed-key assertions
+remain, with additional withoutKeys, extreme-range and strict-fold coverage.
+
+Sequence sorting exposed an independent MicroHs Control.Applicative defect:
+the containers State instance defines fmap through liftA, while that provider's
+liftA called fmap again. The same PR repairs the owning provider to use pure
+and applicative application, with a direct language regression. Keep both
+containers sorting assertions. The new head requires automatic runtime checks
+and signed publication before either compatibility repair is qualified.

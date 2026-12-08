@@ -19,6 +19,7 @@ import qualified Data.IntMap.Strict.Internal as StrictIntMapInternal
 import qualified Data.IntMap.Internal.Debug as IntMapDebug
 import qualified Data.IntMap.Merge.Lazy as MergeIntMap
 import qualified Data.IntMap.Merge.Strict as StrictMergeIntMap
+import qualified Data.IntSet as IntSet
 import System.IO (hPutStrLn, stderr)
 
 check :: String -> Bool -> IO ()
@@ -80,6 +81,11 @@ main = do
       && IntMapInternal.lookup (-2) intInternal == Just 7
       && IntMapInternal.size intInternal == 3
       && not (null (IntMapDebug.showTree intMerged)))
+  check "IntMap withoutKeys preserves signed-prefix partitions"
+    (IntMap.toAscList (IntMap.withoutKeys intLeft (IntSet.fromList [-4, 8])) == [(0, 1)]
+      && IntMap.toAscList (IntMap.withoutKeys
+        (IntMap.fromList [(minBound, 1), (-1, 2), (0, 3), (maxBound, 4)] :: IntMap.IntMap Int)
+        (IntSet.fromList [minBound, maxBound])) == [(-1, 2), (0, 3)])
   let lazyIntPoison = LazyIntMap.singleton 0 (error "lazy IntMap payload" :: Int)
   check "lazy IntMap preserves an unevaluated payload" (LazyIntMap.size lazyIntPoison == 1)
   strictIntThrows <- throws (evaluate (StrictIntMap.singleton 0 (error "strict IntMap payload" :: Int)))

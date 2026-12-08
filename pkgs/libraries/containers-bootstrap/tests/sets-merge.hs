@@ -56,6 +56,14 @@ main = do
       && IntTree.mask 9 8 == 0
 #endif
       && IntTree.i2w (-1) > IntTree.i2w 0)
+  check "IntSet ranges and strict bitmap folds retain extreme keys"
+    (IntSet.toAscList (IntSet.fromRange (minBound, minBound + 2))
+      == [minBound, minBound + 1, minBound + 2]
+      && IntSet.toAscList (IntSet.fromRange (maxBound - 2, maxBound))
+        == [maxBound - 2, maxBound - 1, maxBound]
+      && IntSet.foldr' (:) [] ints == [minBound, -65, -1, 0, 63, 64, maxBound]
+      && IntSet.foldl' (\keys key -> keys ++ [key]) [] ints
+        == [minBound, -65, -1, 0, 63, 64, maxBound])
   check "ListUtils removes duplicates while preserving first occurrence"
     (ListUtils.nubOrd [3, 1, 3, 2, 1 :: Int] == [3, 1, 2]
       && ListUtils.nubInt [-1, 0, -1, 64, 0] == [-1, 0, 64]
