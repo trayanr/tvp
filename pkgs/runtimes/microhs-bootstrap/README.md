@@ -163,6 +163,25 @@ continuation assertions and the existing state-scope rejection checks remain
 enabled. Until the automatic control check passes, this is a confirmed source
 defect repair, not a claim that CI334's otherwise unmarked crash is resolved.
 
+## Array provider equality
+
+The next actual library prerequisite, array-mhs #506, exposes two base-provider
+defects in this pinned release. Array-mhs0.5.8.1 derives Eq for its mutable
+IOArray/IOUArray wrappers, but the underlying MicroHs mutable types lack those
+instances. Backport upstream c815274085ae9addaa79c002dbcb80b718672e8c pointer
+equality for boxed/unboxed IO arrays and their ST wrappers. Its newer primBSsame
+name is unavailable here; the existing sameByteString provides the same
+underlying storage-identity operation.
+
+Immutable Mhs.Array Eq separately compares allocation pointers, so independent
+arrays with identical bounds and values compare unequal. Compare bounds and
+element lists instead, preserving laziness and leaving mutable identity intact.
+The array-mhs consumers exercise immutable value equality/inequality, mutable
+aliases versus independent same-content allocations, shared writes, and the
+0.5.8.1 wrapper instances. Existing compiler assertions remain enabled. This
+is a directly required provider repair, not a compiler upgrade or an additional
+binary bootstrap seed.
+
 Consumer GNU feature flags also affect runtime C compilation. On glibc with
 GNU interfaces selected, bind the runtime's POSIX `strerror_r` wrapper to
 glibc's exported POSIX entry point; retain the ordinary API on other branches.
