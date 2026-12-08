@@ -126,3 +126,31 @@ smoke adds nine deterministic independent datetime-oracle vectors, including
 1900/2000/2100/2400, pre1970, midnight and the two default locale interfaces.
 The cpphs CLI/API checks exercise actual quoted UTC date/time macros. Keep all
 existing MicroHs assertions and native/fixedpoint checks enabled.
+
+## Kind-correct Data deriving
+
+The transformer prerequisite (#502, PR503) exposed a source compiler defect in
+catalogue326. Data deriving selected dataCast1/2 by parameter count, although
+their rank-polymorphic arguments require Data dictionaries for all parameters.
+The inferred context supplied only Typeable for a phantom parameter. Constant's
+GHC profile is polymorphic in that absent parameter's kind, so forcing Data on
+it would also narrow the upstream interface.
+
+Select casts using the complete, kind-checked constructor kind in typeTable,
+matching GHC's exact Type -> Type / Type -> Type -> Type rule. For those two
+kinds infer the required Data contexts even for phantoms. Other kinds retain
+the existing field Data and parameter Typeable contexts and the class's real
+default Nothing methods. Standalone deriving still respects its stated context.
+Look up the resolved declaration independently of import aliases/reexports.
+Preserve the primitive pair's working cast: MicroHs shares its kind metadata
+with constraint tuples, while a Data instance necessarily selects value types.
+This changes only Data deriving and its lookup, without replacing instances
+or cast functions.
+
+The existing installed language check retains its assertions and adds reflection
+through a phantom with no Data instance and a higher-kinded phantom, successful
+unary/binary phantom casts, rejection of a distinct constructor and the default
+cast behavior for a polymorphic constructor, plus the existing pair cast.
+The transformer consumer keeps its
+constructor/child assertions. Native and compiler fixed-point checks stay enabled;
+all compilation and execution remain in the ordinary automatic catalogue run.

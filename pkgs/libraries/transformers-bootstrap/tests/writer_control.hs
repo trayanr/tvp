@@ -132,8 +132,11 @@ main = do
   liftedIO <- IdentityT.runIdentityT (liftIO (return (9 :: Int)))
   check "IdentityT MonadIO instance" (liftedIO == 9)
   check "Cont callCC exits before later computation"
-    (Cont.runCont (do value <- callInt (\exit -> exit 7 >> error "unreachable continuation")
-                     return (value + 1)) (* 2) == 16)
+    (Cont.runCont
+      (do
+        value <- callInt (\exit -> exit 7 >> error "unreachable continuation")
+        return (value + 1))
+      (* 2) == 16)
   check "Accum sees the input and preceding additions but returns only additions"
     (Accum.runAccum accumulation ["seed"]
       == ((["seed"], ["seed", "one"]), ["one", "two"]))

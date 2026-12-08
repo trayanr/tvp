@@ -18,6 +18,10 @@ let
             file = ./patches/0003-cpphs-utc-time.patch;
             reason = "Replace the cpphscompat epoch-string and undefined-locale stubs with the English UTC formatting required by cpphs __DATE__/__TIME__; preserve both defaultTimeLocale interfaces.";
           }
+          {
+            file = ./patches/0004-data-deriving-kind.patch;
+            reason = "Select derived Data cast methods by the complete constructor kind and infer their required phantom Data contexts; preserve polymorphic Constant reflection without imposing Data on its absent field.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";

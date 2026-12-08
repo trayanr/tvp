@@ -20,6 +20,8 @@ import Data.Traversable (traverse)
 check :: String -> Bool -> IO ()
 check name ok = if ok then return () else error name
 
+data NoData = NoData
+
 main :: IO ()
 main = do
   let backwards = Backwards.forwards
@@ -59,6 +61,13 @@ main = do
   check "Constant Data instance exposes its constructor and single stored field"
     (showConstr (toConstr reflected) == "Constant"
       && gmapQ (showConstr . toConstr) reflected == ["Just"])
+  let nonDataPhantom = Constant.Constant (Just (3 :: Int))
+        :: Constant.Constant (Maybe Int) NoData
+      higherKindPhantom = Constant.Constant (4 :: Int)
+        :: Constant.Constant Int Maybe
+  check "Constant reflection needs no Data dictionary for its polymorphic phantom"
+    (gmapQ (showConstr . toConstr) nonDataPhantom == ["Just"]
+      && showConstr (toConstr higherKindPhantom) == "Constant")
   check "Lift errors accumulate from both applicative branches"
     (Lift.runErrors ((+) <$> Lift.failure ["first"] <*> Lift.failure ["second"]
       :: Lift.Errors [String] Int) == Left ["first", "second"])

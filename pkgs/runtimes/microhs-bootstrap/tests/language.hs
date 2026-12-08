@@ -3,6 +3,7 @@ import Data.List (sort)
 import qualified Data.Text as Text
 import qualified Data.Text.Lazy as LazyText
 import TimeChecks (timeChecks)
+import DataChecks (dataChecks)
 
 spanText :: (Char -> Bool) -> LazyText.Text -> (LazyText.Text, LazyText.Text)
 spanText = LazyText.span
@@ -38,5 +39,6 @@ main =
     && Text.unpack (Text.pack "Haskell λ") == "Haskell λ"
     && textSplits
     && timeChecks
+    && dataChecks
   then putStrLn "language-ok"
   else error "installed source compiler language/library integration failed"

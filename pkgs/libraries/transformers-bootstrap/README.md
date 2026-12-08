@@ -51,11 +51,24 @@ input. No Haskell compiler executes during production of this module artifact.
 
 ## Compatible Data and verified Generic boundary
 
-Enable the Constant Data instance with __MHS__ in exactly three guards:
-DeriveDataTypeable pragma, Data.Data import and derived Data. The compiler
-implements Data deriving and automatic Typeable. A focused consumer checks
-Constant's constructor and its one actual stored child, including a phantom
-parameter which must not become a reflected field.
+Enable the Constant Data instance with __MHS__ in its three Data guards:
+DeriveDataTypeable pragma, Data.Data import and derived Data. An explicit
+`forall k. Type -> k -> Type` signature retains the upstream GHC profile's
+polymorphic phantom kind; MicroHs defaults an unspecified kind to Type.
+The signature follows its own Data.Functor.Const_Type provider. A focused
+consumer checks Constant's constructor and its one actual stored child,
+including both a phantom with no Data instance and a higher-kinded phantom.
+
+Catalogue326 exposed a MicroHs deriver defect: it chooses dataCast1/2 by
+parameter count, then instantiates a rank-polymorphic argument without the
+required phantom Data dictionary. Repair the owning compiler to select casts
+by the complete constructor kind, matching GHC's exact Type -> Type and
+Type -> Type -> Type rule. Infer Data contexts for those cast parameters;
+other kinds retain Typeable contexts and the class's normal Nothing defaults.
+Keep standalone contexts explicit. This preserves Constant's Data a /
+Typeable b interface rather than imposing a new Data b restriction. The
+compiler's installed language check covers polymorphic reflection, ordinary
+unary/binary casts and a cast between distinct constructors.
 
 Do not enable the GHC Generic/Generic1 guards. The pinned upstream MicroHs
 lib/GHC/Generics.hs explicitly calls itself a dummy module; from/to/from1/to1
