@@ -50,6 +50,10 @@ let
             file = ./patches/0011-immutable-array-equality.patch;
             reason = "Compare immutable Mhs.Array bounds and element values instead of mutable backing-allocation pointers; preserve ordinary array-mhs immutable equality while keeping mutable Eq as identity.";
           }
+          {
+            file = ./patches/0012-applicative-lifta.patch;
+            reason = "Implement liftA through pure and the independent applicative application instead of recursively re-entering fmap; preserve containers' valid fmap=liftA State instance and terminating sequence sorting.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";

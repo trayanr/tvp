@@ -14,6 +14,7 @@ context.mkSuite {
         cp ${./data.hs} DataChecks.hs
         cp ${./tuple.hs} TupleChecks.hs
         cp ${./quantified.hs} QuantifiedChecks.hs
+        cp ${./applicative.hs} ApplicativeChecks.hs
         printf '%s\n' 'microhs language: compile combinator image' >&2
         ${package}/bin/mhs -a -i${package}/cpphscompat Main -olanguage.comb >&2
         printf '%s\n' 'microhs language: execute serialized image' >&2

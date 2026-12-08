@@ -1,0 +1,65 @@
+--- src/Data/IntSet/Internal/IntTreeCommons.hs
++++ src/Data/IntSet/Internal/IntTreeCommons.hs
+@@ -79 +79,3 @@
+-    prefixMask = px `xor` (-px)
++    -- Prefixes are word-sized bit patterns. MicroHs checks signed Int
++    -- negation, so negate the Word representation at the sign boundary.
++    prefixMask = px `xor` fromIntegral (negate (i2w px))
+@@ -150 +152 @@
+-mask i m = i .&. ((-m) `xor` m)
++mask i m = i .&. (fromIntegral (negate (i2w m)) `xor` m)
+--- src/Data/IntSet/Internal.hs
++++ src/Data/IntSet/Internal.hs
+@@ -1397 +1397 @@
+-    lbm p = p .&. negate p -- lowest bit mask
++    lbm p = fromIntegral (i2w p .&. negate (i2w p)) -- lowest bit mask
+@@ -1929,0 +1930,6 @@
++-- A terminal scan step may move beyond maxBound before seeing an empty
++-- bitmap. Keep this unused sentinel in word arithmetic on checked-Int hosts.
++nextBit :: Int -> Int
++nextBit bi = fromIntegral (i2w bi + 1)
++{-# INLINE nextBit #-}
++
+@@ -1933,2 +1939,2 @@
+-        go bi acc n | n `testBit` 0 = go (bi + 1) (f acc bi) (n `shiftRL` 1)
+-                    | otherwise     = go (bi + 1)    acc     (n `shiftRL` 1)
++        go bi acc n | n `testBit` 0 = go (nextBit bi) (f acc bi) (n `shiftRL` 1)
++                    | otherwise     = go (nextBit bi)    acc     (n `shiftRL` 1)
+@@ -1939,2 +1945,2 @@
+-        go bi acc n | n `testBit` 0 = go (bi + 1) (f acc bi) (n `shiftRL` 1)
+-                    | otherwise     = go (bi + 1)    acc     (n `shiftRL` 1)
++        go bi acc n | n `testBit` 0 = go (nextBit bi) (f acc bi) (n `shiftRL` 1)
++                    | otherwise     = go (nextBit bi)    acc     (n `shiftRL` 1)
+@@ -1945,2 +1951,2 @@
+-        go bi n | n `testBit` 0 = f bi (go (bi + 1) (n `shiftRL` 1))
+-                | otherwise     =       go (bi + 1) (n `shiftRL` 1)
++        go bi n | n `testBit` 0 = f bi (go (nextBit bi) (n `shiftRL` 1))
++                | otherwise     =       go (nextBit bi) (n `shiftRL` 1)
+@@ -1952,4 +1958,4 @@
+-        go bi n | n `testBit` 0 = f bi $! go (bi + 1) (n `shiftRL` 1)
+-                | otherwise     =         go (bi + 1) (n `shiftRL` 1)
+-
+-foldMapBits prefix f bm = go x0 (x0 + 1) ((bm `shiftRL` lb) `shiftRL` 1)
++        go bi n | n `testBit` 0 = f bi $! go (nextBit bi) (n `shiftRL` 1)
++                | otherwise     =         go (nextBit bi) (n `shiftRL` 1)
++
++foldMapBits prefix f bm = go x0 (nextBit x0) ((bm `shiftRL` lb) `shiftRL` 1)
+@@ -1962 +1968 @@
+-      | n `testBit` 0 = f x <> go bi (bi + 1) (n `shiftRL` 1)
++      | n `testBit` 0 = f x <> go bi (nextBit bi) (n `shiftRL` 1)
+@@ -1964 +1970 @@
+-      | n `testBit` 0 = f x `mappend` go bi (bi + 1) (n `shiftRL` 1)
++      | n `testBit` 0 = f x `mappend` go bi (nextBit bi) (n `shiftRL` 1)
+@@ -1966 +1972 @@
+-      | otherwise = go x (bi + 1) (n `shiftRL` 1)
++      | otherwise = go x (nextBit bi) (n `shiftRL` 1)
+--- src/Data/IntMap/Internal.hs
++++ src/Data/IntMap/Internal.hs
+@@ -1208 +1208,3 @@
+-        minbit = bitmapOf (px1 .&. (px1-1))
++        -- The sign-branch prefix is minBound; its predecessor is a bit mask.
++        px0 = fromIntegral (i2w px1 - 1)
++        minbit = bitmapOf (px1 .&. px0)
+@@ -1210 +1212 @@
+-        maxbit = bitmapOf (px1 .|. (px1-1))
++        maxbit = bitmapOf (px1 .|. px0)
