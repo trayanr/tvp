@@ -54,6 +54,14 @@ let
             file = ./patches/0012-applicative-lifta.patch;
             reason = "Implement liftA through pure and the independent applicative application instead of recursively re-entering fmap; preserve containers' valid fmap=liftA State instance and terminating sequence sorting.";
           }
+          {
+            file = ./patches/0013-record-update-inference.patch;
+            reason = "Infer an unresolved monomorphic record owner from a genuine unique selector before overloaded SetField lowering; preserve Happy's valid numeric/list attribute updates, hidden constructors, partial-field errors and typed overloaded records.";
+          }
+          {
+            file = ./patches/0014-nested-record-builtin.patch;
+            reason = "Expose the existing hasField helper through the automatically imported Mhs.Builtin module, as required by the compiler's nested-record-update lowering; preserve the unchanged nested update regression without a consumer import workaround.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";

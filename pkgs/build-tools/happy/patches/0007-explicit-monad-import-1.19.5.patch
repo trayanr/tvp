@@ -1,0 +1,4 @@
+--- src/Grammar.lhs
++++ src/Grammar.lhs
+@@ -32,0 +33 @@
++> import Control.Monad (when)
