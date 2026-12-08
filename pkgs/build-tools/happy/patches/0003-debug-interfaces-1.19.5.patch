@@ -1,0 +1,11 @@
+--- src/Grammar.lhs
++++ src/Grammar.lhs
+@@ -37 +36,0 @@
+-> import System.IOExts
+--- src/LALR.lhs
++++ src/LALR.lhs
+@@ -37 +37 @@
+->       deriving (Eq,Ord)
++>       deriving (Eq,Ord,Show)
+@@ -39,0 +40 @@
++>       deriving (Show)
