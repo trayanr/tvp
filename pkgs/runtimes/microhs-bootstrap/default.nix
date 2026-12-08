@@ -20,7 +20,7 @@ let
           }
           {
             file = ./patches/0004-data-deriving-kind.patch;
-            reason = "Select derived Data cast methods by the complete constructor kind and infer their required phantom Data contexts; preserve polymorphic Constant reflection without imposing Data on its absent field.";
+            reason = "Select derived Data casts by constructor kind, infer their required phantom Data contexts and bind/apply ranked witnesses explicitly so their dictionaries are instantiated; preserve Constant reflection and working unary/binary/pair casts.";
           }
           {
             file = ./patches/0005-deserializer-gc-roots.patch;

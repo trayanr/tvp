@@ -188,3 +188,18 @@ the automatic CI log can distinguish parser, collector and evaluator updates.
 Successful updates and quiet configurations retain their behavior. The issue
 stays open; this diagnostic change does not claim a repaired runtime or passing
 language check. Do not remove the failed serialized execution or its Data tests.
+
+Catalogue329 identifies the invalid update as T_K at the dense-case V_LOOKD
+marker (runtime line6182, virtual tag21). The generated `dataCastN = gcastN`
+method relies on higher-rank argument adaptation. MicroHs's subsCheckFun checks
+that adaptation but discards the resulting expression, forwarding the ranked
+dictionary-taking witness unchanged. The Unary fixture erases Box, leaving
+`K Unary`; trying to match that function as a constructor explains the trace.
+
+Generate `dataCastN f = gcastN f`, matching GHC's Data deriver. Explicit
+application uses MicroHs's ordinary argument checking and dictionary insertion.
+Keep the kind/context repair and every original witness/constructor assertion.
+Do not guard away the invalid update or change the runtime's argument count:
+that would not restore the missing dictionary application. Broader higher-rank
+subsumption adaptation remains compiler work on #495; this repair qualifies the
+complete generated Data interface through the unchanged installed consumers.
