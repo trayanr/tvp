@@ -7,6 +7,7 @@ import DataChecks (dataChecks)
 import TupleChecks (tupleChecks)
 import QuantifiedChecks (quantifiedChecks)
 import ApplicativeChecks (applicativeChecks)
+import RecordChecks (recordChecks)
 
 spanText :: (Char -> Bool) -> LazyText.Text -> (LazyText.Text, LazyText.Text)
 spanText = LazyText.span
@@ -36,7 +37,8 @@ textSplits =
     && splitIs (breakText (== ';') boundary) ("λx", ";尾")
     && LazyText.unpack (LazyText.take 2 (fst (spanText (const True) lazyInput))) == "λx"
 
-main =
+main = do
+  recordChecks
   if sort [3,1,2] == [1,2,3]
     && (product [1..25] :: Integer) == 15511210043330985984000000
     && Text.unpack (Text.pack "Haskell λ") == "Haskell λ"

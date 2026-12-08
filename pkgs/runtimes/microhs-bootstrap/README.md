@@ -321,3 +321,27 @@ checks values and effect order through fmap/liftA/liftA2/liftA3, in both seriali
 and compiler-runner execution. Keep the containers stable-sort and ordinary-sort
 assertions as installed consumer coverage. Runtime qualification of this repair
 belongs to the new automatic CI head.
+
+## Record-update inference and Happy attributes
+
+Catalogue346 builds the complete Happy1.21 generator and passes its ordinary and
+four-mode GLR consumers, but its attribute consumer fails at the generated
+unannotated lambda/local-let update `r { count = 0, value = [] }`. Happy declares
+the fields as Int and String. MicroHs lowers a monomorphic update to overloaded
+SetField, whose functional dependency determines the field type only after the
+record type is known; it loses the ordinary unique-label owner context.
+
+For an unresolved scrutinee and expected type, use a genuine unique selector's
+monomorphic data/newtype owner to check the scrutinee before the existing
+SetField lowering. Known or rigid types and ambiguous labels retain their
+existing behavior. Do not expand additional constructor cases: SetField preserves
+partial-field errors and selectors whose constructors are hidden. Existing
+polymorphic/type-changing, nested and actual record-dot paths remain intact.
+
+The language smoke retains all prior assertions and adds the actual unannotated
+numeric/list update shape through exported selectors with a hidden constructor,
+unmodified-field laziness, partial-field success/error, type-changing updates,
+nested selection and typed/custom/rigid-polymorphic dictionaries. Both serialized
+and compiler-runner execution exercise these checks. Happy's grammar and every
+ordinary/GLR/attribute assertion remain unchanged. Runtime qualification awaits
+the new automatic CI head; broader MicroHs profiles remain on #495.
