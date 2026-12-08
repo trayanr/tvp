@@ -34,6 +34,10 @@ let
             file = ./patches/0007-prelude-tuple-instances.patch;
             reason = "Expose the existing tuple instances through Prelude's Data.Orphans import, using MiniPrelude inside the instance module to avoid an import cycle; preserve mtl 2.3.2's pair MonadWriter superclass and ordered output.";
           }
+          {
+            file = ./patches/0008-closed-quantified-wanted.patch;
+            reason = "Synthesize closed quantified wanted dictionaries with rigid variables, scoped assumptions and runtime dictionary lambdas; preserve mtl's generic liftCallCC constraint while preventing proof-local assumptions or outer type assignments from escaping.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";

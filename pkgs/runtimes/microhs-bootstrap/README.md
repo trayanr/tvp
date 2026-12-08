@@ -101,6 +101,38 @@ traversal. The mtl effects check retains every existing assertion and adds pair
 `MonadWriter` listen/censor/pass and writer/tell/listen consumers. Ordinary
 automatic CI also retains the native and fixed-point compiler checks.
 
+## Closed quantified wanted dictionaries
+
+Catalogue333 confirms the Prelude tuple repair: mtl's classes and effects
+checks pass. Its control check reaches an unfinished compiler path instead.
+Instantiating upstream `liftCallCC` at `IdentityT` requires evidence for
+`forall m. Monad m => Monad (IdentityT m)`. The pinned type checker's
+`solveMany` has an explicit TODO for wanted forall/implication constraints and
+calls `getApp` on this forall, causing `Expr.impossiblePP`. Existing code can
+use given quantified dictionaries, but does not synthesize this wanted proof.
+
+The provider patch handles closed wanted targets after checking for an exact
+existing dictionary argument. Shallow-skolemize leading binders; introduce
+implication assumptions under `withDict`; solve the atomic body and retain its
+local dictionary bindings. Implication evidence is a real runtime dictionary
+lambda. Unsolved proofs and proofs changing an outer type variable's normalized
+meaning are rejected. Restore all proof-local state, keeping only the monotonic
+unique supply so evidence names cannot collide.
+
+This is deliberately scoped to targets without free inference metavariables.
+Inferring outer types from quantified constraints remains unsupported compiler
+work on #495. It is not a claim of full GHC QuantifiedConstraints support. Mtl's
+quantified signature, generic continuation consumer and every previous
+assertion remain intact.
+
+The language smoke check executes conditional unary, tuple-context binary and
+unconditional quantified Show consumers plus a closed implication whose
+temporary assumption has no global instance. Two automatic compile-rejection
+fixtures require ordinary missing-instance errors: a conditional instance must
+not prove an unconditional forall, and an implication's temporary Show
+assumption must not escape to an independent consumer. The actual mtl control
+check still qualifies its generic `liftCallCC` through IdentityT.
+
 Consumer GNU feature flags also affect runtime C compilation. On glibc with
 GNU interfaces selected, bind the runtime's POSIX `strerror_r` wrapper to
 glibc's exported POSIX entry point; retain the ordinary API on other branches.
