@@ -126,3 +126,80 @@ smoke adds nine deterministic independent datetime-oracle vectors, including
 1900/2000/2100/2400, pre1970, midnight and the two default locale interfaces.
 The cpphs CLI/API checks exercise actual quoted UTC date/time macros. Keep all
 existing MicroHs assertions and native/fixedpoint checks enabled.
+
+## Kind-correct Data deriving
+
+The transformer prerequisite (#502, PR503) exposed a source compiler defect in
+catalogue326. Data deriving selected dataCast1/2 by parameter count, although
+their rank-polymorphic arguments require Data dictionaries for all parameters.
+The inferred context supplied only Typeable for a phantom parameter. Constant's
+GHC profile is polymorphic in that absent parameter's kind, so forcing Data on
+it would also narrow the upstream interface.
+
+Select casts using the complete, kind-checked constructor kind in typeTable,
+matching GHC's exact Type -> Type / Type -> Type -> Type rule. For those two
+kinds infer the required Data contexts even for phantoms. Other kinds retain
+the existing field Data and parameter Typeable contexts and the class's real
+default Nothing methods. Standalone deriving still respects its stated context.
+Look up the resolved declaration independently of import aliases/reexports.
+Preserve the primitive pair's working cast: MicroHs shares its kind metadata
+with constraint tuples, while a Data instance necessarily selects value types.
+This changes only Data deriving and its lookup, without replacing instances
+or cast functions.
+
+The existing installed language check retains its assertions and adds reflection
+through a phantom with no Data instance and a higher-kinded phantom, successful
+unary/binary phantom casts, rejection of a distinct constructor and the default
+cast behavior for a polymorphic constructor, plus the existing pair cast.
+The transformer consumer keeps its
+constructor/child assertions. Native and compiler fixed-point checks stay enabled;
+all compilation and execution remain in the ordinary automatic catalogue run.
+
+## Deserializer GC roots
+
+Catalogue327 passed all three transformer consumers and the MicroHs native and
+fixed-point checks, but its combinator language check failed with `ERR: set_IND`.
+That check also covers serialized-image execution; the earlier log did not mark
+individual commands, so retain stderr stage labels for precise diagnosis.
+
+Backport upstream [50ddca7b01c8e0e3fb103608a187c325942e7db6](https://github.com/augustss/MicroHs/commit/50ddca7b01c8e0e3fb103608a187c325942e7db6),
+"Make GC during deserialization work". Its label table was not a collector root:
+GC could redirect stack references past a forward-reference indirection or to a
+permanent node, free the original node, and leave the table pointing at it.
+Mark/update every active label entry during GC. Register and clear the parse
+context on success and parse failure, collect before checking free space, and
+protect the parsed result before allocating the returned IO pair. The existing
+GCCHECKSAVE and collector interfaces suffice; no runtime generation upgrade is
+needed. The patch has exactly upstream's added/removed lines, adapted only to
+the pinned runtime's stack traversal context.
+
+Keep the language source, Data/cast assertions, serialized execution and compiler
+runner unchanged. Native, fixed-point and dependent package checks remain enabled.
+Do not disable collection or enlarge the heap to mask the stale-root defect.
+Runtime qualification of this backport belongs to the new automatic CI head.
+
+Catalogue328 confirms that compilation completes, but standalone mhseval still
+fails while executing the serialized image. The upstream GC repair does not
+resolve that remaining failure. Preserve the exact language source and assertions
+while adding failure-only diagnostics to set_IND: retain its fatal non-node
+destination check and report the caller's runtime source line plus virtual tag.
+The macro captures the actual call site, including SETIND/GOIND reductions, so
+the automatic CI log can distinguish parser, collector and evaluator updates.
+Successful updates and quiet configurations retain their behavior. The issue
+stays open; this diagnostic change does not claim a repaired runtime or passing
+language check. Do not remove the failed serialized execution or its Data tests.
+
+Catalogue329 identifies the invalid update as T_K at the dense-case V_LOOKD
+marker (runtime line6182, virtual tag21). The generated `dataCastN = gcastN`
+method relies on higher-rank argument adaptation. MicroHs's subsCheckFun checks
+that adaptation but discards the resulting expression, forwarding the ranked
+dictionary-taking witness unchanged. The Unary fixture erases Box, leaving
+`K Unary`; trying to match that function as a constructor explains the trace.
+
+Generate `dataCastN f = gcastN f`, matching GHC's Data deriver. Explicit
+application uses MicroHs's ordinary argument checking and dictionary insertion.
+Keep the kind/context repair and every original witness/constructor assertion.
+Do not guard away the invalid update or change the runtime's argument count:
+that would not restore the missing dictionary application. Broader higher-rank
+subsumption adaptation remains compiler work on #495; this repair qualifies the
+complete generated Data interface through the unchanged installed consumers.

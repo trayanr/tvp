@@ -18,6 +18,18 @@ let
             file = ./patches/0003-cpphs-utc-time.patch;
             reason = "Replace the cpphscompat epoch-string and undefined-locale stubs with the English UTC formatting required by cpphs __DATE__/__TIME__; preserve both defaultTimeLocale interfaces.";
           }
+          {
+            file = ./patches/0004-data-deriving-kind.patch;
+            reason = "Select derived Data casts by constructor kind, infer their required phantom Data contexts and bind/apply ranked witnesses explicitly so their dictionaries are instantiated; preserve Constant reflection and working unary/binary/pair casts.";
+          }
+          {
+            file = ./patches/0005-deserializer-gc-roots.patch;
+            reason = "Backport upstream 50ddca7b01c8e0e3fb103608a187c325942e7db6: retain and update deserializer label-table GC roots and protect the parsed result, preserving the serialized language execution that failed with set_IND in CI327.";
+          }
+          {
+            file = ./patches/0006-indirection-diagnostics.patch;
+            reason = "Locate the remaining CI328 serialized-runtime failure by reporting the invalid indirection's caller line and virtual tag; preserve the fatal assertion, update behavior and exact language fixture.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";
