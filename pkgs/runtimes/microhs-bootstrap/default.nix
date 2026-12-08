@@ -66,6 +66,10 @@ let
             file = ./patches/0015-bytestring-hgetsome.patch;
             reason = "Implement the pinned ByteString hGetSome stub with bounded reads that wait only for the first byte, EOF and size validation; preserve Parsec's actual lazy file helper and pipe behavior without filling a blocking request.";
           }
+          {
+            file = ./patches/0016-process-wait-status.patch;
+            reason = "Decode libc system wait status through registered actual POSIX macros, preserve native Windows statuses and system errors, and share the repair with System.Cmd so hsc2hs propagates real compiler/linker/program failures.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";

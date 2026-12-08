@@ -381,3 +381,29 @@ updates. Add the existing hasField to this import/re-export. Preserve its body,
 the lowering and every consumer fixture/import/assertion; do not make consumers
 work around an incomplete automatic built-in environment. Qualification of this
 repair awaits automatic CI; catalogue347's overall result remains failed.
+
+## Process exit status for hsc2hs
+
+The historical hsc2hs prerequisite exposes an owning `System.Process.system`
+defect: the pinned provider returns the raw libc `system()` wait status as
+`ExitFailure`. On POSIX, `exit 7` therefore appears as `ExitFailure 1792`;
+forwarding that value through `exitWith` can turn a failed compiler or linker
+into a process exit status of zero. `System.Cmd.system` duplicates the bug.
+
+Keep the libc call and check its `-1` error with `throwErrnoIfMinus1` immediately.
+On POSIX, decode using the actual `WIFEXITED`/`WEXITSTATUS` and
+`WIFSIGNALED`/`WTERMSIG` macros from `sys/wait.h`. Signal termination is
+`ExitFailure (-signal)`; an unexpected wait state raises an IO error. Preserve
+the native Windows branch, whose libc `system()` already returns an exit code.
+The old `System.Cmd` module re-exports this same implementation.
+
+The four one-argument macro wrappers are explicitly registered in both the
+compiler's builtin-FFI name list and the runtime FFI table. Header-qualified
+macros alone would work for a generated native C caller while leaving the
+serialized evaluator unable to resolve their names. The native smoke leaf
+therefore runs the same exit-0/7/125/255 and signal checks natively and from a
+serialized image, checks the old-module equivalence, and verifies that a
+decoded failure forwarded through `exitWith` really exits7. SIGTERM is obtained
+from the native header, rather than assuming a signal number or wait-status bit
+layout. The leaf retains output42 and every existing assertion; language and
+fixed-point leaves remain unchanged.

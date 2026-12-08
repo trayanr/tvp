@@ -1,11 +1,15 @@
 #include <limits.h>
 #include <sys/socket.h>
+#include <signal.h>
 #if TVP_ANSWER != 42
 #error declared CPP integration failed
 #endif
 module Main where
 import ByteStringChecks (byteStringChecks, byteStringPipeChecks)
+import ProcessChecks (processChecks)
 import System.Environment (getArgs)
+import qualified System.Process as Process
+import System.Exit (exitWith)
 import Foreign.C.Types (CInt, CSize)
 import Foreign.C.String (CString, peekCString)
 import Foreign.C.Error (Errno(..), eNOENT, eRANGE, errnoToIOError)
@@ -18,10 +22,15 @@ errnoValue :: Errno -> CInt
 errnoValue (Errno value) = value
 main = do
   args <- getArgs
-  if args == ["bytestring-pipe"] then byteStringPipeChecks else nativeChecks
+  case args of
+    ["bytestring-pipe"] -> byteStringPipeChecks
+    ["process-forward"] -> Process.system "exit 7" >>= exitWith
+    ["process-signal"] -> print (#const SIGTERM)
+    _ -> nativeChecks
 
 nativeChecks = do
   byteStringChecks
+  processChecks (#const SIGTERM)
   (status, message) <- allocaBytes 512 $ \buffer -> do
     status <- c_errorMessage (errnoValue eNOENT) buffer 512
     message <- if status == 0 then peekCString buffer else return ""

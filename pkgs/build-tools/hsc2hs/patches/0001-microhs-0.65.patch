@@ -1,0 +1,101 @@
+--- ghc/utils/hsc2hs/Main.hs.orig
++++ ghc/utils/hsc2hs/Main.hs
+@@ -14 +14 @@
+-#if __GLASGOW_HASKELL__ >= 504
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 504
+@@ -20,0 +21,12 @@
++#if defined(__MHS__)
++import System.Environment (getProgName, getArgs, getExecutablePath)
++import System.Exit (ExitCode(..), exitWith)
++import System.Process (system)
++import System.Directory (removeFile, doesFileExist)
++import Control.Monad (MonadPlus(..), liftM, liftM2, when, unless)
++import Control.Monad.Fail (MonadFail(..))
++import Control.Applicative (Alternative(..))
++import Data.Char (isAlpha, isAlphaNum, isSpace, isDigit, toUpper, intToDigit, ord)
++import Data.List (intersperse, isSuffixOf)
++import System.IO (hPutStr, hPutStrLn, stderr)
++#else
+@@ -28,0 +41 @@
++#endif
+@@ -60,0 +74,5 @@
++
++#if defined(__MHS__)
++compiler_flag (Compiler _) = True
++compiler_flag _ = False
++#endif
+@@ -107,0 +126,8 @@
++#if defined(__MHS__)
++    -- Apply defaults to parsed options, so option values and short clusters
++    -- cannot be mistaken for compiler/template selections by a shell wrapper.
++    let configured_flags = if any compiler_flag flags then flags
++          else CompFlag ("-I" ++ cMhsInclude) : flags
++#else
++    let configured_flags = flags
++#endif
+@@ -113,2 +139,2 @@
+-    flags_w_tpl <- if any template_flag flags then
+-			return flags
++    flags_w_tpl <- if any template_flag configured_flags then
++			return configured_flags
+@@ -126 +152 @@
+-		           return (add_opt flags) 
++		           return (add_opt configured_flags)
+@@ -172,0 +199,9 @@
++
++#if defined(__MHS__)
++instance Functor Parser where
++    fmap f m = m >>= \a -> return (f a)
++
++instance Applicative Parser where
++    pure a = Parser $ \pos s -> Success pos [] s a
++    mf <*> ma = mf >>= \f -> ma >>= \a -> return (f a)
++#endif
+@@ -183,0 +219,3 @@
++#if defined(__MHS__)
++instance MonadFail Parser where
++#endif
+@@ -185,0 +224,12 @@
++#if defined(__MHS__)
++instance Alternative Parser where
++    empty = fail "mzero"
++    Parser m <|> Parser n =
++        Parser $ \pos s -> case m pos s of
++            success@(Success _ _ _ _) -> success
++            Failure _ _               -> n pos s
++
++instance MonadPlus Parser where
++    mzero = empty
++    mplus = (<|>)
++#else
+@@ -191,0 +242 @@
++#endif
+@@ -522,0 +574,3 @@
++#if defined(__MHS__)
++        locateGhc def = return def
++#else
+@@ -532,0 +587 @@
++#endif
+@@ -534,0 +590,3 @@
++#if defined(__MHS__)
++        []  -> locateGhc cGCC
++#else
+@@ -535,0 +594 @@
++#endif
+@@ -837 +896,13 @@
+-getExecDir :: String -> IO (Maybe String) 
++getExecDir :: String -> IO (Maybe String)
++#if defined(__MHS__)
++getExecDir _ = do
++    executable <- getExecutablePath
++    let root = parentDirectory (parentDirectory executable)
++    return (Just (root ++ if root == "/" then "share/hsc2hs" else "/share/hsc2hs"))
++  where
++    parentDirectory path =
++        case reverse (dropWhile (/= '/') (reverse path)) of
++            [] -> "."
++            "/" -> "/"
++            directory -> init directory
++#else
+@@ -839,0 +911 @@
++#endif
