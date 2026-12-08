@@ -1,0 +1,2 @@
+# Preserve the pinned authored scanner byte-for-byte, including its whitespace.
+Scan-2.1.0.hs whitespace=-blank-at-eol
