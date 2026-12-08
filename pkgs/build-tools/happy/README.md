@@ -53,6 +53,23 @@ fourteenth template rather than disabling the mode. Old generator DEBUG also
 needs upstream LR-item Show instances and removal of unused System.IOExts.
 These are owning Happy repairs, without substituting providers or assertions.
 
+Catalogue345 exposed a separate source-syntax compatibility boundary in the
+1.21 Oracle build. MicroHs always enables record-dot syntax: its lexer reads
+`.nl` as a selector, then its typechecker tries a composition fallback after
+the original grouping has already been lost. The valid Haskell chain
+`str (unlines ...) .nl` consequently supplies a function where str needs a
+String. Its TypeCheck.hs fallback explicitly notes this fixity limitation.
+
+Space the actual composition operators in both eras' ProduceGLRCode and Lexer
+sources. The complete compiler-source audit identifies 17 affected compact-right
+sites in 1.19.5 and 16 in 1.21.0; harmless left-adjacent operators, qualified
+module names, strings, comments and intentional `(.)` references stay intact.
+No fmap, record selector, compiler flag, backend or semantic operation changes.
+The existing GLR consumers now provide pragma/non-pragma headers in all four
+modes, with the module declaration only where 1.21 supports stripping it. They
+require both header parts in the emitted data module and retain every original
+ambiguity/error/EOF/debug assertion. Runtime qualification awaits the new CI head.
+
 MicroHs enables supported language extensions by default and rejects most -X
 switches, so do not pass invented GHC flags. Explicit __MHS__ and the inspected
 base API 4.19.1 predicate select compatible source interfaces. HAPPY_BOOTSTRAP is

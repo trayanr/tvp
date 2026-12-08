@@ -18,6 +18,10 @@ let
             file = ./patches/0003-debug-interfaces-1.19.5.patch;
             reason = "Enable upstream developer diagnostics with the two upstream 1.21 LR-item Show instances and remove its unused obsolete System.IOExts import.";
           }
+          {
+            file = ./patches/0004-microhs-composition-1.19.5.patch;
+            reason = "Separate actual function-composition operators from lowercase names so MicroHs' always-enabled record-dot parser does not regroup GLR header rendering or lexer predicates; preserve every backend and its semantics.";
+          }
         ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {
@@ -44,6 +48,12 @@ let
     {
       def = {
         builder = ./build-1.21.0.nix;
+        patches = [
+          {
+            file = ./patches/0005-microhs-composition-1.21.0.patch;
+            reason = "Separate actual function-composition operators from lowercase names so MicroHs' always-enabled record-dot parser does not regroup GLR header rendering or lexer predicates; preserve the real Oracle/full GLR backend.";
+          }
+        ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {
             category = "construction";

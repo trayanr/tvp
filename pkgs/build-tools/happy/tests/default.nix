@@ -44,6 +44,7 @@ let
     ++ [ "${microhs}/lib" ]
   );
   consumerTools = [ microhs ];
+  glrHeader = if oracleBootstrap then ./glr-header-module.y else ./glr-header.y;
 in
 context.mkSuite {
   inherit package;
@@ -134,8 +135,8 @@ context.mkSuite {
     glr = {
       tools = consumerTools;
       script = ''
-        cp ${./ambiguous.y} Ambiguous.y
-        cp ${./ambiguous-label.y} Labels.y
+        cat ${glrHeader} ${./ambiguous.y} > Ambiguous.y
+        cat ${glrHeader} ${./ambiguous-label.y} > Labels.y
         for mode in tree filtered labels debug; do
           mkdir "$mode"
           (
@@ -150,6 +151,14 @@ context.mkSuite {
             ${happy} "$options" -oAmbiguous.hs "../$grammar" >&2
             test -s Ambiguous.hs
             test -s AmbiguousData.hs
+            case "$(cat AmbiguousData.hs)" in
+              *'{-# LANGUAGE CPP #-}'*) ;;
+              *) printf '%s\n' 'GLR lost its header pragma' >&2; exit 1 ;;
+            esac
+            case "$(cat AmbiguousData.hs)" in
+              *'TVP_HAPPY_GLR_HEADER'*) ;;
+              *) printf '%s\n' 'GLR lost its non-pragma header text' >&2; exit 1 ;;
+            esac
             cp ${./glr-main.hs} Main.hs
             printf '%s\n' "happy: compile GLR $mode consumer" >&2
             ${compile} $compileFlags Main -oglr >&2
