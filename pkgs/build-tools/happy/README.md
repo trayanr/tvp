@@ -83,6 +83,13 @@ no generated parser is patched and no global instance is added. The existing
 old ordinary check now requires nonzero parser/lexer/attribute failures with the
 original diagnostics, alongside every existing consumer/regeneration assertion.
 
+Catalogue349 reaches the next old-source compatibility issue: Grammar's
+attribute-rule arity validation uses when through an obsolete Writer re-export.
+Modern mtl2.3.2 omits that re-export, and modern Happy explicitly imports when
+from Control.Monad. Add the same direct import to old Grammar. The validation
+condition, error message, complete attribute handling and all installed checks
+remain unchanged; no provider re-export or dummy validation replaces the call.
+
 MicroHs enables supported language extensions by default and rejects most -X
 switches, so do not pass invented GHC flags. Explicit __MHS__ and the inspected
 base API 4.19.1 predicate select compatible source interfaces. HAPPY_BOOTSTRAP is

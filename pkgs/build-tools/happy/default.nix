@@ -26,6 +26,10 @@ let
             file = ./patches/0006-explicit-parse-failure-1.19.5.patch;
             reason = "Return parser and lexer failures explicitly through ReaderT/Left, as in the modern upstream failure mechanism, instead of requiring a removed Either String MonadFail instance; preserve all three original messages and authored grammar regeneration.";
           }
+          {
+            file = ./patches/0007-explicit-monad-import-1.19.5.patch;
+            reason = "Import when directly from Control.Monad, matching modern upstream Grammar, instead of relying on the historical Control.Monad.Writer re-export removed by modern mtl; preserve attribute arity validation.";
+          }
         ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {
