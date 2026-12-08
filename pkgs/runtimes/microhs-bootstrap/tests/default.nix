@@ -7,12 +7,16 @@ context.mkSuite {
   tests = {
     language = {
       script = ''
+        printf '%s\n' 'microhs language: installed version' >&2
         test "$(${package}/bin/mhs --numeric-version)" = '${package.version}'
         cp ${./language.hs} Main.hs
         cp ${./time.hs} TimeChecks.hs
         cp ${./data.hs} DataChecks.hs
+        printf '%s\n' 'microhs language: compile combinator image' >&2
         ${package}/bin/mhs -a -i${package}/cpphscompat Main -olanguage.comb >&2
+        printf '%s\n' 'microhs language: execute serialized image' >&2
         test "$(${package}/bin/mhseval +RTS -rlanguage.comb -RTS)" = language-ok
+        printf '%s\n' 'microhs language: execute compiler runner' >&2
         ${package}/bin/mhs -a -i${package}/cpphscompat -r Main
       '';
       expected = "language-ok";

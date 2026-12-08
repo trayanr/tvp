@@ -154,3 +154,26 @@ cast behavior for a polymorphic constructor, plus the existing pair cast.
 The transformer consumer keeps its
 constructor/child assertions. Native and compiler fixed-point checks stay enabled;
 all compilation and execution remain in the ordinary automatic catalogue run.
+
+## Deserializer GC roots
+
+Catalogue327 passed all three transformer consumers and the MicroHs native and
+fixed-point checks, but its combinator language check failed with `ERR: set_IND`.
+That check also covers serialized-image execution; the earlier log did not mark
+individual commands, so retain stderr stage labels for precise diagnosis.
+
+Backport upstream [50ddca7b01c8e0e3fb103608a187c325942e7db6](https://github.com/augustss/MicroHs/commit/50ddca7b01c8e0e3fb103608a187c325942e7db6),
+"Make GC during deserialization work". Its label table was not a collector root:
+GC could redirect stack references past a forward-reference indirection or to a
+permanent node, free the original node, and leave the table pointing at it.
+Mark/update every active label entry during GC. Register and clear the parse
+context on success and parse failure, collect before checking free space, and
+protect the parsed result before allocating the returned IO pair. The existing
+GCCHECKSAVE and collector interfaces suffice; no runtime generation upgrade is
+needed. The patch has exactly upstream's added/removed lines, adapted only to
+the pinned runtime's stack traversal context.
+
+Keep the language source, Data/cast assertions, serialized execution and compiler
+runner unchanged. Native, fixed-point and dependent package checks remain enabled.
+Do not disable collection or enlarge the heap to mask the stale-root defect.
+Runtime qualification of this backport belongs to the new automatic CI head.

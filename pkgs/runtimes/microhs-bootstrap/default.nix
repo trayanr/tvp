@@ -22,6 +22,10 @@ let
             file = ./patches/0004-data-deriving-kind.patch;
             reason = "Select derived Data cast methods by the complete constructor kind and infer their required phantom Data contexts; preserve polymorphic Constant reflection without imposing Data on its absent field.";
           }
+          {
+            file = ./patches/0005-deserializer-gc-roots.patch;
+            reason = "Backport upstream 50ddca7b01c8e0e3fb103608a187c325942e7db6: retain and update deserializer label-table GC roots and protect the parsed result, preserving the serialized language execution that failed with set_IND in CI327.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";

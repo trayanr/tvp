@@ -1,0 +1,51 @@
+--- src/runtime/eval.c.orig
++++ src/runtime/eval.c
+@@ -3042,0 +3043 @@
++void mark_parse(void);
+@@ -3577,0 +3579,3 @@
++
++  /* Mark the labelled nodes of a parse in progress */
++  mark_parse();
+@@ -4291,0 +4296,23 @@
++/* The parse in progress, if any. */
++struct parse_ctx *cur_parse_ctx = 0;
++
++/* The labelled nodes are GC roots while parsing.
++ * They are usually reachable from the stack as well, but the GC can
++ * redirect all those references, e.g., past an indirection made for a
++ * forward reference, or to a permanent Int node.  The table would then
++ * refer to a freed node.  Marking the table redirects its entries too.
++ * An undefined forward reference is an indirection to NIL; the marking
++ * stops there, so the entry stays and can be filled in later.
++ */
++void
++mark_parse(void)
++{
++  struct parse_ctx *pc = cur_parse_ctx;
++  if (!pc)
++    return;
++  for (heapoffs_t i = 0; i < pc->shared_table_size; i++) {
++    if (!is_NIL(pc->shared_table[i].node))
++      mark(&pc->shared_table[i].node);
++  }
++}
++
+@@ -4336 +4363,2 @@
+-    if (num_free < 3)
++    GCCHECK(1);                 /* each step allocates at most one node */
++    if (num_free <= 1)
+@@ -4338 +4365,0 @@
+-    GCCHECK(1);
+@@ -4611,0 +4639 @@
++    cur_parse_ctx = 0;
+@@ -4624,0 +4653 @@
++    cur_parse_ctx = pc;           /* the labels are GC roots */
+@@ -4631,0 +4661 @@
++    cur_parse_ctx = 0;
+@@ -7002 +7031,0 @@
+-    gc();                     /* make sure we have room.  GC during parse is dodgy. */
+@@ -7005,0 +7035 @@
++    GCCHECKSAVE(x, 1);        /* PAIR */
+@@ -7007 +7037 @@
+-    GOPAIR(x);                /* allocates a cell, but we did a GC above */
++    GOPAIR(x);
