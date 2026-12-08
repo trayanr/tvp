@@ -1,0 +1,53 @@
+--- src/MicroHs/TypeCheck.hs
++++ src/MicroHs/TypeCheck.hs
+@@ -3765 +3765 @@
+--- Need to handle ct of the form C => T, and forall a . T
++-- Prefer an existing dictionary argument before synthesizing a closed proof.
+@@ -3779 +3779,7 @@
+-      msol <- solver loc iCls cts
++      let solvePoly = do
++            result <- solveClosedWanted loc ct
++            return $ fmap (\de -> (de, [], [])) result
++      msol <- case ct of
++                EForall{} -> solvePoly
++                _ | isJust (getImplies ct) -> solvePoly
++                _ -> solver loc iCls cts
+@@ -3783,0 +3790,38 @@
++
++-- Prove a closed quantified/implication wanted using rigid variables and
++-- scoped dictionary arguments.  Do not infer outer types from such a proof.
++-- Dictionary evidence contains only erased types, so discard proof-local
++-- substitutions, assumptions and goals; retain globally fresh dictionary IDs.
++solveClosedWanted :: SLoc -> EConstraint -> T (Maybe Expr)
++solveClosedWanted loc ct
++  | not (null (metaTvs [ct])) = return Nothing
++  | otherwise = do
++      old <- get
++      putConstraints []
++      result <- prove ct
++      done <- get
++      let sameOuter u =
++            eqEType (fst (tcRun (derefUVar (EUVar u)) old))
++                    (fst (tcRun (derefUVar (EUVar u)) done))
++          outer = filter (< unique old) $
++            nub (IM.keys (uvarSubst old) ++ IM.keys (uvarSubst done))
++          safe = all sameOuter outer
++      put old { unique = unique done }
++      return (if safe then result else Nothing)
++  where
++    prove (EForall _ vks body) = do
++      (_, body') <- shallowSkolemise vks body
++      prove body'
++    prove ty | Just (ctx, body) <- getImplies ty = do
++      d <- newADictIdent loc
++      withDict d ctx $ do
++        result <- prove body
++        return $ fmap (eLam [EVar d]) result
++    prove ty = do
++      d <- newDictIdent loc
++      putConstraints [(d, ty)]
++      ds <- solveConstraints
++      unsolved <- gets constraints
++      return $ if null unsolved
++        then Just (eLetB (eBinds ds) (EVar d))
++        else Nothing

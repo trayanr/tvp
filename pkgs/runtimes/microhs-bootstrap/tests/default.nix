@@ -12,12 +12,34 @@ context.mkSuite {
         cp ${./language.hs} Main.hs
         cp ${./time.hs} TimeChecks.hs
         cp ${./data.hs} DataChecks.hs
+        cp ${./tuple.hs} TupleChecks.hs
+        cp ${./quantified.hs} QuantifiedChecks.hs
         printf '%s\n' 'microhs language: compile combinator image' >&2
         ${package}/bin/mhs -a -i${package}/cpphscompat Main -olanguage.comb >&2
         printf '%s\n' 'microhs language: execute serialized image' >&2
         test "$(${package}/bin/mhseval +RTS -rlanguage.comb -RTS)" = language-ok
         printf '%s\n' 'microhs language: execute compiler runner' >&2
         ${package}/bin/mhs -a -i${package}/cpphscompat -r Main
+        printf '%s\n' 'microhs language: reject invalid quantified evidence' >&2
+        cp ${./quantified-reject.hs} QuantifiedReject.hs
+        if ${package}/bin/mhs -a QuantifiedReject -oreject.comb >reject.stdout 2>reject.log; then
+          printf '%s\n' 'accepted a conditional instance as an unconditional forall' >&2
+          exit 1
+        fi
+        case "$(cat reject.log)" in
+          *'no instance for ('*) ;;
+          *) cat reject.log >&2; exit 1 ;;
+        esac
+        printf '%s\n' 'microhs language: reject escaped proof assumptions' >&2
+        cp ${./quantified-scope.hs} QuantifiedScope.hs
+        if ${package}/bin/mhs -a QuantifiedScope -oscope.comb >scope.stdout 2>scope.log; then
+          printf '%s\n' 'a proof-local Show assumption escaped its implication' >&2
+          exit 1
+        fi
+        case "$(cat scope.log)" in
+          *'no instance for ('*) ;;
+          *) cat scope.log >&2; exit 1 ;;
+        esac
       '';
       expected = "language-ok";
     };

@@ -79,6 +79,90 @@ and combinator execution; declared CPP/hsc2hs plus native C FFI compilation;
 and source self-recompilation. Full public coverage stays open on #495 after
 this prerequisite lands.
 
+## Prelude tuple instance visibility
+
+The mtl2.3.2 consumer in catalogue332 fails at its standard
+`MonadWriter w ((,) w)` instance: the required pair `Monad` instance is not
+visible. Pinned upstream 0.17.0.0 already implements tuple `Functor`,
+`Applicative`, `Monad`, `Foldable` and `Traversable` in
+`Data.Tuple.Instances`, and TVP installs that complete file. Only
+`Data.Bifunctor` and `AllOfLib` import it; ordinary Prelude users do not.
+
+Import the existing instance module from `Data.Orphans`, which Prelude already
+loads for extra instances. Use the bootstrap-safe `MiniPrelude` in the instance
+module instead of its implicit Prelude import, avoiding a cycle. Keep the
+upstream instance implementations, output order and evaluation behavior intact.
+This is a directly required provider correction on the mtl prerequisite PR505,
+not an mtl source change or an independent compiler upgrade.
+
+The language smoke check uses an isolated Prelude-only module to exercise pair
+mapping, empty output, applicative and monadic output order, folding and
+traversal. The mtl effects check retains every existing assertion and adds pair
+`MonadWriter` listen/censor/pass and writer/tell/listen consumers. Ordinary
+automatic CI also retains the native and fixed-point compiler checks.
+
+## Closed quantified wanted dictionaries
+
+Catalogue333 confirms the Prelude tuple repair: mtl's classes and effects
+checks pass. Its control check reaches an unfinished compiler path instead.
+Instantiating upstream `liftCallCC` at `IdentityT` requires evidence for
+`forall m. Monad m => Monad (IdentityT m)`. The pinned type checker's
+`solveMany` has an explicit TODO for wanted forall/implication constraints and
+calls `getApp` on this forall, causing `Expr.impossiblePP`. Existing code can
+use given quantified dictionaries, but does not synthesize this wanted proof.
+
+The provider patch handles closed wanted targets after checking for an exact
+existing dictionary argument. Shallow-skolemize leading binders; introduce
+implication assumptions under `withDict`; solve the atomic body and retain its
+local dictionary bindings. Implication evidence is a real runtime dictionary
+lambda. Unsolved proofs and proofs changing an outer type variable's normalized
+meaning are rejected. Restore all proof-local state, keeping only the monotonic
+unique supply so evidence names cannot collide.
+
+This is deliberately scoped to targets without free inference metavariables.
+Inferring outer types from quantified constraints remains unsupported compiler
+work on #495. It is not a claim of full GHC QuantifiedConstraints support. Mtl's
+quantified signature, generic continuation consumer and every previous
+assertion remain intact.
+
+The language smoke check executes conditional unary, tuple-context binary and
+unconditional quantified Show consumers plus a closed implication whose
+temporary assumption has no global instance. Two automatic compile-rejection
+fixtures require ordinary missing-instance errors: a conditional instance must
+not prove an unconditional forall, and an implication's temporary Show
+assumption must not escape to an independent consumer. The actual mtl control
+check still qualifies its generic `liftCallCC` through IdentityT.
+
+## Quantified dictionary superclass and tuple projections
+
+Catalogue334 passes the closed-wanted provider execution/rejection checks,
+native compilation and fixed point, but mtl's control check exits139 without
+identifying its compile/execution phase. Keep every assertion and add stderr
+phase/assertion markers to the installed consumer so any remaining failure is
+attributable in automatic CI.
+
+Source review also confirms a separate evidence-shape defect in `expandDict'`:
+given a quantified dictionary function `q`, superclass selection becomes
+`(Monad$super1 q) argument` instead of `Monad$super1 (q argument)`. The old
+Show fixtures have no superclass, so cannot detect this. The same incorrect
+order affects tuple components of quantified evidence.
+
+Normalize newly stripped, curried implication arguments to the solver's single
+tuple-context argument. Apply that context before selecting a superclass or
+tuple component, preserving the argument lambda on each derived dictionary.
+Keep evidence unchanged when no new implication is stripped and keep direct
+projections for dictionaries without context. Nested implications retain their
+separate original arguments while inherited context uses the existing tuple
+ABI, including the unwrapped singleton convention.
+
+The provider fixture now executes Monad-to-Applicative-to-Functor evidence, a
+tuple consequent with a two-level superclass hierarchy, and nested curried
+implications. Distinct parent/child method results check the selected fields.
+These are focused compiler-interface consumers; mtl's real generic
+continuation assertions and the existing state-scope rejection checks remain
+enabled. Until the automatic control check passes, this is a confirmed source
+defect repair, not a claim that CI334's otherwise unmarked crash is resolved.
+
 Consumer GNU feature flags also affect runtime C compilation. On glibc with
 GNU interfaces selected, bind the runtime's POSIX `strerror_r` wrapper to
 glibc's exported POSIX entry point; retain the ordinary API on other branches.
