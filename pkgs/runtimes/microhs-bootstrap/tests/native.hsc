@@ -1,11 +1,16 @@
 #include <limits.h>
 #include <sys/socket.h>
+#include <signal.h>
 #if TVP_ANSWER != 42
 #error declared CPP integration failed
 #endif
 module Main where
 import ByteStringChecks (byteStringChecks, byteStringPipeChecks)
+import ProcessChecks (processChecks)
+import StorableChecks (storableChecks)
 import System.Environment (getArgs)
+import qualified System.Process as Process
+import System.Exit (exitWith)
 import Foreign.C.Types (CInt, CSize)
 import Foreign.C.String (CString, peekCString)
 import Foreign.C.Error (Errno(..), eNOENT, eRANGE, errnoToIOError)
@@ -16,12 +21,25 @@ foreign import ccall "string.h strerror_r"
   c_errorMessage :: CInt -> CString -> CSize -> IO CInt
 errnoValue :: Errno -> CInt
 errnoValue (Errno value) = value
+storableFacts :: [Int]
+storableFacts =
+  [ (#const CHAR_MIN), (#const CHAR_MAX), (#const SCHAR_MIN), (#const SCHAR_MAX)
+  , (#const UCHAR_MAX), (#const SHRT_MIN), (#const SHRT_MAX), (#const USHRT_MAX)
+  , (#const sizeof(char)), (#const sizeof(short))
+  ]
 main = do
   args <- getArgs
-  if args == ["bytestring-pipe"] then byteStringPipeChecks else nativeChecks
+  case args of
+    ["bytestring-pipe"] -> byteStringPipeChecks
+    ["process-forward"] -> Process.system "exit 7" >>= exitWith
+    ["process-signal"] -> print (#const SIGTERM)
+    ["storable-facts"] -> print storableFacts
+    _ -> nativeChecks
 
 nativeChecks = do
   byteStringChecks
+  processChecks (#const SIGTERM)
+  storableChecks storableFacts
   (status, message) <- allocaBytes 512 $ \buffer -> do
     status <- c_errorMessage (errnoValue eNOENT) buffer 512
     message <- if status == 0 then peekCString buffer else return ""

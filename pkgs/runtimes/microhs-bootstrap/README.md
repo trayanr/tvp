@@ -381,3 +381,48 @@ updates. Add the existing hasField to this import/re-export. Preserve its body,
 the lowering and every consumer fixture/import/assertion; do not make consumers
 work around an incomplete automatic built-in environment. Qualification of this
 repair awaits automatic CI; catalogue347's overall result remains failed.
+
+## Process exit status for hsc2hs
+
+The historical hsc2hs prerequisite exposes an owning `System.Process.system`
+defect: the pinned provider returns the raw libc `system()` wait status as
+`ExitFailure`. On POSIX, `exit 7` therefore appears as `ExitFailure 1792`;
+forwarding that value through `exitWith` can turn a failed compiler or linker
+into a process exit status of zero. `System.Cmd.system` duplicates the bug.
+
+Keep the libc call and check its `-1` error with `throwErrnoIfMinus1` immediately.
+On POSIX, decode using the actual `WIFEXITED`/`WEXITSTATUS` and
+`WIFSIGNALED`/`WTERMSIG` macros from `sys/wait.h`. Signal termination is
+`ExitFailure (-signal)`; an unexpected wait state raises an IO error. Preserve
+the native Windows branch, whose libc `system()` already returns an exit code.
+The old `System.Cmd` module re-exports this same implementation.
+
+The four one-argument macro wrappers are explicitly registered in both the
+compiler's builtin-FFI name list and the runtime FFI table. Header-qualified
+macros alone would work for a generated native C caller while leaving the
+serialized evaluator unable to resolve their names. The native smoke leaf
+therefore runs the same exit-0/7/125/255 and signal checks natively and from a
+serialized image, checks the old-module equivalence, and verifies that a
+decoded failure forwarded through `exitWith` really exits7. SIGTERM is obtained
+from the native header, rather than assuming a signal number or wait-status bit
+layout. The leaf retains output42 and every existing assertion; language and
+fixed-point leaves remain unchanged.
+
+## C char/short Storable runtime entries
+
+Catalogue 357 reaches `ERR: FFI unknown poke_ushort` through hsc2hs 0.65's
+installed ABI consumer. The pinned `Foreign.Storable` imports, compiler builtin
+FFI list, raw C functions and typed runtime wrappers already agree on the C
+char/short operations. The runtime lookup table alone omits all ten
+`peek_`/`poke_` entries for `char`, `schar`, `uchar`, `short` and `ushort`.
+Register those existing wrappers with their existing one-/two-argument arities.
+An audit of all 54 `Foreign.Storable` foreign imports finds no other missing
+table entries after this repair; native float/int64 feature guards are retained.
+
+The existing native smoke leaf now round-trips both bounds of `CChar`, `CSChar`,
+`CUChar`, `CShort` and `CUShort`, including element and byte offsets and adjacent
+values. Its `.hsc` caller obtains signedness, bounds and sizes from the actual
+`limits.h` and C types. The same facts and checks run in the serialized image,
+so both native and serialized runtime lookup exercise every restored entry.
+The leaf retains output 42 and every prior process, ByteString and errno
+assertion; the hsc2hs ABI consumer keeps its original interface checks.

@@ -1,0 +1,77 @@
+--- lib/System/Process.hs.orig
++++ lib/System/Process.hs
+@@ -10,0 +11,2 @@
++import Foreign.C.Error (throwErrnoIfMinus1)
++import System.IO.Error (IOErrorType(OtherError), ioError, mkIOError)
+@@ -15,0 +18,6 @@
++-- Registered runtime entries use the platform's actual wait-status macros,
++-- including when this module runs through a serialized combinator image.
++foreign import ccall "system_WIFEXITED" c_wifexited :: Int -> Bool
++foreign import ccall "system_WEXITSTATUS" c_wexitstatus :: Int -> Int
++foreign import ccall "system_WIFSIGNALED" c_wifsignaled :: Int -> Bool
++foreign import ccall "system_WTERMSIG" c_wtermsig :: Int -> Int
+@@ -29,5 +37,12 @@
+-  r <- withCAString cmd systemc
+-  if r == 0 then
+-    return ExitSuccess
+-   else
+-    return (ExitFailure r)
++  r <- withCAString cmd $ \command ->
++    throwErrnoIfMinus1 "system" (systemc command)
++  -- Windows system() already returns the command's exit code. POSIX system()
++  -- returns a wait status, which must be decoded before constructing ExitCode.
++  if _isWindows then return (exitCode r)
++    else if c_wifexited r then return (exitCode (c_wexitstatus r))
++    else if c_wifsignaled r then return (ExitFailure (negate (c_wtermsig r)))
++    else ioError (mkIOError OtherError
++      ("system: unexpected wait status " ++ show r) Nothing Nothing)
++  where
++    exitCode 0 = ExitSuccess
++    exitCode n = ExitFailure n
+--- lib/System/Cmd.hs.orig
++++ lib/System/Cmd.hs
+@@ -0,0 +1 @@
++-- Keep the historical module on the same real status/error implementation.
+@@ -2,10 +3,2 @@
+-import qualified Prelude(); import MiniPrelude
+-import Foreign.C.String
+-import System.Exit
+-
+-foreign import ccall "system" c_system :: CString -> IO Int
+-
+-system :: String -> IO ExitCode
+-system s = do
+-  r <- withCAString s c_system
+-  return $ if r == 0 then ExitSuccess else ExitFailure r
++import qualified Prelude()
++import System.Process(system)
+--- src/runtime/eval.c.orig
++++ src/runtime/eval.c
+@@ -5,0 +6,3 @@
++#if WANT_STDIO && !defined(ISWINDOWS)
++#include <sys/wait.h>
++#endif
+@@ -8706,0 +8710,14 @@
++/* Match libc's wait-status ABI instead of assuming POSIX status bit fields.
++ * Windows callers keep their native system() exit code in Haskell; its
++ * complete fallback entries make the runtime table portable as well. */
++#if defined(ISWINDOWS)
++from_t mhs_system_WIFEXITED(int s) { return mhs_from_Bool(s, 1, 1); }
++from_t mhs_system_WEXITSTATUS(int s) { return mhs_from_Int(s, 1, mhs_to_Int(s, 0)); }
++from_t mhs_system_WIFSIGNALED(int s) { return mhs_from_Bool(s, 1, 0); }
++from_t mhs_system_WTERMSIG(int s) { return mhs_from_Int(s, 1, 0); }
++#else
++from_t mhs_system_WIFEXITED(int s) { return mhs_from_Bool(s, 1, WIFEXITED((int)mhs_to_Int(s, 0))); }
++from_t mhs_system_WEXITSTATUS(int s) { return mhs_from_Int(s, 1, WEXITSTATUS((int)mhs_to_Int(s, 0))); }
++from_t mhs_system_WIFSIGNALED(int s) { return mhs_from_Bool(s, 1, WIFSIGNALED((int)mhs_to_Int(s, 0))); }
++from_t mhs_system_WTERMSIG(int s) { return mhs_from_Int(s, 1, WTERMSIG((int)mhs_to_Int(s, 0))); }
++#endif
+@@ -9095,0 +9113,4 @@
++  { "system_WIFEXITED", 1, mhs_system_WIFEXITED},
++  { "system_WEXITSTATUS", 1, mhs_system_WEXITSTATUS},
++  { "system_WIFSIGNALED", 1, mhs_system_WIFSIGNALED},
++  { "system_WTERMSIG", 1, mhs_system_WTERMSIG},
+--- src/MicroHs/FFI.hs.orig
++++ src/MicroHs/FFI.hs
+@@ -277,0 +278 @@
++  "system_WIFEXITED", "system_WEXITSTATUS", "system_WIFSIGNALED", "system_WTERMSIG",
