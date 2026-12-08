@@ -10,6 +10,10 @@ let
             file = ./patches/0001-microhs-0.65.patch;
             reason = "Use actual modern base/process/class interfaces and declared compiler metadata for the complete historical generator without Haskell98 shims or a fabricated GHC version.";
           }
+          {
+            file = ./patches/0002-inline-0.65.patch;
+            reason = "Preserve the generator's GNU extern-inline header and separate C definition contract when the selected compiler defaults to ISO C inline semantics.";
+          }
         ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {

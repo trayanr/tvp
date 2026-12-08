@@ -407,3 +407,22 @@ decoded failure forwarded through `exitWith` really exits7. SIGTERM is obtained
 from the native header, rather than assuming a signal number or wait-status bit
 layout. The leaf retains output42 and every existing assertion; language and
 fixed-point leaves remain unchanged.
+
+## C char/short Storable runtime entries
+
+Catalogue 357 reaches `ERR: FFI unknown poke_ushort` through hsc2hs 0.65's
+installed ABI consumer. The pinned `Foreign.Storable` imports, compiler builtin
+FFI list, raw C functions and typed runtime wrappers already agree on the C
+char/short operations. The runtime lookup table alone omits all ten
+`peek_`/`poke_` entries for `char`, `schar`, `uchar`, `short` and `ushort`.
+Register those existing wrappers with their existing one-/two-argument arities.
+An audit of all 54 `Foreign.Storable` foreign imports finds no other missing
+table entries after this repair; native float/int64 feature guards are retained.
+
+The existing native smoke leaf now round-trips both bounds of `CChar`, `CSChar`,
+`CUChar`, `CShort` and `CUShort`, including element and byte offsets and adjacent
+values. Its `.hsc` caller obtains signedness, bounds and sizes from the actual
+`limits.h` and C types. The same facts and checks run in the serialized image,
+so both native and serialized runtime lookup exercise every restored entry.
+The leaf retains output 42 and every prior process, ByteString and errno
+assertion; the hsc2hs ABI consumer keeps its original interface checks.

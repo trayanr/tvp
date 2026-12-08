@@ -51,6 +51,7 @@ context.mkSuite {
         cp ${./native.hsc} Main.hsc
         cp ${./bytestring.hs} ByteStringChecks.hs
         cp ${./process.hs} ProcessChecks.hs
+        cp ${./storable.hs} StorableChecks.hs
         ${package}/bin/mhs -a -XCPP -D_GNU_SOURCE -DTVP_ANSWER=42 Main -onative >&2
         ./native
         printf '%s\n' 'microhs process: forward decoded failure through exitWith' >&2
@@ -60,14 +61,16 @@ context.mkSuite {
         test ! -s process-forward.stdout
         test ! -s process-forward.stderr
         signal=$(./native process-signal)
+        storable_facts=$(./native storable-facts)
         mkdir process-serialized
         cp ${./process.hs} process-serialized/ProcessChecks.hs
+        cp ${./storable.hs} process-serialized/StorableChecks.hs
         cp ${./process-serialized.hs} process-serialized/Main.hs
-        printf '%s\n' 'microhs process: registered wait macros in serialized runtime' >&2
+        printf '%s\n' 'microhs process/storable: registered wrappers in serialized runtime' >&2
         (
           cd process-serialized
           ${package}/bin/mhs -a Main -oprocess.comb >&2
-          ${package}/bin/mhseval +RTS -rprocess.comb -RTS "$signal"
+          ${package}/bin/mhseval +RTS -rprocess.comb -RTS "$signal" "$storable_facts"
         )
         ${tools.coreutils}/bin/mkfifo bytestring.input.pipe bytestring.ack
         (

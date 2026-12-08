@@ -78,3 +78,22 @@ actual SGML/DSSSL/Jade and optional print toolchain on #491. The Happy/Alex XML4
 DTD/XSL issues do not satisfy that schema. Keep those scopes open on #522/#491.
 After validation, the GHC recipe must use this declared tool alongside actual
 Alex and Parsec, then continue its complete compiler/library/runtime chain.
+
+## GNU inline emission compatibility
+
+Catalogue357 confirms that the original inline #def emitter places an extern
+inline body in the generated header and a separate ordinary definition in its
+C sidecar. GNU89 permits that pattern; modern GCC's standard-inline semantics
+report a redefinition. Keep the inline interface and repair its owning emitter.
+For GNU C standard-inline modes, mark that existing extern-inline definition
+with the GNU inline attribute; preserve the GNU89 and non-GNU branches. Do not
+force consumers onto an older compiler merely to conceal the source boundary.
+The generation smoke check retains its ordinary/inline native assertions and
+links the real generated header/sidecar under GNU89 and GNU11 as well.
+
+The same run passes hsc2hs's exact compiler/linker/generated-program failure
+checks and the MicroHs native/serialized status checks. Its separate ABI check
+finds missing MicroHs runtime registrations for existing char/short Storable
+implementations. Repair the owning registrations and retain the actual struct
+ABI consumer; changing the consumer's unsigned-short field would hide the
+missing interface.

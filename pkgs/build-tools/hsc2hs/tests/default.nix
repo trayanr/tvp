@@ -83,6 +83,13 @@ context.mkSuite {
         ${emit} >&2
         ${link "Generated_hsc.c"}
         ./consumer
+        cp ${./inline-probe.c} InlineProbe.c
+        for dialect in gnu89 gnu11; do
+          printf '%s\n' "hsc2hs: qualify generated C/header linkage under $dialect" >&2
+          ${tools.gcc}/bin/gcc -std="$dialect" -Wall -O3 -I. -I${microhs}/src/runtime \
+            InlineProbe.c Generated_hsc.c -lm -o "inline-$dialect"
+          "./inline-$dialect"
+        done
       '';
       expected = "hsc2hs-generation-ok";
     };
