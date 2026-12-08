@@ -42,6 +42,14 @@ let
             file = ./patches/0009-quantified-dictionary-projections.patch;
             reason = "Normalize quantified implication contexts to the solver's tupled dictionary ABI and apply their arguments before superclass/tuple projection; preserve actual Monad/Applicative/Functor evidence used by mtl liftCallCC.";
           }
+          {
+            file = ./patches/0010-mutable-array-identity.patch;
+            reason = "Backport upstream c815274085ae9addaa79c002dbcb80b718672e8c mutable array pointer equality, adapting unboxed identity to the pinned sameByteString primitive; provide array-mhs 0.5.8.1's IOArray/IOUArray Eq prerequisites.";
+          }
+          {
+            file = ./patches/0011-immutable-array-equality.patch;
+            reason = "Compare immutable Mhs.Array bounds and element values instead of mutable backing-allocation pointers; preserve ordinary array-mhs immutable equality while keeping mutable Eq as identity.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";

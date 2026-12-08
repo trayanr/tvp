@@ -3,6 +3,7 @@ tvp.lib.packages.mergeNamespaces {
   polyparse-bootstrap = import ./polyparse-bootstrap { inherit pkgs tvp; };
   transformers-bootstrap = import ./transformers-bootstrap { inherit tvp; };
   mtl-bootstrap = import ./mtl-bootstrap { inherit tvp; };
+  array-mhs = import ./array-mhs { inherit tvp; };
   json-c = import ./json-c { inherit pkgs tvp; };
   nghttp2 = import ./nghttp2 { inherit pkgs tvp; };
   libxfixes = import ./libxfixes { inherit pkgs tvp; };
