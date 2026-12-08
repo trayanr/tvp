@@ -79,6 +79,28 @@ and combinator execution; declared CPP/hsc2hs plus native C FFI compilation;
 and source self-recompilation. Full public coverage stays open on #495 after
 this prerequisite lands.
 
+## Prelude tuple instance visibility
+
+The mtl2.3.2 consumer in catalogue332 fails at its standard
+`MonadWriter w ((,) w)` instance: the required pair `Monad` instance is not
+visible. Pinned upstream 0.17.0.0 already implements tuple `Functor`,
+`Applicative`, `Monad`, `Foldable` and `Traversable` in
+`Data.Tuple.Instances`, and TVP installs that complete file. Only
+`Data.Bifunctor` and `AllOfLib` import it; ordinary Prelude users do not.
+
+Import the existing instance module from `Data.Orphans`, which Prelude already
+loads for extra instances. Use the bootstrap-safe `MiniPrelude` in the instance
+module instead of its implicit Prelude import, avoiding a cycle. Keep the
+upstream instance implementations, output order and evaluation behavior intact.
+This is a directly required provider correction on the mtl prerequisite PR505,
+not an mtl source change or an independent compiler upgrade.
+
+The language smoke check uses an isolated Prelude-only module to exercise pair
+mapping, empty output, applicative and monadic output order, folding and
+traversal. The mtl effects check retains every existing assertion and adds pair
+`MonadWriter` listen/censor/pass and writer/tell/listen consumers. Ordinary
+automatic CI also retains the native and fixed-point compiler checks.
+
 Consumer GNU feature flags also affect runtime C compilation. On glibc with
 GNU interfaces selected, bind the runtime's POSIX `strerror_r` wrapper to
 glibc's exported POSIX entry point; retain the ordinary API on other branches.

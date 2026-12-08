@@ -4,6 +4,7 @@ import qualified Data.Text as Text
 import qualified Data.Text.Lazy as LazyText
 import TimeChecks (timeChecks)
 import DataChecks (dataChecks)
+import TupleChecks (tupleChecks)
 
 spanText :: (Char -> Bool) -> LazyText.Text -> (LazyText.Text, LazyText.Text)
 spanText = LazyText.span
@@ -40,5 +41,6 @@ main =
     && textSplits
     && timeChecks
     && dataChecks
+    && tupleChecks
   then putStrLn "language-ok"
   else error "installed source compiler language/library integration failed"

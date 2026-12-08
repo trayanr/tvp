@@ -30,6 +30,10 @@ let
             file = ./patches/0006-indirection-diagnostics.patch;
             reason = "Locate the remaining CI328 serialized-runtime failure by reporting the invalid indirection's caller line and virtual tag; preserve the fatal assertion, update behavior and exact language fixture.";
           }
+          {
+            file = ./patches/0007-prelude-tuple-instances.patch;
+            reason = "Expose the existing tuple instances through Prelude's Data.Orphans import, using MiniPrelude inside the instance module to avoid an import cycle; preserve mtl 2.3.2's pair MonadWriter superclass and ordered output.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";

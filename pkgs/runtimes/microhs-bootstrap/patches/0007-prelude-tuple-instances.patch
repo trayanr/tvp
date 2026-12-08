@@ -1,0 +1,19 @@
+--- lib/Data/Orphans.hs
++++ lib/Data/Orphans.hs
+@@ -12,6 +12,7 @@
+ import Data.Real
+ import Data.RealFloat
+ import Data.RealFrac
++import Data.Tuple.Instances ()
+ import Foreign.Storable
+ import Mhs.Builtin
+ import Text.Read
+--- lib/Data/Tuple/Instances.hs
++++ lib/Data/Tuple/Instances.hs
+@@ -1,4 +1,6 @@
+ module Data.Tuple.Instances where
++import qualified Prelude()
++import MiniPrelude
+ import Data.Foldable
+ import Data.Traversable
+ import Data.Tuple

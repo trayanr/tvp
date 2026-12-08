@@ -58,6 +58,11 @@ main = do
     (StrictWriter.runWriter writerAction == expected)
   check "CPS Writer class listen/censor/pass"
     (CPSWriter.runWriter writerAction == expected)
+  check "pair Writer class listen/censor/pass preserves ordered output"
+    ((writerAction :: ([String], (Int, [String]))) == (snd expected, fst expected))
+  check "pair Writer writer/tell/listen through the public class interface"
+    ((WriterClass.listen (WriterClass.tell "a" >> WriterClass.writer (42, "b"))
+      :: (String, (Int, String))) == ("ab", (42, "ab")))
   check "ExceptT over State preserves state changed before failure"
     (State.runState (Except.runExceptT survivingState) 3 == (Right (99, 4), 99))
   check "StateT over Except rolls state back when entering its handler"
