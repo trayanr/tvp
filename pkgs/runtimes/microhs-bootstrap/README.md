@@ -133,6 +133,36 @@ not prove an unconditional forall, and an implication's temporary Show
 assumption must not escape to an independent consumer. The actual mtl control
 check still qualifies its generic `liftCallCC` through IdentityT.
 
+## Quantified dictionary superclass and tuple projections
+
+Catalogue334 passes the closed-wanted provider execution/rejection checks,
+native compilation and fixed point, but mtl's control check exits139 without
+identifying its compile/execution phase. Keep every assertion and add stderr
+phase/assertion markers to the installed consumer so any remaining failure is
+attributable in automatic CI.
+
+Source review also confirms a separate evidence-shape defect in `expandDict'`:
+given a quantified dictionary function `q`, superclass selection becomes
+`(Monad$super1 q) argument` instead of `Monad$super1 (q argument)`. The old
+Show fixtures have no superclass, so cannot detect this. The same incorrect
+order affects tuple components of quantified evidence.
+
+Normalize newly stripped, curried implication arguments to the solver's single
+tuple-context argument. Apply that context before selecting a superclass or
+tuple component, preserving the argument lambda on each derived dictionary.
+Keep evidence unchanged when no new implication is stripped and keep direct
+projections for dictionaries without context. Nested implications retain their
+separate original arguments while inherited context uses the existing tuple
+ABI, including the unwrapped singleton convention.
+
+The provider fixture now executes Monad-to-Applicative-to-Functor evidence, a
+tuple consequent with a two-level superclass hierarchy, and nested curried
+implications. Distinct parent/child method results check the selected fields.
+These are focused compiler-interface consumers; mtl's real generic
+continuation assertions and the existing state-scope rejection checks remain
+enabled. Until the automatic control check passes, this is a confirmed source
+defect repair, not a claim that CI334's otherwise unmarked crash is resolved.
+
 Consumer GNU feature flags also affect runtime C compilation. On glibc with
 GNU interfaces selected, bind the runtime's POSIX `strerror_r` wrapper to
 glibc's exported POSIX entry point; retain the ordinary API on other branches.

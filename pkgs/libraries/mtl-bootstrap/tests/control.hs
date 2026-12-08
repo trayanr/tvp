@@ -15,9 +15,12 @@ import qualified Control.Monad.RWS.CPS as CPSRWS
 import qualified Control.Monad.Identity as Identity
 import qualified Control.Monad.Error.Class as Error
 import qualified Control.Monad.Except as Except
+import System.IO (hPutStrLn, stderr)
 
 check :: String -> Bool -> IO ()
-check name ok = if ok then return () else error name
+check name ok = do
+  hPutStrLn stderr ("mtl control: " ++ name)
+  if ok then return () else error name
 
 accumAction :: Accum.MonadAccum [String] m => m ([String], Int, String, [String])
 accumAction = do

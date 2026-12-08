@@ -9,7 +9,9 @@ let
     script = ''
       test "$(cat ${package}/${package.specification.sourceLayout.dependencyPaths})" = '${transformerModules}'
       cp ${fixture} Main.hs
+      printf '%s\n' 'mtl consumer: compile installed modules' >&2
       ${microhs}/bin/mhs -a -i -i. -i${moduleDir} -i${transformerModules} -i${microhs}/lib Main -oconsumer >&2
+      printf '%s\n' 'mtl consumer: execute native consumer' >&2
       ./consumer
     '';
     inherit expected;
