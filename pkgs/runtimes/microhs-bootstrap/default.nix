@@ -62,6 +62,10 @@ let
             file = ./patches/0014-nested-record-builtin.patch;
             reason = "Expose the existing hasField helper through the automatically imported Mhs.Builtin module, as required by the compiler's nested-record-update lowering; preserve the unchanged nested update regression without a consumer import workaround.";
           }
+          {
+            file = ./patches/0015-bytestring-hgetsome.patch;
+            reason = "Implement the pinned ByteString hGetSome stub with bounded reads that wait only for the first byte, EOF and size validation; preserve Parsec's actual lazy file helper and pipe behavior without filling a blocking request.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";

@@ -6,6 +6,7 @@ tvp.lib.packages.mergeNamespaces {
   array-mhs = import ./array-mhs { inherit tvp; };
   containers-bootstrap = import ./containers-bootstrap { inherit tvp; };
   pretty-bootstrap = import ./pretty-bootstrap { inherit tvp; };
+  parsec-bootstrap = import ./parsec-bootstrap { inherit tvp; };
   json-c = import ./json-c { inherit pkgs tvp; };
   nghttp2 = import ./nghttp2 { inherit pkgs tvp; };
   libxfixes = import ./libxfixes { inherit pkgs tvp; };
