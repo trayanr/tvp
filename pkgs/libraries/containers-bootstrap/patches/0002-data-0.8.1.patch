@@ -1,0 +1,117 @@
+--- src/Data/Map/Internal.hs.orig
++++ src/Data/Map/Internal.hs
+@@ -409,0 +410,3 @@
++#if defined(__GLASGOW_HASKELL__) || defined(__MHS__)
++import Data.Data
++#endif
+@@ -420 +422,0 @@
+-import Data.Data
+@@ -497 +499 @@
+-#if __GLASGOW_HASKELL__
++#if defined(__GLASGOW_HASKELL__) || defined(__MHS__)
+--- src/Data/Set/Internal.hs.orig
++++ src/Data/Set/Internal.hs
+@@ -272,0 +273,3 @@
++#if defined(__GLASGOW_HASKELL__) || defined(__MHS__)
++import Data.Data
++#endif
+@@ -276 +278,0 @@
+-import Data.Data
+@@ -370 +372 @@
+-#if __GLASGOW_HASKELL__
++#if defined(__GLASGOW_HASKELL__) || defined(__MHS__)
+--- src/Data/IntMap/Internal.hs.orig
++++ src/Data/IntMap/Internal.hs
+@@ -360,2 +360 @@
+-#ifdef __GLASGOW_HASKELL__
+-import Data.Coerce
++#if defined(__GLASGOW_HASKELL__) || defined(__MHS__)
+@@ -364,0 +364,3 @@
++#endif
++#ifdef __GLASGOW_HASKELL__
++import Data.Coerce
+@@ -569 +571 @@
+-#if __GLASGOW_HASKELL__
++#if defined(__GLASGOW_HASKELL__) || defined(__MHS__)
+--- src/Data/IntSet/Internal.hs.orig
++++ src/Data/IntSet/Internal.hs
+@@ -223 +223 @@
+-#if __GLASGOW_HASKELL__
++#if defined(__GLASGOW_HASKELL__) || defined(__MHS__)
+@@ -225,0 +226,2 @@
++#endif
++#if __GLASGOW_HASKELL__
+@@ -361 +363 @@
+-#if __GLASGOW_HASKELL__
++#if defined(__GLASGOW_HASKELL__) || defined(__MHS__)
+--- src/Data/Sequence/Internal.hs.orig
++++ src/Data/Sequence/Internal.hs
+@@ -3,0 +4,5 @@
++#ifdef __MHS__
++{-# LANGUAGE DeriveDataTypeable #-}
++{-# LANGUAGE StandaloneDeriving #-}
++{-# LANGUAGE TypeFamilies #-}
++#endif
+@@ -214,0 +220,4 @@
++#if defined(__GLASGOW_HASKELL__) || defined(__MHS__)
++import Data.Data
++import Data.String (IsString(..))
++#endif
+@@ -217,2 +225,0 @@
+-import Data.Data
+-import Data.String (IsString(..))
+@@ -1021 +1028 @@
+-#if __GLASGOW_HASKELL__
++#if defined(__GLASGOW_HASKELL__) || defined(__MHS__)
+@@ -2253,0 +2261,3 @@
++#if defined(__GLASGOW_HASKELL__) || defined(__MHS__)
++deriving instance Data a => Data (ViewL a)
++#endif
+@@ -2255 +2264,0 @@
+-deriving instance Data a => Data (ViewL a)
+@@ -2320,0 +2330,3 @@
++#if defined(__GLASGOW_HASKELL__) || defined(__MHS__)
++deriving instance Data a => Data (ViewR a)
++#endif
+@@ -2322 +2333,0 @@
+-deriving instance Data a => Data (ViewR a)
+@@ -4544 +4555 @@
+-#ifdef __GLASGOW_HASKELL__
++#if defined(__GLASGOW_HASKELL__) || defined(__MHS__)
+--- src/Data/Graph.hs.orig
++++ src/Data/Graph.hs
+@@ -3,0 +4,4 @@
++#ifdef __MHS__
++{-# LANGUAGE DeriveDataTypeable #-}
++{-# LANGUAGE StandaloneDeriving #-}
++#endif
+@@ -145,0 +150,3 @@
++#if defined(__GLASGOW_HASKELL__) || defined(__MHS__)
++import Data.Data (Data)
++#endif
+@@ -148 +154,0 @@
+-import Data.Data (Data)
+@@ -190 +196 @@
+-#ifdef __GLASGOW_HASKELL__
++#if defined(__GLASGOW_HASKELL__) || defined(__MHS__)
+@@ -192,0 +199,2 @@
++#endif
++#ifdef __GLASGOW_HASKELL__
+--- src/Data/Tree.hs.orig
++++ src/Data/Tree.hs
+@@ -2,0 +3,3 @@
++#ifdef __MHS__
++{-# LANGUAGE DeriveDataTypeable #-}
++#endif
+@@ -70,0 +74,3 @@
++#if defined(__GLASGOW_HASKELL__) || defined(__MHS__)
++import Data.Data (Data)
++#endif
+@@ -72 +77,0 @@
+-import Data.Data (Data)
+@@ -113,0 +119,2 @@
++#elif defined(__MHS__)
++  deriving (Eq, Ord, Read, Show, Data)
+@@ -731,0 +739,2 @@
++#elif defined(__MHS__)
++  deriving (Eq, Ord, Read, Show, Data)
