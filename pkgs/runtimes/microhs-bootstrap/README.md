@@ -345,3 +345,14 @@ nested selection and typed/custom/rigid-polymorphic dictionaries. Both serialize
 and compiler-runner execution exercise these checks. Happy's grammar and every
 ordinary/GLR/attribute assertion remain unchanged. Runtime qualification awaits
 the new automatic CI head; broader MicroHs profiles remain on #495.
+
+Catalogue347 completes Happy1.21's ordinary, GLR and both attribute modes, plus
+MicroHs native and fixed-point checks. The provider language check then exposes
+a separate missing built-in export at its unchanged nested update: generated
+code refers to B@.hasField, but Mhs.Builtin imports only HasField, SetField and
+composeSet from Data.Records. The automatic module explicitly promises to expose
+compiler-generated identifiers, and the upstream language manual supports nested
+updates. Add the existing hasField to this import/re-export. Preserve its body,
+the lowering and every consumer fixture/import/assertion; do not make consumers
+work around an incomplete automatic built-in environment. Qualification of this
+repair awaits automatic CI; catalogue347's overall result remains failed.
