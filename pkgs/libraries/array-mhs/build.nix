@@ -6,7 +6,7 @@
   version,
   cpphs,
   patches ? [ ],
-  mutableArrayIdentity ? false,
+  mutableArrayIdentity,
 }:
 final:
 let

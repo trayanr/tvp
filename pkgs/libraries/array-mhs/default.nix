@@ -5,7 +5,7 @@ let
     {
       def = {
         builder = ./build.nix;
-        mutableArrayIdentity = false;
+        opts.mutableArrayIdentity = false;
         patches = [
           {
             file = ./patches/0001-unboxed-bool-read.patch;
@@ -22,7 +22,7 @@ let
     {
       def = {
         builder = ./build.nix;
-        mutableArrayIdentity = true;
+        opts.mutableArrayIdentity = true;
         patches = [
           {
             file = ./patches/0001-unboxed-bool-read.patch;
