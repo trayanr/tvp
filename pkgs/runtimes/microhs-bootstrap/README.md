@@ -79,6 +79,31 @@ and combinator execution; declared CPP/hsc2hs plus native C FFI compilation;
 and source self-recompilation. Full public coverage stays open on #495 after
 this prerequisite lands.
 
+## ByteString reads for lazy file consumers
+
+Catalogue352 reaches the pinned `Data.ByteString.hGetSome` stub through Parsec
+3.1.18.0's actual lazy ByteString file helper. Its strict ByteString and both
+Text helpers use other implemented IO paths. Retain all four consumer checks
+and repair the strict ByteString provider that owns the missing operation.
+
+For a positive bound, read one byte through the existing binary `hGet` path.
+This is a conservative portable chunk: the pinned BFILE interface has no
+readiness operation, and its FILE block reader uses `fread`, which can wait to
+fill the request while a pipe writer remains open. Delegating the whole bound
+to `hGet` would violate the only-wait-for-some-input contract. Zero returns
+empty without touching the handle; a negative bound raises an `InvalidArgument`
+IO error identifying that handle. EOF returns empty and leaves the caller's
+handle open. Lazy `hGetContents` retains its existing ownership and EOF close.
+
+This patch introduces no new runtime primitive or platform assumption. Its
+one-byte chunks favor correct blocking behavior over bulk throughput; a future
+larger-chunk implementation needs an actual runtime availability interface.
+The native smoke leaf now checks bounded binary reads (including NUL and high
+bytes), zero/negative counts, EOF/handle ownership, lazy file reconstruction
+beyond the default request size, and a pipe handshake whose writer stays open
+until the first partial read returns. Both the real Parsec file-helper assertion
+and every prior MicroHs native assertion remain enabled in automatic CI.
+
 ## Prelude tuple instance visibility
 
 The mtl2.3.2 consumer in catalogue332 fails at its standard

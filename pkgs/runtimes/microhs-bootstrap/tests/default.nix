@@ -49,8 +49,21 @@ context.mkSuite {
     native = {
       script = ''
         cp ${./native.hsc} Main.hsc
+        cp ${./bytestring.hs} ByteStringChecks.hs
         ${package}/bin/mhs -a -XCPP -D_GNU_SOURCE -DTVP_ANSWER=42 Main -onative >&2
         ./native
+        ${tools.coreutils}/bin/mkfifo bytestring.input.pipe bytestring.ack
+        (
+          exec 3>bytestring.input.pipe
+          printf x >&3
+          read -r acknowledgement <bytestring.ack
+          test "$acknowledgement" = ok
+        ) &
+        producer=$!
+        trap 'kill "$producer" 2>/dev/null || true' EXIT
+        ${tools.coreutils}/bin/timeout 15 ./native bytestring-pipe <bytestring.input.pipe
+        wait "$producer"
+        trap - EXIT
       '';
       expected = "42";
     };

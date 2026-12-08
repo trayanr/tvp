@@ -1,0 +1,15 @@
+--- lib/Data/ByteString.hs.orig
++++ lib/Data/ByteString.hs
+@@ -180,0 +181 @@
++import qualified System.IO.Error as IOE
+@@ -594 +595,9 @@
+-hGetSome h i = bsUnimp "hGetSome"
++-- readb can wait for the full request (fread on FILE handles).  Without a
++-- readiness operation in BFILE, one byte is the conservative portable chunk:
++-- block only until some input is available, never until the requested size.
++hGetSome h i
++  | i > 0 = hGet h 1
++  | i == 0 = return empty
++  | otherwise = IOE.ioError (IOE.mkIOError IOE.InvalidArgument
++      ("hGetSome: illegal ByteString size " P.++ P.showsPrec 9 i [])
++      (Just h) Nothing)

@@ -4,6 +4,8 @@
 #error declared CPP integration failed
 #endif
 module Main where
+import ByteStringChecks (byteStringChecks, byteStringPipeChecks)
+import System.Environment (getArgs)
 import Foreign.C.Types (CInt, CSize)
 import Foreign.C.String (CString, peekCString)
 import Foreign.C.Error (Errno(..), eNOENT, eRANGE, errnoToIOError)
@@ -15,6 +17,11 @@ foreign import ccall "string.h strerror_r"
 errnoValue :: Errno -> CInt
 errnoValue (Errno value) = value
 main = do
+  args <- getArgs
+  if args == ["bytestring-pipe"] then byteStringPipeChecks else nativeChecks
+
+nativeChecks = do
+  byteStringChecks
   (status, message) <- allocaBytes 512 $ \buffer -> do
     status <- c_errorMessage (errnoValue eNOENT) buffer 512
     message <- if status == 0 then peekCString buffer else return ""
