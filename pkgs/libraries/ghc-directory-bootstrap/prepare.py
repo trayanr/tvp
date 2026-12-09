@@ -49,6 +49,16 @@ def once(before, after):
     source = source.replace(before, after)
 
 
+def body_indent(declaration):
+    if source.count(declaration) != 1:
+        raise ValueError((declaration, "unexpected function declaration"))
+    first = source.split(declaration, 1)[1].splitlines()[0]
+    indent = first[:len(first) - len(first.lstrip(" \t"))]
+    if not indent or not first.strip() or first.lstrip().startswith("#"):
+        raise ValueError((declaration, "unexpected first body statement"))
+    return indent
+
+
 once("import System.Posix.Types\nimport System.Posix.Internals", """#ifdef __MHS__
 import TVP.GHC.Directory.Posix
 #else
@@ -89,20 +99,21 @@ for operation, parameter in [
         declaration = "setPermissions name (Permissions r w e s) = do\n"
     else:
         declaration = operation + " " + parameter + " = do\n"
-    validation = ('#ifdef __MHS__\n'
-                  '  validateDirectoryPath "' + operation + '" ' + parameter + ' (return ())\n')
+    validation = ('#ifdef __MHS__\n' + body_indent(declaration)
+                  + 'validateDirectoryPath "' + operation + '" ' + parameter + ' (return ())\n')
     validation += '#endif\n'
     once(declaration, declaration + validation)
 for operation in ("renameDirectory", "renameFile"):
     declaration = operation + " opath npath =\n"
+    indent = body_indent(declaration)
     once(declaration, declaration + '#ifdef __MHS__\n'
-         '   validateDirectoryPath "' + operation + '" opath $\n'
-         '   validateDirectoryPath "' + operation + '" npath $\n'
+         + indent + 'validateDirectoryPath "' + operation + '" opath $\n'
+         + indent + 'validateDirectoryPath "' + operation + '" npath $\n'
          '#endif\n')
 for helper in ("withFileStatus", "withFileOrSymlinkStatus"):
     declaration = helper + " loc name f = do\n"
     once(declaration, declaration + '#ifdef __MHS__\n'
-         '  validateDirectoryPath loc name (return ())\n#endif\n')
+         + body_indent(declaration) + 'validateDirectoryPath loc name (return ())\n#endif\n')
 
 # Add filename metadata around the existing action without changing its do
 # layout. A same-column "$" prefix inside a do block would insert a semicolon.
