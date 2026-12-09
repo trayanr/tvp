@@ -74,6 +74,10 @@ let
             file = ./patches/0017-storable-runtime-entries.patch;
             reason = "Register the existing C char and short peek/poke runtime wrappers already declared by Foreign.Storable and the compiler, restoring native and serialized C scalar consumers without changing their ABI assertions.";
           }
+          {
+            file = ./patches/0018-seekable-streams.patch;
+            reason = "Provide genuine hSeek/hTell/hIsSeekable through the actual FILE/descriptor/buffer/UTF8 stream layers, preserving logical positions and typed errors for GHC interface-file backpatching without a throwing IO shim.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";

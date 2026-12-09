@@ -1,6 +1,7 @@
 #include <limits.h>
 #include <sys/socket.h>
 #include <signal.h>
+#include <fcntl.h>
 #if TVP_ANSWER != 42
 #error declared CPP integration failed
 #endif
@@ -8,6 +9,7 @@ module Main where
 import ByteStringChecks (byteStringChecks, byteStringPipeChecks)
 import ProcessChecks (processChecks)
 import StorableChecks (storableChecks)
+import SeekChecks (seekChecks, seekPipeChecks)
 import System.Environment (getArgs)
 import qualified System.Process as Process
 import System.Exit (exitWith)
@@ -27,6 +29,8 @@ storableFacts =
   , (#const UCHAR_MAX), (#const SHRT_MIN), (#const SHRT_MAX), (#const USHRT_MAX)
   , (#const sizeof(char)), (#const sizeof(short))
   ]
+seekFacts :: [Int]
+seekFacts = [(#const O_RDONLY), (#const O_RDWR), (#const (O_RDWR | O_APPEND))]
 main = do
   args <- getArgs
   case args of
@@ -34,12 +38,15 @@ main = do
     ["process-forward"] -> Process.system "exit 7" >>= exitWith
     ["process-signal"] -> print (#const SIGTERM)
     ["storable-facts"] -> print storableFacts
+    ["seek-facts"] -> print seekFacts
+    ["seek-pipe"] -> seekPipeChecks
     _ -> nativeChecks
 
 nativeChecks = do
   byteStringChecks
   processChecks (#const SIGTERM)
   storableChecks storableFacts
+  seekChecks seekFacts
   (status, message) <- allocaBytes 512 $ \buffer -> do
     status <- c_errorMessage (errnoValue eNOENT) buffer 512
     message <- if status == 0 then peekCString buffer else return ""

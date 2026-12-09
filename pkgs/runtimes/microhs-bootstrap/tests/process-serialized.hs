@@ -2,13 +2,16 @@ module Main where
 
 import ProcessChecks (processChecks)
 import StorableChecks (storableChecks)
+import SeekChecks (seekChecks, seekPipeChecks)
 import System.Environment (getArgs)
 
 main :: IO ()
 main = do
   args <- getArgs
   case args of
-    [termSignal, storableFacts] -> do
+    ["seek-pipe"] -> seekPipeChecks
+    [termSignal, storableFacts, seekFacts] -> do
       processChecks (read termSignal)
       storableChecks (read storableFacts)
-    _ -> error "expected SIGTERM and C scalar facts from the native header check"
+      seekChecks (read seekFacts)
+    _ -> error "expected SIGTERM, C scalar and file-open facts from the native header check"

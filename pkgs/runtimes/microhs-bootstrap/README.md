@@ -426,3 +426,56 @@ values. Its `.hsc` caller obtains signedness, bounds and sizes from the actual
 so both native and serialized runtime lookup exercise every restored entry.
 The leaf retains output 42 and every prior process, ByteString and errno
 assertion; the hsc2hs ABI consumer keeps its original interface checks.
+
+## Seekable file interfaces for GHC construction
+
+GHC6.2.2 `ghc/compiler/utils/Binary.hs` uses `hSeek` to revisit interface-file
+offsets. The pinned MicroHs source defines SeekMode but has no hSeek/hTell and
+always returns False from hIsSeekable. Supply those real public interfaces in
+System.IO instead of adopting the reference bootstrap's throwing IO shim.
+Keep the already functioning hFileSize and every earlier repair.
+
+AbsoluteSeek, RelativeSeek and SeekFromEnd use actual byte positions and wide
+native file offsets. Reject offsets outside Int64 and closed/semi-closed
+handles through typed IO errors before calling the runtime. Runtime failures
+retain the actual errno and handle context. Register seekb/tellb/seekableb in
+both the compiler's FFI-name set and the native/serialized runtime table.
+
+The original FILE, descriptor, byte-buffer and UTF8 layers provide the actual
+operations. Account for stdio buffering, descriptor pushback, unread byte
+buffers and UTF8 lookahead/prefetch. Track the bytes actually consumed by the
+decoder: raw NUL and modified UTF8 NUL have different widths despite producing
+the same Char. Relative seeking starts from the logical position. Invalidate
+transducer caches only after a successful underlying seek.
+
+Capability queries must not flush pending output or consume input. A buffered
+writer's position query may flush checked pending writes before observing the
+actual endpoint position; this also handles append descriptors without guessing
+their post-write offsets. Initialize every new optional method slot in all
+17 stream constructors. Stateful compression/newline/internal-memory streams
+without random-access support remain explicitly nonseekable. Byte buffering
+belongs below UTF8 decoding; buffering decoded code points as bytes is not a
+qualified positioning interface.
+
+Restore the public Transducers.addBuffer call boundary as well: its original
+foreign declaration reverses the actual C/runtime pointer and size arguments.
+Keep the public BufferMode API and adapt its calls to the real pointer-first
+ABI. A zero-byte-buffer write forwards once and returns, instead of falling
+through into a null buffer. Exercise NoBuffering, line/default/explicit block
+buffering and that zero-size passthrough through the actual public helper.
+
+The existing native leaf exercises the same small SeekChecks module natively
+and through the serialized evaluator, retaining output42 and all earlier
+assertions. Check GHC-style binary backpatching, all three seek modes, real
+descriptor/buffer/text streams, wide sparse offsets, EOF and lookahead recovery,
+closed/range/pipe errors and nonmutating capability queries. Derive open flags
+from the actual native header and pass those facts to the serialized runner.
+
+This is a directed owner repair on #495 for GHC #491 under the original #473
+claim. It does not claim complete System.IO conformance: timestamp/signal
+providers and the honest GHC source port remain required, and the pinned
+hSetBuffering/hGetBuffering facade stubs are broader outstanding #495 work.
+The GHC recipe must use the actual provider as it is assembled, then continue
+the native compiler/library/runtime chain and ShellCheck source/development
+consumer migration. No fake GHC macro, additional compiler seed or consumer
+failure suppression is introduced.

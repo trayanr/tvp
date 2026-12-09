@@ -52,6 +52,7 @@ context.mkSuite {
         cp ${./bytestring.hs} ByteStringChecks.hs
         cp ${./process.hs} ProcessChecks.hs
         cp ${./storable.hs} StorableChecks.hs
+        cp ${./seek.hs} SeekChecks.hs
         ${package}/bin/mhs -a -XCPP -D_GNU_SOURCE -DTVP_ANSWER=42 Main -onative >&2
         ./native
         printf '%s\n' 'microhs process: forward decoded failure through exitWith' >&2
@@ -62,15 +63,20 @@ context.mkSuite {
         test ! -s process-forward.stderr
         signal=$(./native process-signal)
         storable_facts=$(./native storable-facts)
+        seek_facts=$(./native seek-facts)
+        printf '%s\n' 'microhs seek: native pipe uses genuine nonseekable errors' >&2
+        printf x | ${tools.coreutils}/bin/timeout 15 ./native seek-pipe
         mkdir process-serialized
         cp ${./process.hs} process-serialized/ProcessChecks.hs
         cp ${./storable.hs} process-serialized/StorableChecks.hs
+        cp ${./seek.hs} process-serialized/SeekChecks.hs
         cp ${./process-serialized.hs} process-serialized/Main.hs
-        printf '%s\n' 'microhs process/storable: registered wrappers in serialized runtime' >&2
+        printf '%s\n' 'microhs process/storable/seek: registered wrappers in serialized runtime' >&2
         (
           cd process-serialized
           ${package}/bin/mhs -a Main -oprocess.comb >&2
-          ${package}/bin/mhseval +RTS -rprocess.comb -RTS "$signal" "$storable_facts"
+          ${package}/bin/mhseval +RTS -rprocess.comb -RTS "$signal" "$storable_facts" "$seek_facts"
+          printf x | ${tools.coreutils}/bin/timeout 15 ${package}/bin/mhseval +RTS -rprocess.comb -RTS seek-pipe
         )
         ${tools.coreutils}/bin/mkfifo bytestring.input.pipe bytestring.ack
         (
