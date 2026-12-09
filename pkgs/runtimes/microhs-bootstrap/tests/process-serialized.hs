@@ -5,6 +5,7 @@ import StorableChecks (storableChecks)
 import SeekChecks (seekChecks, seekPipeChecks)
 import System.Environment (getArgs)
 import SignalChecks (signalMode)
+import BlockIOChecks (blockIOChecks, blockIOFdChecks, blockIOPipeChecks)
 
 main :: IO ()
 main = do
@@ -12,8 +13,11 @@ main = do
   handled <- signalMode args
   if handled then return () else case args of
     ["seek-pipe"] -> seekPipeChecks
-    [termSignal, storableFacts, seekFacts] -> do
+    ["block-io-pipe"] -> blockIOPipeChecks
+    [termSignal, storableFacts, seekFacts, blockIOFacts] -> do
       processChecks (read termSignal)
       storableChecks (read storableFacts)
       seekChecks (read seekFacts)
-    _ -> error "expected SIGTERM, C scalar and file-open facts from the native header check"
+      blockIOChecks
+      blockIOFdChecks (read blockIOFacts)
+    _ -> error "expected SIGTERM, C scalar and seek/block-IO file-open facts from the native header check"

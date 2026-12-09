@@ -596,3 +596,47 @@ rethrow into a typed catch. No synthetic interrupt, changed signal default,
 unchecked catch-all success or runtime handler suppression replaces those
 assertions. Runtime qualification of this base-library repair remains pending
 ordinary automatic CI on the updated head.
+
+## Checked raw buffer I/O for GHC construction
+
+GHC6.2.2's existing `Pretty.lhs` literal-output path calls `hPutBuf`; its
+`Binary` and `StringBuffer` source port also needs actual byte transfers.
+The selected MicroHs0.17 provider already exports `hGetBuf` and `hPutBuf`,
+but its unsigned C counts do not match the signed Haskell interface, negative
+counts are unchecked, and the write result is discarded. Text handles also
+route block operations through character decoding/encoding. These are defects
+in the existing provider interface, not missing standalone packages.
+
+The exact CI381 provider's signed cache artifact contains the reviewed
+22-patch baseline: `lib/System/IO/Base.hs` SHA256
+`e1821865aca2d40d2fbbdbfd45688ef5c382f7dfcccead6950aa6fa453e21112`
+and `src/runtime/bfile.c` SHA256
+`28223eef10ed6f4348644f2c8ae27783c6a9b3631a946a05520eaa43776bd96f`.
+Keep the original runtime stream ABI for its internal callers and provide
+checked buffer operations through matching native and serialized entries.
+
+| Existing interface | Required behavior |
+| --- | --- |
+| `hGetBuf` | Read raw bytes until the requested count or actual EOF; distinguish an I/O failure from EOF and retain partial-read progress. |
+| `hPutBuf` | Preserve all raw bytes, account for short writes and report native write failures. |
+| Counts and handles | Reject negative counts before accessing memory, allow zero without accessing memory or the stream, and retain typed mode/closed-handle errors. |
+| Text and buffered handles | Preserve the original bytes of decoded lookahead, pending malformed sequences and buffered read-ahead, including partial raw replay and logical byte positions. |
+| `hFlush` and `hClose` | Report deferred output/finalization failures and release an owned stream once, including when close reports an error. |
+| Existing transducers | Preserve their stream transformations and error propagation; raw buffer transfer bypasses the text encoding layer. |
+
+The existing three installed test leaves remain the automatic qualification
+scope. Native and serialized consumers exercise text/binary FILE and FD
+endpoints, buffered and UTF8 layers, 8192-byte raw roundtrips and backpatching,
+NUL/high-byte and malformed lookahead, memory canaries, invalid counts,
+mode/closed-handle errors and genuine filesystem failures. A bounded external
+pipe controller supplies a request in two parts and closes the writer to
+exercise count-or-EOF behavior on a real pipe. Existing seek, signal, allocation,
+FFI, ByteString and process assertions remain intact. This source repair needs
+ordinary automatic CI qualification; it does not establish a built GHC compiler
+or complete the source/development ShellCheck migration.
+
+Small buffer-I/O roundtrips also retain the existing LZ77, RLE, BWT, Base64,
+LZMA and CRLF transformations. The fixture includes a partial Base64 tail so
+codec finalization must emit its remaining encoded bytes. The buffer-above-UTF8
+order retains its existing nonseekable contract and is checked through genuine
+character/raw transfers and lookahead; the existing seek exclusions remain.

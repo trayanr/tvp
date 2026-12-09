@@ -13,6 +13,7 @@ import StorableChecks (storableChecks)
 import SeekChecks (seekChecks, seekPipeChecks)
 import AllocationCleanupChecks (allocationCleanupChecks)
 import SignalChecks (signalMode)
+import BlockIOChecks (blockIOChecks, blockIOFdChecks, blockIOPipeChecks)
 import System.Environment (getArgs)
 import qualified System.Process as Process
 import System.Exit (exitWith)
@@ -37,6 +38,8 @@ storableFacts =
   ]
 seekFacts :: [Int]
 seekFacts = [(#const O_RDONLY), (#const O_RDWR), (#const (O_RDWR | O_APPEND))]
+blockIOFacts :: [Int]
+blockIOFacts = [(#const O_RDONLY), (#const O_RDWR), (#const O_WRONLY)]
 main = do
   args <- getArgs
   handled <- signalMode args
@@ -46,6 +49,8 @@ main = do
     ["process-signal"] -> print (#const SIGTERM)
     ["storable-facts"] -> print storableFacts
     ["seek-facts"] -> print seekFacts
+    ["block-io-facts"] -> print blockIOFacts
+    ["block-io-pipe"] -> blockIOPipeChecks
     ["seek-pipe"] -> seekPipeChecks
     _ -> nativeChecks
 
@@ -56,6 +61,8 @@ nativeChecks = do
   timevalStorableChecks
   allocationCleanupChecks
   seekChecks seekFacts
+  blockIOChecks
+  blockIOFdChecks blockIOFacts
   (status, message) <- allocaBytes 512 $ \buffer -> do
     status <- c_errorMessage (errnoValue eNOENT) buffer 512
     message <- if status == 0 then peekCString buffer else return ""

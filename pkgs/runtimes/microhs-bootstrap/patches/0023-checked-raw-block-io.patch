@@ -1,0 +1,634 @@
+--- lib/Foreign/C/Error.hs.orig
++++ lib/Foreign/C/Error.hs
+@@ -83 +83,11 @@
+-import qualified Prelude(); import MiniPrelude
++import qualified Prelude()
++import Primitives(IO)
++import Control.Monad
++import Data.Bool
++import Data.Eq
++import Data.Function
++import Data.Int.Int
++import Data.Integral
++import Data.Num
++import Data.String
++import Text.Show
+@@ -92 +102 @@
+-import System.IO.Base(Handle)
++import System.IO.Internal(Handle, FilePath)
+--- lib/System/IO/Base.hs.orig
++++ lib/System/IO/Base.hs
+@@ -41 +41 @@
+-import Control.Exception.Internal(bracket)
++import Control.Exception.Internal(bracket, mask)
+@@ -60,0 +61 @@
++import Foreign.C.Error
+@@ -75,2 +76,5 @@
+-foreign import ccall "writeb"       c_writeb       :: Ptr a -> Int -> Ptr BFILE -> IO Int
+-foreign import ccall "readb"        c_readb        :: Ptr a -> Int -> Ptr BFILE -> IO Int
++foreign import ccall "writebufb"    c_writebufb    :: Ptr a -> Int -> Ptr BFILE -> IO Int
++foreign import ccall "readbufb"     c_readbufb     :: Ptr a -> Int -> Ptr BFILE -> IO Int
++foreign import ccall "blockerrorb"  c_blockerrorb  :: Ptr BFILE -> IO Int
++foreign import ccall "flushbufb"    c_flushbufb    :: Ptr BFILE -> IO Int
++foreign import ccall "closebufb"    c_closebufb    :: Ptr BFILE -> IO Int
+@@ -93 +97 @@
+-hCloseReal h = do
++hCloseReal h = mask $ \_ -> do
+@@ -97 +101 @@
+-    HSemiClosed -> return ()
++    HSemiClosed -> setHandleState h HClosed
+@@ -98,0 +103,2 @@
++      -- Detach and mark closed before native finalization: even a deferred
++      -- write/fclose failure must not leave a second close or finalizer.
+@@ -100,2 +106,3 @@
+-      withHandleAny h c_closeb
+-  setHandleState h HClosed
++      setHandleState h HClosed
++      result <- withHandleAny h c_closebufb
++      if result /= 0 then bufferError "hClose" h result else return ()
+@@ -104 +111,9 @@
+-hFlush h = withHandleWr h c_flushb
++hFlush h = withBufferHandle "hFlush" False h $ \p -> loop p
++  where
++    loop p = do
++      status <- c_flushbufb p
++      if status /= 0 then do
++        when (bufferErrno status == eINTR) primYield
++        if status < 0 && bufferErrno status == eINTR then loop p
++          else bufferError "hFlush" h status
++      else return ()
+@@ -312,0 +328,30 @@
++-- Block I/O always transfers bytes, including on a text handle. Zero counts
++-- do not evaluate the pointer or touch a (possibly closed) handle.
++withBufferHandle :: String -> Bool -> Handle -> (Ptr BFILE -> IO a) -> IO a
++withBufferHandle loc reading h action = do
++  state <- getHandleState h
++  let valid = if reading then state == HRead || state == HReadWrite
++                        else state == HWrite || state == HReadWrite
++  if valid then withHandleAny h action
++    else ioError (mkIOError IllegalOperation loc (Just h) Nothing)
++
++bufferErrno :: Int -> Errno
++bufferErrno status = Errno (fromIntegral (if status < 0 then negate status else status))
++
++bufferError :: String -> Handle -> Int -> IO a
++bufferError loc h status =
++  ioError (errnoToIOError loc (bufferErrno status) (Just h) Nothing)
++
++-- Poll the stream's saved errno after every native step. Retrying is Haskell
++-- recursion, so queued real signal callbacks run between interrupted calls.
++bufferStep :: String -> Handle -> Ptr BFILE -> IO Int -> IO (Int, Bool)
++bufferStep loc h stream action = do
++  count <- action
++  status <- c_blockerrorb stream
++  if status /= 0 then do
++    when (bufferErrno status == eINTR) primYield
++    if status < 0 && bufferErrno status == eINTR then return (count, True)
++      else bufferError loc h status
++  else if count < 0 then ioError (mkIOError HardwareFault loc (Just h) Nothing)
++  else return (count, False)
++
+@@ -314 +359,13 @@
+-hPutBuf h p n = do withHandleWr h $ c_writeb p n; return ()
++hPutBuf h p n
++  | n == 0 = return ()
++  | n < 0 = ioError (mkIOError InvalidArgument "hPutBuf" (Just h) Nothing)
++  | otherwise = withBufferHandle "hPutBuf" False h $ \stream -> loop stream 0
++  where
++    loop stream done
++      | done == n = return ()
++      | otherwise = do
++          (count, interrupted) <- bufferStep "hPutBuf" h stream
++            (c_writebufb (plusPtr p done) (n - done) stream)
++          if count == 0 && not interrupted then
++            ioError (mkIOError HardwareFault "hPutBuf" (Just h) Nothing)
++          else loop stream (done + count)
+@@ -317 +374,12 @@
+-hGetBuf h p n = withHandleRd h $ c_readb p n
++hGetBuf h p n
++  | n == 0 = return 0
++  | n < 0 = ioError (mkIOError InvalidArgument "hGetBuf" (Just h) Nothing)
++  | otherwise = withBufferHandle "hGetBuf" True h $ \stream -> loop stream 0
++  where
++    loop stream done
++      | done == n = return done
++      | otherwise = do
++          (count, interrupted) <- bufferStep "hGetBuf" h stream
++            (c_readbufb (plusPtr p done) (n - done) stream)
++          if count == 0 && not interrupted then return done
++            else loop stream (done + count)
+--- src/MicroHs/FFI.hs.orig
++++ src/MicroHs/FFI.hs
+@@ -283 +283 @@
+-  "readb", "writeb",
++  "readb", "writeb", "readbufb", "writebufb", "blockerrorb", "flushbufb", "closebufb",
+--- src/runtime/bfile.c.orig
++++ src/runtime/bfile.c
+@@ -112,0 +113,10 @@
++/* The shared status survives recursive transducer close, including fclose
++ * errors reported after its FILE has been released. No evaluator or Haskell
++ * callback runs while these native methods are active. */
++struct bfile_status {
++  size_t refs;
++  int error;
++  int retryable;
++  int failed;                  /* an encoded/pending output item cannot replay */
++};
++
+@@ -114,0 +125 @@
++  struct bfile_status *status;
+@@ -128,0 +140,64 @@
++static int retryable_flushb(BFILE *);
++
++static void
++bfile_init(BFILE *p, BFILE *child)
++{
++  memset(p, 0, sizeof(*p));
++  if (child) {
++    p->status = child->status;
++    p->status->refs++;
++  } else {
++    p->status = MALLOC(sizeof(*p->status));
++    if (!p->status) memerr();
++    p->status->refs = 1;
++    p->status->error = 0;
++    p->status->retryable = 1;
++    p->status->failed = 0;
++  }
++}
++
++static void
++bfile_release(struct bfile_status *status)
++{
++  if (--status->refs == 0) FREE(status);
++}
++
++static void
++bfile_error(BFILE *p, int error)
++{
++  if (!p->status->error) p->status->error = error ? error : EIO;
++}
++
++static int
++bfile_failed(BFILE *p)
++{
++  if (p->status->failed) {
++    if (!p->status->error) p->status->error = p->status->failed;
++    p->status->retryable = 0;
++  }
++  return p->status->error;
++}
++
++static void
++bfile_unretryable(BFILE *p)
++{
++  p->status->retryable = 0;
++  p->status->failed = p->status->error;
++}
++
++/* Return through the evaluator before retrying EINTR. The caller acknowledges
++ * each reported error; unreported deferred errors still survive until close. */
++static intptr_t
++blockerrorb(BFILE *p)
++{
++  int error = bfile_failed(p);
++  if (!error) return 0;
++  errno = error;
++  int retryable = p->status->retryable;
++  p->status->error = 0;          /* the checked caller acknowledges this error */
++  p->status->retryable = 1;
++  /* Encode errno in the result itself: Haskell callbacks may run before the
++   * consumer inspects it, so reading process-global errno later would race. */
++  return error == EINTR && retryable ? -(intptr_t)error : (intptr_t)error;
++}
++
+@@ -131,0 +207,2 @@
++  if (bfile_failed(p)) return -1;
++  if (!p->getb) { bfile_error(p, EBADF); return -1; }
+@@ -143,0 +221,2 @@
++  if (bfile_failed(p)) return;
++  if (!p->putb) { bfile_error(p, EBADF); return; }
+@@ -149,0 +229 @@
++  struct bfile_status *status = p->status;
+@@ -150,0 +231 @@
++  bfile_release(status);
+@@ -156 +237 @@
+-  p->flushb(p);
++  if (!bfile_failed(p) && p->flushb) p->flushb(p);
+@@ -233,0 +315 @@
++  if (bfile_failed(p)) return 0;
+@@ -252,0 +335 @@
++  if (bfile_failed(p)) return 0;
+@@ -260,0 +344 @@
++      if (p->status->error) break;
+@@ -409,0 +494 @@
++  bfile_init(&p->mets, NULL);
+@@ -432,0 +518 @@
++  bfile_init(&p->mets, NULL);
+@@ -473,0 +560,3 @@
++static int native_seek_file(FILE *, int64_t, int);
++void flushb_file(BFILE *);
++
+@@ -476,0 +566 @@
++  int      last_op;             /* 0 unused, 1 read, 2 write (update streams) */
+@@ -484 +574,11 @@
+-  return fgetc(p->file);
++  if (p->last_op == 2) {
++    flushb_file(bp);
++    if (bp->status->error) return -1;
++  }
++  p->last_op = 1;
++  int c = fgetc(p->file);
++  if (c == EOF && ferror(p->file)) {
++    bfile_error(bp, errno);
++    clearerr(p->file);
++  }
++  return c;
+@@ -500 +600,10 @@
+-  (void)fputc(c, p->file);
++  if (p->last_op == 1 && native_seek_file(p->file, 0, 1) < 0) {
++    bfile_error(bp, errno); return;
++  }
++  p->last_op = 2;
++  int result = fputc(c, p->file);
++  if (result == EOF || ferror(p->file)) {
++    bfile_error(bp, errno);
++    if (bp->status->error == EINTR) bfile_unretryable(bp);
++    clearerr(p->file);
++  }
+@@ -508 +617,8 @@
+-  fflush(p->file);
++  int result = fflush(p->file);
++  if (result != 0 || ferror(p->file)) {
++    bfile_error(bp, errno);
++    /* libc may discard its pending output after a failed flush. Retrying
++     * cannot prove delivery, even when the underlying error is EINTR. */
++    if (bp->status->error == EINTR) bfile_unretryable(bp);
++    clearerr(p->file);
++  }
+@@ -516 +632 @@
+-  fclose(p->file);
++  if (fclose(p->file) != 0) bfile_error(bp, errno);
+@@ -548,0 +665 @@
++  bfile_release(bp->status);
+@@ -557 +674,11 @@
+-  return fread(buf, 1, size, p->file);
++  if (p->last_op == 2) {
++    flushb_file(bp);
++    if (bp->status->error) return 0;
++  }
++  p->last_op = 1;
++  size_t n = fread(buf, 1, size, p->file);
++  if (n < size && ferror(p->file)) {
++    bfile_error(bp, errno);
++    clearerr(p->file);
++  }
++  return n;
+@@ -565 +692,11 @@
+-  return fwrite(str, 1, size, p->file);
++  if (p->last_op == 1 && native_seek_file(p->file, 0, 1) < 0) {
++    bfile_error(bp, errno); return 0;
++  }
++  p->last_op = 2;
++  size_t n = fwrite(str, 1, size, p->file);
++  if (n < size || ferror(p->file)) {
++    bfile_error(bp, ferror(p->file) ? errno : EIO);
++    if (bp->status->error == EINTR) bfile_unretryable(bp);
++    clearerr(p->file);
++  }
++  return n;
+@@ -672,0 +810 @@
++  bfile_init(&p->mets, NULL);
+@@ -688,0 +827 @@
++  p->last_op = 0;
+@@ -718,2 +857,3 @@
+-    if (read(p->fd, &c, 1) != 1)
+-      return -1;
++    ssize_t n = read(p->fd, &c, 1);
++    if (n < 0) bfile_error(bp, errno);
++    if (n != 1) return -1;
+@@ -738,2 +878,2 @@
+-  if (write(p->fd, &u, 1) <= 0)
+-    ERR("putb_fd");
++  ssize_t n = write(p->fd, &u, 1);
++  if (n != 1) bfile_error(bp, n < 0 ? errno : EIO);
+@@ -753 +893,3 @@
+-  close(p->fd);
++  /* Do not retry close after EINTR: on the qualified GNU/Linux target the
++   * descriptor is already released and may have been reused. */
++  if (close(p->fd) < 0) bfile_error(bp, errno);
+@@ -781,0 +924 @@
++  bfile_release(bp->status);
+@@ -790 +933,9 @@
+-  return read(p->fd, buf, size);
++  size_t done = 0;
++  if (size && p->unget >= 0) {
++    buf[done++] = (uint8_t)p->unget;
++    p->unget = -1;
++  }
++  if (done == size) return done;
++  ssize_t n = read(p->fd, buf + done, size - done);
++  if (n < 0) { bfile_error(bp, errno); return done; }
++  return done + (size_t)n;
+@@ -798 +949,3 @@
+-  return write(p->fd, str, size);
++  ssize_t n = write(p->fd, str, size);
++  if (n < 0) { bfile_error(bp, errno); return 0; }
++  return (size_t)n;
+@@ -847,0 +1001 @@
++  bfile_init(&p->mets, NULL);
+@@ -978,0 +1133 @@
++  bfile_init(&p->mets, file);
+@@ -1019,0 +1175 @@
++  bfile_init(&p->mets, file);
+@@ -1199,0 +1356 @@
++  bfile_init(&p->mets, file);
+@@ -1225,0 +1383 @@
++  bfile_init(&p->mets, file);
+@@ -1456,0 +1615 @@
++  bfile_init(&p->mets, file);
+@@ -1499,0 +1659 @@
++  bfile_init(&p->mets, file);
+@@ -1535 +1695,2 @@
+-  uint8_t  pend[3];
++  uint8_t  pend[8];
++  uint8_t  last[4];
+@@ -1544 +1705 @@
+-  if (c >= 0) p->last_width++;
++  if (c >= 0) p->last[p->last_width++] = (uint8_t)c;
+@@ -1752,0 +1914 @@
++  bfile_init(&p->mets, file);
+@@ -1802 +1964 @@
+-  if (p->size == 0) {
++  if (p->size == 0 || p->bfile->getb == getb_utf8) {
+@@ -1824,0 +1987,2 @@
++static int flush_for_seek_buf(struct BFILE_buf *p);
++
+@@ -1830 +1994 @@
+-  if (p->size == 0) {
++  if (p->size == 0 || p->bfile->getb == getb_utf8) {
+@@ -1834,6 +1998 @@
+-  if (p->pos >= p->size) {
+-    int r = writeb(p->buf, p->size, p->bfile);
+-    if (r != p->size)
+-      ERR("putb_buf");
+-    p->pos = 0;
+-  }
++  if (p->pos >= p->size && flush_for_seek_buf(p) < 0) return;
+@@ -1841,4 +2000 @@
+-  if (p->linebuf && c == '\n') {
+-    writeb(p->buf, p->pos, p->bfile);
+-    p->pos = 0;
+-  }
++  if (p->linebuf && c == '\n') (void)flush_for_seek_buf(p);
+@@ -1853,5 +2009 @@
+-  if (!p->read) {
+-    (void)writeb(p->buf, p->pos, p->bfile);
+-    p->pos = 0;
+-  }
+-
++  if (!p->read && flush_for_seek_buf(p) < 0) return;
+@@ -1897,0 +2050 @@
++    if (p->mets.status->error && !retryable_flushb(p->bfile)) bfile_unretryable((BFILE *)p);
+@@ -1899 +2052,2 @@
+-      if (written != (size_t)-1) errno = EIO;
++      if (!p->mets.status->error) bfile_error((BFILE *)p, written == (size_t)-1 ? errno : EIO);
++      errno = p->mets.status->error;
+@@ -1904,0 +2059,6 @@
++    if (p->mets.status->error) {
++      if (done) memmove(p->buf, p->buf + done, total - done);
++      p->pos = total - done;
++      errno = p->mets.status->error;
++      return -1;
++    }
+@@ -1967,0 +2128 @@
++  bfile_init(&p->mets, file);
+@@ -2101,0 +2263 @@
++  bfile_init(&p->mets, file);
+@@ -2160,2 +2322,2 @@
+-      if (got == 0)
+-        return -1; /* EOF cleanly */
++      if (bp->status->error || got == 0)
++        return -1; /* native failure is reported by the checked caller */
+@@ -2331,0 +2494 @@
++  bfile_init(&p->mets, file);
+@@ -2363,0 +2527 @@
++  bfile_init(&p->mets, file);
+@@ -2437 +2601,11 @@
+-  return writeb((const uint8_t *)data, size, p->bfile);
++  size_t done = 0;
++  while (done < size) {
++    size_t n = writeb((const uint8_t *)data + done, size - done, p->bfile);
++    if (!n || n > size - done) {
++      if (!p->mets.status->error) bfile_error((BFILE *)p, EIO);
++      break;
++    }
++    done += n;
++    if (p->mets.status->error) break;
++  }
++  return done;
+@@ -2462,0 +2637 @@
++      if (p->mets.status->error) return;
+@@ -2569,0 +2745 @@
++  if (p->flushed < 0) { bfile_error((BFILE *)p, -p->flushed); return; }
+@@ -2588 +2764,5 @@
+-      if (LzmaEnc_CodeOneBlock(enc, 0, 0) != SZ_OK)
++      if (LzmaEnc_CodeOneBlock(enc, 0, 0) != SZ_OK) {
++        if (p->mets.status->error) {
++          p->flushed = -p->mets.status->error;
++          return;
++        }
+@@ -2589,0 +2770 @@
++      }
+@@ -2627,2 +2808,2 @@
+-  if (p->flushed)
+-    return;
++  if (p->flushed < 0) { bfile_error(bp, -p->flushed); return; }
++  if (p->flushed) return;
+@@ -2637 +2818,5 @@
+-    if (LzmaEnc_CodeOneBlock(enc, 0, 0) != SZ_OK)
++    if (LzmaEnc_CodeOneBlock(enc, 0, 0) != SZ_OK) {
++      if (bp->status->error) {
++        p->flushed = -bp->status->error;
++        return;
++      }
+@@ -2638,0 +2824 @@
++    }
+@@ -2672,0 +2859 @@
++  bfile_init(&p->mets, file);
+@@ -2711,0 +2899 @@
++  bfile_init(&p->mets, file);
+@@ -2760,0 +2949,159 @@
++
++/* Signed checked byte-transfer boundary. The legacy size_t block methods are
++ * also used by compression and serialization internals and retain their ABI.
++ * These one-step operations return to Haskell between partial transfers/EINTR.
++ */
++static size_t rawreadb(uint8_t *, size_t, BFILE *);
++static size_t rawwriteb(const uint8_t *, size_t, BFILE *);
++
++static size_t
++rawreadb(uint8_t *buf, size_t count, BFILE *bp)
++{
++  if (!count || bfile_failed(bp)) return 0;
++  if (bp->getb == getb_utf8) {
++    struct BFILE_utf8 *p = (struct BFILE_utf8 *)bp;
++    size_t done = 0;
++    if (p->unget >= 0) {
++      for (int i = p->last_width; i > 0; i--) p->pend[p->npend++] = p->last[i-1];
++      p->unget = -1;
++    }
++    p->last_width = 0;
++    while (done < count && p->npend) buf[done++] = p->pend[--p->npend];
++    if (done) return done;
++    return rawreadb(buf, count, p->bfile);
++  }
++#if WANT_BUF
++  if (bp->getb == getb_buf) {
++    struct BFILE_buf *p = (struct BFILE_buf *)bp;
++    size_t done = 0;
++    if (!p->read && flush_for_seek_buf(p) < 0) return 0;
++    p->read = 1;
++    if (p->unget >= 0) {
++      if (p->bfile->getb == getb_utf8) ungetb(p->unget, p->bfile);
++      else buf[done++] = (uint8_t)p->unget;
++      p->unget = -1;
++    }
++    while (done < count && p->pos < p->cur) buf[done++] = p->buf[p->pos++];
++    if (done) return done;
++    p->pos = p->cur = 0;
++    return rawreadb(buf, count, p->bfile);
++  }
++#endif
++  size_t n = readb(buf, count, bp);
++  /* Stateful codecs cannot replay a partially transformed item on EINTR.
++   * Report the original error without retrying an ambiguous logical item. */
++#if WANT_STDIO
++  if (bp->getb != getb_file)
++#endif
++#if WANT_FD
++    if (bp->getb != getb_fd)
++#endif
++      if (bp->status->error) bfile_unretryable(bp);
++  return n;
++}
++
++static size_t
++rawwriteb(const uint8_t *buf, size_t count, BFILE *bp)
++{
++  if (!count || bfile_failed(bp)) return 0;
++  if (bp->getb == getb_utf8) {
++    struct BFILE_utf8 *p = (struct BFILE_utf8 *)bp;
++    if ((p->npend || p->unget >= 0) && seekb_utf8(bp, 0, 1) < 0) {
++      bfile_error(bp, errno); return 0;
++    }
++    p->last_width = 0;
++    return rawwriteb(buf, count, p->bfile);
++  }
++#if WANT_BUF
++  if (bp->getb == getb_buf) {
++    struct BFILE_buf *p = (struct BFILE_buf *)bp;
++    if (p->unget >= 0 && p->bfile->getb == getb_utf8) {
++      ungetb(p->unget, p->bfile);
++      p->unget = -1;
++    }
++    if (p->read) {
++      if ((p->unget >= 0 || p->pos < p->cur) && seekb_buf(bp, 0, 1) < 0) {
++        bfile_error(bp, errno); return 0;
++      }
++      p->read = 0;
++      p->pos = p->cur = 0;
++    }
++    if (flush_for_seek_buf(p) < 0) return 0;
++    return rawwriteb(buf, count, p->bfile);
++  }
++#endif
++#if WANT_FD
++  if (bp->getb == getb_fd && ((struct BFILE_fd *)bp)->unget >= 0 && seekb_fd(bp, 0, 1) < 0) {
++    bfile_error(bp, errno); return 0;
++  }
++#endif
++  size_t n = writeb(buf, count, bp);
++#if WANT_STDIO
++  if (bp->getb != getb_file)
++#endif
++#if WANT_FD
++    if (bp->getb != getb_fd)
++#endif
++      if (bp->status->error) bfile_unretryable(bp);
++  return n;
++}
++
++static intptr_t
++readbufb(uint8_t *buf, intptr_t count, BFILE *p)
++{
++  if (count < 0) { bfile_error(p, EINVAL); return -1; }
++  size_t n = rawreadb(buf, (size_t)count, p);
++  if (n > (size_t)count) { bfile_error(p, EIO); return -1; }
++  return (intptr_t)n;
++}
++
++static intptr_t
++writebufb(const uint8_t *buf, intptr_t count, BFILE *p)
++{
++  if (count < 0) { bfile_error(p, EINVAL); return -1; }
++  size_t n = rawwriteb(buf, (size_t)count, p);
++  if (n > (size_t)count || (count && !n && !p->status->error)) {
++    bfile_error(p, EIO); return -1;
++  }
++  return (intptr_t)n;
++}
++
++/* Plain byte buffers retain their unwritten suffix. Stateful codecs may have
++ * emitted half an encoded item when interrupted; never retry that flush as if
++ * it were an untouched buffer and then claim success. */
++static int
++retryable_flushb(BFILE *p)
++{
++  if (p->getb == getb_utf8) return retryable_flushb(((struct BFILE_utf8 *)p)->bfile);
++#if WANT_BUF
++  if (p->getb == getb_buf) return retryable_flushb(((struct BFILE_buf *)p)->bfile);
++#endif
++#if WANT_STDIO
++  if (p->getb == getb_file) return 1;
++#endif
++#if WANT_FD
++  if (p->getb == getb_fd) return 1;
++#endif
++  return p->getb == getb_mem;
++}
++
++static intptr_t
++flushbufb(BFILE *p)
++{
++  int retryable = retryable_flushb(p);
++  flushb(p);
++  if (!retryable && p->status->error) bfile_unretryable(p);
++  return blockerrorb(p);
++}
++
++static intptr_t
++closebufb(BFILE *p)
++{
++  struct bfile_status *status = p->status;
++  status->refs++;
++  (void)bfile_failed(p);
++  closeb(p);
++  int error = status->error;
++  bfile_release(status);
++  return (intptr_t)error;
++}
+--- src/runtime/eval.c.orig
++++ src/runtime/eval.c
+@@ -9045,0 +9046,5 @@
++from_t mhs_readbufb(int s) { return mhs_from_Int(s, 3, readbufb(mhs_to_Ptr(s, 0), mhs_to_Int(s, 1), mhs_to_Ptr(s, 2))); }
++from_t mhs_writebufb(int s) { return mhs_from_Int(s, 3, writebufb(mhs_to_Ptr(s, 0), mhs_to_Int(s, 1), mhs_to_Ptr(s, 2))); }
++from_t mhs_blockerrorb(int s) { return mhs_from_Int(s, 1, blockerrorb(mhs_to_Ptr(s, 0))); }
++from_t mhs_flushbufb(int s) { return mhs_from_Int(s, 1, flushbufb(mhs_to_Ptr(s, 0))); }
++from_t mhs_closebufb(int s) { return mhs_from_Int(s, 1, closebufb(mhs_to_Ptr(s, 0))); }
+@@ -9441,0 +9447,5 @@
++  { "readbufb", 3, mhs_readbufb},
++  { "writebufb", 3, mhs_writebufb},
++  { "blockerrorb", 1, mhs_blockerrorb},
++  { "flushbufb", 1, mhs_flushbufb},
++  { "closebufb", 1, mhs_closebufb},

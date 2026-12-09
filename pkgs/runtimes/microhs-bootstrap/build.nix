@@ -32,6 +32,14 @@ in
     cpp = true;
     hsc2hs = true;
     nativeRuntimeDefaults = true;
+    runtimeBlockIO = {
+      rawBytesOnTextAndBinaryHandles = true;
+      signedCheckedCounts = true;
+      readUntilCountOrEOF = true;
+      checkedWritesAndFinalization = true;
+      preserveLookahead = true;
+      nativeAndSerialized = true;
+    };
     runtimeSignals = {
       module = "MicroHs.Runtime.Signal";
       signals = [
