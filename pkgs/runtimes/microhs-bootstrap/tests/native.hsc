@@ -12,6 +12,7 @@ import ProcessChecks (processChecks)
 import StorableChecks (storableChecks)
 import SeekChecks (seekChecks, seekPipeChecks)
 import AllocationCleanupChecks (allocationCleanupChecks)
+import SignalChecks (signalMode)
 import System.Environment (getArgs)
 import qualified System.Process as Process
 import System.Exit (exitWith)
@@ -38,7 +39,8 @@ seekFacts :: [Int]
 seekFacts = [(#const O_RDONLY), (#const O_RDWR), (#const (O_RDWR | O_APPEND))]
 main = do
   args <- getArgs
-  case args of
+  handled <- signalMode args
+  if handled then return () else case args of
     ["bytestring-pipe"] -> byteStringPipeChecks
     ["process-forward"] -> Process.system "exit 7" >>= exitWith
     ["process-signal"] -> print (#const SIGTERM)

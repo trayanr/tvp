@@ -32,6 +32,23 @@ in
     cpp = true;
     hsc2hs = true;
     nativeRuntimeDefaults = true;
+    runtimeSignals = {
+      module = "MicroHs.Runtime.Signal";
+      signals = [
+        "SIGINT"
+        "SIGQUIT"
+      ];
+      handlers = [
+        "Default"
+        "Ignore"
+        "Catch"
+        "CatchOnce"
+      ];
+      callbackDispatch = "scheduled-Haskell-thread";
+      wakeup = "nonblocking-close-on-exec-self-pipe";
+      nativeAndSerialized = true;
+      fullPosixSignalsABI = false;
+    };
   };
   environment = {
     tools = [

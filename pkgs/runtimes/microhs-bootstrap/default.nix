@@ -86,6 +86,14 @@ let
             file = ./patches/0020-scoped-allocation-cleanup.patch;
             reason = "Release scoped native allocations and C strings on callback exceptions through the existing masked bracket implementation, preserving Directory stat errors and their original metadata without leaking its buffers.";
           }
+          {
+            file = ./patches/0021-runtime-signal-callbacks.patch;
+            reason = "Provide real scheduled SIGINT/SIGQUIT callbacks for GHC construction, preserving runtime defaults and using async-signal-safe native wakeups and rooted callback ownership in native and serialized execution.";
+          }
+          {
+            file = ./patches/0022-rts-async-exception-hierarchy.patch;
+            reason = "Translate the four raw RTS asynchronous exception tags through their existing Exception instance, preserving SomeAsyncException wrapping so typed AsyncException/SomeAsyncException catches and rethrows work without weakening real signal assertions.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";
