@@ -79,6 +79,30 @@ and combinator execution; declared CPP/hsc2hs plus native C FFI compilation;
 and source self-recompilation. Full public coverage stays open on #495 after
 this prerequisite lands.
 
+## Scoped native allocation cleanup
+
+The GHC Directory profile uses scoped stat buffers and UTF-8 C path strings.
+Pinned MicroHs `allocaBytes` and the four scoped C-string helpers free their
+allocations only after normal callback return, so a filesystem exception leaks
+the corresponding buffer. Use the existing masked
+`Control.Exception.Internal.bracket` to release them on both return and
+exception while rethrowing the original exception. That internal module has no
+dependency on these allocation/string modules; its existing SOURCE Typeable
+boundary is retained. No new runtime primitive or exception mechanism is added.
+
+The existing native leaf uses a test-only GNU linker wrapper to observe the
+libc `free` of the exact pointer supplied to each callback. It checks normal
+return values, actual release on exceptions and all original `IOException`
+fields. The wrapper always delegates actual deallocation to libc; it does not
+perform missing cleanup itself. Existing native/serialized assertions and
+stdout 42 remain. The test-only observer is used only in the native executable,
+and no external FFI table is added to the serialized runtime.
+
+The separate pinned `withCStringLen` encoding choice still uses
+`newCAStringLen`; this cleanup repair preserves that behavior. Its non-ASCII
+encoding correction, allocation-failure validation and broader memory/profile
+qualification remain outstanding on #495.
+
 ## Signed microsecond storage for old-time
 
 Catalogue371 reaches old-time1.1.1.0's genuine `struct timeval` reader, then

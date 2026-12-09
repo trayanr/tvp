@@ -47,13 +47,20 @@ context.mkSuite {
       expected = "language-ok";
     };
     native = {
+      tools = [ tools.gcc ];
       script = ''
         cp ${./native.hsc} Main.hsc
         cp ${./bytestring.hs} ByteStringChecks.hs
         cp ${./process.hs} ProcessChecks.hs
         cp ${./storable.hs} StorableChecks.hs
         cp ${./seek.hs} SeekChecks.hs
-        ${package}/bin/mhs -a -XCPP -D_GNU_SOURCE -DTVP_ANSWER=42 Main -onative >&2
+        cp ${./allocation-cleanup.hs} AllocationCleanupChecks.hs
+        cp ${./cleanup-probe.h} cleanup-probe.h
+        cp ${./cleanup-probe.c} cleanup-probe.c
+        ${tools.gcc}/bin/gcc -Wall -O2 -c cleanup-probe.c -o cleanup-probe.o
+        ${package}/bin/mhs -a -XCPP -D_GNU_SOURCE -DTVP_ANSWER=42 \
+          -optc -I. -optc -include -optc cleanup-probe.h \
+          -optl "$PWD/cleanup-probe.o" -optl -Wl,--wrap=free Main -onative >&2
         ./native
         printf '%s\n' 'microhs process: forward decoded failure through exitWith' >&2
         status=0

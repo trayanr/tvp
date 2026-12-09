@@ -11,6 +11,7 @@ import ByteStringChecks (byteStringChecks, byteStringPipeChecks)
 import ProcessChecks (processChecks)
 import StorableChecks (storableChecks)
 import SeekChecks (seekChecks, seekPipeChecks)
+import AllocationCleanupChecks (allocationCleanupChecks)
 import System.Environment (getArgs)
 import qualified System.Process as Process
 import System.Exit (exitWith)
@@ -51,6 +52,7 @@ nativeChecks = do
   processChecks (#const SIGTERM)
   storableChecks storableFacts
   timevalStorableChecks
+  allocationCleanupChecks
   seekChecks seekFacts
   (status, message) <- allocaBytes 512 $ \buffer -> do
     status <- c_errorMessage (errnoValue eNOENT) buffer 512
