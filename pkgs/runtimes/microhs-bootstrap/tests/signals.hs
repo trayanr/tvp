@@ -124,6 +124,36 @@ interruptDefault explicit =
           _ -> error "SIGINT Default did not preserve the runtime UserInterrupt"
   in if explicit then withHandler S.sigINT S.Default action else action
 
+interruptSomeAsync :: IO ()
+interruptSomeAsync = E.mask $ \restore -> do
+  result <- E.try (restore (ready >> threadDelay 60000000)) :: IO (Either E.SomeAsyncException ())
+  case result of
+    Left exception -> do
+      let generic = E.toException exception
+      case (E.fromException generic :: Maybe E.AsyncException) of
+        Just E.UserInterrupt -> do
+          again <- E.try (E.throwIO exception) :: IO (Either E.AsyncException ())
+          case again of
+            Left E.UserInterrupt -> putStrLn "signal-some-async"
+            _ -> error "rethrow of SomeAsyncException lost UserInterrupt"
+        _ -> error "SomeAsyncException catch did not retain the actual UserInterrupt"
+    _ -> error "RTS UserInterrupt did not reach the SomeAsyncException catch"
+
+interruptSomeException :: IO ()
+interruptSomeException = E.mask $ \restore -> do
+  result <- E.try (restore (ready >> threadDelay 60000000)) :: IO (Either E.SomeException ())
+  case result of
+    Left exception ->
+      case (E.fromException exception :: Maybe E.AsyncException,
+            E.fromException exception :: Maybe E.SomeAsyncException) of
+        (Just E.UserInterrupt, Just _) -> do
+          again <- E.try (E.throwIO exception) :: IO (Either E.AsyncException ())
+          case again of
+            Left E.UserInterrupt -> putStrLn "signal-some-exception"
+            _ -> error "rethrow of SomeException lost its asynchronous hierarchy"
+        _ -> error "generic catch lost the RTS asynchronous hierarchy"
+    _ -> error "RTS UserInterrupt did not reach the SomeException catch"
+
 onceInterrupt :: IO ()
 onceInterrupt = do
   event <- newEmptyMVar
@@ -167,6 +197,8 @@ signalMode args = case args of
   ["signal-throw"] -> throwCallback >> return True
   ["signal-builtin-int"] -> interruptDefault False >> return True
   ["signal-default-int"] -> interruptDefault True >> return True
+  ["signal-some-async"] -> interruptSomeAsync >> return True
+  ["signal-some-exception"] -> interruptSomeException >> return True
   ["signal-once-int"] -> onceInterrupt >> return True
   ["signal-default-quit"] -> quitDefault False >> return True
   ["signal-once-quit"] -> quitDefault True >> return True

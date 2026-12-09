@@ -573,3 +573,26 @@ ShellCheck source/development migration remains open.
 
 These are source and intended-interface facts; ordinary automatic CI must qualify
 the new runtime and installed consumers before any pass or merge is claimed.
+
+## Typed RTS asynchronous exceptions
+
+CI380 builds the signal runtime, passes its existing language (including serialized language)
+and fixed-point checks, and reaches the installed native signal consumers. The
+callback/GC/restoration/one-shot, MVar-only SIGINT/SIGQUIT wakeup and actual
+IOException throwTo checks pass. The unchanged builtin SIGINT check then exits
+with an uncaught UserInterrupt despite an installed typed AsyncException catch.
+
+The owning Control.Exception.Internal.rtsExn translator constructs
+SomeException UserInterrupt directly, while AsyncException's existing Exception
+instance uses a SomeAsyncException wrapper. The same defect affects its raw RTS
+StackOverflow, HeapOverflow and ThreadKilled tags. Translate those four cases
+through their actual toException instance, preserving their constructors, raw
+RTS enum order, all other mappings and the signal implementation.
+
+Keep the original real OS-signal AsyncException checks. Additional native and
+serialized consumers catch the same externally delivered SIGINT through
+SomeAsyncException and SomeException, verify its UserInterrupt identity and
+rethrow into a typed catch. No synthetic interrupt, changed signal default,
+unchecked catch-all success or runtime handler suppression replaces those
+assertions. Runtime qualification of this base-library repair remains pending
+ordinary automatic CI on the updated head.
