@@ -75,7 +75,7 @@
     builtins.toJSON (
       import ../lib/tests/upstream-discovery-policy.nix {
         inherit (pkgs) lib;
-        manifest = tvp.tools.upstream.manifest;
+        rows = tvp.tools.upstream.manifestRows;
       }
     )
   );

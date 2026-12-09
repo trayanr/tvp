@@ -65,9 +65,10 @@ let
           ];
     };
 
-  manifest = builtins.toFile "tvp-upstream-manifest.json" (
-    builtins.toJSON (lib.mapAttrsToList describe byPname)
-  );
+  # Admission consumes the same rows directly. Reading the generated store file
+  # during read-only flake evaluation would require it to be materialized first.
+  manifestRows = lib.mapAttrsToList describe byPname;
+  manifest = builtins.toFile "tvp-upstream-manifest.json" (builtins.toJSON manifestRows);
 in
 ownedCLI.shell {
   name = "tvp-upstream";
@@ -408,5 +409,5 @@ ownedCLI.shell {
   '';
 }
 // {
-  inherit manifest;
+  inherit manifest manifestRows;
 }

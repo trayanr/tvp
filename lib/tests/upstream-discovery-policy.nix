@@ -1,5 +1,5 @@
 # Missing feeds must fail admission while documented exceptions remain visible.
-{ manifest, lib }:
+{ rows, lib }:
 let
   admit = import ../upstream-discovery-policy.nix { inherit lib; };
   configured = {
@@ -72,5 +72,5 @@ in
 assert builtins.all (value: value) (builtins.attrValues contracts);
 {
   inherit contracts;
-  catalogue = admit (builtins.fromJSON (builtins.readFile manifest));
+  catalogue = admit rows;
 }
