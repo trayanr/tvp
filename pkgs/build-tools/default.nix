@@ -5,6 +5,7 @@ tvp.lib.packages.mergeNamespaces {
   happy = import ./happy { inherit tvp; };
   alex = import ./alex { inherit tvp; };
   hsc2hs = import ./hsc2hs { inherit tvp; };
+  genprimopcode = import ./genprimopcode { inherit tvp; };
   doxygen = import ./doxygen { inherit pkgs tvp; };
   gettext = import ./gettext { inherit pkgs tvp; };
   gradle = import ./gradle { inherit pkgs tvp; };
