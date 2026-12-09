@@ -1,0 +1,386 @@
+--- src/runtime/eval.c.orig
++++ src/runtime/eval.c
+@@ -75,0 +76,8 @@
++#endif
++#include <errno.h>
++#if WANT_SIGINT && WANT_IO_POLL && !defined(ISWINDOWS)
++#define MHS_RUNTIME_SIGNALS 1
++#include <unistd.h>
++#include <fcntl.h>
++#else
++#define MHS_RUNTIME_SIGNALS 0
+@@ -1440,0 +1449,169 @@
++/* Native callbacks are deferred to the ordinary evaluator scheduler. The OS
++ * handler never evaluates Haskell, allocates, dereferences roots or takes locks.
++ * SIGINT retains MicroHs's historical UserInterrupt default; SIGQUIT's default
++ * is SIG_DFL. This private interface deliberately supports only these signals. */
++#if MHS_RUNTIME_SIGNALS
++struct mhs_signal_slot {
++  int mode;                     /* Default=0, Ignore=1, Catch=2, CatchOnce=3 */
++  uvalue_t stable;
++  volatile sig_atomic_t pending;
++};
++static struct mhs_signal_slot mhs_signals[2];
++static int mhs_signal_pipe[2] = { -1, -1 };
++/* Published once, after pipe flags are set and before the handler is installed. */
++static volatile sig_atomic_t mhs_signal_wakeup_fd = -1;
++static bool mhs_signal_api_active = false;
++static void dispatch_signals_locked(void);
++
++static int
++mhs_signal_number(int which)
++{
++  return which == 0 ? SIGINT : SIGQUIT;
++}
++
++static void
++mhs_signal_set(sigset_t *set)
++{
++  sigemptyset(set);
++  sigaddset(set, SIGINT);
++  sigaddset(set, SIGQUIT);
++}
++
++static void
++handle_sigint(int sig)
++{
++  int saved = errno;
++  unsigned char byte = 1;
++  int which = sig == SIGINT ? 0 : 1;
++  mhs_signals[which].pending = 1;
++  /* Nonblocking: a full pipe already has a wakeup, while pending records the
++   * signal independently. Standard signals may coalesce, just as on POSIX. */
++  int wakeup_fd = mhs_signal_wakeup_fd;
++  if (wakeup_fd >= 0) {
++    ssize_t n;
++    do { n = write(wakeup_fd, &byte, 1); }
++    while (n < 0 && errno == EINTR);
++  }
++  errno = saved;
++}
++
++static void
++mhs_signal_action(int which, int mode, struct sigaction *action)
++{
++  memset(action, 0, sizeof(*action));
++  mhs_signal_set(&action->sa_mask);
++  action->sa_handler = mode == 1 ? SIG_IGN :
++    (mode == 0 && which == 1) ? SIG_DFL : handle_sigint;
++  /* No SA_RESTART: blocked native operations must be able to observe EINTR. */
++}
++
++static int
++mhs_signal_init(void)
++{
++  if (pipe(mhs_signal_pipe) < 0)
++    return -1;
++  for (int i = 0; i != 2; ++i) {
++    int flags = fcntl(mhs_signal_pipe[i], F_GETFL);
++    int fdflags = fcntl(mhs_signal_pipe[i], F_GETFD);
++    if (flags < 0 || fdflags < 0 ||
++        fcntl(mhs_signal_pipe[i], F_SETFL, flags | O_NONBLOCK) < 0 ||
++        fcntl(mhs_signal_pipe[i], F_SETFD, fdflags | FD_CLOEXEC) < 0) {
++      int saved = errno;
++      close(mhs_signal_pipe[0]); close(mhs_signal_pipe[1]);
++      mhs_signal_pipe[0] = mhs_signal_pipe[1] = -1;
++      errno = saved;
++      return -1;
++    }
++  }
++  mhs_signal_wakeup_fd = mhs_signal_pipe[1];
++  struct sigaction action;
++  mhs_signal_action(0, 0, &action);
++  return sigaction(SIGINT, &action, NULL);
++}
++
++/* Called under the supported signal mask, so pending flags cannot race the
++ * drain or replacement. Pending old callbacks are queued before replacement. */
++static int
++mhs_signal_install(int which, int mode, void *stable, void **oldstable)
++{
++  if (oldstable == NULL || which < 0 || which > 1 || mode < 0 || mode > 3 ||
++      (mode >= 2 && ((uvalue_t)stable == 0 ||
++                    (uvalue_t)stable >= sp_capacity ||
++                    is_NIL(sp_table[(uvalue_t)stable])))) {
++    errno = EINVAL;
++    return -1;
++  }
++  sigset_t set, oldmask;
++  mhs_signal_set(&set);
++  if (sigprocmask(SIG_BLOCK, &set, &oldmask) < 0)
++    return -1;
++  dispatch_signals_locked();
++  struct sigaction previous, next;
++  int sig = mhs_signal_number(which);
++  if (sigaction(sig, NULL, &previous) < 0)
++    goto fail;
++  int oldmode;
++  uvalue_t oldsp = 0;
++  if (previous.sa_handler == handle_sigint) {
++    oldmode = mhs_signals[which].mode;
++    oldsp = mhs_signals[which].stable;
++  } else if (mhs_signals[which].stable == 0 && previous.sa_handler == SIG_IGN) {
++    oldmode = 1;
++  } else if (which == 1 && mhs_signals[which].stable == 0 && previous.sa_handler == SIG_DFL) {
++    oldmode = 0;
++  } else {
++    /* An arbitrary foreign C handler cannot be represented by this API. Do
++     * not overwrite it or falsely return Default. SIGINT's private default
++     * is the MicroHs handler, not a separately installed SIG_DFL. */
++    errno = ENOTSUP;
++    goto fail;
++  }
++  mhs_signal_action(which, mode, &next);
++  if (sigaction(sig, &next, NULL) < 0)
++    goto fail;
++  int previous_mode = mhs_signals[which].mode;
++  uvalue_t previous_sp = mhs_signals[which].stable;
++  mhs_signals[which].mode = mode;
++  mhs_signals[which].stable = mode >= 2 ? (uvalue_t)stable : 0;
++  if (sigprocmask(SIG_SETMASK, &oldmask, NULL) < 0) {
++    int saved = errno;
++    if (sigaction(sig, &previous, NULL) < 0)
++      ERR("signal disposition rollback failed");
++    mhs_signals[which].mode = previous_mode;
++    mhs_signals[which].stable = previous_sp;
++    if (sigprocmask(SIG_SETMASK, &oldmask, NULL) < 0)
++      ERR("signal mask rollback failed");
++    errno = saved;
++    return -1;
++  }
++  mhs_signal_api_active = true;
++  *oldstable = (void *)oldsp;    /* ownership of old root passes to Haskell */
++  return oldmode;
++ fail:
++  {
++    int saved = errno;
++    if (sigprocmask(SIG_SETMASK, &oldmask, NULL) < 0)
++      ERR("signal mask restoration failed");
++    errno = saved;
++    return -1;
++  }
++}
++
++static int
++mhs_signal_raise(int which)
++{
++  if (which < 0 || which > 1) {
++    errno = EINVAL;
++    return -1;
++  }
++  int saved = errno;
++  errno = 0;
++  int r = raise(mhs_signal_number(which));
++  if (r != 0) {
++    if (errno == 0) errno = r > 0 ? r : EIO;
++    return -1;
++  }
++  errno = saved;
++  return 0;
++}
++#else
+@@ -1442 +1619 @@
+-volatile bool has_sigint = false;
++volatile sig_atomic_t has_sigint = 0;
+@@ -1446 +1623,25 @@
+-  has_sigint = true;
++  (void)s;
++  has_sigint = 1;
++}
++#endif
++static int
++mhs_signal_install(int which, int mode, void *stable, void **oldstable)
++{
++  (void)which; (void)mode; (void)stable; (void)oldstable;
++#ifdef ENOSYS
++  errno = ENOSYS;
++#else
++  errno = EINVAL;
++#endif
++  return -1;
++}
++static int
++mhs_signal_raise(int which)
++{
++  (void)which;
++#ifdef ENOSYS
++  errno = ENOSYS;
++#else
++  errno = EINVAL;
++#endif
++  return -1;
+@@ -1618 +1819 @@
+-  struct pollfd fds[MAX_POLL_FDS];
++  struct pollfd fds[MAX_POLL_FDS + 1];
+@@ -1619,0 +1821,8 @@
++#if MHS_RUNTIME_SIGNALS
++  if (mhs_signal_pipe[0] >= 0) {
++    fds[nfds].fd = mhs_signal_pipe[0];
++    fds[nfds].events = POLLIN;
++    ++nfds;
++  }
++  int signal_fds = nfds;
++#endif
+@@ -1621 +1830 @@
+-    if (nfds >= MAX_POLL_FDS)
++    if (nfds >= (int)(sizeof(fds) / sizeof(fds[0])))
+@@ -1634,0 +1844,3 @@
++#if MHS_RUNTIME_SIGNALS
++  nfds = signal_fds;
++#endif
+@@ -1800 +2012,11 @@
+-#if WANT_SIGINT
++#if MHS_RUNTIME_SIGNALS
++  int saved = errno;
++  sigset_t set, oldmask;
++  mhs_signal_set(&set);
++  if (sigprocmask(SIG_BLOCK, &set, &oldmask) < 0)
++    ERR("signal block failed");
++  dispatch_signals_locked();
++  if (sigprocmask(SIG_SETMASK, &oldmask, NULL) < 0)
++    ERR("signal unblock failed");
++  errno = saved;
++#elif WANT_SIGINT
+@@ -2151,0 +2374,3 @@
++  check_sigint();
++  if (runq.mq_head)
++    return;
+@@ -2155,0 +2381,7 @@
++#endif
++#if MHS_RUNTIME_SIGNALS
++     /* After API activation, even Default SIGINT can make a blocked main
++      * thread runnable through UserInterrupt. If both signals are ignored,
++      * retain the old deadlock rule rather than keeping an unwakeable wait. */
++     && !(mhs_signal_api_active &&
++          (mhs_signals[0].mode != 1 || mhs_signals[1].mode >= 2))
+@@ -3195,0 +3428,52 @@
++#if MHS_RUNTIME_SIGNALS
++static void
++dispatch_signals_locked(void)
++{
++  unsigned char bytes[128];
++  if (mhs_signal_pipe[0] >= 0) {
++    for (;;) {
++      ssize_t n = read(mhs_signal_pipe[0], bytes, sizeof(bytes));
++      if (n > 0) continue;
++      if (n < 0 && errno == EINTR) continue;
++      if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) break;
++      ERR("signal wakeup pipe read failed");
++    }
++  }
++  for (int which = 0; which != 2; ++which) {
++    struct mhs_signal_slot *slot = &mhs_signals[which];
++    if (!slot->pending) continue;
++    slot->pending = 0;
++    int mode = slot->mode;
++    if (mode == 1) continue;
++    if (mode == 0) {
++      if (which == 0) {
++        for (struct mthread *mt = all_threads; mt; mt = mt->mt_next)
++          if (mt->mt_id == MAIN_THREAD) {
++            async_throwto(mt, mkInt(exn_userinterrupt));
++            break;
++          }
++      }
++      continue;
++    }
++    uvalue_t stable = slot->stable;
++    if (mode == 3) {
++      struct sigaction action;
++      mhs_signal_action(which, 0, &action);
++      if (sigaction(mhs_signal_number(which), &action, NULL) < 0)
++        ERR("reset CatchOnce signal failed");
++      slot->mode = 0;
++      slot->stable = 0;
++    }
++    /* Fetch only after GC: registered StablePtr entries are existing GC roots.
++     * new_thread owns the root before a CatchOnce installation is released.
++     * Handler threads begin Unmasked and exceptions affect only that thread;
++     * GHC's handler explicitly throwTo's its captured main thread. */
++    GCCHECK(1);
++    NODEPTR action = deref_stableptr(stable);
++    (void)new_thread(new_ap(action, combWorld));
++    if (mode == 3)
++      free_stableptr(stable);
++  }
++}
++#endif
++
+@@ -8195,0 +8480,4 @@
++#if MHS_RUNTIME_SIGNALS
++    if (mhs_signal_init() < 0)
++      ERR("signal initialization failed");
++#else
+@@ -8196,0 +8485 @@
++#endif
+@@ -8708,0 +8998,2 @@
++from_t mhs_runtime_signal_install(int s) { return mhs_from_Int(s, 4, mhs_signal_install(mhs_to_Int(s, 0), mhs_to_Int(s, 1), mhs_to_Ptr(s, 2), mhs_to_Ptr(s, 3))); }
++from_t mhs_runtime_signal_raise(int s) { return mhs_from_Int(s, 1, mhs_signal_raise(mhs_to_Int(s, 0))); }
+@@ -9114,0 +9406,2 @@
++  { "runtime_signal_install", 4, mhs_runtime_signal_install},
++  { "runtime_signal_raise", 1, mhs_runtime_signal_raise},
+--- src/MicroHs/FFI.hs.orig
++++ src/MicroHs/FFI.hs
+@@ -278,0 +279 @@
++  "runtime_signal_install", "runtime_signal_raise",
+--- /dev/null
++++ lib/MicroHs/Runtime/Signal.hs
+@@ -0,0 +1,58 @@
++-- Private compiler-construction runtime interface; not the unix package ABI.
++-- Only SIGINT/SIGQUIT are supported. Default restores MicroHs UserInterrupt
++-- delivery to the main thread for SIGINT, and native SIG_DFL for SIGQUIT.
++-- Once this API is used, Default SIGINT is also a possible wakeup while the
++-- scheduler has only MVar waiters. Ignoring both signals retains deadlock checks.
++module MicroHs.Runtime.Signal
++  ( Signal, sigINT, sigQUIT, Handler(..), installHandler, raiseSignal ) where
++
++import Control.Exception (mask_, onException, finally)
++import Foreign.C.Error (throwErrnoIfMinus1, throwErrnoIfMinus1_)
++import Foreign.Marshal.Alloc (alloca)
++import Foreign.Ptr (Ptr, nullPtr)
++import Foreign.StablePtr
++import Foreign.Storable (peek)
++
++-- These are private selectors. The runtime maps them to native signal constants.
++newtype Signal = Signal Int deriving (Eq, Ord, Show)
++sigINT, sigQUIT :: Signal
++sigINT = Signal 0
++sigQUIT = Signal 1
++
++data Handler = Default | Ignore | Catch (IO ()) | CatchOnce (IO ())
++
++foreign import ccall "runtime_signal_install"
++  installNative :: Int -> Int -> Ptr () -> Ptr (Ptr ()) -> IO Int
++foreign import ccall "runtime_signal_raise"
++  raiseNative :: Int -> IO Int
++
++-- The runtime owns a callback root only after successful installation. A
++-- replaced root is returned, dereferenced and freed while async exceptions are
++-- masked. A CatchOnce root is instead released by runtime dispatch only after
++-- its new callback thread owns the action. Callbacks run as ordinary Unmasked
++-- Haskell threads, never from an OS signal handler or a recursive FFI evaluator.
++installHandler :: Signal -> Handler -> IO Handler
++installHandler (Signal which) handler = mask_ $ alloca $ \oldPtr -> do
++  (mode, newRoot) <- case handler of
++    Default -> return (0, Nothing)
++    Ignore -> return (1, Nothing)
++    Catch action -> do root <- newStablePtr action; return (2, Just root)
++    CatchOnce action -> do root <- newStablePtr action; return (3, Just root)
++  let raw = maybe nullPtr castStablePtrToPtr newRoot
++      releaseNew = maybe (return ()) freeStablePtr newRoot
++  oldMode <- throwErrnoIfMinus1 "MicroHs.Runtime.Signal.installHandler"
++    (installNative which mode raw oldPtr) `onException` releaseNew
++  oldRaw <- peek oldPtr
++  case oldMode of
++    0 -> return Default
++    1 -> return Ignore
++    2 -> Catch <$> takeOld oldRaw
++    3 -> CatchOnce <$> takeOld oldRaw
++    _ -> error "MicroHs.Runtime.Signal: invalid native handler mode"
++  where
++    takeOld raw = let root = castPtrToStablePtr raw
++                 in deRefStablePtr root `finally` freeStablePtr root
++
++raiseSignal :: Signal -> IO ()
++raiseSignal (Signal which) = throwErrnoIfMinus1_
++  "MicroHs.Runtime.Signal.raiseSignal" (raiseNative which)

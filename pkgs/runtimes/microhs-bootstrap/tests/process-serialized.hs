@@ -4,11 +4,13 @@ import ProcessChecks (processChecks)
 import StorableChecks (storableChecks)
 import SeekChecks (seekChecks, seekPipeChecks)
 import System.Environment (getArgs)
+import SignalChecks (signalMode)
 
 main :: IO ()
 main = do
   args <- getArgs
-  case args of
+  handled <- signalMode args
+  if handled then return () else case args of
     ["seek-pipe"] -> seekPipeChecks
     [termSignal, storableFacts, seekFacts] -> do
       processChecks (read termSignal)

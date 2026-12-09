@@ -47,7 +47,10 @@ context.mkSuite {
       expected = "language-ok";
     };
     native = {
-      tools = [ tools.gcc ];
+      tools = [
+        tools.gcc
+        tools.python
+      ];
       script = ''
         cp ${./native.hsc} Main.hsc
         cp ${./bytestring.hs} ByteStringChecks.hs
@@ -55,6 +58,7 @@ context.mkSuite {
         cp ${./storable.hs} StorableChecks.hs
         cp ${./seek.hs} SeekChecks.hs
         cp ${./allocation-cleanup.hs} AllocationCleanupChecks.hs
+        cp ${./signals.hs} SignalChecks.hs
         cp ${./cleanup-probe.h} cleanup-probe.h
         cp ${./cleanup-probe.c} cleanup-probe.c
         ${tools.gcc}/bin/gcc -Wall -O2 -c cleanup-probe.c -o cleanup-probe.o
@@ -62,6 +66,9 @@ context.mkSuite {
           -optc -I. -optc -include -optc cleanup-probe.h \
           -optl "$PWD/cleanup-probe.o" -optl -Wl,--wrap=free Main -onative >&2
         ./native
+        printf '%s\n' 'microhs signals: native callback and lifecycle checks' >&2
+        test "$(${tools.coreutils}/bin/timeout 45 ./native signal-checks)" = signals-ok
+        ${tools.python}/bin/python3 -B ${./signals-driver.py} ./native
         printf '%s\n' 'microhs process: forward decoded failure through exitWith' >&2
         status=0
         ./native process-forward >process-forward.stdout 2>process-forward.stderr || status=$?
@@ -77,6 +84,7 @@ context.mkSuite {
         cp ${./process.hs} process-serialized/ProcessChecks.hs
         cp ${./storable.hs} process-serialized/StorableChecks.hs
         cp ${./seek.hs} process-serialized/SeekChecks.hs
+        cp ${./signals.hs} process-serialized/SignalChecks.hs
         cp ${./process-serialized.hs} process-serialized/Main.hs
         printf '%s\n' 'microhs process/storable/seek: registered wrappers in serialized runtime' >&2
         (
@@ -84,6 +92,9 @@ context.mkSuite {
           ${package}/bin/mhs -a Main -oprocess.comb >&2
           ${package}/bin/mhseval +RTS -rprocess.comb -RTS "$signal" "$storable_facts" "$seek_facts"
           printf x | ${tools.coreutils}/bin/timeout 15 ${package}/bin/mhseval +RTS -rprocess.comb -RTS seek-pipe
+          printf '%s\n' 'microhs signals: registered callback interfaces in serialized runtime' >&2
+          test "$(${tools.coreutils}/bin/timeout 45 ${package}/bin/mhseval +RTS -rprocess.comb -RTS signal-checks)" = signals-ok
+          ${tools.python}/bin/python3 -B ${./signals-driver.py} ${package}/bin/mhseval +RTS -rprocess.comb -RTS
         )
         ${tools.coreutils}/bin/mkfifo bytestring.input.pipe bytestring.ack
         (

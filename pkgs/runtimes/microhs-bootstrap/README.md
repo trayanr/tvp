@@ -522,3 +522,54 @@ The GHC recipe must use the actual provider as it is assembled, then continue
 the native compiler/library/runtime chain and ShellCheck source/development
 consumer migration. No fake GHC macro, additional compiler seed or consumer
 failure suppression is introduced.
+
+## Scheduled interrupt callbacks for GHC construction
+
+GHC6.2.2 `Panic.installSignalHandlers` needs actual SIGINT/SIGQUIT callbacks
+which can `throwTo` the compiler's main thread. The reference source port's
+ignored handlers do not provide that behavior. This repair belongs to the
+runtime that owns signal receipt, garbage-collector roots and Haskell scheduling.
+
+The private construction module `MicroHs.Runtime.Signal` exposes opaque `Signal`
+values `sigINT`/`sigQUIT`, `Handler` constructors `Default`, `Ignore`, `Catch` and
+`CatchOnce`, `installHandler` returning the previous handler, and `raiseSignal`.
+Selectors map to the actual native signal constants; they are not guessed signal
+numbers. `Default` deliberately preserves the existing MicroHs SIGINT
+`UserInterrupt` to the main thread, while SIGQUIT uses the operating system's
+native default disposition. After the private API is used, nonignored SIGINT is
+a potential scheduler wakeup even in Default mode; both ignored signals retain
+the existing deadlock rule. This private interface is not a claim to implement
+the complete `unix` package's `System.Posix.Signals` ABI or signal-mask API.
+
+Native signal receipt must only record `sig_atomic_t` pending flags and write
+the nonblocking close-on-exec wakeup pipe, preserving errno. Normal evaluator
+safe points dispatch handlers onto separate Haskell threads through the existing
+scheduler. Installed actions are rooted through the existing StablePtr table;
+replacement returns the previous action, and one-shot callbacks relinquish their
+installation root only after the new thread owns the action. No Haskell code or
+heap allocation runs from the operating-system signal handler, and no dynamic
+or wrapper foreign import is introduced.
+
+The wakeup integrates with the actual poll/deadlock path, including a main
+thread blocked only on an empty MVar. Native and serialized consumers use the
+same registered runtime interfaces. The existing native test leaf retains stdout
+42 and every earlier assertion. It additionally checks handler replacement and
+restoration, independent callback threads, masking state, repeated moving GC,
+one-shot behavior and both selected signals. An external Python controller
+sends actual signals after explicit readiness handshakes: MVar-only wakeup,
+callback `throwTo` with the original IOException, ignored signals, builtin and
+explicit SIGINT defaults, and real SIGQUIT termination without a core file.
+Exception readiness transitions are masked until the catch frame is installed.
+All child waits are bounded; production compilation is not timed by that bound.
+
+The selected GNU/Linux construction profile is the qualification target.
+Unsupported runtime/platform configurations must fail truthfully rather than
+install successful no-op handlers. Dispatch occurs at evaluator safe points or
+poll wakeups; this does not newly make blocking foreign calls interruptible. Broader POSIX signal APIs, additional signal
+sets and public platform profiles remain on #495. The GHC source port on #491
+must explicitly select this real interface and continue its compiler data,
+target configuration, native runtime and library stages. The primary #473
+ShellCheck source/development migration remains open.
+
+These are source and intended-interface facts; ordinary automatic CI must qualify
+the new runtime and installed consumers before any pass or merge is claimed.
