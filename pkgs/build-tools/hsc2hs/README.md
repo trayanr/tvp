@@ -97,3 +97,21 @@ finds missing MicroHs runtime registrations for existing char/short Storable
 implementations. Repair the owning registrations and retain the actual struct
 ABI consumer; changing the consumer's unsigned-short field would hide the
 missing interface.
+
+## UTF-8 emission from the MicroHs profile
+
+The original byte-oriented C-string emitter uses a Haskell character's numeric
+value as an octal C byte. The MicroHs profile reads UTF-8 as Unicode characters,
+so this corrupts non-ASCII text: old-time 1.1.1.0 contains a valid UTF-8 `±`
+comment, but the original generator emits the lone byte `0xb1`. The downstream
+cpphs UTF-8 reader then rejects that generated source. Higher characters can
+also exceed the old emitter's octal-digit calculation.
+
+Encode each Unicode character as UTF-8 bytes before applying the existing C
+byte escapes in this profile. Preserve quotes, apostrophes, question marks,
+backslashes, control characters and line handling, and leave historical
+compiler branches unchanged. The generation leaf verifies exact authored UTF-8
+comment/string bytes in actual generated output, then compiles that output
+through declared cpphs and MicroHs and checks independent numeric codepoints.
+It covers one-, two-, three- and four-byte characters, following digits and
+Haskell escapes while retaining every native C/header and process assertion.

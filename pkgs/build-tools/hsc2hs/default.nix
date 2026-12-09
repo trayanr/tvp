@@ -14,6 +14,10 @@ let
             file = ./patches/0002-inline-0.65.patch;
             reason = "Preserve the generator's GNU extern-inline header and separate C definition contract when the selected compiler defaults to ISO C inline semantics.";
           }
+          {
+            file = ./patches/0003-utf8-0.65.patch;
+            reason = "Serialize the MicroHs profile's decoded Unicode source as UTF-8 octets in generated C string literals, preserving non-ASCII Haskell source through the generated program instead of emitting truncated historical bytes.";
+          }
         ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {

@@ -79,6 +79,25 @@ and combinator execution; declared CPP/hsc2hs plus native C FFI compilation;
 and source self-recompilation. Full public coverage stays open on #495 after
 this prerequisite lands.
 
+## Signed microsecond storage for old-time
+
+Catalogue371 reaches old-time1.1.1.0's genuine `struct timeval` reader, then
+finds that MicroHs declares the Int-backed `CSUSeconds` type without a
+`Storable` instance. `CTime` and `CClock` already have instances. Add the missing
+signed microsecond instance in the owning `Foreign.Storable` module, retaining
+the consumer's actual field type and its clock/range assertions.
+
+This instance uses MicroHs's existing signed-word storage primitives and is
+qualified on the selected x86_64 GNU/Linux profile. The native check measures
+`suseconds_t` size/alignment/signedness and `struct timeval` offsets with the
+declared C headers; it cross-checks the field through the existing C-long FFI
+and verifies the adjacent `time_t` survives writes. Both native and serialized
+checks exercise negative and positive values beyond 32 bits, element offsets
+and byte offsets using the actual header facts. No new runtime primitive is
+needed. This does not claim `CUSeconds` storage or another platform's layout:
+the pinned Word-backed unsigned wrapper and broader C-type qualification
+remain outstanding on #495.
+
 ## ByteString reads for lazy file consumers
 
 Catalogue352 reaches the pinned `Data.ByteString.hGetSome` stub through Parsec

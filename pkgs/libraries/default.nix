@@ -8,6 +8,7 @@ tvp.lib.packages.mergeNamespaces {
   pretty-bootstrap = import ./pretty-bootstrap { inherit tvp; };
   parsec-bootstrap = import ./parsec-bootstrap { inherit tvp; };
   old-locale-bootstrap = import ./old-locale-bootstrap { inherit tvp; };
+  old-time-bootstrap = import ./old-time-bootstrap { inherit pkgs tvp; };
   json-c = import ./json-c { inherit pkgs tvp; };
   nghttp2 = import ./nghttp2 { inherit pkgs tvp; };
   libxfixes = import ./libxfixes { inherit pkgs tvp; };

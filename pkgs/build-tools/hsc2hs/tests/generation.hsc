@@ -1,6 +1,9 @@
 module Generated where
 import Foreign.C.Types (CInt)
 import Data.Word (Word32)
+-- UTF-8 round trip: ASCII, ±, λ, 日本, 😀; quotes " ', question ?, backslash \.
+unicodeAndEscapes :: String
+unicodeAndEscapes = "A±1λ2日3本4😀5\"\\?'\a\b\f\n\r\t\v\DELz"
 #define TVP_INTERNAL 9
 #define TVP_DISCARD 99
 #undef TVP_DISCARD
