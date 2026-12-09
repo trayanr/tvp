@@ -101,6 +101,15 @@ class UpstreamReportTests(unittest.TestCase):
             describe(current, "")["source"]["url"], "git://mirror.example/config.git",
         )
 
+    def test_documented_discovery_exception_is_reported_without_claiming_success(self):
+        current = self.observation(status="unconfigured")
+        current["row"]["discoveryException"] = "Upstream only distributes a pinned private snapshot; tracked on #123."
+        result = describe(current, "")
+        self.assertEqual(result["discoveryStatus"], "unconfigured")
+        self.assertEqual(result["discoveryException"], current["row"]["discoveryException"])
+        self.assertIsNone(result["source"])
+        self.assertTrue(all(row["status"] == "packaged" for row in result["releases"]))
+
     def test_missing_discovery_never_creates_candidates(self):
         missing = describe(self.observation(status="unconfigured"), "")
         self.assertEqual(missing["discoveryStatus"], "unconfigured")

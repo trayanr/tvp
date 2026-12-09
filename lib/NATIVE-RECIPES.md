@@ -128,6 +128,9 @@ and alias generation remain visible in the package file. There is no releases
 callback or second version list.
 
 Download and release-discovery information live together in the source definition.
+Catalogue admission requires configured discovery or an explicit documented source
+exception. Inspect the evaluated upstream manifest and verify the live feed before
+completing a family update.
 `sources.directory` shares an archive directory and filename template;
 `sources.archive` can declare independent download and discovery locations. An
 explicit discovery parser can cover historical archive formats and release policy,

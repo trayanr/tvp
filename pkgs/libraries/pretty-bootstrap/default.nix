@@ -29,6 +29,12 @@ let
     inherit pname versionTable;
     source = tvp.lib.sources.archive {
       url = version: "https://hackage.haskell.org/package/pretty-${version}/pretty-${version}.tar.gz";
+      discovery = {
+        type = "json-index";
+        url = "https://hackage.haskell.org/package/pretty.json";
+        selector = "keys[]";
+        include = version: builtins.match "[0-9]+(\\.[0-9]+)*" version != null;
+      };
     };
     tests = import ./tests/default.nix;
   };

@@ -71,6 +71,15 @@
     builtins.toJSON (import ../lib/tests/source-descriptors.nix { inherit (pkgs) lib; })
   );
 
+  upstream-discovery = pkgs.writeText "tvp-upstream-discovery-contracts" (
+    builtins.toJSON (
+      import ../lib/tests/upstream-discovery-policy.nix {
+        inherit (pkgs) lib;
+        manifest = tvp.tools.upstream.manifest;
+      }
+    )
+  );
+
   openssl-family = pkgs.writeText "tvp-openssl-family-contracts" (
     builtins.toJSON (import ../lib/tests/openssl-family.nix { inherit pkgs tvp; })
   );

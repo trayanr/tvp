@@ -24,6 +24,12 @@ let
     source = tvp.lib.sources.archive {
       url =
         version: "https://hackage.haskell.org/package/polyparse-${version}/polyparse-${version}.tar.gz";
+      discovery = {
+        type = "json-index";
+        url = "https://hackage.haskell.org/package/polyparse.json";
+        selector = "keys[]";
+        include = version: builtins.match "[0-9]+(\\.[0-9]+)*" version != null;
+      };
     };
     tests = import ./tests/default.nix;
     testDeps.microhs = tvp.lib.packages.withConstraint {

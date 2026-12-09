@@ -36,6 +36,25 @@ let
     inherit pname versionTable;
     source = tvp.lib.sources.archive {
       url = version: "https://downloads.haskell.org/~ghc/${version}/ghc-${version}-src.tar.bz2";
+      discovery = {
+        type = "directory-index";
+        url = "https://downloads.haskell.org/~ghc/";
+        pattern = ''href="[0-9]+\.[0-9]+(\.[0-9]+)*/"'';
+        normalise =
+          raw:
+          let
+            match = builtins.match ''href="([0-9]+\.[0-9]+(\.[0-9]+)*)/"'' raw;
+          in
+          if match == null then null else builtins.head match;
+        include =
+          version:
+          builtins.match "[0-9]+\\.[0-9]+(\\.[0-9]{1,7})?" version != null
+          && (
+            builtins.compareVersions version "5" < 0
+            || builtins.match "[0-9]+\\.[0-9]*[02468](\\.[0-9]{1,7})?" version != null
+          );
+        scope = "Stable GHC source-bundle versions, retaining pre-5 legacy numbering and excluding modern odd-minor development lines, date-stamped snapshots and labelled prereleases; component presence and build layout require qualification for each bundle.";
+      };
     };
     tests = import ./tests/default.nix;
   };

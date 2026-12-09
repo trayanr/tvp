@@ -37,7 +37,19 @@ let
     inherit pname versionTable;
     # This version is bundled with GHC, not published as a Hackage archive.
     source = tvp.lib.sources.archive {
-      url = "https://downloads.haskell.org/~ghc/6.2.2/ghc-6.2.2-src.tar.bz2";
+      url =
+        version:
+        if version == "0.65" then
+          "https://downloads.haskell.org/~ghc/6.2.2/ghc-6.2.2-src.tar.bz2"
+        else
+          "https://hackage.haskell.org/package/hsc2hs-${version}/hsc2hs-${version}.tar.gz";
+      discovery = {
+        type = "json-index";
+        url = "https://hackage.haskell.org/package/hsc2hs.json";
+        selector = "keys[]";
+        include = version: builtins.match "[0-9]+(\\.[0-9]+)+" version != null;
+        scope = "All standalone Hackage releases; the historical 0.65 tool is supplied by GHC 6.2.2 and is outside this listing.";
+      };
     };
     tests = import ./tests/default.nix;
   };
