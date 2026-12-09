@@ -1,0 +1,10 @@
+--- System/Locale.hs.orig
++++ System/Locale.hs
+@@ -1,5 +1,7 @@
+ {-# LANGUAGE CPP #-}
++#if defined(__GLASGOW_HASKELL__)
+ #if __GLASGOW_HASKELL__ >= 701 && MIN_VERSION_base(4,4,1)
+ {-# LANGUAGE Safe #-}
+ #endif
++#endif
+ -----------------------------------------------------------------------------
