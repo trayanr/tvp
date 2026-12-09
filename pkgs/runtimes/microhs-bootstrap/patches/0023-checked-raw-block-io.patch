@@ -1,6 +1,6 @@
 --- lib/Foreign/C/Error.hs.orig
 +++ lib/Foreign/C/Error.hs
-@@ -83 +83,11 @@
+@@ -83 +83,12 @@
 -import qualified Prelude(); import MiniPrelude
 +import qualified Prelude()
 +import Primitives(IO)
@@ -12,8 +12,9 @@
 +import Data.Integral
 +import Data.Num
 +import Data.String
++import {-# SOURCE #-} Data.Typeable
 +import Text.Show
-@@ -92 +102 @@
+@@ -92 +103 @@
 -import System.IO.Base(Handle)
 +import System.IO.Internal(Handle, FilePath)
 --- lib/System/IO/Base.hs.orig
