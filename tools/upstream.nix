@@ -54,6 +54,7 @@ let
       attr = tvpLib.versions.attrName pname latest.version;
       versions = map (p: p.version) ordered;
       download = latest.tvp.source.url or null;
+      discoveryException = latest.tvp.upstreamDiscoveryException or null;
       upstream =
         if (latest.tvp.upstream or null) == null then
           null
@@ -64,9 +65,10 @@ let
           ];
     };
 
-  manifest = builtins.toFile "tvp-upstream-manifest.json" (
-    builtins.toJSON (lib.mapAttrsToList describe byPname)
-  );
+  # Admission consumes the same rows directly. Reading the generated store file
+  # during read-only flake evaluation would require it to be materialized first.
+  manifestRows = lib.mapAttrsToList describe byPname;
+  manifest = builtins.toFile "tvp-upstream-manifest.json" (builtins.toJSON manifestRows);
 in
 ownedCLI.shell {
   name = "tvp-upstream";
@@ -251,6 +253,9 @@ ownedCLI.shell {
           "$(jq '.versions | length' <<< "$row")" \
           "$scope_label" \
           "$(jq -r '.upstream.type // "not configured"' <<< "$row")"
+        if [ "$type" = null ] && [ "$(jq -r '.discoveryException // ""' <<< "$row")" != "" ]; then
+          printf '  discovery exception: %s\n' "$(jq -r '.discoveryException' <<< "$row")"
+        fi
         php_coverage
         continue
       fi
@@ -258,7 +263,11 @@ ownedCLI.shell {
         printf '%s — release discovery not configured\n' "$pname"
         printf '  packaged: %s\n' "$(jq -r '.versions | join(" ")' <<< "$row")"
         printf '  download: %s\n' "$(jq -r '.download // "not described"' <<< "$row")"
-        printf '  missing versions: unknown\n\n'
+        printf '  missing versions: unknown\n'
+        if [ "$(jq -r '.discoveryException // ""' <<< "$row")" != "" ]; then
+          printf '  discovery exception: %s\n' "$(jq -r '.discoveryException' <<< "$row")"
+        fi
+        echo
         php_coverage
         continue
       fi
@@ -400,5 +409,5 @@ ownedCLI.shell {
   '';
 }
 // {
-  inherit manifest;
+  inherit manifest manifestRows;
 }

@@ -43,7 +43,39 @@ let
   family = tvp.lib.packages.mkFamily {
     inherit pname versionTable;
     source = tvp.lib.sources.archive {
-      url = _: "https://www.haskell.org/hugs/downloads/2006-09/hugs98-plus-Sep2006.tar.gz";
+      url =
+        version:
+        let
+          year = builtins.substring 0 4 version;
+          month = builtins.substring 5 2 version;
+          months = {
+            "01" = "Jan";
+            "02" = "Feb";
+            "03" = "Mar";
+            "04" = "Apr";
+            "05" = "May";
+            "06" = "Jun";
+            "07" = "Jul";
+            "08" = "Aug";
+            "09" = "Sep";
+            "10" = "Oct";
+            "11" = "Nov";
+            "12" = "Dec";
+          };
+        in
+        "https://www.haskell.org/hugs/downloads/${year}-${month}/hugs98-plus-${months.${month}}${year}.tar.gz";
+      discovery = {
+        type = "directory-index";
+        url = "https://www.haskell.org/hugs/pages/downloading.htm";
+        pattern = ''href="\.\./downloads/[0-9]{4}-[0-9]{2}/hugs98-plus-[A-Za-z]+[0-9]{4}\.tar\.gz"'';
+        normalise =
+          raw:
+          let
+            match = builtins.match ''href="\.\./downloads/([0-9]{4})-([0-9]{2})/hugs98-plus-[A-Za-z]+[0-9]{4}\.tar\.gz"'' raw;
+          in
+          if match == null then null else "${builtins.elemAt match 0}.${builtins.elemAt match 1}";
+        scope = "Official current Hugs 98 Plus source-release page; historical releases outside this listing are not enumerated.";
+      };
     };
     tests = import ./tests/default.nix;
   };

@@ -46,6 +46,41 @@ let
       && !(tags.discovery ? prefix);
     customFetchUnchanged = custom selected == source selected && (custom.describe selected).url == null;
     explicitUnknown = custom.discovery == null;
+    documentedUnknown =
+      let
+        unknown = sources.archive {
+          url = "https://example.invalid/pinned.tar.xz";
+          discoveryException = "No public release index; tracked on #123.";
+        };
+      in
+      unknown.discovery == null
+      && unknown.discoveryException == "No public release index; tracked on #123.";
+    documentedUnknownDirectory =
+      let
+        unknown = sources.directory {
+          url = "https://example.invalid/";
+          archive = "source-{version}.tar.xz";
+          discovery = null;
+          discoveryException = "No usable listing; tracked on #123.";
+        };
+      in
+      unknown.discovery == null && unknown.discoveryException == "No usable listing; tracked on #123.";
+    emptyDiscoveryException = rejects (
+      sources.archive {
+        url = "https://example.invalid/source";
+        discoveryException = " \n\t";
+      }
+    );
+    conflictingDiscoveryException = rejects (
+      sources.archive {
+        url = "https://example.invalid/source";
+        discovery = {
+          type = "git-tags";
+          url = "https://example.invalid/project.git";
+        };
+        discoveryException = "Stale exception";
+      }
+    );
     structuredDiscovery =
       let
         json = sources.archive {
