@@ -36,6 +36,9 @@ main = do
       samples = [(0, epoch), (-1, before), (951782400, leap), (-2147483648, lower), (2147483647, upper)]
   check "Hugs uses the separately qualified signed Int32 ABI"
     ((minBound :: Int) == -2147483648 && (maxBound :: Int) == 2147483647)
+  -- Exercise mktime before any other calendar operation initializes the zone.
+  check "first calendar conversion preserves valid minus-one seconds"
+    (toClockTime before == TOD (-1) psec)
   mapM_ (\(seconds, expected) -> do
     let clock = TOD seconds psec
     check ("UTC fields and picoseconds for epoch seconds " ++ show seconds)

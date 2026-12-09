@@ -100,6 +100,7 @@ in
       mkdir -p generated/System prepared/System
       ${final.hsc2hs}/bin/hsc2hs \
         --cc=${final.runtime.compiler}/bin/gcc --ld=${final.runtime.compiler}/bin/gcc \
+        --cflag=-I${final.microhs}/src/runtime \
         --cflag=-D_GNU_SOURCE --cflag=-D__MHS__=1 --cflag=-I"$PWD/include" \
         System/Time.hsc -o generated/System/Time.hs
       ${final.cpphs}/bin/cpphs --noline -D__MHS__=1 -Iinclude \

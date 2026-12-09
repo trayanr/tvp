@@ -8,7 +8,21 @@ import System.IO (hPutStrLn, stderr)
 check :: String -> Bool -> IO ()
 check label ok = do
   hPutStrLn stderr ("hugs time primitive: " ++ label)
-  if ok then return () else error label
+  if ok then return () else do
+    hPutStrLn stderr ("hugs time primitive: FAILED " ++ label)
+    error label
+
+reported :: Show a => String -> IO a -> IO a
+reported label action = do
+  hPutStrLn stderr ("hugs time primitive: begin " ++ label)
+  result <- IO.try action
+  case result of
+    Left e -> do
+      hPutStrLn stderr ("hugs time primitive: " ++ label ++ " raised " ++ show e)
+      ioError e
+    Right value -> do
+      hPutStrLn stderr ("hugs time primitive: " ++ label ++ " returned " ++ show value)
+      return value
 
 rejected :: String -> String -> IO Int -> IO ()
 rejected label operation action = do
@@ -23,10 +37,11 @@ main = do
   check "interpreter keeps the declared signed Int32 primitive ABI"
     (toInteger (minBound :: Int) == -2147483648
       && toInteger (maxBound :: Int) == 2147483647)
-  (seconds, micros) <- getClockTimePrim
+  (seconds, micros) <- reported "current clock" getClockTimePrim
   check "actual current clock has representable seconds and microseconds"
     (seconds > 0 && micros >= 0 && micros < 1000000)
-  minusOne <- toClockTimePrim 69 11 31 23 59 59 0
+  minusOne <- reported "first mktime at valid minus-one seconds"
+    (toClockTimePrim 69 11 31 23 59 59 0)
   check "valid mktime minus-one seconds is not an error" (minusOne == -1)
   utc <- toCalTimePrim 1 (-1)
   local <- toCalTimePrim 0 (-1)

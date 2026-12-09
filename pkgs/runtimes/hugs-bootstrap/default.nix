@@ -33,7 +33,7 @@ let
           }
           {
             file = ./patches/0008-time-primitive-errors.patch;
-            reason = "Preserve the Hugs Int ABI while checking native clock narrowing, calendar NULL results and timezone-adjusted mktime ranges; distinguish valid signed -1 seconds from errno failures for the complete old-time primitive profile.";
+            reason = "Preserve the Hugs Int ABI while checking native clock narrowing, calendar NULL results and timezone-adjusted mktime ranges; use calendar normalization to distinguish valid signed -1 seconds from mktime failure for the complete old-time primitive profile.";
           }
         ];
       };

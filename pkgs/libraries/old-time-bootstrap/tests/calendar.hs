@@ -34,6 +34,9 @@ main = do
       leap = CalendarTime 2000 February 29 0 0 0 psec Tuesday 59 "UTC" 0 False
       future = CalendarTime 2038 January 19 3 14 8 psec Tuesday 18 "UTC" 0 False
       samples = [(0, epoch), (-1, before), (951782400, leap), (2147483648, future)]
+  -- Exercise mktime before any other calendar operation initializes the zone.
+  check "first calendar conversion preserves valid minus-one seconds"
+    (toClockTime before == TOD (-1) psec)
   mapM_ (\(seconds, expected) -> do
     let clock = TOD seconds psec
     check ("UTC fields and picoseconds for epoch seconds " ++ show seconds)

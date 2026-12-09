@@ -94,28 +94,34 @@
 +  pushString(zoneNm ? zoneNm : "");
 @@ -175,0 +237 @@
 +  intmax_t correction;
-@@ -194,0 +257 @@
+@@ -194,0 +257,4 @@
++  /* mktime may leave errno set on success. GNU libc normalizes
++   * tm_wday on success, including the valid time_t value -1. */
++  tm.tm_wday = -1;
 +  errno = 0;
-@@ -197 +260 @@
+@@ -197 +263,2 @@
 -  if (t ==(time_t)-1)
-+  if (t == (time_t)-1 && errno != 0)
-@@ -205 +268 @@
++  if (t == (time_t)-1 && tm.tm_wday == -1) {
++    if (errno == 0) errno = ERANGE;
+@@ -198,0 +266 @@
++  }
+@@ -205 +273 @@
 -  tz = -tz;
 +  correction = hugsTimeNegate((intmax_t)tz, "Time.toClockTime");
-@@ -207 +270 @@
+@@ -207 +275 @@
 -  tz += tm.tm_gmtoff;
 +  correction = hugsTimeAdd(correction, (intmax_t)tm.tm_gmtoff, "Time.toClockTime");
-@@ -210 +273,3 @@
+@@ -210 +278,3 @@
 -  tz += (-(tm.tm_isdst ? altzone : timezone));
 +  correction = hugsTimeAdd(correction,
 +      hugsTimeNegate((intmax_t)(tm.tm_isdst ? altzone : timezone), "Time.toClockTime"),
 +      "Time.toClockTime");
-@@ -213 +278,3 @@
+@@ -213 +283,3 @@
 -  tz += (- (tm.tm_isdst ? (timezone - 3600) : timezone));
 +  correction = hugsTimeAdd(correction, hugsTimeNegate(
 +      hugsTimeAdd((intmax_t)timezone, tm.tm_isdst ? -3600 : 0, "Time.toClockTime"),
 +      "Time.toClockTime"), "Time.toClockTime");
-@@ -219 +286,2 @@
+@@ -219 +291,2 @@
 -  IOReturn(mkInt(t+tz));
 +  IOReturn(mkInt(hugsTimeInt(hugsTimeAdd(hugsTimeNative(t, "Time.toClockTime"),
 +                                      correction, "Time.toClockTime"), "Time.toClockTime")));

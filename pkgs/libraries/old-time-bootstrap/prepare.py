@@ -137,11 +137,15 @@ withNativeClockTime seconds action =
 
 checkedNativeMktime :: Ptr CTm -> IO CTime
 checkedNativeMktime p = do
+  -- GNU libc leaves the weekday unchanged on failure, while a successful
+  -- conversion to valid -1 seconds can still leave errno set by tzset.
+  (#poke struct tm,tm_wday) p (-1 :: CInt)
   resetErrno
   result <- mktime p
   err <- getErrno
-  if result == -1 && err /= eOK
-    then ioError (errnoToIOError "toClockTime" err Nothing Nothing)
+  weekday <- (#peek struct tm,tm_wday) p :: IO CInt
+  if result == -1 && weekday == -1
+    then ioError (errnoToIOError "toClockTime" (if err == eOK then eRANGE else err) Nothing Nothing)
     else return result
 
 checkNativeCalendarFields :: [Integer] -> IO ()

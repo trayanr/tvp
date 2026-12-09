@@ -76,10 +76,11 @@ this profile is qualified on x86_64 GNU/Linux LP64.
 
 Repair the owning conversions: Real CTime values convert exactly through
 Rational, unbounded ClockTime seconds are checked before narrowing, calendar C
-failures are checked before reading struct tm, and mktime failure is determined
-with errno so valid -1-second dates remain usable. The Hugs provider similarly
-checks its actual primitive results and Int32 narrowing. Its upstream Int32 ABI
-is retained rather than silently wrapping wider timestamps.
+failures are checked before reading struct tm. On the selected GNU libc, mktime
+failure is distinguished by whether it normalized `tm_wday`, so valid -1-second
+dates remain usable even when timezone initialization leaves errno set. The Hugs
+provider similarly checks its actual primitive results and Int32 narrowing. Its
+upstream Int32 ABI is retained rather than silently wrapping wider timestamps.
 
 Carry the small verified official fixes into affected older sources: %s epoch
 formatting in 1.0.0.0, one-based %j ordinal days in 1.0.*, zero-year/month clock
