@@ -82,6 +82,10 @@ let
             file = ./patches/0019-suseconds-storable.patch;
             reason = "Supply the missing Storable instance for the declared Int-backed CSUSeconds type, checking its actual GNU LP64 suseconds_t layout and native/serialized behavior while preserving old-time's timeval consumer.";
           }
+          {
+            file = ./patches/0020-scoped-allocation-cleanup.patch;
+            reason = "Release scoped native allocations and C strings on callback exceptions through the existing masked bracket implementation, preserving Directory stat errors and their original metadata without leaking its buffers.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";
