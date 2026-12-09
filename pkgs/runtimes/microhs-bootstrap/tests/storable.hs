@@ -1,6 +1,6 @@
 module StorableChecks (storableChecks) where
 
-import Foreign.C.Types (CChar, CSChar, CUChar, CShort, CUShort)
+import Foreign.C.Types (CChar, CSChar, CUChar, CShort, CUShort, CSUSeconds)
 import Foreign.Marshal.Alloc (allocaBytes)
 import Foreign.Ptr (castPtr)
 import Foreign.Storable (Storable(..))
@@ -14,13 +14,22 @@ storableChecks facts = do
   hPutStrLn stderr "microhs storable: C char/short limits and element/byte offsets"
   case facts of
     [charMin, charMax, scharMin, scharMax, ucharMax,
-     shortMin, shortMax, ushortMax, charSize, shortSize] -> do
+     shortMin, shortMax, ushortMax, charSize, shortSize,
+     susecondsSize, susecondsAlignment] -> do
       checkScalar "CChar" charSize (fromIntegral charMin :: CChar) (fromIntegral charMax)
       checkScalar "CSChar" charSize (fromIntegral scharMin :: CSChar) (fromIntegral scharMax)
       checkScalar "CUChar" charSize (0 :: CUChar) (fromIntegral ucharMax)
       checkScalar "CShort" shortSize (fromIntegral shortMin :: CShort) (fromIntegral shortMax)
       checkScalar "CUShort" shortSize (0 :: CUShort) (fromIntegral ushortMax)
-    _ -> error "expected C char/short limits and sizes from the native header check"
+      hPutStrLn stderr "microhs storable: signed suseconds_t word layout and wide values"
+      if susecondsSize > 4 && susecondsSize == sizeOf (0 :: Int)
+        && susecondsAlignment == alignment (0 :: Int)
+        && sizeOf (0 :: CSUSeconds) == susecondsSize
+        && alignment (0 :: CSUSeconds) == susecondsAlignment
+      then checkScalar "CSUSeconds" susecondsSize
+        (fromInteger (-4294967297) :: CSUSeconds) (fromInteger 4294967297)
+      else error "CSUSeconds requires the qualified native signed-word suseconds_t layout"
+    _ -> error "expected C scalar limits, sizes and suseconds_t alignment from the native header check"
 
 checkScalar :: (Eq a, Storable a) => String -> Int -> a -> a -> IO ()
 checkScalar name width low high =

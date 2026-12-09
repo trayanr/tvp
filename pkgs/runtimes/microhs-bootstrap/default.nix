@@ -78,6 +78,10 @@ let
             file = ./patches/0018-seekable-streams.patch;
             reason = "Provide genuine hSeek/hTell/hIsSeekable through the actual FILE/descriptor/buffer/UTF8 stream layers, preserving logical positions and typed errors for GHC interface-file backpatching without a throwing IO shim.";
           }
+          {
+            file = ./patches/0019-suseconds-storable.patch;
+            reason = "Supply the missing Storable instance for the declared Int-backed CSUSeconds type, checking its actual GNU LP64 suseconds_t layout and native/serialized behavior while preserving old-time's timeval consumer.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";

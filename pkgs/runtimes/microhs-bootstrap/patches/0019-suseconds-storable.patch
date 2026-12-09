@@ -1,0 +1,6 @@
+--- lib/Foreign/Storable.hs.orig
++++ lib/Foreign/Storable.hs
+@@ -320,0 +321,3 @@
++-- The qualified GNU LP64 profile checks suseconds_t against the signed
++-- word representation used by Foreign.C.Types.CSUSeconds.
++deriving newtype instance Storable CSUSeconds
