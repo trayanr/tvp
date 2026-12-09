@@ -2,13 +2,14 @@
 +++ lib/System/IO.hs
 @@ -14,0 +15 @@
 +  hSeek, hTell,
-@@ -32,0 +34,3 @@
+@@ -32,0 +34,4 @@
 +import Data.Int.Int64(Int64)
++import Data.Integer(Integer)
 +import Foreign.C.Error
 +import Foreign.Ptr(Ptr)
-@@ -37,0 +42 @@
+@@ -37,0 +43 @@
 +import System.IO.Internal(getHandleState, withHandleAny)
-@@ -161 +166,35 @@
+@@ -161 +167,35 @@
 --- XXX This currently does nothing.
 +-- Positions and offsets are bytes, including for UTF8 text handles. The
 +-- transducers retain the exact consumed-byte width of lookahead, rather than
@@ -45,7 +46,7 @@
 +  result <- c_tellb p
 +  if result < 0 then positionError "hTell" h else return (toInteger result)
 +
-@@ -163 +202,3 @@
+@@ -163 +203,3 @@
 -hIsSeekable _ = return False
 +hIsSeekable h = withPositionHandle "hIsSeekable" h $ \p -> do
 +  result <- c_seekableb p
