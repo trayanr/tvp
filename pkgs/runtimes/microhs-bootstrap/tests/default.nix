@@ -59,6 +59,7 @@ context.mkSuite {
         cp ${./seek.hs} SeekChecks.hs
         cp ${./allocation-cleanup.hs} AllocationCleanupChecks.hs
         cp ${./signals.hs} SignalChecks.hs
+        cp ${./block-io.hs} BlockIOChecks.hs
         cp ${./cleanup-probe.h} cleanup-probe.h
         cp ${./cleanup-probe.c} cleanup-probe.c
         ${tools.gcc}/bin/gcc -Wall -O2 -c cleanup-probe.c -o cleanup-probe.o
@@ -66,6 +67,8 @@ context.mkSuite {
           -optc -I. -optc -include -optc cleanup-probe.h \
           -optl "$PWD/cleanup-probe.o" -optl -Wl,--wrap=free Main -onative >&2
         ./native
+        printf '%s\n' 'microhs block IO: native partial pipe reads and raw bytes' >&2
+        ${tools.python}/bin/python3 -B ${./block-io-driver.py} ./native
         printf '%s\n' 'microhs signals: native callback and lifecycle checks' >&2
         test "$(${tools.coreutils}/bin/timeout 45 ./native signal-checks)" = signals-ok
         ${tools.python}/bin/python3 -B ${./signals-driver.py} ./native
@@ -78,6 +81,7 @@ context.mkSuite {
         signal=$(./native process-signal)
         storable_facts=$(./native storable-facts)
         seek_facts=$(./native seek-facts)
+        block_io_facts=$(./native block-io-facts)
         printf '%s\n' 'microhs seek: native pipe uses genuine nonseekable errors' >&2
         printf x | ${tools.coreutils}/bin/timeout 15 ./native seek-pipe
         mkdir process-serialized
@@ -85,12 +89,15 @@ context.mkSuite {
         cp ${./storable.hs} process-serialized/StorableChecks.hs
         cp ${./seek.hs} process-serialized/SeekChecks.hs
         cp ${./signals.hs} process-serialized/SignalChecks.hs
+        cp ${./block-io.hs} process-serialized/BlockIOChecks.hs
         cp ${./process-serialized.hs} process-serialized/Main.hs
-        printf '%s\n' 'microhs process/storable/seek: registered wrappers in serialized runtime' >&2
+        printf '%s\n' 'microhs process/storable/seek/block-IO: registered wrappers in serialized runtime' >&2
         (
           cd process-serialized
           ${package}/bin/mhs -a Main -oprocess.comb >&2
-          ${package}/bin/mhseval +RTS -rprocess.comb -RTS "$signal" "$storable_facts" "$seek_facts"
+          ${package}/bin/mhseval +RTS -rprocess.comb -RTS "$signal" "$storable_facts" "$seek_facts" "$block_io_facts"
+          printf '%s\n' 'microhs block IO: serialized partial pipe reads and raw bytes' >&2
+          ${tools.python}/bin/python3 -B ${./block-io-driver.py} ${package}/bin/mhseval +RTS -rprocess.comb -RTS
           printf x | ${tools.coreutils}/bin/timeout 15 ${package}/bin/mhseval +RTS -rprocess.comb -RTS seek-pipe
           printf '%s\n' 'microhs signals: registered callback interfaces in serialized runtime' >&2
           test "$(${tools.coreutils}/bin/timeout 45 ${package}/bin/mhseval +RTS -rprocess.comb -RTS signal-checks)" = signals-ok
