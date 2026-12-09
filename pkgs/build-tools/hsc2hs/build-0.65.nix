@@ -47,6 +47,7 @@ in
     customLetMacros = true;
     generatedCAndHeaders = true;
     sourcePositions = true;
+    sourceEncoding = "UTF-8";
     documentationSources = true;
     renderedDocumentation = false;
   };

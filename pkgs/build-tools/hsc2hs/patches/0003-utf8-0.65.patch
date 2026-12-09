@@ -1,0 +1,28 @@
+--- ghc/utils/hsc2hs/Main.hs.orig
++++ ghc/utils/hsc2hs/Main.hs
+@@ -860,0 +861,23 @@
++#if defined(__MHS__)
++    -- MicroHs reads Unicode text. The generated C program must emit UTF-8
++    -- octets, not truncate each decoded character to a historical byte.
++    showCChar c | ord c >= 0x80 = concatMap showCByte (utf8Bytes (ord c))
++    showCChar c = showCByte (ord c)
++    showCByte n = ['\\',
++                   intToDigit (n `quot` 64),
++                   intToDigit (n `quot` 8 `mod` 8),
++                   intToDigit (n          `mod` 8)]
++    utf8Bytes n
++        | n < 0x800 = [0xc0 + n `quot` 64,
++                       0x80 + n `mod` 64]
++        | n < 0x10000 && (n < 0xd800 || n > 0xdfff) =
++                      [0xe0 + n `quot` 4096,
++                       0x80 + n `quot` 64 `mod` 64,
++                       0x80 + n `mod` 64]
++        | n >= 0x10000 && n <= 0x10ffff =
++                      [0xf0 + n `quot` 262144,
++                       0x80 + n `quot` 4096 `mod` 64,
++                       0x80 + n `quot` 64 `mod` 64,
++                       0x80 + n `mod` 64]
++        | otherwise = error "hsc2hs: invalid Unicode scalar in C string"
++#else
+@@ -864,0 +888 @@
++#endif

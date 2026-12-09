@@ -49,6 +49,7 @@ context.mkSuite {
       tools = [
         microhs
         tools.diffutils
+        tools.python
       ];
       script = ''
         cp ${./forced.h} forced.h
@@ -79,6 +80,17 @@ context.mkSuite {
         test -s Generated.hs
         test -s Generated_hsc.h
         test -s Generated_hsc.c
+        ${tools.python}/bin/python3 -B - <<'PY'
+        from pathlib import Path
+        source = Path("Generation.hsc").read_bytes().decode("utf-8")
+        generated = Path("Generated.hs").read_bytes().decode("utf-8")
+        preserved = [line for line in source.splitlines()
+                     if line.startswith("-- UTF-8 round trip:")
+                     or line.startswith("unicodeAndEscapes = ")]
+        assert len(preserved) == 2, "missing UTF-8 and escape fixture"
+        for line in preserved:
+            assert line in generated, "hsc2hs changed authored UTF-8 or escape text"
+        PY
         cp ${./generation-main.hs} Main.hs
         ${emit} >&2
         ${link "Generated_hsc.c"}
