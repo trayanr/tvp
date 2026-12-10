@@ -5,6 +5,12 @@ let
     {
       def = {
         builder = ./build.nix;
+        patches = [
+          {
+            file = ./patches/0001-microhs-6.2.2.patch;
+            reason = "Express the qualified GHC6.2.2 Directory port as an explicit source patch, preserving native compiler branches, checked filesystem behavior and the exact former prepared Haskell bytes.";
+          }
+        ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {
             category = "construction";

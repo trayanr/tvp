@@ -9,6 +9,7 @@
   hsc2hs,
   oldTime,
   oldLocale,
+  patches ? [ ],
 }:
 final:
 let
@@ -27,6 +28,7 @@ in
     hsc2hs
     oldTime
     oldLocale
+    patches
     ;
   inherit (tools) bash coreutils;
   sourceLayout = {
@@ -94,8 +96,19 @@ in
       src = final.src;
       compression = "bzip2";
     })
-    (command "ghc-directory-bootstrap.source-inventory-and-port" ''
-      ${tools.python}/bin/python3 -B ${./prepare.py} . '${final.version}'
+    (command "ghc-directory-bootstrap.authored-source-inventory" ''
+      ${tools.python}/bin/python3 -B ${./prepare.py} . '${final.version}' inventory
+    '')
+    {
+      name = "ghc-directory-bootstrap.patch";
+      cwd = "source";
+      tools = [ tools.patch ];
+      run = lib.concatMapStringsSep "\n" (
+        p: "${tools.patch}/bin/patch --batch --fuzz=0 -p1 < ${p}"
+      ) final.patches;
+    }
+    (command "ghc-directory-bootstrap.stage-patched-source" ''
+      ${tools.python}/bin/python3 -B ${./prepare.py} . '${final.version}' stage
       mkdir -p native ported/TVP/GHC/Directory
       cp ${./helpers/tvp_ghc_directory.h} native/tvp_ghc_directory.h
       cp ${./helpers/native.c} native/native.c

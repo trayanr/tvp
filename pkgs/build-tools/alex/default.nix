@@ -24,10 +24,22 @@ let
           array = tvp.packages.array-mhs;
           containers = tvp.packages.containers-bootstrap;
         };
-        opts.ghcLexerSource = import <nix/fetchurl.nix> {
-          name = "ghc-6.2.2-lexer-source.tar.bz2";
-          url = "https://downloads.haskell.org/~ghc/6.2.2/ghc-6.2.2-src.tar.bz2";
-          sha256 = "a0fe7eb8d447f25fbc616cdbce2bb4e03961a884c2c37969d1e23588b588a852";
+        opts = {
+          ghcLexerSource = import <nix/fetchurl.nix> {
+            name = "ghc-6.2.2-lexer-source.tar.bz2";
+            url = "https://downloads.haskell.org/~ghc/6.2.2/ghc-6.2.2-src.tar.bz2";
+            sha256 = "a0fe7eb8d447f25fbc616cdbce2bb4e03961a884c2c37969d1e23588b588a852";
+          };
+          referenceRevision = "5ae701d7bc208637aee225dfd11d606718cf218c";
+          referenceHash = "1161ea13ec299d0e32e606fe0f07be30ad17d4934a0c3125f2b828951ea137aa";
+          referenceSource =
+            (tvp.lib.sources.archive {
+              url = "https://codeload.github.com/andreabedini/ghc-bootstrap/tar.gz/5ae701d7bc208637aee225dfd11d606718cf218c";
+            })
+              {
+                version = "5ae701d7bc208637aee225dfd11d606718cf218c";
+                sha256 = "1161ea13ec299d0e32e606fe0f07be30ad17d4934a0c3125f2b828951ea137aa";
+              };
         };
       };
       releases."2.1.0" = "0b9c1246ca6ef27df4bfcb16d13cf7525d943ba2edc897d628605e1c9bd7d58b";

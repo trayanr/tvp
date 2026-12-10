@@ -1,16 +1,21 @@
 # Authored scanner for the first Alex construction generation
 
-`Scan-2.1.0.hs` is the independently authored scanner from Andrea Bedini's
+The independently authored scanner comes from Andrea Bedini's
 `ghc-bootstrap`, pinned to commit
-`cc45d7960ac167c257deebf15124c68beebd398e`, at
+`5ae701d7bc208637aee225dfd11d606718cf218c`, at
 `ghc66/alex210ddc/Scan.hs`:
-https://github.com/andreabedini/ghc-bootstrap/blob/cc45d7960ac167c257deebf15124c68beebd398e/ghc66/alex210ddc/Scan.hs
+https://github.com/andreabedini/ghc-bootstrap/blob/5ae701d7bc208637aee225dfd11d606718cf218c/ghc66/alex210ddc/Scan.hs
 
-Its exact bytes are retained: 11,704 bytes, SHA256
+The recipe fetches the declared reference archive through TVP's source factory,
+SHA256 `1161ea13ec299d0e32e606fe0f07be30ad17d4934a0c3125f2b828951ea137aa`,
+and extracts the scanner and original license without evaluating upstream Nix.
+No repository copy of the implementation is maintained. The consumed scanner's
+exact bytes remain unchanged: 11,704 bytes, SHA256
 `6dc0424a780dd348166f83f67975ceb866fb8ba8a67766d4376eaf104b9a8424`.
-The reference's BSD 3-clause license and copyright are retained in
-`LICENSE.reference`; the copied Alex actions also retain Alex's own upstream
-license through the source archive and installed notices.
+The reference's BSD 3-clause license and copyright are extracted and installed
+as `LICENSE.authored-scanner`; the copied Alex actions retain Alex's upstream
+license through the source archive and installed notices. Installed provenance
+records the author, revision, archive/source hashes and source path.
 
 This file is a source implementation of the bootstrap scanner, rather than a
 release-generated lexer or encoded table input. It spells out the 23 rules of

@@ -10,6 +10,9 @@
   array,
   containers,
   ghcLexerSource,
+  referenceSource,
+  referenceRevision,
+  referenceHash,
   patches ? [ ],
 }:
 final:
@@ -36,6 +39,9 @@ in
     array
     containers
     ghcLexerSource
+    referenceSource
+    referenceRevision
+    referenceHash
     patches
     ;
   inherit (tools) bash coreutils;
@@ -90,6 +96,8 @@ in
       final.cpphs
       final.happy
       tools.python
+      tools.gnutar
+      tools.gzip
     ];
     libraries = [ ];
   };
@@ -112,8 +120,23 @@ in
         p: "${tools.patch}/bin/patch --batch --fuzz=0 -p0 < ${p}"
       ) final.patches;
     }
+    (command "alex.authored-scanner-source" ''
+      mkdir bootstrap-reference
+      ${tools.gnutar}/bin/tar -xzf ${final.referenceSource} --strip-components=1 -C bootstrap-reference \
+        ghc-bootstrap-${final.referenceRevision}/ghc66/alex210ddc/Scan.hs \
+        ghc-bootstrap-${final.referenceRevision}/LICENSE
+      sha256sum bootstrap-reference/ghc66/alex210ddc/Scan.hs bootstrap-reference/LICENSE > scanner-source-inputs.sha256
+      cat > scanner-provenance.txt <<'EOF'
+      author=Andrea Bedini
+      repository=https://github.com/andreabedini/ghc-bootstrap
+      revision=${final.referenceRevision}
+      archive-sha256=${final.referenceHash}
+      source=ghc66/alex210ddc/Scan.hs
+      scanner-sha256=6dc0424a780dd348166f83f67975ceb866fb8ba8a67766d4376eaf104b9a8424
+      EOF
+    '')
     (command "alex.authored-source-inventory" ''
-      ${tools.python}/bin/python3 -B ${./prepare.py} . '${final.version}' ${./bootstrap/Scan-2.1.0.hs}
+      ${tools.python}/bin/python3 -B ${./prepare.py} . '${final.version}' bootstrap-reference/ghc66/alex210ddc/Scan.hs
       mkdir reconstruction
       cp -r src templates doc examples tests reconstruction/
       cp alex.cabal Setup.lhs LICENSE README ANNOUNCE TODO reconstruction/
@@ -158,10 +181,11 @@ in
       cp -r reconstruction "$out/share/doc/alex/source"
       cp authored-inventory.json compiler-modules.json "$out/share/doc/alex/"
       cp ${./README.md} "$out/share/doc/alex/TVP.md"
-      install -Dm644 ${./bootstrap/Scan-2.1.0.hs} "$out/share/doc/alex/bootstrap/Scan.hs"
+      install -Dm644 bootstrap-reference/ghc66/alex210ddc/Scan.hs "$out/share/doc/alex/bootstrap/Scan.hs"
       cp ${./bootstrap/README.md} "$out/share/doc/alex/bootstrap/README.md"
+      cp scanner-provenance.txt scanner-source-inputs.sha256 "$out/share/doc/alex/bootstrap/"
       cp LICENSE "$out/share/licenses/alex/LICENSE"
-      cp ${./bootstrap/LICENSE.reference} "$out/share/licenses/alex/LICENSE.authored-scanner"
+      cp bootstrap-reference/LICENSE "$out/share/licenses/alex/LICENSE.authored-scanner"
       install -Dm644 alex-final.c "$out/share/alex/generated/alex.c"
       ${tools.python}/bin/python3 -B - "$out" <<'PY'
       from pathlib import Path

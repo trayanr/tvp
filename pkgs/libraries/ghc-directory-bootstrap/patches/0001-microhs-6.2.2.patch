@@ -1,0 +1,279 @@
+GHC 6.2.2 System.Directory: explicit MicroHs native provider branch.
+
+Preserve the complete original module and all other compiler branches.
+This patch replaces the former prepare.py source rewrites byte for byte.
+GHC-derived source retains the GHC/base BSD license.
+
+--- a/libraries/base/System/Directory.hs
++++ b/libraries/base/System/Directory.hs
+@@ -62,8 +62,12 @@
+ import Prelude
+ 
+ import Control.Exception       ( bracket )
++#ifdef __MHS__
++import TVP.GHC.Directory.Posix
++#else
+ import System.Posix.Types
+ import System.Posix.Internals
++#endif
+ import System.Time             ( ClockTime(..) )
+ import System.IO
+ import System.IO.Error
+@@ -90,6 +94,33 @@
+ are relative to the current directory.
+ -}
+ 
++#ifdef __MHS__
++-- Haskell98 catch is specifically an IOError catch; preserve that scope.
++catch :: IO a -> (IOError -> IO a) -> IO a
++catch = catchIOError
++
++directoryTypeError :: String -> String -> FilePath -> IO a
++directoryTypeError operation description name =
++  ioError (ioeSetErrorString (mkIOError InappropriateType operation Nothing (Just name)) description)
++
++validateDirectoryPath :: String -> FilePath -> IO a -> IO a
++validateDirectoryPath operation name action =
++  if '\0' `elem` name
++  then ioError (errnoToIOError operation eINVAL Nothing (Just name))
++  else action
++
++currentDirectoryMhs :: IO FilePath
++currentDirectoryMhs = go (max 1 long_path_size)
++  where
++    go bytes = allocaBytes bytes $ \buffer -> do
++      result <- c_getcwd buffer (fromIntegral bytes)
++      if result /= nullPtr then peekCString result else do
++        err <- getErrno
++        if err == eRANGE && bytes <= (maxBound :: Int) `div` 2
++        then go (bytes * 2)
++        else ioError (errnoToIOError "getCurrentDirectory" err Nothing Nothing)
++#endif
++
+ -----------------------------------------------------------------------------
+ -- Permissions
+ 
+@@ -132,6 +163,9 @@
+ 
+ getPermissions :: FilePath -> IO Permissions
+ getPermissions name = do
++#ifdef __MHS__
++  validateDirectoryPath "getPermissions" name (return ())
++#endif
+   withCString name $ \s -> do
+   read  <- c_access s r_OK
+   write <- c_access s w_OK
+@@ -161,10 +195,21 @@
+ 
+ setPermissions :: FilePath -> Permissions -> IO ()
+ setPermissions name (Permissions r w e s) = do
++#ifdef __MHS__
++  validateDirectoryPath "setPermissions" name (return ())
++#endif
+   allocaBytes sizeof_stat $ \ p_stat -> do
+   withCString name $ \p_name -> do
++#ifdef __MHS__
++    modifyIOError (`ioeSetFileName` name) $ throwErrnoIfMinus1_ "setPermissions" $ do
++#else
+     throwErrnoIfMinus1_ "setPermissions" $ do
++#endif
++#ifdef __MHS__
++      throwErrnoIfMinus1Retry_ "setPermissions" (c_stat p_name p_stat)
++#else
+       c_stat p_name p_stat
++#endif
+       mode <- st_mode p_stat
+       let mode1 = modifyBit r mode s_IRUSR
+       let mode2 = modifyBit w mode1 s_IWUSR
+@@ -218,8 +263,15 @@
+ 
+ createDirectory :: FilePath -> IO ()
+ createDirectory path = do
++#ifdef __MHS__
++    validateDirectoryPath "createDirectory" path (return ())
++#endif
+     withCString path $ \s -> do
++#ifdef __MHS__
++      modifyIOError (`ioeSetFileName` path) $ throwErrnoIfMinus1Retry_ "createDirectory" $
++#else
+       throwErrnoIfMinus1Retry_ "createDirectory" $
++#endif
+ 	mkdir s 0o777
+ 
+ {- | @'removeDirectory' dir@ removes an existing directory /dir/.  The
+@@ -265,6 +317,9 @@
+ 
+ removeDirectory :: FilePath -> IO ()
+ removeDirectory path = do
++#ifdef __MHS__
++  validateDirectoryPath "removeDirectory" path (return ())
++#endif
+   modifyIOError (`ioeSetFileName` path) $
+     withCString path $ \s ->
+        throwErrnoIfMinus1Retry_ "removeDirectory" (c_rmdir s)
+@@ -305,6 +360,9 @@
+ 
+ removeFile :: FilePath -> IO ()
+ removeFile path = do
++#ifdef __MHS__
++  validateDirectoryPath "removeFile" path (return ())
++#endif
+   modifyIOError (`ioeSetFileName` path) $
+     withCString path $ \s ->
+       throwErrnoIfMinus1Retry_ "removeFile" (c_unlink s)
+@@ -360,11 +418,20 @@
+ 
+ renameDirectory :: FilePath -> FilePath -> IO ()
+ renameDirectory opath npath =
++#ifdef __MHS__
++   validateDirectoryPath "renameDirectory" opath $
++   validateDirectoryPath "renameDirectory" npath $
++#endif
+    withFileStatus "renameDirectory" opath $ \st -> do
+    is_dir <- isDirectory st
+    if (not is_dir)
+-	then ioException (IOError Nothing InappropriateType "renameDirectory"
++	then
++#ifdef __MHS__
++          directoryTypeError "renameDirectory" "not a directory" opath
++#else
++          ioException (IOError Nothing InappropriateType "renameDirectory"
+ 			    ("not a directory") (Just opath))
++#endif
+ 	else do
+ 
+    withCString opath $ \s1 ->
+@@ -417,11 +484,20 @@
+ 
+ renameFile :: FilePath -> FilePath -> IO ()
+ renameFile opath npath =
++#ifdef __MHS__
++   validateDirectoryPath "renameFile" opath $
++   validateDirectoryPath "renameFile" npath $
++#endif
+    withFileOrSymlinkStatus "renameFile" opath $ \st -> do
+    is_dir <- isDirectory st
+    if is_dir
+-	then ioException (IOError Nothing InappropriateType "renameFile"
++	then
++#ifdef __MHS__
++          directoryTypeError "renameFile" "is a directory" opath
++#else
++          ioException (IOError Nothing InappropriateType "renameFile"
+ 			   "is a directory" (Just opath))
++#endif
+ 	else do
+ 
+     withCString opath $ \s1 ->
+@@ -461,6 +537,9 @@
+ 
+ getDirectoryContents :: FilePath -> IO [FilePath]
+ getDirectoryContents path = do
++#ifdef __MHS__
++  validateDirectoryPath "getDirectoryContents" path (return ())
++#endif
+   modifyIOError (`ioeSetFileName` path) $
+    alloca $ \ ptr_dEnt ->
+      bracket
+@@ -481,8 +560,12 @@
+ 		 if (dEnt == nullPtr)
+ 		   then return []
+ 		   else do
+-	 	    entry   <- (d_name dEnt >>= peekCString)
++#ifdef __MHS__
++		    entry <- bracket (return dEnt) freeDirEnt (\entry -> d_name entry >>= peekCString)
++#else
++		    entry   <- (d_name dEnt >>= peekCString)
+ 		    freeDirEnt dEnt
++#endif
+ 		    entries <- loop ptr_dEnt dir
+ 		    return (entry:entries)
+ 	 else do errno <- getErrno
+@@ -521,6 +604,9 @@
+ -}
+ 
+ getCurrentDirectory :: IO FilePath
++#ifdef __MHS__
++getCurrentDirectory = currentDirectoryMhs
++#else
+ getCurrentDirectory = do
+   p <- mallocBytes long_path_size
+   go p long_path_size
+@@ -537,6 +623,8 @@
+ 			        go p' bytes'
+ 		        else throwErrno "getCurrentDirectory"
+ 
++#endif
++
+ {- |If the operating system has a notion of current directories,
+ @'setCurrentDirectory' dir@ changes the current
+ directory of the calling process to /dir/.
+@@ -571,6 +659,9 @@
+ 
+ setCurrentDirectory :: FilePath -> IO ()
+ setCurrentDirectory path = do
++#ifdef __MHS__
++  validateDirectoryPath "setCurrentDirectory" path (return ())
++#endif
+   modifyIOError (`ioeSetFileName` path) $
+     withCString path $ \s -> 
+        throwErrnoIfMinus1Retry_ "setCurrentDirectory" (c_chdir s)
+@@ -615,6 +706,9 @@
+ 
+ withFileStatus :: String -> FilePath -> (Ptr CStat -> IO a) -> IO a
+ withFileStatus loc name f = do
++#ifdef __MHS__
++  validateDirectoryPath loc name (return ())
++#endif
+   modifyIOError (`ioeSetFileName` name) $
+     allocaBytes sizeof_stat $ \p ->
+       withCString (fileNameEndClean name) $ \s -> do
+@@ -623,6 +717,9 @@
+ 
+ withFileOrSymlinkStatus :: String -> FilePath -> (Ptr CStat -> IO a) -> IO a
+ withFileOrSymlinkStatus loc name f = do
++#ifdef __MHS__
++  validateDirectoryPath loc name (return ())
++#endif
+   modifyIOError (`ioeSetFileName` name) $
+     allocaBytes sizeof_stat $ \p ->
+       withCString name $ \s -> do
+@@ -632,7 +729,12 @@
+ modificationTime :: Ptr CStat -> IO ClockTime
+ modificationTime stat = do
+     mtime <- st_mtime stat
++#ifdef __MHS__
++    -- MicroHs CTime is Real, not Integral. Rational preserves every signed bit.
++    return (TOD (round (toRational (mtime :: CTime))) 0)
++#else
+     return (TOD (toInteger (mtime :: CTime)) 0)
++#endif
+     
+ isDirectory :: Ptr CStat -> IO Bool
+ isDirectory stat = do
+@@ -640,6 +742,9 @@
+   return (s_isdir mode)
+ 
+ fileNameEndClean :: String -> String
++#ifdef __MHS__
++fileNameEndClean = id
++#else
+ fileNameEndClean name = 
+   if i > 0 && (ec == '\\' || ec == '/') then 
+      fileNameEndClean (take i name)
+@@ -649,6 +754,9 @@
+       i  = (length name) - 1
+       ec = name !! i
+ 
++#endif
++
++#ifndef __MHS__
+ foreign import ccall unsafe "__hscore_long_path_size"
+   long_path_size :: Int
+ 
+@@ -661,3 +769,5 @@
+ foreign import ccall unsafe "__hscore_S_IXUSR" s_IXUSR :: CMode
+ 
+ #endif
++
++#endif

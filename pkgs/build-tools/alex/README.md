@@ -20,7 +20,9 @@ The archive's generated `src/Parser.hs` and `src/Scan.hs` are deleted before any
 compiler stage or reconstruction tree is prepared. Happy's declared source-built
 provider regenerates the parser from `Parser.y`. The first Alex generation uses
 the independently authored 23-rule scanner documented in
-[bootstrap/README.md](bootstrap/README.md). It contains handwritten regular
+[bootstrap/README.md](bootstrap/README.md), consumed unchanged from the declared,
+hash-pinned Andrea Bedini reference archive rather than a local code copy.
+It contains handwritten regular
 expression combinators, not generated DFA tables. It regenerates `Scan.x`; the
 installed complete generator is compiled using that fresh scanner. Its own
 regeneration and an installed regeneration check establish the scanner fixed

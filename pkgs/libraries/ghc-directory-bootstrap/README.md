@@ -48,6 +48,13 @@ IOError construction, exact Real CTime conversion, checked dynamic getcwd and
 POSIX path semantics. The selected MicroHs allocation helpers must preserve
 exception cleanup; their direct owner repair is separate from this module.
 
+The complete GHC6.2.2 adaptation is a versioned source patch in `patches/`.
+Original inputs are inventoried and copied before that patch is applied; the
+small preparation helper then stages the patched files and records their hashes.
+It performs no Haskell source rewriting. The resulting authored module,
+Haskell98 wrapper, reconstruction inputs and inventory are byte-identical to
+the previously qualified preparation procedure.
+
 ## Compiler backend inventory and outstanding work
 
 | Authored backend | Status and exact prerequisite |
