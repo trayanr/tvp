@@ -370,6 +370,13 @@ def route_imports(root, prepared_directory):
         isUserError ioeGetErrorType ioeGetLocation ioeGetErrorString ioeGetHandle
         ioeGetFileName ioeSetErrorType ioeSetErrorString ioeSetLocation ioeSetHandle
         ioeSetFileName catch try catchIOError tryIOError'''.split())
+    # Haskell98 IO.bracket has the same type as this source-owned modern
+    # implementation. Its bracket_ has a different type and is not used by GHC.
+    io_cleanup = {'bracket'}
+    # A full modern error-module import also exposes IOErrorType constructors,
+    # including Interrupted, which collides with Panic.GhcException.Interrupted.
+    # Legacy IO exported the error operations, not those constructors.
+    io_error_exports = sorted(io_errors - {'catch', 'try'})
     system = {
         'ExitCode': 'System.Exit', 'exitWith': 'System.Exit',
         'exitFailure': 'System.Exit', 'exitSuccess': 'System.Exit',
@@ -478,12 +485,14 @@ def route_imports(root, prepared_directory):
                 if old == 'IO':
                     old_io = True
                     if selected is None:
-                        groups = {'System.IO': None, 'System.IO.Error': None}
+                        groups = {'System.IO': None, 'System.IO.Error': io_error_exports,
+                                  'Control.Exception': sorted(io_cleanup)}
                     else:
                         for entry in selected:
                             name = re.match(r'\w+', entry)
                             require(name is not None, 'unexpected IO import item: ' + entry)
-                            module = 'System.IO.Error' if name.group(0) in io_errors else 'System.IO'
+                            module = ('Control.Exception' if name.group(0) in io_cleanup else
+                                      'System.IO.Error' if name.group(0) in io_errors else 'System.IO')
                             entry = {'catch': 'catchIOError', 'try': 'tryIOError'}.get(entry, entry)
                             groups.setdefault(module, []).append(entry)
                     if not qualifier and 'System.IO.Error' in groups:
