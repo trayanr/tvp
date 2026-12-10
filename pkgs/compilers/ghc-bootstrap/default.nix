@@ -103,6 +103,10 @@ let
       };
     };
     tests = import ./tests/default.nix;
+    testDeps.coreInterfaces = tvp.lib.packages.withConstraint {
+      category = "construction";
+      reason = "GHC6.2.2 unconditionally loads target GHC.Base declarations even with implicit Prelude imports disabled. Qualify the hosted frontend against the actual source-built core interface, without adding a target-library cycle to compiler production.";
+    } tvp.packages.ghc-core-interfaces-bootstrap_6_2_2;
   };
   canonical = tvp.lib.packages.mkVersions family;
 in

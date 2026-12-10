@@ -1,7 +1,8 @@
 { package, context, ... }:
 let
   tools = package.specification.base.tools;
-  ghc = "${package}/bin/ghc-bootstrap";
+  core = package.tvp.declaredTestDependencies.coreInterfaces;
+  ghc = "${package}/bin/ghc-bootstrap -B${core}/${core.specification.sourceLayout.topDirectory}";
   sdk = "${package}/bin/mhs-ghc-bootstrap";
   compile = file: output: ''
     ${ghc} -v0 -fno-implicit-prelude -C '${file}' -o '${output}' >&2
@@ -11,7 +12,10 @@ context.mkSuite {
   inherit package;
   tests = {
     frontend = {
-      tools = [ tools.grep ];
+      tools = [
+        tools.grep
+        core
+      ];
       script = ''
         test "$(${ghc} --numeric-version)" = '6.2.2'
         cp ${./Producer.hs} Producer.hs
@@ -52,7 +56,10 @@ context.mkSuite {
       expected = "ghc-bootstrap-frontend-ok";
     };
     host-interfaces = {
-      tools = [ tools.python ];
+      tools = [
+        tools.python
+        core
+      ];
       script = ''
         cp ${./core.hs} Main.hs
         ${sdk} Main -ocore-checks >&2

@@ -10,6 +10,7 @@ tvp.lib.packages.mergeNamespaces {
   old-locale-bootstrap = import ./old-locale-bootstrap { inherit tvp; };
   old-time-bootstrap = import ./old-time-bootstrap { inherit pkgs tvp; };
   ghc-directory-bootstrap = import ./ghc-directory-bootstrap { inherit tvp; };
+  ghc-core-interfaces-bootstrap = import ./ghc-core-interfaces-bootstrap { inherit tvp; };
   json-c = import ./json-c { inherit pkgs tvp; };
   nghttp2 = import ./nghttp2 { inherit pkgs tvp; };
   libxfixes = import ./libxfixes { inherit pkgs tvp; };
