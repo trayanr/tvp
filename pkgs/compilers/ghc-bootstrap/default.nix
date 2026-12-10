@@ -50,6 +50,10 @@ let
             file = ./patches/0011-portable-cost-centre-pragmas.patch;
             reason = "Express the compiler's legacy self-profiling annotations as equivalent SCC pragmas, preserving labels and expressions for native GHC while the MicroHs host ignores unsupported cost-centre accounting.";
           }
+          {
+            file = ./patches/0012-coercion-operator-prelude-scope.patch;
+            reason = "Select the original TcHsSyn coercion operator in its four typechecker consumers by hiding the modern Prelude operator only for the MicroHs host; retain genuine Functor uses and native compiler imports.";
+          }
         ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {
