@@ -64,7 +64,8 @@ for filename in manifest['moduleSources']:
     raw = prepared / (source.stem + '.input')
     raw.write_text(text)
     target = prepared / (source.stem + '.hs')
-    execute([args.cpphs, '--noline', *['-D' + d for d in manifest['cppDefinitions']],
+    # Included C headers contain C89 comments, not Haskell declarations.
+    execute([args.cpphs, '--noline', '--strip', *['-D' + d for d in manifest['cppDefinitions']],
              *target_definitions, *includes, str(raw), '-O' + str(target)])
     assert target.is_file() and target.stat().st_size > 0, target
     raw.unlink()
