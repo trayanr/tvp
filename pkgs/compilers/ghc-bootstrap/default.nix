@@ -58,6 +58,10 @@ let
             file = ./patches/0013-portable-import-separators.patch;
             reason = "Remove empty import entries accepted by historical GHC but not the MicroHs host, preserving every imported identifier, selection and qualification.";
           }
+          {
+            file = ./patches/0014-interface-exception-carrier.patch;
+            reason = "Match the hosted interface reader's signature to the actual SomeException carrier returned by Panic.tryMost, preserving the native Exception signature and all recovery/rethrow behavior.";
+          }
         ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {
