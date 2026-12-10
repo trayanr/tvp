@@ -24,8 +24,9 @@ their package families. Porting coverage and validation belong to each package's
 recipe and CI evidence.
 
 The GHC 6.2.2 entry builder consumes the pinned archive through TVP's source
-factory, applies the upstream compiler patch series, and then applies its
-explicit provider adaptation. No upstream Nix expression or Nixpkgs package set
+factory, applies an explicit selection of upstream compiler patches, and then
+applies its target/provider adaptations. The full reference patch inventory and
+the selected order remain recorded. No upstream Nix expression or Nixpkgs package set
 is imported. The installed source inventory records the archive identity, patch
 order and consumed file hashes. Later native bootstrap stages and compiler eras
 have their own procedure and qualification boundaries.

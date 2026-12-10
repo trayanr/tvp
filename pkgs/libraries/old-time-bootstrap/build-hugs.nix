@@ -7,6 +7,8 @@
   cpphs,
   hugs,
   oldLocale,
+  preparation,
+  patches ? [ ],
 }:
 final:
 let
@@ -23,6 +25,8 @@ in
     cpphs
     hugs
     oldLocale
+    preparation
+    patches
     ;
   inherit (tools) bash coreutils;
   sourceLayout = {
@@ -71,9 +75,20 @@ in
       src = final.src;
       compression = "gzip";
     })
-    (command "old-time-bootstrap.hugs-source-inventory-and-port" ''
-      ${tools.python}/bin/python3 -B ${./prepare.py} . '${final.version}'
-      ${tools.python}/bin/python3 -B ${./prepare-hugs.py} .
+    (command "old-time-bootstrap.authored-source-inventory" ''
+      ${tools.python}/bin/python3 -B ${./prepare.py} . '${final.version}' inventory
+    '')
+    {
+      name = "old-time-bootstrap.patch";
+      cwd = "source";
+      tools = [ tools.patch ];
+      run = lib.concatMapStringsSep "\n" (
+        p: "${tools.patch}/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 < ${p}"
+      ) final.patches;
+    }
+    (command "old-time-bootstrap.record-source-profile" ''
+      ${tools.python}/bin/python3 -B ${./prepare.py} . '${final.version}' stage hugs \
+        ${lib.escapeShellArg (builtins.toJSON final.preparation.repairs)} ${toString final.preparation.hugsPragmaCount}
     '')
     (command "old-time-bootstrap.hugs-preprocess" ''
       mkdir -p prepared/System

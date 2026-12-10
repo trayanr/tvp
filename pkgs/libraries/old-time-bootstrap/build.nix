@@ -8,6 +8,8 @@
   hsc2hs,
   microhs,
   oldLocale,
+  preparation,
+  patches ? [ ],
 }:
 final:
 let
@@ -25,6 +27,8 @@ in
     hsc2hs
     microhs
     oldLocale
+    preparation
+    patches
     ;
   inherit (tools) bash coreutils;
   sourceLayout = {
@@ -81,8 +85,20 @@ in
       src = final.src;
       compression = "gzip";
     })
-    (command "old-time-bootstrap.source-inventory-and-port" ''
-      ${tools.python}/bin/python3 -B ${./prepare.py} . '${final.version}'
+    (command "old-time-bootstrap.authored-source-inventory" ''
+      ${tools.python}/bin/python3 -B ${./prepare.py} . '${final.version}' inventory
+    '')
+    {
+      name = "old-time-bootstrap.patch";
+      cwd = "source";
+      tools = [ tools.patch ];
+      run = lib.concatMapStringsSep "\n" (
+        p: "${tools.patch}/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 < ${p}"
+      ) final.patches;
+    }
+    (command "old-time-bootstrap.record-source-profile" ''
+      ${tools.python}/bin/python3 -B ${./prepare.py} . '${final.version}' stage native \
+        ${lib.escapeShellArg (builtins.toJSON final.preparation.repairs)} 0
     '')
     (command "old-time-bootstrap.configure-native" ''
       CONFIG_SHELL=${tools.bash}/bin/bash SHELL=${tools.bash}/bin/bash \

@@ -8,6 +8,18 @@ let
         opts = {
           referenceRevision = "5ae701d7bc208637aee225dfd11d606718cf218c";
           referenceHash = "1161ea13ec299d0e32e606fe0f07be30ad17d4934a0c3125f2b828951ea137aa";
+          referencePatches = [
+            "0001-unlit-trailing-space.patch"
+            "0008-ctype-latin1-to-utf8.patch"
+            "0011-trailing-and-double-commas.patch"
+            "0014-applicative-monad-instances.patch"
+            "0015-space-around-composition-dot.patch"
+            "0016-hide-semigroup-op.patch"
+            "0017-foreign-import-syntax.patch"
+            "0020-bytecodeitbls-ptr-to-int.patch"
+            "0025-srcloc-strict-fields.patch"
+            "0026-runtime-wraps-and-driver-exit.patch"
+          ];
           referenceSource =
             (tvp.lib.sources.archive {
               url = "https://codeload.github.com/andreabedini/ghc-bootstrap/tar.gz/5ae701d7bc208637aee225dfd11d606718cf218c";
@@ -19,8 +31,12 @@ let
         };
         patches = [
           {
+            file = ./patches/tvp-target-configuration.patch;
+            reason = "Keep the original configure and measured target probes while admitting the declared MicroHs host explicitly, without a fabricated GHC identity or intermediate-C bootstrap claim.";
+          }
+          {
             file = ./patches/tvp-reference-provider-integration.patch;
-            reason = "Adapt the complete pinned upstream GHC 6.2.2 patch series to TVP's real byte-array, string, filesystem, binary and exception providers; preserve the existing installed assertions and explicit MicroHs admission.";
+            reason = "Integrate real TVP byte-array, string, filesystem, binary and exception providers directly after the selected reference patches, avoiding superseded partial-provider transformations while preserving native branches and existing assertions.";
           }
           {
             file = ./patches/reference-boot-interfaces.patch;

@@ -1,0 +1,25 @@
+old-time: release-source corrections for 1.1.0.2 layout: retain the previously qualified exact prepared bytes.
+
+Source-derived code retains the old-time BSD license.
+
+--- a/System/Time.hsc
++++ b/System/Time.hsc
+@@ -283,4 +282,5 @@
+                      24 * 3600 * toInteger day
+-          (d_sec, d_psec) = (c_psec + psec) `quotRem` 1000000000000
+-          cal      = toUTCTime (TOD (c_sec + sec_diff + d_sec) d_psec)
++          (d_sec, d_psec) = (c_psec + psec) `divMod` 1000000000000
++          beforeAddingMonthsAndYears = TOD (c_sec + sec_diff + d_sec) d_psec
++          cal      = toUTCTime beforeAddingMonthsAndYears
+           new_mon  = fromEnum (ctMonth cal) + r_mon
+@@ -297,3 +297,5 @@
+         in
+-        toClockTime cal{ctMonth=month', ctYear=year'}
++        if year == 0 && mon == 0
++          then beforeAddingMonthsAndYears
++          else toClockTime cal{ctMonth=month', ctYear=year'}
+ 
+@@ -575,2 +581,3 @@
+       unsafePerformIO $ do
++      checkNativeCalendarFields [toInteger year - 1900, toInteger mday, toInteger hour, toInteger minute, toInteger sec]
+       allocaBytes (#const sizeof(struct tm)) $ \ p_tm -> do

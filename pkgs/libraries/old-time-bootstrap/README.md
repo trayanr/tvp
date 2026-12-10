@@ -74,6 +74,16 @@ selected native headers. Verify signedness and sizes for time_t, suseconds_t,
 intptr_t, long and the MicroHs C representations in the native ABI manifest;
 this profile is qualified on x86_64 GNU/Linux LP64.
 
+Source preparation is inventory → explicit patches → profile inventory. The
+Python helper copies original inputs and records hashes; it does not rewrite
+Haskell, C or headers. Eight inline recipe records cover the actual source
+boundaries at 1.0.0.0, 1.0.0.2, 1.0.0.3, 1.0.0.4, 1.0.0.6, 1.1.0.0,
+1.1.0.2 and 1.1.1.0. Shared native patches retain common code once; small era
+patches and explicit Hugs patches preserve each released layout. Patch contexts
+must match with zero fuzz. Known line offsets across those pinned sources are
+benign and were checked by byte-for-byte comparison of all 28 prepared profiles,
+their reconstruction inputs, inventory JSON and Hugs profile manifests.
+
 Repair the owning conversions: Real CTime values convert exactly through
 Rational, unbounded ClockTime seconds are checked before narrowing, calendar C
 failures are checked before reading struct tm. On the selected GNU libc, mktime

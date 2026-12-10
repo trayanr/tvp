@@ -1,0 +1,60 @@
+old-time: release-source corrections for 1.0.0.0 layout: retain the previously qualified exact prepared bytes.
+
+Source-derived code retains the old-time BSD license.
+
+--- a/System/Time.hsc
++++ b/System/Time.hsc
+@@ -236,3 +236,3 @@
+ getClockTime = do
+-  let realToInteger = round . realToFrac :: Real a => a -> Integer
++  let realToInteger = round . toRational :: Real a => a -> Integer
+   allocaBytes (#const sizeof(struct timeval)) $ \ p_timeval -> do
+@@ -245,3 +245,3 @@
+ getClockTime = do
+-  let realToInteger = round . realToFrac :: Real a => a -> Integer
++  let realToInteger = round . toRational :: Real a => a -> Integer
+   allocaBytes (#const sizeof(struct timeb)) $ \ p_timeb -> do
+@@ -255,3 +255,3 @@
+     secs <- time nullPtr -- can't fail, according to POSIX
+-    let realToInteger = round . realToFrac :: Real a => a -> Integer
++    let realToInteger = round . toRational :: Real a => a -> Integer
+     return (TOD (realToInteger secs) 0)
+@@ -380,3 +383,3 @@
+   tz <- if dst then peek altzone else peek timezone
+-  let realToInteger = round . realToFrac :: Real a => a -> Integer
++  let realToInteger = round . toRational :: Real a => a -> Integer
+   return (-fromIntegral (realToInteger tz))
+@@ -519,3 +524,3 @@
+     
+-    tzname <- peekCString zone
++    tzname <- if zone == nullPtr then return "" else peekCString zone
+     
+@@ -563,3 +568,3 @@
+         error "Time.toClockTime: picoseconds out of range"
+-    else if tz < -43200 || tz > 43200 then
++    else if tz < -43200 || tz > 50400 then
+         error "Time.toClockTime: timezone offset out of range"
+@@ -567,2 +572,3 @@
+       unsafePerformIO $ do
++      checkNativeCalendarFields [toInteger year - 1900, toInteger mday, toInteger hour, toInteger min, toInteger sec]
+       allocaBytes (#const sizeof(struct tm)) $ \ p_tm -> do
+@@ -590,3 +595,3 @@
+         gmtoff <- gmtoff p_tm
+-        let realToInteger = round . realToFrac :: Real a => a -> Integer
++        let realToInteger = round . toRational :: Real a => a -> Integer
+ 	    res = realToInteger t - fromIntegral tz + fromIntegral gmtoff
+@@ -608,3 +613,3 @@
+ formatCalendarTime :: TimeLocale -> String -> CalendarTime -> String
+-formatCalendarTime l fmt (CalendarTime year mon day hour min sec _
++formatCalendarTime l fmt cal@(CalendarTime year mon day hour min sec _
+                                        wday yday tzname _ _) =
+@@ -629,3 +634,3 @@
+         decode 'I' = show2 (to12 hour)               -- hours, 12-hour clock
+-        decode 'j' = show3 yday                      -- day of the year
++        decode 'j' = show3 (yday + 1)                      -- day of the year
+         decode 'k' = show2' hour                     -- hours, 24-hour clock, no padding
+@@ -641,3 +646,3 @@
+         decode 'S' = show2 sec			     -- seconds
+-        decode 's' = show2 sec			     -- number of secs since Epoch. (ToDo.)
++        decode 's' = let TOD esecs _ = toClockTime cal in show esecs			     -- number of secs since Epoch. (ToDo.)
+         decode 'U' = show2 ((yday + 7 - fromEnum wday) `div` 7) -- week number, starting on Sunday.

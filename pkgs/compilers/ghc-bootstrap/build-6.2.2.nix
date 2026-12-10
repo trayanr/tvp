@@ -17,6 +17,7 @@
   referenceSource,
   referenceRevision,
   referenceHash,
+  referencePatches,
   patches ? [ ],
 }:
 final:
@@ -53,6 +54,7 @@ in
     referenceSource
     referenceRevision
     referenceHash
+    referencePatches
     patches
     ;
   inherit (tools) bash coreutils;
@@ -131,9 +133,10 @@ in
       mkdir bootstrap-reference
       tar -xzf ${final.referenceSource} --strip-components=1 -C bootstrap-reference
       ${tools.python}/bin/python3 -B ${./reference.py} . \
-        --revision '${final.referenceRevision}' --archive-sha256 '${final.referenceHash}'
-      for patch in bootstrap-reference/ghc622/patches/*.patch; do
-        ${tools.patch}/bin/patch --batch --fuzz=0 -p1 < "$patch"
+        --revision '${final.referenceRevision}' --archive-sha256 '${final.referenceHash}' \
+        ${lib.concatMapStringsSep " " (name: "--patch ${lib.escapeShellArg name}") final.referencePatches}
+      for patch in ${lib.concatMapStringsSep " " lib.escapeShellArg final.referencePatches}; do
+        ${tools.patch}/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 < "bootstrap-reference/ghc622/patches/$patch"
       done
     '')
     {

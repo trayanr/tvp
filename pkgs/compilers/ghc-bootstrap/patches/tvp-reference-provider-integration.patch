@@ -1,700 +1,16 @@
-GHC 6.2.2: TVP provider integration after ghc-bootstrap reference patches
+GHC 6.2.2: direct integration with actual TVP source providers
 
-Applies after all ghc622/patches from Andrea Bedini's ghc-bootstrap, revision
-5ae701d7bc208637aee225dfd11d606718cf218c. See bootstrap/haskell/README.md.
+Applies after the explicit selected reference patch series from Andrea Bedini's
+ghc-bootstrap revision 5ae701d7bc208637aee225dfd11d606718cf218c.
+See bootstrap/haskell/README.md for attribution and the reference license.
+GHC-derived source retains the original GHC license.
 
-Keep the checked TVP MicroHs source SDKs and real byte/pointer/binary/signal
-interfaces instead of the reference's deliberately partial construction shims.
+The recipe omits the reference adaptations superseded by this complete delta.
 Select host-specific branches through __MHS__, preserve native GHC branches,
-and declare HsVersions aliases explicitly in this source patch.
-Retain the upstream source-location strictness, numeric narrowing, source-byte
-handling and syntax fixes; retain equivalent SCC labels as native pragmas.
+and use real byte/pointer/binary/signal/exception providers instead of partial
+construction shims. Retain source-location strictness, numeric narrowing,
+source-byte handling, syntax fixes and SCC labels as native pragmas.
 
-Derived GHC source remains under the original GHC license.
-
---- a/aclocal.m4
-+++ b/aclocal.m4
-@@ -387,9 +387,9 @@
- AC_DEFUN(FPTOOLS_LD_X,
- [AC_CACHE_CHECK([whether ld understands -x], fptools_cv_ld_x,
- [
--echo 'foo() {}' > conftest.c
--${CC-cc} -c conftest.c
--if ${LdCmd} -r -x -o foo.o conftest.o; then
-+echo 'int foo(void) { return 0; }' > conftest.c
-+if ${CC-cc} $CPPFLAGS $CFLAGS -c conftest.c &&
-+   ${LdCmd} -r -x -o foo.o conftest.o; then
-    fptools_cv_ld_x=yes
- else
-    fptools_cv_ld_x=no
-@@ -738,6 +738,10 @@
- CPPFLAGS="$CPPFLAGS $X_CFLAGS"
- AC_TRY_RUN([#include <stdio.h>
- #include <stddef.h>
-+
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
- 
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
---- a/configure
-+++ b/configure
-@@ -849,6 +849,9 @@
- Optional Features:
-   --disable-FEATURE       do not include FEATURE (same as --enable-FEATURE=no)
-   --enable-FEATURE[=ARG]  include FEATURE [ARG=yes]
-+  --enable-tvp-microhs-host
-+        Configure C target facts for the explicitly declared MicroHs source host.
-+
-   --enable-hc-boot
-         Boot the Glasgow Haskell Compiler from intermediate .hc files.
-         (This option is mostly of interest to porters.)
-@@ -1454,9 +1457,9 @@
-     host=$target
- fi
- 
--BuildPlatform=`/bin/sh $srcdir/config.sub $build` || exit 1
--HostPlatform=`/bin/sh $srcdir/config.sub $host` || exit 1
--TargetPlatform=`/bin/sh $srcdir/config.sub $target` || exit 1
-+BuildPlatform=`"$SHELL" "$srcdir/config.sub" "$build"` || exit 1
-+HostPlatform=`"$SHELL" "$srcdir/config.sub" "$host"` || exit 1
-+TargetPlatform=`"$SHELL" "$srcdir/config.sub" "$target"` || exit 1
- 
- if test x"$TargetPlatform" != x"$HostPlatform" ; then
-     echo "GHC configuration does not support differing host/target (i.e., cross-compiling)"
-@@ -2101,7 +2104,27 @@
- fi;
- fi;
- 
--if test "$BootingFromHc" = "NO" -a "$WithGhc" = "" -a -d "$srcdir/ghc"; then
-+# Explicit TVP source-hosted admission; leave both .hc bootstrap flags unchanged.
-+if test "${enable_tvp_microhs_host+set}" = set; then
-+  case "$enable_tvp_microhs_host" in
-+    yes|no) tvp_microhs_host="$enable_tvp_microhs_host" ;;
-+    *) echo "--enable-tvp-microhs-host accepts yes or no" >&2; exit 1 ;;
-+  esac
-+else
-+  tvp_microhs_host=no
-+fi
-+if test "$tvp_microhs_host" = yes; then
-+  if test "$WithGhc" != "" -o "$WithHc" = "" -o "$BootingFromHc" != NO; then
-+    echo "MicroHs hosting requires --with-ghc=, an explicit --with-hc, and no .hc boot" >&2
-+    exit 1
-+  fi
-+  case `"$WithHc" --version` in
-+    "MicroHs, version "*) ;;
-+    *) echo "the declared source host is not MicroHs" >&2; exit 1 ;;
-+  esac
-+fi
-+
-+if test "$BootingFromHc" = "NO" -a "$WithGhc" = "" -a -d "$srcdir/ghc" -a "$tvp_microhs_host" != yes; then
- { { echo "$as_me:$LINENO: error: GHC is required unless bootstrapping from .hc files." >&5
- echo "$as_me: error: GHC is required unless bootstrapping from .hc files." >&2;}
-    { (exit 1); exit 1; }; }
-@@ -5376,7 +5399,7 @@
- 
- 
- 
--for ac_header in Files.h arpa/inet.h assert.h console.h ctype.h dirent.h errno.h fcntl.h float.h ftw.h grp.h ieee754.h inttypes.h limits.h locale.h malloc.h memory.h nlist.h pascal.h pwd.h sgtty.h siginfo.h signal.h stat.h stdint.h stdlib.h stddef.h stdarg.h string.h sys/fault.h sys/file.h sys/ioctl.h sys/limits.h sys/mman.h sys/param.h sys/procfs.h sys/resource.h sys/signal.h sys/socket.h netdb.h netinet/in.h netinet/tcp.h sys/stat.h sys/syscall.h sys/time.h sys/timeb.h sys/timers.h sys/times.h sys/types.h sys/un.h sys/utsname.h sys/vadvise.h sys/wait.h termio.h termios.h time.h types.h unistd.h utime.h values.h bfd.h winsock.h pthread.h sys/uio.h
-+for ac_header in Files.h arpa/inet.h assert.h console.h ctype.h dirent.h errno.h fcntl.h float.h ftw.h grp.h ieee754.h inttypes.h limits.h locale.h malloc.h memory.h nlist.h pascal.h pwd.h sgtty.h siginfo.h signal.h stat.h stdint.h stdlib.h stddef.h stdarg.h string.h sys/fault.h sys/file.h sys/ioctl.h sys/limits.h sys/mman.h sys/param.h sys/procfs.h sys/resource.h sys/signal.h sys/socket.h netdb.h netinet/in.h netinet/tcp.h sys/stat.h sys/syscall.h sys/time.h sys/timeb.h sys/timers.h sys/times.h sys/types.h sys/un.h sys/utsname.h sys/vadvise.h sys/wait.h termio.h termios.h time.h types.h unistd.h utime.h values.h bfd.h winsock.h pthread.h sys/uio.h wchar.h
- do
- as_ac_Header=`echo "ac_cv_header_$ac_header" | $as_tr_sh`
- if eval "test \"\${$as_ac_Header+set}\" = set"; then
-@@ -17755,6 +17778,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -17883,6 +17910,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -18011,6 +18042,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -18139,6 +18174,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -18267,6 +18306,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -18395,6 +18438,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -18523,6 +18570,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -18651,6 +18702,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -18779,6 +18834,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -18908,6 +18967,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -19036,6 +19099,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -19165,6 +19232,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -19293,6 +19364,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -19421,6 +19496,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -19549,6 +19628,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -19677,6 +19760,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -19805,6 +19892,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -19933,6 +20024,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -20061,6 +20156,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -20189,6 +20288,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -20317,6 +20420,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -20445,6 +20552,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -20573,6 +20684,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -20701,6 +20816,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -20829,6 +20948,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -20957,6 +21080,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -21085,6 +21212,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -21213,6 +21344,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -21341,6 +21476,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -21469,6 +21608,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -21597,6 +21740,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -21725,6 +21872,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -21853,6 +22004,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -21981,6 +22136,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -22111,6 +22270,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -22239,6 +22402,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -22367,6 +22534,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -22495,6 +22666,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -22623,6 +22798,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -22751,6 +22930,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -22879,6 +23062,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -23007,6 +23194,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -23135,6 +23326,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -23263,6 +23458,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -23391,6 +23590,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -23519,6 +23722,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -23647,6 +23854,10 @@
- #include <stdio.h>
- #include <stddef.h>
- 
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
-+
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
- #endif
-@@ -23774,6 +23985,10 @@
- /* end confdefs.h.  */
- #include <stdio.h>
- #include <stddef.h>
-+
-+#if HAVE_WCHAR_H
-+# include <wchar.h>
-+#endif
- 
- #if HAVE_SYS_TYPES_H
- # include <sys/types.h>
-@@ -30602,9 +30817,9 @@
-   echo $ECHO_N "(cached) $ECHO_C" >&6
- else
- 
--echo 'foo() {}' > conftest.c
--${CC-cc} -c conftest.c
--if ${LdCmd} -r -x -o foo.o conftest.o; then
-+echo 'int foo(void) { return 0; }' > conftest.c
-+if ${CC-cc} $CPPFLAGS $CFLAGS -c conftest.c &&
-+   ${LdCmd} -r -x -o foo.o conftest.o; then
-    fptools_cv_ld_x=yes
- else
-    fptools_cv_ld_x=no
---- a/configure.ac
-+++ b/configure.ac
-@@ -53,9 +53,9 @@
- fi
- 
- dnl ** canonicalize platform names
--BuildPlatform=`/bin/sh $srcdir/config.sub $build` || exit 1
--HostPlatform=`/bin/sh $srcdir/config.sub $host` || exit 1
--TargetPlatform=`/bin/sh $srcdir/config.sub $target` || exit 1
-+BuildPlatform=`"$SHELL" "$srcdir/config.sub" "$build"` || exit 1
-+HostPlatform=`"$SHELL" "$srcdir/config.sub" "$host"` || exit 1
-+TargetPlatform=`"$SHELL" "$srcdir/config.sub" "$target"` || exit 1
- 
- if test x"$TargetPlatform" != x"$HostPlatform" ; then
-     echo "GHC configuration does not support differing host/target (i.e., cross-compiling)"
-@@ -569,7 +569,27 @@
- fi;
- 
- dnl ** Must have GHC to build GHC, unless --enable-hc-boot is on
--if test "$BootingFromHc" = "NO" -a "$WithGhc" = "" -a -d "$srcdir/ghc"; then
-+dnl Explicit TVP source-hosted compiler admission. This does not select .hc boot.
-+AC_ARG_ENABLE(tvp-microhs-host,
-+[  --enable-tvp-microhs-host
-+        Configure C target facts for the explicitly declared MicroHs source host.
-+],
-+[case "$enableval" in
-+   yes|no) tvp_microhs_host="$enableval" ;;
-+   *) AC_MSG_ERROR([--enable-tvp-microhs-host accepts yes or no]) ;;
-+ esac],
-+[tvp_microhs_host=no])
-+if test "$tvp_microhs_host" = yes; then
-+  if test "$WithGhc" != "" -o "$WithHc" = "" -o "$BootingFromHc" != NO; then
-+    AC_MSG_ERROR([MicroHs hosting requires --with-ghc=, an explicit --with-hc, and no .hc boot])
-+  fi
-+  case `"$WithHc" --version` in
-+    "MicroHs, version "*) ;;
-+    *) AC_MSG_ERROR([the declared source host is not MicroHs]) ;;
-+  esac
-+fi
-+
-+if test "$BootingFromHc" = "NO" -a "$WithGhc" = "" -a -d "$srcdir/ghc" -a "$tvp_microhs_host" != yes; then
- AC_MSG_ERROR([GHC is required unless bootstrapping from .hc files.])
- fi;
- 
-@@ -868,7 +888,7 @@
- AC_SYS_LARGEFILE
- 
- dnl ** check for specific header (.h) files that we are interested in
--AC_CHECK_HEADERS(Files.h arpa/inet.h assert.h console.h ctype.h dirent.h errno.h fcntl.h float.h ftw.h grp.h ieee754.h inttypes.h limits.h locale.h malloc.h memory.h nlist.h pascal.h pwd.h sgtty.h siginfo.h signal.h stat.h stdint.h stdlib.h stddef.h stdarg.h string.h sys/fault.h sys/file.h sys/ioctl.h sys/limits.h sys/mman.h sys/param.h sys/procfs.h sys/resource.h sys/signal.h sys/socket.h netdb.h netinet/in.h netinet/tcp.h sys/stat.h sys/syscall.h sys/time.h sys/timeb.h sys/timers.h sys/times.h sys/types.h sys/un.h sys/utsname.h sys/vadvise.h sys/wait.h termio.h termios.h time.h types.h unistd.h utime.h values.h bfd.h winsock.h pthread.h sys/uio.h)
-+AC_CHECK_HEADERS(Files.h arpa/inet.h assert.h console.h ctype.h dirent.h errno.h fcntl.h float.h ftw.h grp.h ieee754.h inttypes.h limits.h locale.h malloc.h memory.h nlist.h pascal.h pwd.h sgtty.h siginfo.h signal.h stat.h stdint.h stdlib.h stddef.h stdarg.h string.h sys/fault.h sys/file.h sys/ioctl.h sys/limits.h sys/mman.h sys/param.h sys/procfs.h sys/resource.h sys/signal.h sys/socket.h netdb.h netinet/in.h netinet/tcp.h sys/stat.h sys/syscall.h sys/time.h sys/timeb.h sys/timers.h sys/times.h sys/types.h sys/un.h sys/utsname.h sys/vadvise.h sys/wait.h termio.h termios.h time.h types.h unistd.h utime.h values.h bfd.h winsock.h pthread.h sys/uio.h wchar.h)
- AC_CHECK_HEADER(unistd.h,[AC_CHECK_FUNCS(lchown)])
- 
- AC_CHECK_HEADER(readline/readline.h, [HaveReadlineReadlineH=YES], [HaveReadlineReadlineH=NO])
 --- a/ghc/compiler/HsVersions.h
 +++ b/ghc/compiler/HsVersions.h
 @@ -10,7 +10,21 @@
@@ -729,31 +45,20 @@ Derived GHC source remains under the original GHC license.
  #define GLOBAL_VAR(name,value,ty)  \
  name = Util.global (value) :: IORef (ty); \
  {-# NOINLINE name #-}
-@@ -82,19 +96,17 @@
+@@ -82,8 +96,17 @@
  import qualified FastString 
  #endif
  
---- GHC 6.2.2 predates Semigroup, and defines its own (<>) for pretty-printing
---- documents (Pretty/Outputable). Modern base exports Semigroup's (<>) from the
---- Prelude, which makes every use in the compiler ambiguous. An explicit
---- Prelude import suppresses the implicit one, so this hides just that name.
---- (<$>) likewise: TcHsSyn defines its own, and modern base exports one.
 +#ifdef __MHS__
- import Prelude hiding ((<>), (<$>))
--import GhcCompat
++import Prelude hiding ((<>), (<$>))
 +#endif
- 
---- Both macros expand to an unboxed string literal ("..."#), which MicroHs does
---- not lex. Applied to a boxed String they denote the same values: FSLIT is a
---- FastString either way, and LitString is a FastString in the shim.
--#define SLIT(x)	 (FastString.mkLitString x)
--#define FSLIT(x) (FastString.mkFastString x)
++
 +#ifdef __MHS__
 +#define SLIT(x)  (FastString.mkLitString (x))
 +#define FSLIT(x) (FastString.mkFastString (x))
 +#else
-+#define SLIT(x)	 (FastString.mkLitString# (x#))
-+#define FSLIT(x) (FastString.mkFastString# (x#))
+ #define SLIT(x)	 (FastString.mkLitString# (x#))
+ #define FSLIT(x) (FastString.mkFastString# (x#))
 +#endif
  
  #endif /* HsVersions.h */
@@ -782,10 +87,10 @@ Derived GHC source remains under the original GHC license.
  -- printDoc LeftMode handle (pprAbsC absC (costs absC))
  
  writeRealC handle absC
-- | opt_GranMacros = printForC handle $ 
+- | opt_GranMacros = _scc_ "writeRealC" printForC handle $ 
 + | opt_GranMacros = {-# SCC "writeRealC" #-} printForC handle $ 
  				       pprCode CStyle (pprAbsC absC (costs absC))
-- | otherwise	  = printForC handle $
+- | otherwise	  = _scc_ "writeRealC" printForC handle $
 + | otherwise	  = {-# SCC "writeRealC" #-} printForC handle $
  				       pprCode CStyle (pprAbsC absC (panic "costs"))
  
@@ -836,14 +141,10 @@ Derived GHC source remains under the original GHC license.
  
  pprUnionTag :: PrimRep -> SDoc
  
-@@ -1739,18 +1749,98 @@
+@@ -1739,6 +1749,35 @@
  \begin{code}
  big_doubles = (getPrimRepSize DoubleRep) /= 1
  
---- The original wrote the float into an unboxed array and read the bits back
---- as an Int (through castSTUArray, or GHC 4's MutableByteArray). MicroHs has
---- neither; GhcCompat.castFloatToInt / castDoubleToInts do the same bit cast
---- through Data.Float/Data.Double.
 +#ifdef __MHS__
 +-- Bit-preserving native reads have explicit sizes; a Float allocation is never
 +-- reinterpreted as a wider host Int array.  Construction requires host=target.
@@ -873,74 +174,14 @@ Derived GHC source remains under the original GHC license.
 +    w <- peek (castPtr p) :: IO Word64
 +    return [CLit (MachInt (signedTargetWord (toInteger w)))]
 +#else
-+#if __GLASGOW_HASKELL__ >= 504
-+newFloatArray :: (Int,Int) -> ST s (STUArray s Int Float)
-+newFloatArray = newArray_
-+
-+newDoubleArray :: (Int,Int) -> ST s (STUArray s Int Double)
-+newDoubleArray = newArray_
-+
-+castFloatToIntArray :: STUArray s Int Float -> ST s (STUArray s Int Int)
-+castFloatToIntArray = castSTUArray
-+
-+castDoubleToIntArray :: STUArray s Int Double -> ST s (STUArray s Int Int)
-+castDoubleToIntArray = castSTUArray
-+
-+writeFloatArray :: STUArray s Int Float -> Int -> Float -> ST s ()
-+writeFloatArray = writeArray
-+
-+writeDoubleArray :: STUArray s Int Double -> Int -> Double -> ST s ()
-+writeDoubleArray = writeArray
-+
-+readIntArray :: STUArray s Int Int -> Int -> ST s Int
-+readIntArray = readArray
-+
-+#else
-+
-+castFloatToIntArray :: MutableByteArray s t -> ST s (MutableByteArray s t)
-+castFloatToIntArray = return
-+
-+castDoubleToIntArray :: MutableByteArray s t -> ST s (MutableByteArray s t)
-+castDoubleToIntArray = return
-+
-+#endif
- 
- -- floats are always 1 word
- floatToWord :: CAddrMode -> CAddrMode
- floatToWord (CLit (MachFloat r))
--  = CLit (MachInt (toInteger (castFloatToInt (fromRational r))))
-+  = runST (do
-+	arr <- newFloatArray ((0::Int),0)
-+	writeFloatArray arr 0 (fromRational r)
-+	arr' <- castFloatToIntArray arr
-+	i <- readIntArray arr' 0
-+	return (CLit (MachInt (toInteger i)))
-+    )
- 
- doubleToWords :: CAddrMode -> [CAddrMode]
- doubleToWords (CLit (MachDouble r))
--  = [ CLit (MachInt (toInteger i))
--    | i <- castDoubleToInts big_doubles (fromRational r) ]
+ #if __GLASGOW_HASKELL__ >= 504
+ newFloatArray :: (Int,Int) -> ST s (STUArray s Int Float)
+ newFloatArray = newArray_
+@@ -1803,4 +1842,5 @@
+ 	i <- readIntArray arr' 0
+ 	return [ CLit (MachInt (toInteger i)) ]
+     )
 -\end{code}
-+  | big_doubles				-- doubles are 2 words
-+  = runST (do
-+	arr <- newDoubleArray ((0::Int),1)
-+	writeDoubleArray arr 0 (fromRational r)
-+	arr' <- castDoubleToIntArray arr
-+	i1 <- readIntArray arr' 0
-+	i2 <- readIntArray arr' 1
-+	return [ CLit (MachInt (toInteger i1))
-+	       , CLit (MachInt (toInteger i2))
-+	       ]
-+    )
-+  | otherwise				-- doubles are 1 word
-+  = runST (do
-+	arr <- newDoubleArray ((0::Int),0)
-+	writeDoubleArray arr 0 (fromRational r)
-+	arr' <- castDoubleToIntArray arr
-+	i <- readIntArray arr' 0
-+	return [ CLit (MachInt (toInteger i)) ]
-+    )
 +#endif
 +\end{code}
 --- a/ghc/compiler/basicTypes/Literal.lhs
@@ -1073,25 +314,12 @@ Derived GHC source remains under the original GHC license.
  mkSplitUniqSupply (C# c#)
    = let
  #if __GLASGOW_HASKELL__ >= 503
-@@ -79,22 +104,26 @@
- 		return (MkSplitUniqSupply uniq s1 s2)
- 	    )
+@@ -86,12 +111,19 @@
  
--	-- mhs: genSymZh is the RTS's C counter, reached through a foreign import
--	-- with the safety after the entity string, which mhs does not parse.
--	-- GhcCompat.genSym is the same counter in an IORef.
--	mk_unique = genSym			>>= \ u ->
--		    return (I# (w2i (mask# `or#` (i2w u))))
-+	mk_unique = genSymZh		>>= \ (W# u#) ->
-+		    return (I# (w2i (mask# `or#` u#)))
-     in
-     mk_supply#
+ foreign import ccall "genSymZh" unsafe genSymZh :: IO Word
  
---- foreign import ccall "genSymZh" unsafe genSymZh :: IO Word  -- mhs: replaced by GhcCompat.genSym
-+foreign import ccall "genSymZh" unsafe genSymZh :: IO Word
-+
 +#endif
- 
++
  splitUniqSupply (MkSplitUniqSupply _ s1 s2) = (s1, s2)
  \end{code}
  
@@ -1191,14 +419,10 @@ Derived GHC source remains under the original GHC license.
  \end{code}
  
  
-@@ -231,18 +247,25 @@
+@@ -231,6 +247,13 @@
  \begin{code}
  iToBase62 :: Int -> SDoc
  
---- The original indexed an unboxed string literal ("..."#) with
---- indexCharOffAddr# to avoid a list index. MicroHs has neither, and for a
---- 62-element constant table the portable version is equivalent.
--iToBase62 n
 +#ifdef __MHS__
 +iToBase62 n = ASSERT(n >= 0)
 +  if n < 62 then char (digits !! n)
@@ -1206,22 +430,13 @@ Derived GHC source remains under the original GHC license.
 +       in iToBase62 q <> char (digits !! r)
 +  where digits = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 +#else
-+iToBase62 n@(I# n#)
+ iToBase62 n@(I# n#)
    = ASSERT(n >= 0)
--    if n < 62 then
--	char (chars62 !! n)
-+    if n# <# 62# then
-+	case (indexCharOffAddr# chars62# n#) of { c ->
-+	char (C# c) }
-     else
--	case (quotRem n 62)		of { (q, r) ->
--	(<>) (iToBase62 q) (char (chars62 !! r)) }
-+	case (quotRem n 62)		of { (q, I# r#) ->
-+	case (indexCharOffAddr# chars62# r#) of { c  ->
-+	(<>) (iToBase62 q) (char (C# c)) }}
+     if n# <# 62# then
+@@ -242,6 +265,7 @@
+ 	(<>) (iToBase62 q) (char (C# c)) }}
    where
--     chars62 = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
-+     chars62# = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"#
+      chars62# = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"#
 +#endif
  \end{code}
  
@@ -1556,6 +771,22 @@ Derived GHC source remains under the original GHC license.
  import DATA_IOREF	( IORef, readIORef, writeIORef )
  import UNSAFE_IO	( unsafePerformIO )
  \end{code}
+--- a/ghc/compiler/main/CodeOutput.lhs
++++ b/ghc/compiler/main/CodeOutput.lhs
+@@ -158,11 +158,11 @@
+ #ifndef OMIT_NATIVE_CODEGEN
+ 
+   = do ncg_uniqs <- mkSplitUniqSupply 'n'
+-       let (stix_final, ncg_output_d) = _scc_ "NativeCodeGen" 
++       let (stix_final, ncg_output_d) = 
+ 				        nativeCodeGen flat_absC ncg_uniqs
+        dumpIfSet_dyn dflags Opt_D_dump_stix "Final stix code" stix_final
+        dumpIfSet_dyn dflags Opt_D_dump_asm "Asm code" (docToSDoc ncg_output_d)
+-       _scc_ "OutputAsm" doOutput filenm $
++       doOutput filenm $
+ 	   \f -> printDoc LeftMode f ncg_output_d
+   where
+ 
 --- a/ghc/compiler/main/DriverFlags.hs
 +++ b/ghc/compiler/main/DriverFlags.hs
 @@ -26,7 +26,9 @@
@@ -1662,7 +893,7 @@ Derived GHC source remains under the original GHC license.
  hscMain hsc_env pcs mod location 
  	source_unchanged have_object maybe_old_iface
   = do {
--      (pcs_ch, maybe_chk_result) <- 
+-      (pcs_ch, maybe_chk_result) <- _scc_ "checkOldIface" 
 +      (pcs_ch, maybe_chk_result) <- {-# SCC "checkOldIface" #-} 
  				    checkOldIface hsc_env pcs mod 
  						  (ml_hi_file location)
@@ -1671,7 +902,7 @@ Derived GHC source remains under the original GHC license.
  			showModMsg have_object mod location);
  
        -- Typecheck 
--      (pcs_tc, maybe_tc_result) <- -- mhs: _scc_ dropped
+-      (pcs_tc, maybe_tc_result) <- _scc_ "tcRnIface"
 +      (pcs_tc, maybe_tc_result) <- {-# SCC "tcRnIface" #-}
  				   tcRnIface hsc_env pcs_ch old_iface ;
  
@@ -1680,7 +911,7 @@ Derived GHC source remains under the original GHC license.
   	    -------------------
   	    -- FLATTENING
   	    -------------------
--	 flat_result <- 
+-	; flat_result <- _scc_ "Flattening"
 +	; flat_result <- {-# SCC "Flattening" #-}
   			 flatten hsc_env pcs_tc ds_result
  
@@ -1689,7 +920,7 @@ Derived GHC source remains under the original GHC license.
   	    -------------------
   	    -- SIMPLIFY
   	    -------------------
--	; simpl_result <- 
+-	; simpl_result <- _scc_     "Core2Core"
 +	; simpl_result <- {-# SCC     "Core2Core" #-}
  			  core2core hsc_env pkg_rule_base flat_result
  
@@ -1697,7 +928,7 @@ Derived GHC source remains under the original GHC license.
   	    -- TIDY
   	    -------------------
  	; (pcs_simpl, tidy_result) 
--	     <- 
+-	     <- _scc_ "CoreTidy"
 +	     <- {-# SCC "CoreTidy" #-}
  	        tidyCorePgm dflags pcs_middle simpl_result
  
@@ -1706,7 +937,7 @@ Derived GHC source remains under the original GHC license.
  	    -- This has to happen *after* code gen so that the back-end
  	    -- info has been set.  Not yet clear if it matters waiting
  	    -- until after code output
--	; new_iface <- 
+-	; new_iface <- _scc_ "MkFinalIface" 
 +	; new_iface <- {-# SCC "MkFinalIface" #-} 
  			mkIface hsc_env location 
                           	maybe_checked_iface tidy_result
@@ -1715,7 +946,7 @@ Derived GHC source remains under the original GHC license.
   	    -------------------
   	    -- RENAME and TYPECHECK
   	    -------------------
--	 (pcs_tc, maybe_tc_result) <- 
+-	; (pcs_tc, maybe_tc_result) <- _scc_ "TypeCheck" 
 +	; (pcs_tc, maybe_tc_result) <- {-# SCC "TypeCheck" #-} 
  			     	       tcRnExtCore hsc_env pcs_ch rdr_module
  	; case maybe_tc_result of {
@@ -1724,7 +955,7 @@ Derived GHC source remains under the original GHC license.
   	    -------------------
   	    -- RENAME and TYPECHECK
   	    -------------------
--	 (pcs_tc, maybe_tc_result) <- 
+-	; (pcs_tc, maybe_tc_result) <- _scc_ "Typecheck-Rename" 
 +	; (pcs_tc, maybe_tc_result) <- {-# SCC "Typecheck-Rename" #-} 
  				        tcRnModule hsc_env pcs_ch rdr_module
  	; case maybe_tc_result of {
@@ -1733,7 +964,7 @@ Derived GHC source remains under the original GHC license.
   	    -------------------
   	    -- DESUGAR
   	    -------------------
--	 ds_result <- 
+-	; ds_result <- _scc_ "DeSugar" 
 +	; ds_result <- {-# SCC "DeSugar" #-} 
  		       deSugar hsc_env pcs_tc tc_result
  	; return (Right (pcs_tc, ds_result))
@@ -1742,7 +973,7 @@ Derived GHC source remains under the original GHC license.
   	    -------------------
   	    -- PREPARE FOR CODE GENERATION
  	    -- Do saturation and convert to A-normal form
--  prepd_binds <- 
+-  prepd_binds <- _scc_ "CorePrep"
 +  prepd_binds <- {-# SCC "CorePrep" #-}
  		 corePrepPgm dflags core_binds type_env;
  
@@ -1751,12 +982,12 @@ Derived GHC source remains under the original GHC license.
        other ->
  	do
  	    -----------------  Convert to STG ------------------
--	    (stg_binds, cost_centre_info) <- 
+-	    (stg_binds, cost_centre_info) <- _scc_ "CoreToStg"
 +	    (stg_binds, cost_centre_info) <- {-# SCC "CoreToStg" #-}
  	    		 myCoreToStg dflags this_mod prepd_binds	
  
              ------------------  Code generation ------------------
--	    abstractC <- 
+-	    abstractC <- _scc_ "CodeGen"
 +	    abstractC <- {-# SCC "CodeGen" #-}
  		         codeGen dflags this_mod type_env foreign_stubs
  				 dir_imps cost_centre_info stg_binds
@@ -1765,7 +996,7 @@ Derived GHC source remains under the original GHC license.
  myParseModule dflags src_filename
   = do --------------------------  Parser  ----------------
        showPass dflags "Parser"
--      do
+-      _scc_  "Parser" do
 +      ({-# SCC  "Parser" #-} do
        buf <- hGetStringBuffer src_filename
  
@@ -1780,15 +1011,24 @@ Derived GHC source remains under the original GHC license.
  
  myCoreToStg dflags this_mod prepd_binds
   = do 
--      stg_binds <- 
+-      stg_binds <- _scc_ "Core2Stg" 
 +      stg_binds <- {-# SCC "Core2Stg" #-} 
  	     coreToStg dflags prepd_binds
  
--      (stg_binds2, cost_centre_info) <- 
+-      (stg_binds2, cost_centre_info) <- _scc_ "Core2Stg" 
 +      (stg_binds2, cost_centre_info) <- {-# SCC "Core2Stg" #-} 
  	     stg2stg dflags this_mod stg_binds
  
        return (stg_binds2, cost_centre_info)
+@@ -504,7 +504,7 @@
+ hscParseStmt :: DynFlags -> String -> IO (Maybe RdrNameStmt)
+ hscParseStmt dflags str
+  = do showPass dflags "Parser"
+-      _scc_ "Parser"  do
++      do
+ 
+       buf <- stringToStringBuffer str
+ 
 --- a/ghc/compiler/main/Main.hs
 +++ b/ghc/compiler/main/Main.hs
 @@ -57,8 +57,13 @@
@@ -1832,7 +1072,7 @@ Derived GHC source remains under the original GHC license.
  					   mi_deprecs  = deprecs } }
  
  		-- Add version information
--	; let (final_iface, maybe_diffs) = addVersionInfo maybe_old_iface iface_w_decls
+-	; let (final_iface, maybe_diffs) = _scc_ "versioninfo" addVersionInfo maybe_old_iface iface_w_decls
 +	; let (final_iface, maybe_diffs) = {-# SCC "versioninfo" #-} addVersionInfo maybe_old_iface iface_w_decls
  
  		-- Write the interface file, if necessary
@@ -1865,13 +1105,11 @@ Derived GHC source remains under the original GHC license.
  import DATA_IOREF	( IORef, readIORef, writeIORef )
  import DATA_INT
      
-@@ -88,12 +92,18 @@
+@@ -88,10 +92,18 @@
  
  -- GHC <= 4.08 didn't have rawSystem, and runs into problems with long command
  -- lines on mingw32, so we disallow it now.
--#if __GLASGOW_HASKELL__ < 500 && !defined(__MHS__)
--/* mhs: we compile with -D__GLASGOW_HASKELL__=408 so HsVersions.h picks the
--   pre-hierarchical library names our shims provide; the guard is not about us. */
+-#if __GLASGOW_HASKELL__ < 500
 +#if !defined(__MHS__) && __GLASGOW_HASKELL__ < 500
  #error GHC >= 5.00 is required for bootstrapping GHC
  #endif
@@ -1887,7 +1125,7 @@ Derived GHC source remains under the original GHC license.
  #ifndef mingw32_HOST_OS
  #if __GLASGOW_HASKELL__ > 504
  import qualified System.Posix.Internals
-@@ -112,6 +122,7 @@
+@@ -110,6 +122,7 @@
  import CForeign		( CString, withCString, throwErrnoIfMinus1 )
  #else
  import System.Cmd	( rawSystem )
@@ -1895,7 +1133,7 @@ Derived GHC source remains under the original GHC license.
  #endif
  \end{code}
  
-@@ -277,10 +288,10 @@
+@@ -275,10 +288,10 @@
  
  #ifndef mingw32_HOST_OS
  	-- check whether TMPDIR is set in the environment
@@ -1910,7 +1148,7 @@ Derived GHC source remains under the original GHC license.
  #else
  	  -- On Win32, consult GetTempPath() for a temp dir.
  	  --  => it first tries TMP, TEMP, then finally the
-@@ -805,8 +816,11 @@
+@@ -803,8 +816,11 @@
              0  -> return ExitSuccess
              n  -> return (ExitFailure n)
  
@@ -1923,7 +1161,7 @@ Derived GHC source remains under the original GHC license.
    c_rawSystem :: CString -> Ptr CString -> IO Int
  
  #else
-@@ -931,10 +945,19 @@
+@@ -929,10 +945,19 @@
  foreign import stdcall "GetModuleFileNameA" unsafe
    getModuleFileName :: Ptr () -> CString -> Int -> IO Int32
  #else
@@ -1945,6 +1183,31 @@ Derived GHC source remains under the original GHC license.
  foreign import ccall "_getpid" unsafe getProcessID :: IO Int -- relies on Int == Int32 on Windows
  #elif __GLASGOW_HASKELL__ > 504
  getProcessID :: IO Int
+--- a/ghc/compiler/nativeGen/AsmCodeGen.lhs
++++ b/ghc/compiler/nativeGen/AsmCodeGen.lhs
+@@ -136,14 +136,14 @@
+ 
+ absCtoNat :: AbstractC -> UniqSM (SDoc, Pretty.Doc, [FastString])
+ absCtoNat absC
+-   = _scc_ "genCodeAbstractC" genCodeAbstractC absC        `thenUs` \ stixRaw ->
+-     _scc_ "genericOpt"       genericOpt stixRaw           `bind`   \ stixOpt ->
+-     _scc_ "liftStrings"      liftStrings stixOpt          `thenUs` \ stixLifted ->
+-     _scc_ "genMachCode"      genMachCode stixLifted       `thenUs` \ (pre_regalloc, imports) ->
+-     _scc_ "regAlloc"         regAlloc pre_regalloc        `bind`   \ almost_final ->
+-     _scc_ "x86fp_kludge"     x86fp_kludge almost_final    `bind`   \ final_mach_code ->
+-     _scc_ "vcat"     Pretty.vcat (map pprInstr final_mach_code)  `bind`   \ final_sdoc ->
+-     _scc_ "pprStixTrees"     pprStixStmts stixOpt         `bind`   \ stix_sdoc ->
++   = genCodeAbstractC absC        `thenUs` \ stixRaw ->
++     genericOpt stixRaw           `bind`   \ stixOpt ->
++     liftStrings stixOpt          `thenUs` \ stixLifted ->
++     genMachCode stixLifted       `thenUs` \ (pre_regalloc, imports) ->
++     regAlloc pre_regalloc        `bind`   \ almost_final ->
++     x86fp_kludge almost_final    `bind`   \ final_mach_code ->
++     Pretty.vcat (map pprInstr final_mach_code)  `bind`   \ final_sdoc ->
++     pprStixStmts stixOpt         `bind`   \ stix_sdoc ->
+      returnUs ({-\_ -> Pretty.vcat (map pprInstr almost_final),-}
+                stix_sdoc, final_sdoc, imports)
+      where
 --- a/ghc/compiler/ndpFlatten/FlattenMonad.hs
 +++ b/ghc/compiler/ndpFlatten/FlattenMonad.hs
 @@ -154,22 +154,36 @@
@@ -2141,7 +1404,7 @@ Derived GHC source remains under the original GHC license.
  
  \begin{code}
  occAnalBind env (Rec pairs) body_usage
--  = foldr (do_final_bind) (body_usage, []) sccs
+-  = foldr (_scc_ "occAnalBind.dofinal" do_final_bind) (body_usage, []) sccs
 +  = foldr ({-# SCC "occAnalBind.dofinal" #-} do_final_bind) (body_usage, []) sccs
    where
      binders = map fst pairs
@@ -2150,13 +1413,13 @@ Derived GHC source remains under the original GHC license.
  		      ]
  
      sccs :: [SCC (Node Details1)]
--    sccs = stronglyConnCompR edges
+-    sccs = _scc_ "occAnalBind.scc" stronglyConnCompR edges
 +    sccs = {-# SCC "occAnalBind.scc" #-} stronglyConnCompR edges
  
  
      ---- stuff for dependency analysis of binds -------------------------------
      edges :: [Node Details1]
--    edges = 
+-    edges = _scc_ "occAnalBind.assoc"
 +    edges = {-# SCC "occAnalBind.assoc" #-}
  	    [ (details, idUnique id, edges_from rhs_usage)
  	    | details@(id, rhs_usage, rhs) <- analysed_pairs
@@ -2165,7 +1428,7 @@ Derived GHC source remains under the original GHC license.
  	-- which has n**2 cost, and this meant that edges_from alone 
  	-- consumed 10% of total runtime!
      edges_from :: UsageDetails -> [Unique]
--    edges_from rhs_usage = 
+-    edges_from rhs_usage = _scc_ "occAnalBind.edges_from"
 +    edges_from rhs_usage = {-# SCC "occAnalBind.edges_from" #-}
  			   keysUFM rhs_usage
  
@@ -2176,41 +1439,42 @@ Derived GHC source remains under the original GHC license.
  	doCorePasses dflags rb (stats `plusSimplCount` stats1) us2 binds1 to_dos
  
  doCorePass dfs rb us binds (CoreDoSimplify mode switches) 
--   = simplifyPgm dfs rb mode switches us binds
+-   = _scc_ "Simplify"      simplifyPgm dfs rb mode switches us binds
 +   = {-# SCC "Simplify" #-}      simplifyPgm dfs rb mode switches us binds
  doCorePass dfs rb us binds CoreCSE		        
--   = noStats dfs (cseProgram dfs binds)
+-   = _scc_ "CommonSubExpr" noStats dfs (cseProgram dfs binds)
 +   = {-# SCC "CommonSubExpr" #-} noStats dfs (cseProgram dfs binds)
  doCorePass dfs rb us binds CoreLiberateCase	        
--   = noStats dfs (liberateCase dfs binds)
+-   = _scc_ "LiberateCase"  noStats dfs (liberateCase dfs binds)
 +   = {-# SCC "LiberateCase" #-}  noStats dfs (liberateCase dfs binds)
  doCorePass dfs rb us binds CoreDoFloatInwards       
--   = noStats dfs (floatInwards dfs binds)
+-   = _scc_ "FloatInwards"  noStats dfs (floatInwards dfs binds)
 +   = {-# SCC "FloatInwards" #-}  noStats dfs (floatInwards dfs binds)
  doCorePass dfs rb us binds (CoreDoFloatOutwards f)  
--   = noStats dfs (floatOutwards dfs f us binds)
+-   = _scc_ "FloatOutwards" noStats dfs (floatOutwards dfs f us binds)
 +   = {-# SCC "FloatOutwards" #-} noStats dfs (floatOutwards dfs f us binds)
  doCorePass dfs rb us binds CoreDoStaticArgs	        
--   = noStats dfs (doStaticArgs us binds)
+-   = _scc_ "StaticArgs"    noStats dfs (doStaticArgs us binds)
 +   = {-# SCC "StaticArgs" #-}    noStats dfs (doStaticArgs us binds)
  doCorePass dfs rb us binds CoreDoStrictness	        
--   = noStats dfs (dmdAnalPgm dfs binds)
+-   = _scc_ "Stranal"       noStats dfs (dmdAnalPgm dfs binds)
 +   = {-# SCC "Stranal" #-}       noStats dfs (dmdAnalPgm dfs binds)
  doCorePass dfs rb us binds CoreDoWorkerWrapper      
--   = noStats dfs (wwTopBinds dfs us binds)
+-   = _scc_ "WorkWrap"      noStats dfs (wwTopBinds dfs us binds)
 +   = {-# SCC "WorkWrap" #-}      noStats dfs (wwTopBinds dfs us binds)
  doCorePass dfs rb us binds CoreDoSpecialising       
--   = noStats dfs (specProgram dfs us binds)
+-   = _scc_ "Specialise"    noStats dfs (specProgram dfs us binds)
 +   = {-# SCC "Specialise" #-}    noStats dfs (specProgram dfs us binds)
  doCorePass dfs rb us binds CoreDoSpecConstr
--   = noStats dfs (specConstrProgram dfs us binds)
+-   = _scc_ "SpecConstr"    noStats dfs (specConstrProgram dfs us binds)
 +   = {-# SCC "SpecConstr" #-}    noStats dfs (specConstrProgram dfs us binds)
  #ifdef OLD_STRICTNESS
  doCorePass dfs rb us binds CoreDoOldStrictness
-    = noStats dfs (doOldStrictness dfs binds)
+-   = _scc_ "OldStrictness"      noStats dfs (doOldStrictness dfs binds)
++   = noStats dfs (doOldStrictness dfs binds)
  #endif
  doCorePass dfs rb us binds CoreDoPrintCore	        
--   = noStats dfs (printCore binds)
+-   = _scc_ "PrintCore"     noStats dfs (printCore binds)
 +   = {-# SCC "PrintCore" #-}     noStats dfs (printCore binds)
  doCorePass dfs rb us binds CoreDoGlomBinds	        
     = noStats dfs (glomBinds dfs binds)
@@ -2219,36 +1483,32 @@ Derived GHC source remains under the original GHC license.
        | let sz = coreBindsSize binds in sz == sz
        = do {
  		-- Occurrence analysis
--	   let { tagged_binds = occurAnalyseBinds binds } ;
+-	   let { tagged_binds = _scc_ "OccAnal" occurAnalyseBinds binds } ;
 +	   let { tagged_binds = {-# SCC "OccAnal" #-} occurAnalyseBinds binds } ;
  
  	   dumpIfSet_dyn dflags Opt_D_dump_occur_anal "Occurrence analysis"
  		     (pprCoreBindings tagged_binds);
 --- a/ghc/compiler/simplCore/SimplMonad.lhs
 +++ b/ghc/compiler/simplCore/SimplMonad.lhs
-@@ -85,10 +85,19 @@
+@@ -85,6 +85,9 @@
  import FastString
  import Maybes		( expectJust )
  
--
--import Array		( Array, (!) )
 +#ifdef __MHS__
 +import Data.Array (Array, array, (//), (!))
 +#else
-+import GLAEXTS		( indexArray# )
-+
-+#if __GLASGOW_HASKELL__ < 503
-+import PrelArr  ( Array(..) )
-+#else
-+import GHC.Arr  ( Array(..) )
-+#endif
+ import GLAEXTS		( indexArray# )
+ 
+ #if __GLASGOW_HASKELL__ < 503
+@@ -94,6 +97,7 @@
+ #endif
  
  import Array		( array, (//) )
 +#endif
  
  infixr 0  `thenSmpl`, `thenSmpl_`
  \end{code}
-@@ -931,7 +940,7 @@
+@@ -936,7 +940,7 @@
  			-- to work in Template Haskell when simplifying
  			-- splices, so we get simpler code for literal strings
  	SimplPhase n -> Just (isActive n)
@@ -2257,7 +1517,7 @@ Derived GHC source remains under the original GHC license.
  
  
  %************************************************************************
-@@ -988,12 +997,16 @@
+@@ -993,12 +997,16 @@
  
  	defined_elems = map mk_assoc_elem tidied_on_switches
      in
@@ -2265,16 +1525,11 @@ Derived GHC source remains under the original GHC license.
 +    \switch -> sw_tbl ! iBox (tagOf_SimplSwitch switch)
 +#else
      -- (avoid some unboxing, bounds checking, and other horrible things:)
--    -- The original opened the Array constructor and used indexArray# with an
--    -- unboxed tuple result, to skip bounds checking. MicroHs has neither the
--    -- constructor's GHC-specific shape nor those primops, and the portable
--    -- (!) is equivalent.
--    \ switch -> sw_tbl ! iBox (tagOf_SimplSwitch switch)
-+    case sw_tbl of { Array _ _ stuff ->
-+    \ switch ->
-+	case (indexArray# stuff (tagOf_SimplSwitch switch)) of
-+	  (# v #) -> v
-+    }
+     case sw_tbl of { Array _ _ stuff ->
+     \ switch ->
+ 	case (indexArray# stuff (tagOf_SimplSwitch switch)) of
+ 	  (# v #) -> v
+     }
 +#endif
    where
      mk_assoc_elem k@(MaxSimplifierIterations lvl)
@@ -2285,7 +1540,7 @@ Derived GHC source remains under the original GHC license.
  	     end_pass us2 "StgStats" ccs binds
  
  	  StgDoMassageForProfiling ->
--	     
+-	     _scc_ "ProfMassage"
 +	     {-# SCC "ProfMassage" #-}
  	     let
  		 (collected_CCs, binds3)
@@ -2296,7 +1551,7 @@ Derived GHC source remains under the original GHC license.
  lintStgBindings :: String -> [StgBinding] -> [StgBinding]
  
  lintStgBindings whodunnit binds
--  = 
+-  = _scc_ "StgLint"
 +  = {-# SCC "StgLint" #-}
      case (initL (lint_binds binds)) of
        Nothing  -> binds
@@ -2465,18 +1720,7 @@ Derived GHC source remains under the original GHC license.
  import HsSyn		( HsExpr(..) )
 --- a/ghc/compiler/utils/Binary.hs
 +++ b/ghc/compiler/utils/Binary.hs
-@@ -38,6 +38,10 @@
-    lazyGet,
-    lazyPut,
- 
-+   -- GHC only:
-+   ByteArray(..),
-+   getByteArray,
-+   putByteArray,
- 
-    getBinFileWithDict,	-- :: Binary a => FilePath -> IO a
-    putBinFileWithDict,	-- :: Binary a => FilePath -> Module -> a -> IO ()
-@@ -56,6 +60,28 @@
+@@ -60,6 +60,28 @@
  import UniqFM
  import FastMutInt
  
@@ -2505,30 +1749,7 @@ Derived GHC source remains under the original GHC license.
  #if __GLASGOW_HASKELL__ < 503
  import DATA_IOREF
  import DATA_BITS
-@@ -64,14 +90,16 @@
- import Char
- import Monad
- import Exception
---- Both from the same module: the GlaExts shim's RealWorld is a distinct type
---- from the one Control.Monad.ST's stToIO (and Data.Array.Byte) use.
--import Control.Monad.ST	( stToIO, RealWorld )
-+import GlaExts hiding (ByteArray, newByteArray, freezeByteArray)
- import Array
- import IO
--import qualified System.IO.Error as IOErr
--import Ratio		( Ratio(..), numerator, denominator, (%) )
--import qualified Data.Array.Byte as B
-+import PrelIOBase		( IOError(..), IOErrorType(..)
-+#if __GLASGOW_HASKELL__ > 411
-+				, IOException(..)
-+#endif
-+				)
-+import PrelReal			( Ratio(..) )
-+import PrelIOBase	 	( IO(..) )
- import IOExts			( openFileEx, IOModeEx(..) )
- #else
- import Data.Array.IO
-@@ -99,39 +127,54 @@
+@@ -105,12 +127,35 @@
  import System.IO		( openBinaryFile )
  #endif
  #endif
@@ -2541,14 +1762,6 @@ Derived GHC source remains under the original GHC license.
  #endif
  
 -#if __GLASGOW_HASKELL__ < 503
---- The original's branch here uses hslibs' MutableByteArray with newCharArray /
---- readWord8Array / writeWord8Array and hPutBufBAFull / hGetBufBAFull. MicroHs
---- has none of those; its Data.Array.Byte is the same abstraction in ST, and
---- the file transfers are byte loops (cf. D20: reimplement, don't emulate).
--type BinArray = B.MutableByteArray RealWorld
--newArray_ (lo,hi)    = stToIO (B.newMutableEmptyByteArray (hi-lo+1))
--unsafeWrite arr ix e = stToIO (B.writeWord8 arr ix e)
--unsafeRead  arr ix   = stToIO (B.readWord8 arr ix)
 +#ifdef __MHS__
 +type BinArray = IOUArray Int Word8
 +
@@ -2560,55 +1773,22 @@ Derived GHC source remains under the original GHC license.
 +
 +unsafeRead :: BinArray -> Int -> IO Word8
 +unsafeRead = readArray
- 
- hPutArray :: Handle -> BinArray -> Int -> IO ()
--hPutArray h arr sz   = mapM_ (\i -> unsafeRead arr i >>= hPutChar h . chr . fromIntegral) [0 .. sz-1]
++
++hPutArray :: Handle -> BinArray -> Int -> IO ()
 +hPutArray h arr n = allocaBytes n $ \p -> do
 +    forM_ [0 .. n - 1] (\i -> readArray arr i >>= pokeByteOff p i)
 +    hPutBuf h p n
- 
- hGetArray :: Handle -> BinArray -> Int -> IO Int
--hGetArray h arr sz   = loop 0
--  where loop i | i >= sz   = return i
--               | otherwise = do eof <- hIsEOF h
--                                if eof then return i else do
--                                  c <- hGetChar h
--                                  unsafeWrite arr i (fromIntegral (ord c))
--                                  loop (i+1)
--
---- The old closed Exception type wraps a modern IOError.
--mkIOError :: IOErr.IOErrorType -> String -> Maybe Handle -> Maybe FilePath -> Exception
++
++hGetArray :: Handle -> BinArray -> Int -> IO Int
 +hGetArray h arr n = allocaBytes n $ \p -> do
 +    count <- hGetBuf h p n
 +    forM_ [0 .. count - 1] (\i -> peekByteOff p i >>= writeArray arr i)
 +    return count
 +#elif __GLASGOW_HASKELL__ < 503
-+type BinArray = MutableByteArray RealWorld Int
-+newArray_ bounds     = stToIO (newCharArray bounds)
-+unsafeWrite arr ix e = stToIO (writeWord8Array arr ix e)
-+unsafeRead  arr ix   = stToIO (readWord8Array arr ix)
-+#if __GLASGOW_HASKELL__ < 411
-+newByteArray#        = newCharArray#
-+#endif
-+hPutArray h arr sz   = hPutBufBAFull h arr sz
-+hGetArray h sz       = hGetBufBAFull h sz
-+
-+mkIOError :: IOErrorType -> String -> Maybe Handle -> Maybe FilePath -> Exception
- mkIOError t location maybe_hdl maybe_filename
--  = IOException (IOErr.mkIOError t location maybe_hdl maybe_filename)
--
--eofErrorType = IOErr.eofErrorType
-+  = IOException (IOError maybe_hdl t location ""
-+#if __GLASGOW_HASKELL__ > 411
-+		         maybe_filename
-+#endif
-+  		)
-+
-+eofErrorType = EOF
- 
- #ifndef SIZEOF_HSINT
- #define SIZEOF_HSINT  INT_SIZE_IN_BYTES
-@@ -221,9 +264,18 @@
+ type BinArray = MutableByteArray RealWorld Int
+ newArray_ bounds     = stToIO (newCharArray bounds)
+ unsafeWrite arr ix e = stToIO (writeWord8Array arr ix e)
+@@ -219,9 +264,18 @@
  
  seekBin :: BinHandle -> Bin a -> IO ()
  seekBin (BinIO _ ix_r h) (BinPtr p) = do 
@@ -2627,7 +1807,7 @@ Derived GHC source remains under the original GHC license.
    sz <- readFastMutInt sz_r
    if (p >= sz)
  	then do expandBin h p; writeFastMutInt ix_r p
-@@ -238,30 +290,46 @@
+@@ -236,30 +290,46 @@
  
  writeBinMem :: BinHandle -> FilePath -> IO ()
  writeBinMem (BinIO _ _ _) _ = error "Data.Binary.writeBinMem: not a memory handle"
@@ -2684,7 +1864,7 @@ Derived GHC source remains under the original GHC license.
  #else
  readBinMem filename = do
    h <- openBinaryFile filename ReadMode
-@@ -272,19 +340,27 @@
+@@ -270,19 +340,27 @@
    when (count /= filesize)
  	(error ("Binary.readBinMem: only read " ++ show count ++ " bytes"))
    hClose h
@@ -2713,7 +1893,7 @@ Derived GHC source remains under the original GHC license.
     arr <- readIORef arr_r
     arr' <- newArray_ (0,sz'-1)
     sequence_ [ unsafeRead arr i >>= unsafeWrite arr' i
-@@ -315,7 +391,11 @@
+@@ -313,7 +391,11 @@
      		return ()
  putWord8 (BinIO _ ix_r h) w = do
      ix <- readFastMutInt ix_r
@@ -2725,7 +1905,7 @@ Derived GHC source remains under the original GHC license.
      writeFastMutInt ix_r (ix+1)
      return ()
  
-@@ -324,7 +404,7 @@
+@@ -322,7 +404,7 @@
      ix <- readFastMutInt ix_r
      sz <- readFastMutInt sz_r
      when (ix >= sz)  $
@@ -2734,7 +1914,7 @@ Derived GHC source remains under the original GHC license.
  	throw (mkIOError eofErrorType "Data.Binary.getWord8" Nothing Nothing)
  #else
  	ioError (mkIOError eofErrorType "Data.Binary.getWord8" Nothing Nothing)
-@@ -335,9 +415,18 @@
+@@ -333,9 +415,18 @@
      return w
  getWord8 (BinIO _ ix_r h) = do
      ix <- readFastMutInt ix_r
@@ -2753,7 +1933,7 @@ Derived GHC source remains under the original GHC license.
  
  putByte :: BinHandle -> Word8 -> IO ()
  putByte bh w = put_ bh w
-@@ -417,7 +506,7 @@
+@@ -415,7 +506,7 @@
  -- as the signed value with the same bit pattern, so every 0x80..0xff byte
  -- would raise "arithmetic overflow" instead. Do the
  -- two's-complement fold by hand, in Integer, before narrowing.
@@ -2762,7 +1942,7 @@ Derived GHC source remains under the original GHC license.
  mhsSigned :: (Num a) => Integer -> Integer -> a
  mhsSigned modulus u = fromInteger (if u >= modulus `div` 2 then u - modulus else u)
  
-@@ -448,7 +537,15 @@
+@@ -446,7 +537,15 @@
  
  instance Binary Int64 where
    put_ h w = put_ h (fromIntegral w :: Word64)
@@ -2778,37 +1958,13 @@ Derived GHC source remains under the original GHC license.
  
  -- -----------------------------------------------------------------------------
  -- Instances for standard types
-@@ -531,49 +628,158 @@
+@@ -529,7 +628,83 @@
                               0 -> do a <- get bh ; return (Left a)
                               _ -> do b <- get bh ; return (Right b)
  
 -#ifdef __GLASGOW_HASKELL__
---- GHC's Integer is S# Int# when the value fits a machine Int, else J# Int#
---- ByteArray#: GMP's signed limb count and the limbs, least significant first,
---- each a machine word in host byte order. MicroHs's Integer is a different
---- type, but a pristine-source stage 2 reads the interface files this compiler
---- writes, so the bytes must be the ones the pristine reader expects: tag 0 +
---- Int, or tag 1 + limb count (negative for a negative value) + size in bytes
---- + that many limb bytes, little-endian words of SIZEOF_HSWORD bytes (x86-64;
---- a big-endian host would need each word reversed). Reading accepts both
---- forms, as the original does.
 +#ifdef __MHS__
- instance Binary Integer where
--    put_ bh i
--      | i >= toInteger (minBound :: Int) && i <= toInteger (maxBound :: Int)
--      = do putByte bh 0; put_ bh (fromInteger i :: Int)
--      | otherwise
--      = do putByte bh 1
--           let bs = limbBytes (abs i)
--               n  = length bs `div` SIZEOF_HSWORD
--           put_ bh (if i < 0 then negate n else n)
--           put_ bh (length bs)
--           mapM_ (putByte bh) bs
--      where limbBytes m = let bs  = bytes m
--                              pad = (SIZEOF_HSWORD - length bs `mod` SIZEOF_HSWORD) `mod` SIZEOF_HSWORD
--                          in bs ++ replicate pad 0
--            bytes 0 = [] :: [Word8]
--            bytes m = fromIntegral (m `mod` 256) : bytes (m `div` 256)
++instance Binary Integer where
 +    put_ bh integer
 +      | integer >= toInteger (minBound :: Int) && integer <= toInteger (maxBound :: Int) = do
 +          putByte bh 0
@@ -2822,20 +1978,7 @@ Derived GHC source remains under the original GHC license.
 +          put_ bh signedCount
 +          put_ bh (length bytes)
 +          putByteArray bh (A.newByteArray bytes) (length bytes)
-     get bh = do
--        b <- getByte bh
--        case b of
--          0 -> do i <- get bh
--                  return $! toInteger (i :: Int)
--          _ -> do s  <- get bh
--                  sz <- get bh
--                  bs <- sequence (take sz (repeat (getByte bh)))
--                  let used = abs (s :: Int) * SIZEOF_HSWORD
--                      n = foldr (\w acc -> acc * 256 + toInteger (w :: Word8)) 0 (take used bs)
--                  return $! (if s < 0 then negate n else n)
--
---- MicroHs's Data.Ratio keeps :% abstract; numerator/denominator are the same
---- two fields, and (%) reconstructs the (already canonical) ratio.
++    get bh = do
 +        tag <- getByte bh
 +        if tag == 0 then do
 +          value <- get bh
@@ -2893,144 +2036,41 @@ Derived GHC source remains under the original GHC license.
 +  | n < 0 = error "Binary.getByteArray: negative length"
 +  | otherwise = BA . A.newByteArray <$> replicateM n (getByte bh)
 +
- instance (Integral a, Binary a) => Binary (Ratio a) where
--    put_ bh r = do put_ bh (numerator r); put_ bh (denominator r)
-+    put_ bh ratio = put_ bh (numerator ratio) >> put_ bh (denominator ratio)
-     get bh = do a <- get bh; b <- get bh; return (a % b)
-+#elif defined(__GLASGOW_HASKELL__)
-+instance Binary Integer where
-+    put_ bh (S# i#) = do putByte bh 0; put_ bh (I# i#)
-+    put_ bh (J# s# a#) = do
-+ 	p <- putByte bh 1;
-+	put_ bh (I# s#)
-+	let sz# = sizeofByteArray# a#  -- in *bytes*
-+	put_ bh (I# sz#)  -- in *bytes*
-+	putByteArray bh a# sz#
-+   
-+    get bh = do 
-+	b <- getByte bh
-+	case b of
-+	  0 -> do (I# i#) <- get bh
-+		  return (S# i#)
-+	  _ -> do (I# s#) <- get bh
-+		  sz <- get bh
-+		  (BA a#) <- getByteArray bh sz
-+		  return (J# s# a#)
-+
-+putByteArray :: BinHandle -> ByteArray# -> Int# -> IO ()
-+putByteArray bh a s# = loop 0#
-+  where loop n# 
-+	   | n# ==# s# = return ()
-+	   | otherwise = do
-+	   	putByte bh (indexByteArray a n#)
-+		loop (n# +# 1#)
-+
-+getByteArray :: BinHandle -> Int -> IO ByteArray
-+getByteArray bh (I# sz) = do
-+  (MBA arr) <- newByteArray sz 
-+  let loop n
-+	   | n ==# sz = return ()
-+	   | otherwise = do
-+		w <- getByte bh 
-+		writeByteArray arr n w
-+		loop (n +# 1#)
-+  loop 0#
-+  freezeByteArray arr
-+
-+
-+data ByteArray = BA ByteArray#
-+data MBA = MBA (MutableByteArray# RealWorld)
-+
-+newByteArray :: Int# -> IO MBA
-+newByteArray sz = IO $ \s ->
-+  case newByteArray# sz s of { (# s, arr #) ->
-+  (# s, MBA arr #) }
-+
-+freezeByteArray :: MutableByteArray# RealWorld -> IO ByteArray
-+freezeByteArray arr = IO $ \s ->
-+  case unsafeFreezeByteArray# arr s of { (# s, arr #) ->
-+  (# s, BA arr #) }
-+
-+writeByteArray :: MutableByteArray# RealWorld -> Int# -> Word8 -> IO ()
-+
-+#if __GLASGOW_HASKELL__ < 503
-+writeByteArray arr i w8 = IO $ \s ->
-+  case word8ToWord w8 of { W# w# -> 
-+  case writeCharArray# arr i (chr# (word2Int# w#)) s  of { s ->
-+  (# s , () #) }}
-+#else
-+writeByteArray arr i (W8# w) = IO $ \s ->
-+  case writeWord8Array# arr i w s of { s ->
-+  (# s, () #) }
-+#endif
-+
-+#if __GLASGOW_HASKELL__ < 503
-+indexByteArray a# n# = fromIntegral (I# (ord# (indexCharArray# a# n#)))
-+#else
-+indexByteArray a# n# = W8# (indexWord8Array# a# n#)
-+#endif
-+
 +instance (Integral a, Binary a) => Binary (Ratio a) where
-+    put_ bh (a :% b) = do put_ bh a; put_ bh b
-+    get bh = do a <- get bh; b <- get bh; return (a :% b)
- #endif
- 
- instance Binary (Bin a) where
-@@ -676,16 +882,14 @@
- constructDictionary :: Int -> UniqFM (Int,FastString) -> Dictionary
++    put_ bh ratio = put_ bh (numerator ratio) >> put_ bh (denominator ratio)
++    get bh = do a <- get bh; b <- get bh; return (a % b)
++#elif defined(__GLASGOW_HASKELL__)
+ instance Binary Integer where
+     put_ bh (S# i#) = do putByte bh 0; put_ bh (I# i#)
+     put_ bh (J# s# a#) = do
+@@ -708,7 +883,11 @@
  constructDictionary j fm = array (0,j-1) (eltsUFM fm)
  
---- The shim FastString is an interned String (no ByteArray). The pristine
---- format -- the length as an Int, then the Latin-1 bytes -- is what a
---- pristine-source stage 2 reads, so write exactly that. As in the original,
---- a character outside Latin-1 (the UnicodeStr case) is an error.
--putFS bh s = do
--  put_ bh (length str)
--  mapM_ putLatin1 str
--  where str = unpackFS s
--        putLatin1 c | ord c < 256 = putByte bh (fromIntegral (ord c))
--                    | otherwise   = error ("Binary.put_(FastString): " ++ str)
-+putFS bh (FastString id l ba) = do
+ putFS bh (FastString id l ba) = do
 +#ifdef __MHS__
 +  put_ bh l
 +#else
-+  put_ bh (I# l)
+   put_ bh (I# l)
 +#endif
-+  putByteArray bh ba l
-+putFS bh s = error ("Binary.put_(FastString): " ++ unpackFS s)
+   putByteArray bh ba l
+ putFS bh s = error ("Binary.put_(FastString): " ++ unpackFS s)
  	-- Note: the length of the FastString is *not* the same as
- 	-- the size of the ByteArray: the latter is rounded up to a
- 	-- multiple of the word size.
-@@ -698,12 +902,18 @@
+@@ -723,9 +902,15 @@
    return $! (mkFastSubStringBA# arr off l)
  -}
  getFS bh = do
 +#ifdef __MHS__
-   l <- get bh
--  bs <- sequence (take (l :: Int) (repeat (getByte bh)))
--  return $! (mkFastString (map (chr . fromIntegral) bs))
++  l <- get bh
 +  BA ba <- getByteArray bh l
 +  return $! mkFastSubStringBA# ba 0 l
 +#else
-+  (I# l) <- get bh
-+  (BA ba) <- getByteArray bh (I# l)
-+  return $! (mkFastSubStringBA# ba 0# l)
+   (I# l) <- get bh
+   (BA ba) <- getByteArray bh (I# l)
+   return $! (mkFastSubStringBA# ba 0# l)
 +#endif
  
  instance Binary FastString where
--  put_ bh f =
-+  put_ bh f@(FastString id l ba) =
-     case getUserData bh of { (_, j_r, out_r, dict) -> do
-     out <- readIORef out_r
-     let uniq = getUnique f
-@@ -715,6 +925,7 @@
- 	   writeIORef j_r (j+1)
- 	   writeIORef out_r (addToUFM out uniq (j,f))
-     }
-+  put_ bh s = error ("Binary.put_(FastString): " ++ show (unpackFS s))
- 
-   get bh = do 
- 	j <- get bh
+   put_ bh f@(FastString id l ba) =
 --- a/ghc/compiler/utils/BitSet.lhs
 +++ b/ghc/compiler/utils/BitSet.lhs
 @@ -24,7 +24,10 @@
@@ -3089,8 +2129,8 @@ Derived GHC source remains under the original GHC license.
  stronglyConnCompR edges
    = map decode forest
    where
--    (graph, vertex_fn) = graphFromEdges edges	-- mhs: _scc_ pragmas dropped
--    forest	       = scc graph
+-    (graph, vertex_fn) = _scc_ "graphFromEdges" graphFromEdges edges
+-    forest	       = _scc_ "Digraph.scc" scc graph
 +    (graph, vertex_fn) = {-# SCC "graphFromEdges" #-} graphFromEdges edges
 +    forest	       = {-# SCC "Digraph.scc" #-} scc graph
      decode (Node v []) | mentions_itself v = CyclicSCC [vertex_fn v]
@@ -3578,20 +2618,7 @@ Derived GHC source remains under the original GHC license.
  %
  % (c) The GRASP Project, Glasgow University, 1992-2000
  %
-@@ -121,8 +234,10 @@
- 	         ++ "to glasgow-haskell-bugs@haskell.org,\n"
- 		 ++ "or http://sourceforge.net/projects/ghc/.\n\n")
- 
---- MicroHs generates a Typeable instance for every data type, so the
---- hand-written hslibs-era instance (mkTyCon/mkAppTy) would be a duplicate.
-+ghcExceptionTc = mkTyCon "GhcException"
-+{-# NOINLINE ghcExceptionTc #-}
-+instance Typeable GhcException where
-+  typeOf _ = mkAppTy ghcExceptionTc []
- \end{code}
- 
- Panics and asserts.
-@@ -166,7 +281,7 @@
+@@ -168,7 +281,7 @@
  #else
  myTry = Exception.try
  #endif
@@ -3600,7 +2627,7 @@ Derived GHC source remains under the original GHC license.
  
  Compatibility stuff:
  
-@@ -195,3 +310,7 @@
+@@ -197,3 +310,7 @@
  #endif
    return ()
  \end{code}
@@ -3610,13 +2637,10 @@ Derived GHC source remains under the original GHC license.
 +\end{code}
 --- a/ghc/compiler/utils/Pretty.lhs
 +++ b/ghc/compiler/utils/Pretty.lhs
-@@ -178,14 +178,32 @@
- #include "HsVersions.h"
- 
+@@ -180,21 +180,27 @@
  import FastString
--
-+import PrimPacked 	( strLength )
-+
+ import PrimPacked 	( strLength )
+ 
 +#ifndef __MHS__
  import GLAEXTS
 +#endif
@@ -3624,41 +2648,37 @@ Derived GHC source remains under the original GHC license.
  import Numeric (fromRat)
  import IO
  
--
--
+-#if __GLASGOW_HASKELL__ < 503
 +#ifdef __MHS__
 +import System.IO (hPutBuf)
 +#elif __GLASGOW_HASKELL__ < 503
-+import IOExts		( hPutBufFull )
-+#else
-+import System.IO	( hPutBuf )
-+#endif
-+
+ import IOExts		( hPutBufFull )
+ #else
+ import System.IO	( hPutBuf )
+ #endif
+ 
 +#ifndef __MHS__
-+#if __GLASGOW_HASKELL__ < 503
-+import PrelBase		( unpackCString# )
-+#else
-+import GHC.Base		( unpackCString# )
+ #if __GLASGOW_HASKELL__ < 503
+ import PrelBase		( unpackCString# )
+ #else
+ import GHC.Base		( unpackCString# )
 +#endif
-+#endif
-+
-+import PrimPacked	( Ptr(..) )
+ #endif
  
- -- Don't import Util( assertPanic ) because it makes a loop in the module structure
- 
-@@ -499,6 +517,11 @@
+ import PrimPacked	( Ptr(..) )
+@@ -511,7 +517,11 @@
  data TextDetails = Chr  Char
                   | Str  String
                   | PStr FastString	-- a hashed string
 +#ifdef __MHS__
 +                 | LStr LitString Int
 +#else
-+		 | LStr Addr# Int#	-- a '\0'-terminated array of bytes
+ 		 | LStr Addr# Int#	-- a '\0'-terminated array of bytes
 +#endif
  
  space_text = Chr ' '
  nl_text    = Chr '\n'
-@@ -585,14 +608,26 @@
+@@ -598,16 +608,26 @@
  isEmpty Empty = True
  isEmpty _     = False
  
@@ -3669,70 +2689,51 @@ Derived GHC source remains under the original GHC license.
 +#endif
  text  s = case length   s of {IBOX(sl) -> textBeside_ (Str s)  sl Empty}
  ftext s = case lengthFS s of {IBOX(sl) -> textBeside_ (PStr s) sl Empty}
---- GHC 6.2.2's ptext takes a LitString: an Addr# to a NUL-terminated C string,
---- produced by SLIT's unboxed literal. With SLIT redefined over a boxed String
---- (HsVersions.h) LitString is a FastString in the shim, so this is ftext.
--ptext s = ftext s
--
 +#ifdef __MHS__
 +ptext s = case strLength s of {IBOX(sl) -> textBeside_ (LStr s sl) sl Empty}
 +#else
-+ptext (Ptr s) = case strLength (Ptr s) of {IBOX(sl) -> textBeside_ (LStr s sl) sl Empty}
+ ptext (Ptr s) = case strLength (Ptr s) of {IBOX(sl) -> textBeside_ (LStr s sl) sl Empty}
 +#endif
-+
-+-- RULE that turns (text "abc") into (ptext (A# "abc"#)) to avoid the
-+-- intermediate packing/unpacking of the string.
+ 
+ -- RULE that turns (text "abc") into (ptext (A# "abc"#)) to avoid the
+ -- intermediate packing/unpacking of the string.
 +#ifndef __MHS__
-+{-# RULES 
-+  "text/str" forall a. text (unpackCString# a) = ptext (Ptr a)
-+ #-}
+ {-# RULES 
+   "text/str" forall a. text (unpackCString# a) = ptext (Ptr a)
+  #-}
 +#endif
  
  nest IBOX(k)  p = mkNest k (reduceDoc p)        -- Externally callable version
  
-@@ -907,7 +942,18 @@
- string_txt (Chr c)   s  = c:s
- string_txt (Str s1)  s2 = s1 ++ s2
+@@ -924,6 +944,7 @@
  string_txt (PStr s1) s2 = unpackFS s1 ++ s2
--
-+string_txt (LStr s1 _) s2 = unpackLitString s1 ++ s2
-+
+ string_txt (LStr s1 _) s2 = unpackLitString s1 ++ s2
+ 
 +#ifndef __MHS__
-+unpackLitString addr =
-+ unpack 0#
-+ where
-+    unpack nh
-+      | ch `eqChar#` '\0'# = []
-+      | otherwise   = C# ch : unpack (nh +# 1#)
-+      where
-+	ch = indexCharOffAddr# addr nh
+ unpackLitString addr =
+  unpack 0#
+  where
+@@ -932,6 +953,7 @@
+       | otherwise   = C# ch : unpack (nh +# 1#)
+       where
+ 	ch = indexCharOffAddr# addr nh
 +#endif
  \end{code}
  
  \begin{code}
-@@ -999,8 +1045,22 @@
-     put (Chr c)  next = hPutChar hdl c >> next 
-     put (Str s)  next = hPutStr  hdl s >> next 
-     put (PStr s) next = hPutFS   hdl s >> next 
-+    put (LStr s l) next = hPutLitString hdl s l >> next 
+@@ -1027,6 +1049,7 @@
  
      done = hPutChar hdl '\n'
  
--
--\end{code}
 +#ifndef __MHS__
-+#if __GLASGOW_HASKELL__ < 503
-+hPutBuf = hPutBufFull
-+#endif
-+
-+  -- some versions of hPutBuf will barf if the length is zero
-+hPutLitString handle a# 0# = return ()
-+hPutLitString handle a# l#
-+#if __GLASGOW_HASKELL__ < 411
-+  = hPutBuf handle (A# a#) (I# l#)
-+#else
-+  = hPutBuf handle (Ptr a#) (I# l#)
-+#endif
+ #if __GLASGOW_HASKELL__ < 503
+ hPutBuf = hPutBufFull
+ #endif
+@@ -1039,4 +1062,5 @@
+ #else
+   = hPutBuf handle (Ptr a#) (I# l#)
+ #endif
+-\end{code}
 +#endif
 +\end{code}
 --- a/ghc/compiler/utils/PrimPacked.lhs
@@ -3979,15 +2980,3 @@ Derived GHC source remains under the original GHC license.
  import EXCEPTION	( catchIO, justIoErrors, raiseInThread )
  #endif
  import DATA_IOREF	( IORef, newIORef )
---- a/mk/config.h.in
-+++ b/mk/config.h.in
-@@ -817,6 +817,9 @@
- 
- /* Define to 1 if you have the `vsnprintf' function. */
- #undef HAVE_VSNPRINTF
-+
-+/* Define to 1 if you have the <wchar.h> header file. */
-+#undef HAVE_WCHAR_H
- 
- /* Define to 1 if you have the <wctype.h> header file. */
- #undef HAVE_WCTYPE_H
