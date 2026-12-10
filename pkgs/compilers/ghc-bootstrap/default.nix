@@ -42,6 +42,10 @@ let
             file = ./patches/0009-host-foreign-import-order.patch;
             reason = "Use the MicroHs host's safety-before-symbol foreign-import syntax for rawSystem while preserving its unsafe annotation, native branch, exact type and original argument-vector implementation.";
           }
+          {
+            file = ./patches/0010-explicit-composition-spacing.patch;
+            reason = "Spell authored function composition with spaces so the MicroHs host does not select record-dot syntax, retaining the original functions, operators and native-only branches.";
+          }
         ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {
