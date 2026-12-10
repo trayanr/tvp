@@ -396,7 +396,7 @@ def route_imports(root, prepared_directory):
     def rename_io_identifiers(text):
         # Skip strings, character literals and nested Haskell comments. Qualified
         # E.catch/Exception.try are the separate dynamic exception API.
-        result, offset = [], 0
+        result, offset, unqualified_names = [], 0, set()
         token = re.compile(r'(?<![\w\'.])(?:IO\.)?(catch|try)(?![\w\'])')
         while offset < len(text):
             if text.startswith('--', offset):
@@ -430,18 +430,21 @@ def route_imports(root, prepared_directory):
                     old = match.group(0)
                     replacement = {'catch': 'catchIOError', 'try': 'tryIOError'}[match.group(1)]
                     result.append(('IO.' if old.startswith('IO.') else '') + replacement)
+                    if not old.startswith('IO.'):
+                        unqualified_names.add(replacement)
                     offset = match.end()
                     continue
                 end = offset + 1
             result.append(text[offset:end])
             offset = end
-        return ''.join(result)
+        return ''.join(result), unqualified_names
 
     changes = {}
     for path in sorted(prepared.rglob('*.hs')):
         source = path.read_text()
         lines = source.splitlines(keepends=True)
         output, journal, old_io = [], [], False
+        provided_io_errors = set()
         index = 0
         while index < len(lines):
             line = lines[index]
@@ -483,6 +486,11 @@ def route_imports(root, prepared_directory):
                             module = 'System.IO.Error' if name.group(0) in io_errors else 'System.IO'
                             entry = {'catch': 'catchIOError', 'try': 'tryIOError'}.get(entry, entry)
                             groups.setdefault(module, []).append(entry)
+                    if not qualifier and 'System.IO.Error' in groups:
+                        items = groups['System.IO.Error']
+                        provided_io_errors.update(
+                            ('catchIOError', 'tryIOError') if items is None else
+                            (re.match(r'\w+', item).group(0) for item in items))
                 elif selected is None:
                     groups = {'System.Environment': None, 'System.Exit': None,
                               'System.Process': ['system']}
@@ -499,8 +507,18 @@ def route_imports(root, prepared_directory):
             output.append(replacement)
             index += 1
         result = ''.join(output)
+        implicit_io_errors = []
         if old_io:
-            result = rename_io_identifiers(result)
+            result, unqualified_names = rename_io_identifiers(result)
+            # Haskell98 Prelude.catch need not appear in an explicit IO import
+            # selection. Its modern typed name must still be brought into scope.
+            implicit_io_errors = sorted(unqualified_names - provided_io_errors)
+            if implicit_io_errors:
+                first_import = re.search(r'^import\s', result, re.M)
+                require(first_import is not None, 'missing routed IO import: ' + str(path))
+                position = first_import.start()
+                declaration = 'import System.IO.Error (' + ', '.join(implicit_io_errors) + ')\n'
+                result = result[:position] + declaration + result[position:]
         added_prelude = not re.search(r'^import\s+(?:qualified\s+)?Prelude\b', result, re.M)
         if added_prelude:
             first_import = re.search(r'^import\s', result, re.M)
@@ -517,6 +535,7 @@ def route_imports(root, prepared_directory):
             path.write_text(result)
             changes[str(path.relative_to(root))] = {
                 'imports': journal, 'typedIOErrorNames': old_io, 'explicitPreludeHidesModernAppend': added_prelude,
+                'implicitHaskell98IOErrorImports': implicit_io_errors,
                 'sha256': digest(result.encode()),
             }
     inventory_path = root / 'source-inventory.json'
