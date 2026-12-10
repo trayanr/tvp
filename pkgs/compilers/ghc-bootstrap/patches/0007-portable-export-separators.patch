@@ -1,0 +1,93 @@
+--- a/ghc/compiler/basicTypes/Module.lhs
++++ b/ghc/compiler/basicTypes/Module.lhs
+@@ -39,9 +39,9 @@
+ \begin{code}
+ module Module 
+     (
+-      Module, 		   	-- Abstract, instance of Eq, Ord, Outputable
+-
+-    , ModLocation(..),
++      Module 		   	-- Abstract, instance of Eq, Ord, Outputable
++
++    , ModLocation(..)
+     , showModMsg
+ 
+     , ModuleName
+@@ -66,9 +66,9 @@
+     , mkModuleNameFS		-- :: UserFS    -> ModuleName
+     , mkSysModuleNameFS		-- :: EncodedFS -> ModuleName
+ 
+-    , pprModule,
++    , pprModule
+  
+-    , ModuleEnv,
++    , ModuleEnv
+     , elemModuleEnv, extendModuleEnv, extendModuleEnvList, plusModuleEnv_C
+     , delModuleEnvList, delModuleEnv, plusModuleEnv, lookupModuleEnv
+     , lookupWithDefaultModuleEnv, mapModuleEnv, mkModuleEnv, emptyModuleEnv
+--- a/ghc/compiler/basicTypes/Literal.lhs
++++ b/ghc/compiler/basicTypes/Literal.lhs
+@@ -14,7 +14,7 @@
+ 	, hashLiteral
+ 
+ 	, inIntRange, inWordRange, tARGET_MAX_INT, inCharRange
+-	, isZeroLit,
++	, isZeroLit
+ 
+ 	, word2IntLit, int2WordLit
+ 	, narrow8IntLit, narrow16IntLit, narrow32IntLit
+--- a/ghc/compiler/codeGen/CgHeapery.lhs
++++ b/ghc/compiler/codeGen/CgHeapery.lhs
+@@ -8,7 +8,7 @@
+ \begin{code}
+ module CgHeapery (
+ 	funEntryChecks, altHeapCheck, unbxTupleHeapCheck, thunkChecks,
+-	allocDynClosure,
++	allocDynClosure
+ 
+         -- new functions, basically inserting macro calls into Code -- HWL
+         ,fetchAndReschedule, yield
+--- a/ghc/compiler/hsSyn/HsTypes.lhs
++++ b/ghc/compiler/hsSyn/HsTypes.lhs
+@@ -5,25 +5,25 @@
+ 
+ \begin{code}
+ module HsTypes (
+-	  HsType(..), HsTyVarBndr(..), HsTyOp(..),
++	  HsType(..), HsTyVarBndr(..), HsTyOp(..)
+ 	, HsContext, HsPred(..)
+-	, HsTupCon(..), hsTupParens, mkHsTupCon,
++	, HsTupCon(..), hsTupParens, mkHsTupCon
+ 
+ 	, mkHsForAllTy, mkHsDictTy, mkHsIParamTy
+ 	, hsTyVarName, hsTyVarNames, replaceTyVarName
+ 	, splitHsInstDeclTy
+ 	
+ 	-- Type place holder
+-	, PostTcType, placeHolderType,
++	, PostTcType, placeHolderType
+ 
+ 	-- Name place holder
+-	, SyntaxName, placeHolderName,
++	, SyntaxName, placeHolderName
+ 
+ 	-- Printing
+ 	, pprParendHsType, pprHsForAll, pprHsContext, ppr_hs_context, pprHsTyVarBndr
+ 
+ 	-- Equality over Hs things
+-	, EqHsEnv, emptyEqHsEnv, extendEqHsEnv,
++	, EqHsEnv, emptyEqHsEnv, extendEqHsEnv
+ 	, eqWithHsTyVars, eq_hsVar, eq_hsVars, eq_hsTyVars, eq_hsType, eq_hsContext, eqListBy
+ 
+ 	-- Converting from Type to HsType
+--- a/ghc/compiler/parser/RdrHsSyn.lhs
++++ b/ghc/compiler/parser/RdrHsSyn.lhs
+@@ -60,7 +60,7 @@
+ 	cvBinds,
+ 	cvMonoBindsAndSigs,
+ 	cvTopDecls,
+-	findSplice, addImpDecls, emptyGroup, mkGroup,
++	findSplice, addImpDecls, emptyGroup, mkGroup
+ 
+ 	-- Stuff to do with Foreign declarations
+ 	, CallConv(..)
