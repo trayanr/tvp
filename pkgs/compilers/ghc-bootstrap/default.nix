@@ -54,6 +54,10 @@ let
             file = ./patches/0012-coercion-operator-prelude-scope.patch;
             reason = "Select the original TcHsSyn coercion operator in its four typechecker consumers by hiding the modern Prelude operator only for the MicroHs host; retain genuine Functor uses and native compiler imports.";
           }
+          {
+            file = ./patches/0013-portable-import-separators.patch;
+            reason = "Remove empty import entries accepted by historical GHC but not the MicroHs host, preserving every imported identifier, selection and qualification.";
+          }
         ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {
