@@ -73,6 +73,7 @@ in
     interfaceReaderWriter = true;
     viaCBackend = true;
     nativeRuntimeAndLibraries = true;
+    hostedCompilerStackEntries = 50000000;
     gmpCompatibility = "6.1.2-pre-lazy-zero-limbs";
     nativeGhcFixedPoint = false;
     originalConfigureInstallation = false;
@@ -244,6 +245,7 @@ in
         idirs=()
         while IFS= read -r directory; do idirs+=("-i$directory"); done < ../../compiler-directories.txt
         while IFS=$'\t' read -r module source; do
+          module_started=$SECONDS
           stem=''${source%.*}
           export TMPDIR="$PWD/../../compiler-tmp/$module"
           mkdir -p "$TMPDIR"
@@ -259,7 +261,7 @@ in
             prelude/PrelRules.lhs|utils/Panic.lhs) extra+=(-fvia-C) ;;
             compMan/CompManager.lhs|main/CmdLineOpts.lhs|main/DriverFlags.hs|main/DriverMkDepend.hs|main/DriverPipeline.hs|main/DriverState.hs|main/DriverUtil.hs|main/Finder.lhs|main/SysTools.lhs) extra+=(-fno-cse) ;;
           esac
-          if ! ${final.ghc}/bin/ghc-bootstrap -B"$top" -v1 -C -cpp -fglasgow-exts \
+          if ! ${final.ghc}/bin/ghc-bootstrap +RTS -K50M -RTS -B"$top" -v1 -C -cpp -fglasgow-exts \
             -I. -IcodeGen -InativeGen -Iparser -DOMIT_NATIVE_CODEGEN \
             '-#include' '"hschooks.h"' -recomp "''${idirs[@]}" "$opt" "''${extra[@]}" \
             -o "$stem.hc" -ohi "$stem.hi" "$source" > "$log" 2>&1; then
@@ -268,11 +270,12 @@ in
           fi
           test -s "$stem.hi"
           test -s "$stem.hc"
-          if ! ${final.ghc}/bin/ghc-bootstrap -B"$top" --show-iface "$stem.hi" >> "$log" 2>&1; then
+          if ! ${final.ghc}/bin/ghc-bootstrap +RTS -K50M -RTS -B"$top" --show-iface "$stem.hi" >> "$log" 2>&1; then
             cat "$log" >&2
             exit 1
           fi
-          printf 'native GHC %s: interface and emitted C produced\n' "$module"
+          printf 'native GHC %s: interface and emitted C produced (%ss elapsed)\n' \
+            "$module" "$((SECONDS - module_started))"
         done < ../../module-order.tsv
       )
     '')

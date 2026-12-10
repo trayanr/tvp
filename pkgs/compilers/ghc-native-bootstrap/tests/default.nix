@@ -19,7 +19,7 @@ context.mkSuite {
       tools = [ tools.grep ];
       script = environment + ''
         test "$(${ghc} --numeric-version)" = '6.2.2'
-        # This is now the real GHC RTS, rather than the MicroHs host runtime.
+        # Exercise the native compiler's documented RTS stack control.
         test "$(${ghc} +RTS -K8M -RTS --numeric-version)" = '6.2.2'
         test -x ${package}/${layout.nativeExecutable}
         order=${package}/${layout.moduleOrder}

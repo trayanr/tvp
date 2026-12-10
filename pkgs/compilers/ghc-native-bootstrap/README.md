@@ -35,6 +35,15 @@ flags, timeouts and unsupported MicroHs RTS switches are not copied.
 Haskell interfaces impose compilation order. Independent C objects use Make
 with `NIX_BUILD_CORES`.
 
+Hosted compilation and interface decoding select MicroHs's documented
+`+RTS -K50M -RTS` stack budget, as the reference compiler-module procedure does.
+This is 50 million evaluator-stack entries (400 MB on this target), replacing
+the fixed default of 300,000 entries. The option is consumed by the MicroHs
+runtime before the GHC driver sees its arguments; the separately rejected bare
+GHC `-H` and `-Rghc-timing` flags are different interfaces. Each module's elapsed
+compilation/interface-decoding seconds are printed to the build log, without
+embedding timing data in the installed artifact.
+
 | Interface or feature | Construction scope |
 | --- | --- |
 | Batch compiler, optimizer and via-C backend | All220 original selected modules compiled to native code |
