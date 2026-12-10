@@ -39,6 +39,7 @@ original version rules omit the patchlevel.
 | Haskell98, arrays, collections, parser and pretty-print modules | All original base modules |
 | Integer arithmetic | Actual target RTS and GMP6.1.2 headers/library |
 | Files, directories, environment, handles and process execution | Original Haskell and native cbits |
+| `System.system` command shell | Declared TVP Bash executable, invoked with the original POSIX `sh` argv0 |
 | Exceptions, weak pointers and stable pointers | Original base/RTS interfaces |
 | Concurrency and MVars | Original green-thread scheduler; freshly emitted `Control.Concurrent` stub |
 | POSIX signals, CPU/calendar time, POSIX regular expressions | Original HSC modules and configured Linux libc integrations |
@@ -63,6 +64,17 @@ complete base sources and generated interfaces/C/objects are installed with the
 licenses. Compilation and installation precede the artifact split; final output
 copying and path auditing follow it. Automatic installed consumers exercise the
 final package. Local validation is source-only or evaluation-only.
+
+The original `cbits/system.c` calls `execl("/bin/sh", "sh", "-c", ...)`.
+Before native compilation, this exact source literal is bound to the declared
+runtime Bash path, with assertions that it occurs once and is fully replaced.
+The original `System.Cmd` Haskell implementation, C fork/wait behavior, argv0
+and exit-status mapping remain intact. The raw source inventory precedes this
+binding; the configured inventory records the bound source. Installed checks
+inspect that source and the actual `system.o` archive member, then exercise
+successful and nonzero commands, quoted file output, the executed shell path
+and its `sh` argv0 with an empty child search path. The existing base checks and
+all147 modules remain in place.
 
 Release discovery is registered at the official GHC source index. A discovered
 release requires its own compatible compiler/runtime qualification and a complete

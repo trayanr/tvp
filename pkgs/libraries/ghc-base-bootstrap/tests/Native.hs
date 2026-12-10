@@ -4,7 +4,10 @@ import Control.Concurrent
 import Control.Exception (evaluate, try)
 import Data.Array
 import System.CPUTime
+import System.Cmd (system)
 import System.Directory
+import System.Environment (getEnv)
+import System.Exit (ExitCode(..))
 import System.Mem (performGC)
 import System.Posix.Signals
 import System.Time
@@ -31,6 +34,23 @@ main = do
   check "directory" (present && "output" `elem` entries)
   check "regex" (matchRegex (mkRegex "^([a-z]+)-([a-z]+)-([0-9]+)$") "haskell-base-622"
                    == Just ["haskell", "base", "622"])
+
+  expectedShell <- getEnv "TVP_EXPECTED_SYSTEM_SHELL"
+  readlink <- getEnv "TVP_SYSTEM_READLINK"
+  success <- system "PATH=; printf '%s\\n' 'space \"quote\" $dollar;*' > 'base-fixture/system output'"
+  check "system success" (success == ExitSuccess)
+  output <- readFile "base-fixture/system output"
+  check "system quoting and file output" (output == "space \"quote\" $dollar;*\n")
+  status <- system ("PATH=; '" ++ readlink ++ "' /proc/$$/exe > base-fixture/system-shell; "
+                    ++ "printf '%s\\n' \"$0\" > base-fixture/system-argv0; exit 23")
+  check "system nonzero exit status" (status == ExitFailure 23)
+  actualShell <- readFile "base-fixture/system-shell"
+  check "system declared shell" (actualShell == expectedShell ++ "\n")
+  argv0 <- readFile "base-fixture/system-argv0"
+  check "system POSIX shell argv0" (argv0 == "sh\n")
+  removeFile "base-fixture/system output"
+  removeFile "base-fixture/system-shell"
+  removeFile "base-fixture/system-argv0"
   removeFile "base-fixture/output"
   removeDirectory "base-fixture"
 

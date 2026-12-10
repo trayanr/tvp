@@ -73,6 +73,7 @@ in
     gmpCompatibility = "6.1.2-pre-lazy-zero-limbs";
     integerArithmetic = true;
     filesystemAndIO = true;
+    systemShell = "declared-bash-as-sh";
     exceptionsAndWeakPointers = true;
     greenThreadConcurrency = true;
     posixSignals = true;
@@ -111,6 +112,7 @@ in
   };
   runtime = {
     compiler = tools.gcc;
+    shell = tools.bash;
     libraries = [
       final.ghc
       final.rts
@@ -146,6 +148,20 @@ in
         printf '%s\n' 'The ELF RTS root selection requires symbols without a leading underscore.' >&2
         exit 1
       fi
+      # Bind the original process provider before compiling its Cbits object.
+      # Keep argv0="sh", the original fork/wait logic and POSIX shell semantics.
+      system_call='execl("/bin/sh", "sh", "-c", cmd, NULL);'
+      bound_system_call='execl("${final.runtime.shell}/bin/bash", "sh", "-c", cmd, NULL);'
+      test "$(${tools.grep}/bin/grep -o -F "$system_call" libraries/base/cbits/system.c | wc -l)" = 1
+      ${tools.sed}/bin/sed -i \
+        's@execl("/bin/sh", "sh", "-c", cmd, NULL);@execl("${final.runtime.shell}/bin/bash", "sh", "-c", cmd, NULL);@' \
+        libraries/base/cbits/system.c
+      if ${tools.grep}/bin/grep -F "$system_call" libraries/base/cbits/system.c; then
+        printf '%s\n' 'System.system still refers to an ambient shell.' >&2
+        exit 1
+      fi
+      test "$(${tools.grep}/bin/grep -o -F "$bound_system_call" libraries/base/cbits/system.c | wc -l)" = 1
+      sha256sum libraries/base/cbits/system.c >> configured-inputs.sha256
       # Only authored boot interfaces survive: generated interfaces, C and
       # native objects must come from this compiler and these target headers.
       find libraries/base -type f \( -name '*.hi' -o -name '*.hc' -o -name '*.o' \) -delete

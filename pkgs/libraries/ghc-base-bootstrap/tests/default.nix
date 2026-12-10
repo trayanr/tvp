@@ -51,6 +51,20 @@ context.mkSuite {
         test "$(sort -u members | wc -l)" = 148
         ${tools.grep}/bin/grep -F -x Control_Concurrent_stub.o members >&2
         test -s ${package}/${layout.cbitsArchive}
+        system_call='execl("${package.specification.runtime.shell}/bin/bash", "sh", "-c", cmd, NULL);'
+        test "$(${tools.grep}/bin/grep -o -F "$system_call" ${modules}/cbits/system.c | wc -l)" = 1
+        if ${tools.grep}/bin/grep -F '"/bin/sh"' ${modules}/cbits/system.c; then
+          printf '%s\n' 'Installed System.system source retains an ambient shell.' >&2
+          exit 1
+        fi
+        ${tools.binutils}/bin/ar p ${package}/${layout.cbitsArchive} system.o > system.o
+        test -s system.o
+        ${tools.binutils}/bin/strings -a system.o > system.strings
+        ${tools.grep}/bin/grep -x -F '${package.specification.runtime.shell}/bin/bash' system.strings >&2
+        if ${tools.grep}/bin/grep -x -F /bin/sh system.strings; then
+          printf '%s\n' 'Installed System.system object retains an ambient shell.' >&2
+          exit 1
+        fi
         for name in GHC.PrimopWrappers System.CPUTime System.Time System.Posix.Signals Text.Regex.Posix; do
           stem=${modules}/"''${name//./\/}"
           ${host}/bin/ghc-bootstrap -B${top} --show-iface "$stem.hi" > module.iface
@@ -63,6 +77,8 @@ context.mkSuite {
     native = {
       tools = [ tools.gcc ];
       script = ''
+        export TVP_EXPECTED_SYSTEM_SHELL=${package.specification.runtime.shell}/bin/bash
+        export TVP_SYSTEM_READLINK=${tools.coreutils}/bin/readlink
         cp ${./Native.hs} Main.hs
         ${native "base-check"}
       '';
