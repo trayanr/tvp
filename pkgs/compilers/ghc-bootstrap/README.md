@@ -21,6 +21,7 @@ uses genuine `__MHS__` branches; it never claims that MicroHs is a GHC release.
 | Process execution | Original `rawSystem.c` argument vectors and wait-status handling |
 | SIGINT/SIGQUIT and compiler exceptions | Real MicroHs signal callbacks and typed exceptions |
 | GHC host RTS `-H` / `-Rghc-timing` | Rejected with an explicit unsupported-profile diagnostic |
+| Compiler host SCC cost-centre profiling | Unsupported by MicroHs0.17; labels and expressions retained as equivalent SCC pragmas for native GHC |
 | Unregistered target C generation | Selected construction profile |
 | x86_64 native code generator | Excluded by upstream 6.2.2 architecture support |
 | GHCi and Template Haskell | Excluded from this host profile, following the original non-interpreter source selection |

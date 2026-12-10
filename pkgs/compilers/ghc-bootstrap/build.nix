@@ -73,6 +73,7 @@ in
     targetRuntimeAndLibraries = false;
     nativeGhcFixedPoint = false;
     hostRuntimeControls = "reject-unsupported-GHC-RTS-flags";
+    hostCostCentreProfiling = false;
     documentationSources = true;
   };
   environment = {

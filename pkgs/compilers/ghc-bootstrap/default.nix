@@ -46,6 +46,10 @@ let
             file = ./patches/0010-explicit-composition-spacing.patch;
             reason = "Spell authored function composition with spaces so the MicroHs host does not select record-dot syntax, retaining the original functions, operators and native-only branches.";
           }
+          {
+            file = ./patches/0011-portable-cost-centre-pragmas.patch;
+            reason = "Express the compiler's legacy self-profiling annotations as equivalent SCC pragmas, preserving labels and expressions for native GHC while the MicroHs host ignores unsupported cost-centre accounting.";
+          }
         ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {
