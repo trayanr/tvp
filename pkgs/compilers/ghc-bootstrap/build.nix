@@ -85,6 +85,9 @@ in
       tools.python
       tools.perl
       tools.gnumake
+      tools.sed
+      tools.grep
+      tools.findutils
       tools.diffutils
     ];
     libraries = [ ];

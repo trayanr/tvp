@@ -12,7 +12,7 @@ let
           }
           {
             file = ./patches/0002-target-configuration.patch;
-            reason = "Admit the explicitly declared MicroHs source host to original configure without claiming a GHC compiler or an intermediate-C bootstrap.";
+            reason = "Admit the explicitly declared MicroHs source host to original configure without claiming a GHC compiler or an intermediate-C bootstrap. Use the declared configuration shell for canonical platform helpers instead of an ambient /bin/sh.";
           }
           {
             file = ./patches/0003-hosted-algorithms.patch;

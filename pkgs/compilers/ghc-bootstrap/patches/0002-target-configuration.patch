@@ -1,5 +1,18 @@
 --- a/configure.ac
 +++ b/configure.ac
+@@ -53,9 +53,9 @@
+ fi
+ 
+ dnl ** canonicalize platform names
+-BuildPlatform=`/bin/sh $srcdir/config.sub $build` || exit 1
+-HostPlatform=`/bin/sh $srcdir/config.sub $host` || exit 1
+-TargetPlatform=`/bin/sh $srcdir/config.sub $target` || exit 1
++BuildPlatform=`"$SHELL" "$srcdir/config.sub" "$build"` || exit 1
++HostPlatform=`"$SHELL" "$srcdir/config.sub" "$host"` || exit 1
++TargetPlatform=`"$SHELL" "$srcdir/config.sub" "$target"` || exit 1
+ 
+ if test x"$TargetPlatform" != x"$HostPlatform" ; then
+     echo "GHC configuration does not support differing host/target (i.e., cross-compiling)"
 @@ -569,7 +569,27 @@
  fi;
  
@@ -41,6 +54,19 @@
    --enable-hc-boot
          Boot the Glasgow Haskell Compiler from intermediate .hc files.
          (This option is mostly of interest to porters.)
+@@ -1454,9 +1457,9 @@
+     host=$target
+ fi
+ 
+-BuildPlatform=`/bin/sh $srcdir/config.sub $build` || exit 1
+-HostPlatform=`/bin/sh $srcdir/config.sub $host` || exit 1
+-TargetPlatform=`/bin/sh $srcdir/config.sub $target` || exit 1
++BuildPlatform=`"$SHELL" "$srcdir/config.sub" "$build"` || exit 1
++HostPlatform=`"$SHELL" "$srcdir/config.sub" "$host"` || exit 1
++TargetPlatform=`"$SHELL" "$srcdir/config.sub" "$target"` || exit 1
+ 
+ if test x"$TargetPlatform" != x"$HostPlatform" ; then
+     echo "GHC configuration does not support differing host/target (i.e., cross-compiling)"
 @@ -2101,7 +2104,27 @@
  fi;
  fi;
