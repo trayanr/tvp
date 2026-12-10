@@ -78,7 +78,7 @@ def environment(config):
     # Private shims freeze exact host Nix entrypoint spelling (nix-store is
     # commonly a symlink to nix). Other host interfaces are invoked absolutely.
     return dict(config["environment"], PATH=str(Path(config["bin"])) + ":" + config["environment"].get("PATH", ""),
-                PYTHONDONTWRITEBYTECODE="1", LC_ALL="C", LANG="C", LANGUAGE="C")
+                PYTHONDONTWRITEBYTECODE="1")
 
 
 def unit_show(config, unit):

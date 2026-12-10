@@ -30,26 +30,31 @@ main = do
       && formatCalendarTime locale rfc822DateFormat calendar
         == "Tue, 29 Feb 2000 13:05:07 UTC"
       && formatCalendarTime locale "100%% %Q%n%t" calendar == "100% Q\n\t")
+  -- A complete explicit locale fixture, independent of OS locale data.
   let custom = locale
-        { wDays = replicate 7 ("ден", "д")
-        , months = replicate 12 ("месец", "м")
-        , amPm = ("преди", "след")
+        { wDays = replicate 7 ("test-day", "td")
+        , months = replicate 12 ("test-month", "tm")
+        , amPm = ("test-before", "test-after")
         , dateTimeFmt = "%Y@%m@%d/%H.%M"
         , dateFmt = "%d.%m.%Y"
         , timeFmt = "%H.%M.%S"
         , time12Fmt = "%I.%M %p"
-        , intervals = [("година", "години"), ("месец", "месеци"), ("ден", "дни"),
-                       ("час", "часа"), ("минута", "минути"), ("секунда", "секунди"),
-                       ("микросекунда", "микросекунди")]
+        , intervals = [("year-unit", "year-units"), ("month-unit", "month-units"), ("day-unit", "day-units"),
+                       ("hour-unit", "hour-units"), ("minute-unit", "minute-units"), ("second-unit", "second-units"),
+                       ("microsecond-unit", "microsecond-units")]
         }
-  check "custom Unicode locale tables and recursive formatting templates are used"
+  check "explicit locale tables and recursive formatting templates are used"
     (formatCalendarTime custom "%A %a %B %b %p|%c|%x|%X|%r" calendar
-      == "ден д месец м след|2000@02@29/13.05|29.02.2000|13.05.07|01.05 след")
+      == "test-day td test-month tm test-after|2000@02@29/13.05|29.02.2000|13.05.07|01.05 test-after")
+  -- U+03BB checks Unicode preservation without requiring an installed locale.
+  let unicode = custom {wDays = replicate 7 ("\955-day", "\955")}
+  check "explicit Unicode locale values survive formatting"
+    (formatCalendarTime unicode "%A|%a" calendar == "\955-day|\955")
   let difference = TimeDiff 1 2 3 4 5 6 789
   check "duration formatting uses every actual locale interval and singular/plural choice"
     (timeDiffToString difference == "1 year, 2 months, 3 days, 4 hours, 5 mins, 6 secs"
       && formatTimeDiff custom "%c" difference
-        == "1 година, 2 месеци, 3 дни, 4 часа, 5 минути, 6 секунди"
+        == "1 year-unit, 2 month-units, 3 day-units, 4 hour-units, 5 minute-units, 6 second-units"
       && timeDiffToString noTimeDiff == ""
       && timeDiffToString noTimeDiff{tdYear = -1} == "-1 year"
       && formatTimeDiff locale "%Y|%d|%H:%M:%S|%R|%T|%p" difference

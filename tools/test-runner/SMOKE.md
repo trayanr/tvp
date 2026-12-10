@@ -5,12 +5,6 @@ repository [testing policy](../../TESTING.md): a couple of useful checks per
 package or representative builder. Catalogue mode covers every supported
 release and PHP extension pair. Full upstream suites remain opt-in.
 
-CLI and Nix diagnostics use the C locale, including supervised workers, regardless
-of the caller's locale. Owned package tests start with a clean environment and
-default to `LC_ALL=C` and `TZ=UTC`. A locale-sensitive test declares its override
-through `environment.values.LC_ALL` and supplies any required locale data as a
-test dependency; it does not depend on the machine's installed locales.
-
 ```sh
 nix run .#test -- all
 # Terminal JSON for automation:

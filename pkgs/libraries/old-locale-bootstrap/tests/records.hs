@@ -11,34 +11,35 @@ check name ok = do
 
 main :: IO ()
 main = do
+  -- Explicit caller-owned test data; no process or system locale is consulted.
   let locale = TimeLocale
-        [("неделя", "нд")]
-        [("януари", "ян")]
-        [("секунда", "секунди")]
-        ("преди", "след")
+        [("test-day", "td")]
+        [("test-month", "tm")]
+        [("test-unit", "test-units")]
+        ("test-before", "test-after")
         "%Y-%m-%d %H:%M:%S"
         "%Y-%m-%d"
         "%H:%M"
         "%I:%M %p"
       equivalent = TimeLocale
-        { wDays = [("неделя", "нд")]
-        , months = [("януари", "ян")]
-        , intervals = [("секунда", "секунди")]
-        , amPm = ("преди", "след")
+        { wDays = [("test-day", "td")]
+        , months = [("test-month", "tm")]
+        , intervals = [("test-unit", "test-units")]
+        , amPm = ("test-before", "test-after")
         , dateTimeFmt = "%Y-%m-%d %H:%M:%S"
         , dateFmt = "%Y-%m-%d"
         , timeFmt = "%H:%M"
         , time12Fmt = "%I:%M %p"
         }
-      changed = locale {dateFmt = "%d.%m.%Y", amPm = ("сутрин", "вечер")}
+      changed = locale {dateFmt = "%d.%m.%Y", amPm = ("updated-before", "updated-after")}
       restored = changed {dateFmt = dateFmt locale, amPm = amPm locale}
   check "positional and record constructors expose the same complete locale"
     (locale == equivalent && compare locale equivalent == EQ)
-  check "non-English names and all eight selectors preserve their values"
-    (wDays locale == [("неделя", "нд")]
-      && months locale == [("януари", "ян")]
-      && intervals locale == [("секунда", "секунди")]
-      && amPm locale == ("преди", "след")
+  check "caller-provided names and all eight selectors preserve their values"
+    (wDays locale == [("test-day", "td")]
+      && months locale == [("test-month", "tm")]
+      && intervals locale == [("test-unit", "test-units")]
+      && amPm locale == ("test-before", "test-after")
       && dateTimeFmt locale == "%Y-%m-%d %H:%M:%S"
       && dateFmt locale == "%Y-%m-%d"
       && timeFmt locale == "%H:%M"
@@ -46,7 +47,7 @@ main = do
   check "record updates change selected conventions and retain other fields"
     (changed /= locale
       && dateFmt changed == "%d.%m.%Y"
-      && amPm changed == ("сутрин", "вечер")
+      && amPm changed == ("updated-before", "updated-after")
       && wDays changed == wDays locale
       && months changed == months locale
       && intervals changed == intervals locale

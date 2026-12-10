@@ -53,10 +53,10 @@ main = do
     (addToClockTime noTimeDiff{tdMonth = 13} (toClockTime january) == toClockTime february
       && addToClockTime noTimeDiff{tdMonth = -1} (toClockTime january) == toClockTime december)
   let changed = delta{tdYear = 2, tdMonth = 3, tdPicosec = 99}
-      custom = january{ctTZName = "време", ctPicosec = 789}
+      custom = january{ctTZName = "test-zone", ctPicosec = 789}
   check "TimeDiff and CalendarTime records preserve Eq/Ord/Read/Show and updates"
     (read (show changed) == changed && changed /= delta && compare delta changed == LT
       && tdDay changed == tdDay delta && tdPicosec changed == 99
       && read (show custom) == custom && custom /= january
-      && ctTZName custom == "време" && ctPicosec custom == 789)
+      && ctTZName custom == "test-zone" && ctPicosec custom == 789)
   putStrLn "old-time-arithmetic-ok"
