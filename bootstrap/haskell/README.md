@@ -33,3 +33,9 @@ have their own procedure and qualification boundaries.
 The entry stage also consumes the reference's static boot interfaces and
 Haskell98 facades. Explicit patches bind those facades to TVP's real providers;
 the compiler's types and imports are not reconstructed by a Python adapter.
+
+The [runtime construction recipe](../../pkgs/runtimes/ghc-rts-bootstrap/README.md)
+ports Bedini's `ghc622/nix/rts.nix` procedure and consumes his three RTS patches
+from the same pinned revision. It uses TVP's complete GenApply provider and the
+hosted compiler's measured headers, retaining the original source licenses and
+the reference license alongside the installed provenance.
