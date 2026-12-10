@@ -39,6 +39,7 @@ def exact(filename, expected):
 
 for index, value in enumerate(integers):
     exact(f"integer-wire-{index}.bin", integer_wire(value))
+exact("signed-widths.bin", struct.pack(">bhi", -1, -32768, -2147483648))
 exact("integer-sequence.bin", b"".join(map(integer_wire, integers)))
 exact("all-bytes.bin", bytes(range(256)))
 exact("file-bytes.bin", bytes(range(256)))

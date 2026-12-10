@@ -87,6 +87,9 @@ run path = do
     result <- readFastMutInt ref
     check "mutable increments return old value" (old == 11 && oldBy == 12 && result == 19)
     writeFastMutInt ref maxBound
+    dynamicBound <- readFastMutInt ref
+    check "host Int arithmetic wraps as the historical compiler requires"
+      (dynamicBound + 1 == minBound)
     beforeWrap <- incFastMutInt ref
     wrapped <- readFastMutInt ref
     check "mutable increment preserves native Int# wraparound"

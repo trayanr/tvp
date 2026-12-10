@@ -5,6 +5,7 @@ import Control.Exception (SomeException, bracket, try)
 import Control.Monad (forM_, replicateM)
 import qualified Data.Array.Byte as A
 import Data.Bits (finiteBitSize)
+import Data.Int (Int8, Int16, Int32)
 import Data.Ratio ((%))
 import Data.Word (Word, Word8, Word32)
 import FastString
@@ -25,6 +26,19 @@ memory size = B.openBinMem size (error "binary fixture: unexpected module demand
 
 main :: IO ()
 main = do
+    signed <- memory 1
+    signedStart <- B.tellBin signed
+    B.put_ signed (-1 :: Int8)
+    B.put_ signed (-32768 :: Int16)
+    B.put_ signed (-2147483648 :: Int32)
+    B.writeBinMem signed "signed-widths.bin"
+    B.seekBin signed signedStart
+    signed8 <- B.get signed
+    signed16 <- B.get signed
+    signed32 <- B.get signed
+    check "signed-width reads retain the high bit rather than overflowing"
+        (signed8 == (-1 :: Int8) && signed16 == (-32768 :: Int16)
+         && signed32 == (-2147483648 :: Int32))
     let bits = finiteBitSize (0 :: Word)
         smalls = [toInteger (minBound :: Int), -1, 0, 1, toInteger (maxBound :: Int)]
         positive = 2 ^ (2 * bits) + 2 ^ bits + 0x1234

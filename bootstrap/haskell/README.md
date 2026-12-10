@@ -4,7 +4,7 @@ Credit for the reference Haskell bootstrap design, build recipes and compatibili
 work goes to **Andrea Bedini**, author of
 [andreabedini/ghc-bootstrap](https://github.com/andreabedini/ghc-bootstrap).
 
-The reference revision reviewed for TVP is
+The reference revision selected for TVP is
 [`5ae701d7bc208637aee225dfd11d606718cf218c`](https://github.com/andreabedini/ghc-bootstrap/tree/5ae701d7bc208637aee225dfd11d606718cf218c).
 Its [package graph](https://github.com/andreabedini/ghc-bootstrap/blob/5ae701d7bc208637aee225dfd11d606718cf218c/default.nix)
 and [GHC 6.2.2 stages](https://github.com/andreabedini/ghc-bootstrap/blob/5ae701d7bc208637aee225dfd11d606718cf218c/ghc622/default.nix)
@@ -22,3 +22,10 @@ TVP's current [GHC construction recipe](../../pkgs/compilers/ghc-bootstrap/READM
 and [MicroHs recipe](../../pkgs/runtimes/microhs-bootstrap/README.md) remain with
 their package families. Porting coverage and validation belong to each package's
 recipe and CI evidence.
+
+The GHC 6.2.2 entry builder consumes the pinned archive through TVP's source
+factory, applies the upstream compiler patch series, and then applies its
+explicit provider adaptation. No upstream Nix expression or Nixpkgs package set
+is imported. The installed source inventory records the archive identity, patch
+order and consumed file hashes. Later native bootstrap stages and compiler eras
+have their own procedure and qualification boundaries.

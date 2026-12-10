@@ -14,6 +14,9 @@
   happy,
   alex,
   genprimopcode,
+  referenceSource,
+  referenceRevision,
+  referenceHash,
   patches ? [ ],
 }:
 final:
@@ -47,6 +50,9 @@ in
     happy
     alex
     genprimopcode
+    referenceSource
+    referenceRevision
+    referenceHash
     patches
     ;
   inherit (tools) bash coreutils;
@@ -61,6 +67,9 @@ in
     target = "x86_64-linux-lp64";
     compilerIdentity = "GHC-6.2.2";
     hostCompiler = "MicroHs-0.17.0.0";
+    bootstrapProcedure = "andreabedini/ghc-bootstrap:ghc622/stage1";
+    referenceCompatibility = "complete-upstream-patch-series-with-TVP-provider-adaptation";
+    wrappingHostInt = true;
     externalBinaryHaskellSeed = false;
     authoredParsersRegenerated = true;
     targetFacts = "original-configure-and-independent-C-probes";
@@ -90,12 +99,22 @@ in
       tools.grep
       tools.findutils
       tools.diffutils
+      tools.patch
+      tools.gnutar
+      tools.gzip
     ];
     libraries = [ ];
   };
   runtime = {
     compiler = tools.gcc;
     libraries = [ final.microhs ] ++ providers;
+  };
+  tvp.referenceSource = {
+    inherit (final) referenceRevision referenceHash;
+    url = "https://codeload.github.com/andreabedini/ghc-bootstrap/tar.gz/${final.referenceRevision}";
+    author = "Andrea Bedini";
+    role = "GHC 6.2.2 bootstrap compatibility patches and documentation";
+    importsNixpkgs = false;
   };
   plan = steps.sequence [
     (steps.unpack {
@@ -104,6 +123,15 @@ in
     })
     (command "ghc-bootstrap.authored-source-inventory" ''
       ${tools.python}/bin/python3 -B ${./prepare.py} . '${final.version}' --phase inventory
+    '')
+    (command "ghc-bootstrap.reference-sources" ''
+      mkdir bootstrap-reference
+      tar -xzf ${final.referenceSource} --strip-components=1 -C bootstrap-reference
+      ${tools.python}/bin/python3 -B ${./reference.py} . \
+        --revision '${final.referenceRevision}' --archive-sha256 '${final.referenceHash}'
+      for patch in bootstrap-reference/ghc622/patches/*.patch; do
+        ${tools.patch}/bin/patch --batch --fuzz=0 -p1 < "$patch"
+      done
     '')
     {
       name = "ghc-bootstrap.patch";
@@ -141,7 +169,7 @@ in
       (cd compiler-prepared
         MHSCPPHS=${final.cpphs}/bin/cpphs ${final.microhs}/bin/mhs -z -a -i -i. \
           ${moduleFlags} -i${final.microhs}/lib Main -o../ghc-hosted.c)
-      ${tools.gcc}/bin/gcc -std=gnu11 -O2 -D_GNU_SOURCE \
+      ${tools.gcc}/bin/gcc -std=gnu11 -O2 -fwrapv -D_GNU_SOURCE \
         -I${final.microhs}/src/runtime -I${final.microhs}/src/runtime/unix \
         -I${final.directory}/include/ghc-directory-bootstrap \
         -I${final.oldTime}/include/old-time-bootstrap \
@@ -167,6 +195,10 @@ in
       cp source-inventory.json compiler-source-manifest.json "$out/share/doc/ghc-bootstrap/"
       cp -r reconstruction "$out/share/doc/ghc-bootstrap/source"
       cp ${./README.md} "$out/share/doc/ghc-bootstrap/TVP.md"
+      cp bootstrap-reference/README.md "$out/share/doc/ghc-bootstrap/REFERENCE.md"
+      cp bootstrap-reference/LICENSE "$out/share/licenses/ghc-bootstrap/Andrea-Bedini-BSD-3-Clause"
+      cp bootstrap-reference/ghc622/README.md "$out/share/doc/ghc-bootstrap/REFERENCE-GHC622.md"
+      cp bootstrap-reference/provenance.json "$out/share/doc/ghc-bootstrap/reference-provenance.json"
       cp ghc/LICENSE "$out/share/licenses/ghc-bootstrap/GHC-LICENSE"
       cp libraries/base/LICENSE "$out/share/licenses/ghc-bootstrap/base-LICENSE"
       ${tools.python}/bin/python3 -B ${./install.py} . "$out" \

@@ -28,7 +28,7 @@ command = [args.microhs + '/bin/mhs', '-a', '-i', '-i.']
 flags = ['-i' + p for p in paths]
 # Consumers compile actual installed compiler modules with the same declared
 # native interface; no handwritten FFI comb table or installed replacement code.
-options = ['-optc', '-D_GNU_SOURCE', '-optc', '-I' + args.directory + '/include/ghc-directory-bootstrap',
+options = ['-optc', '-fwrapv', '-optc', '-D_GNU_SOURCE', '-optc', '-I' + args.directory + '/include/ghc-directory-bootstrap',
            '-optc', '-I' + args.old_time + '/include/old-time-bootstrap',
            '-optc', '-include', '-optc', 'tvp_ghc_directory.h',
            '-optc', '-include', '-optc', 'HsTime.h',

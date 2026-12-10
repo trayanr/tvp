@@ -5,6 +5,21 @@ bundle with the source-built MicroHs 0.17 host. It is an intermediate constructi
 compiler for the source route tracked in #491, a prerequisite of ShellCheck #473.
 It is not a native GHC installation with target libraries.
 
+The complete era procedure is in `build-6.2.2.nix`. It translates Andrea Bedini's
+[ghc-bootstrap GHC 6.2.2 entry stage](https://github.com/andreabedini/ghc-bootstrap/tree/5ae701d7bc208637aee225dfd11d606718cf218c/ghc622)
+to TVP's owned builder, source factories, declared providers and artifact/final
+split. The reference archive is pinned by revision and SHA256. Its complete
+19-patch compiler series is applied before the TVP provider adaptation. The
+upstream Nix expressions are not evaluated, and this recipe introduces no
+Nixpkgs input. [Attribution and licensing](../../../bootstrap/haskell/README.md)
+are retained in the tree and installed output.
+
+TVP retains real source-owned byte arrays, string/pointer operations, binary
+serialization, filesystem and time providers, signals and exception handling.
+The reference's temporary placeholder interfaces do not replace them. The host
+runtime selects wrapping machine-Int arithmetic, as the historical compiler
+requires; the installed SDK compiler uses the same runtime configuration.
+
 The build retains the original source and licenses, removes shipped generated
 compiler outputs, regenerates the three Happy parsers and Alex lexer, and derives
 primitive-operation tables from the original declarations. Native target facts
@@ -22,6 +37,7 @@ uses genuine `__MHS__` branches; it never claims that MicroHs is a GHC release.
 | SIGINT/SIGQUIT and compiler exceptions | Real MicroHs signal callbacks and typed exceptions |
 | GHC host RTS `-H` / `-Rghc-timing` | Rejected with an explicit unsupported-profile diagnostic |
 | Compiler host SCC cost-centre profiling | Unsupported by MicroHs0.17; labels and expressions retained as equivalent SCC pragmas for native GHC |
+| Host integer arithmetic | Wrapping machine Int; signed-width binary reads preserve high bits |
 | Unregistered target C generation | Selected construction profile |
 | x86_64 native code generator | Excluded by upstream 6.2.2 architecture support |
 | GHCi and Template Haskell | Excluded from this host profile, following the original non-interpreter source selection |
@@ -44,6 +60,13 @@ or evaluation-only; they do not establish that the construction compiler works.
 Compilation and installation precede the artifact split; output relocation,
 stripping and lookup-path auditing follow it. Installed tests depend on the final
 output. Test-only edits do not rebuild production.
+
+The next construction procedures remain separate work: native RTS, native
+base/Haskell98, the first native compiler, and native rebuilding/fixed-point
+qualification before ordinary installed GHC and later release eras. The hosted
+stage does not certify those outputs. Each procedure selects its actual earlier
+compiler, generator and library providers; a later version uses a complete
+versioned builder when its procedure changes.
 
 The family declares release discovery at the official GHC download index,
 including stable source-bundle versions across release lines. Discovery does not

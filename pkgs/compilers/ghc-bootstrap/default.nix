@@ -4,63 +4,23 @@ let
   versionTable = tvp.lib.packages.mkTable [
     {
       def = {
-        builder = ./build.nix;
+        builder = ./build-6.2.2.nix;
+        opts = {
+          referenceRevision = "5ae701d7bc208637aee225dfd11d606718cf218c";
+          referenceHash = "1161ea13ec299d0e32e606fe0f07be30ad17d4934a0c3125f2b828951ea137aa";
+          referenceSource =
+            (tvp.lib.sources.archive {
+              url = "https://codeload.github.com/andreabedini/ghc-bootstrap/tar.gz/5ae701d7bc208637aee225dfd11d606718cf218c";
+            })
+              {
+                version = "5ae701d7bc208637aee225dfd11d606718cf218c";
+                sha256 = "1161ea13ec299d0e32e606fe0f07be30ad17d4934a0c3125f2b828951ea137aa";
+              };
+        };
         patches = [
           {
-            file = ./patches/0001-microhs-core-data.patch;
-            reason = "Use real boxed MicroHs bytes, buffers, interning and mutable counters in explicit host branches while preserving native GHC implementations.";
-          }
-          {
-            file = ./patches/0002-target-configuration.patch;
-            reason = "Admit the explicitly declared MicroHs source host to original configure without claiming a GHC compiler or an intermediate-C bootstrap. Use the declared configuration shell for canonical platform helpers instead of an ambient /bin/sh.";
-          }
-          {
-            file = ./patches/0003-hosted-algorithms.patch;
-            reason = "Port primitive representation operations to the actual portable host interfaces, retain configured target limits and exact native floating bit patterns.";
-          }
-          {
-            file = ./patches/0004-hosted-io-and-exceptions.patch;
-            reason = "Preserve raw binary interface encoding, typed compiler exceptions, real signals and shell-free external commands; reject unsupported host RTS controls.";
-          }
-          {
-            file = ./patches/0005-modern-monads.patch;
-            reason = "Express the five compiler monads through modern Functor/Applicative and MonadFail while preserving their original sequencing and failure behavior.";
-          }
-          {
-            file = ./patches/0006-configure-type-and-linker-probes.patch;
-            reason = "Detect and include wchar.h in original type probes so wint_t is genuinely measured; compile a prototyped linker fixture with declared flags instead of falsely rejecting ld -x under modern C defaults.";
-          }
-          {
-            file = ./patches/0007-portable-export-separators.patch;
-            reason = "Remove empty export entries accepted by historical GHC but not the MicroHs host, preserving every exported identifier and source implementation.";
-          }
-          {
-            file = ./patches/0008-explicit-io-block-layout.patch;
-            reason = "Keep the original three TMPDIR actions in one explicit do block when legacy IO.try is routed to the longer typed IO.tryIOError identifier; preserve environment lookup, directory selection and exception fallback.";
-          }
-          {
-            file = ./patches/0009-host-foreign-import-order.patch;
-            reason = "Use the MicroHs host's safety-before-symbol foreign-import syntax for rawSystem while preserving its unsafe annotation, native branch, exact type and original argument-vector implementation.";
-          }
-          {
-            file = ./patches/0010-explicit-composition-spacing.patch;
-            reason = "Spell authored function composition with spaces so the MicroHs host does not select record-dot syntax, retaining the original functions, operators and native-only branches.";
-          }
-          {
-            file = ./patches/0011-portable-cost-centre-pragmas.patch;
-            reason = "Express the compiler's legacy self-profiling annotations as equivalent SCC pragmas, preserving labels and expressions for native GHC while the MicroHs host ignores unsupported cost-centre accounting.";
-          }
-          {
-            file = ./patches/0012-coercion-operator-prelude-scope.patch;
-            reason = "Select the original TcHsSyn coercion operator in its four typechecker consumers by hiding the modern Prelude operator only for the MicroHs host; retain genuine Functor uses and native compiler imports.";
-          }
-          {
-            file = ./patches/0013-portable-import-separators.patch;
-            reason = "Remove empty import entries accepted by historical GHC but not the MicroHs host, preserving every imported identifier, selection and qualification.";
-          }
-          {
-            file = ./patches/0014-interface-exception-carrier.patch;
-            reason = "Match the hosted interface reader's signature to the actual SomeException carrier returned by Panic.tryMost, preserving the native Exception signature and all recovery/rethrow behavior.";
+            file = ./patches/tvp-reference-provider-integration.patch;
+            reason = "Adapt the complete pinned upstream GHC 6.2.2 patch series to TVP's real byte-array, string, filesystem, binary and exception providers; preserve the existing installed assertions and explicit MicroHs admission.";
           }
         ];
         deps = {

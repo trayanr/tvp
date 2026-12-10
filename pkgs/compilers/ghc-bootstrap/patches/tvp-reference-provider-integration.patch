@@ -1,0 +1,3950 @@
+GHC 6.2.2: TVP provider integration after ghc-bootstrap reference patches
+
+Applies after all ghc622/patches from Andrea Bedini's ghc-bootstrap, revision
+5ae701d7bc208637aee225dfd11d606718cf218c. See bootstrap/haskell/README.md.
+
+Keep the checked TVP MicroHs source SDKs and real byte/pointer/binary/signal
+interfaces instead of the reference's deliberately partial construction shims.
+Select host-specific branches through __MHS__, preserve native GHC branches,
+and leave HsVersions aliases to prepare.py's checked source adaptation.
+Retain the upstream source-location strictness, numeric narrowing, source-byte
+handling and syntax fixes; retain equivalent SCC labels as native pragmas.
+
+Derived GHC source remains under the original GHC license.
+
+--- a/aclocal.m4
++++ b/aclocal.m4
+@@ -387,9 +387,9 @@
+ AC_DEFUN(FPTOOLS_LD_X,
+ [AC_CACHE_CHECK([whether ld understands -x], fptools_cv_ld_x,
+ [
+-echo 'foo() {}' > conftest.c
+-${CC-cc} -c conftest.c
+-if ${LdCmd} -r -x -o foo.o conftest.o; then
++echo 'int foo(void) { return 0; }' > conftest.c
++if ${CC-cc} $CPPFLAGS $CFLAGS -c conftest.c &&
++   ${LdCmd} -r -x -o foo.o conftest.o; then
+    fptools_cv_ld_x=yes
+ else
+    fptools_cv_ld_x=no
+@@ -738,6 +738,10 @@
+ CPPFLAGS="$CPPFLAGS $X_CFLAGS"
+ AC_TRY_RUN([#include <stdio.h>
+ #include <stddef.h>
++
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
+ 
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+--- a/configure
++++ b/configure
+@@ -849,6 +849,9 @@
+ Optional Features:
+   --disable-FEATURE       do not include FEATURE (same as --enable-FEATURE=no)
+   --enable-FEATURE[=ARG]  include FEATURE [ARG=yes]
++  --enable-tvp-microhs-host
++        Configure C target facts for the explicitly declared MicroHs source host.
++
+   --enable-hc-boot
+         Boot the Glasgow Haskell Compiler from intermediate .hc files.
+         (This option is mostly of interest to porters.)
+@@ -1454,9 +1457,9 @@
+     host=$target
+ fi
+ 
+-BuildPlatform=`/bin/sh $srcdir/config.sub $build` || exit 1
+-HostPlatform=`/bin/sh $srcdir/config.sub $host` || exit 1
+-TargetPlatform=`/bin/sh $srcdir/config.sub $target` || exit 1
++BuildPlatform=`"$SHELL" "$srcdir/config.sub" "$build"` || exit 1
++HostPlatform=`"$SHELL" "$srcdir/config.sub" "$host"` || exit 1
++TargetPlatform=`"$SHELL" "$srcdir/config.sub" "$target"` || exit 1
+ 
+ if test x"$TargetPlatform" != x"$HostPlatform" ; then
+     echo "GHC configuration does not support differing host/target (i.e., cross-compiling)"
+@@ -2101,7 +2104,27 @@
+ fi;
+ fi;
+ 
+-if test "$BootingFromHc" = "NO" -a "$WithGhc" = "" -a -d "$srcdir/ghc"; then
++# Explicit TVP source-hosted admission; leave both .hc bootstrap flags unchanged.
++if test "${enable_tvp_microhs_host+set}" = set; then
++  case "$enable_tvp_microhs_host" in
++    yes|no) tvp_microhs_host="$enable_tvp_microhs_host" ;;
++    *) echo "--enable-tvp-microhs-host accepts yes or no" >&2; exit 1 ;;
++  esac
++else
++  tvp_microhs_host=no
++fi
++if test "$tvp_microhs_host" = yes; then
++  if test "$WithGhc" != "" -o "$WithHc" = "" -o "$BootingFromHc" != NO; then
++    echo "MicroHs hosting requires --with-ghc=, an explicit --with-hc, and no .hc boot" >&2
++    exit 1
++  fi
++  case `"$WithHc" --version` in
++    "MicroHs, version "*) ;;
++    *) echo "the declared source host is not MicroHs" >&2; exit 1 ;;
++  esac
++fi
++
++if test "$BootingFromHc" = "NO" -a "$WithGhc" = "" -a -d "$srcdir/ghc" -a "$tvp_microhs_host" != yes; then
+ { { echo "$as_me:$LINENO: error: GHC is required unless bootstrapping from .hc files." >&5
+ echo "$as_me: error: GHC is required unless bootstrapping from .hc files." >&2;}
+    { (exit 1); exit 1; }; }
+@@ -5376,7 +5399,7 @@
+ 
+ 
+ 
+-for ac_header in Files.h arpa/inet.h assert.h console.h ctype.h dirent.h errno.h fcntl.h float.h ftw.h grp.h ieee754.h inttypes.h limits.h locale.h malloc.h memory.h nlist.h pascal.h pwd.h sgtty.h siginfo.h signal.h stat.h stdint.h stdlib.h stddef.h stdarg.h string.h sys/fault.h sys/file.h sys/ioctl.h sys/limits.h sys/mman.h sys/param.h sys/procfs.h sys/resource.h sys/signal.h sys/socket.h netdb.h netinet/in.h netinet/tcp.h sys/stat.h sys/syscall.h sys/time.h sys/timeb.h sys/timers.h sys/times.h sys/types.h sys/un.h sys/utsname.h sys/vadvise.h sys/wait.h termio.h termios.h time.h types.h unistd.h utime.h values.h bfd.h winsock.h pthread.h sys/uio.h
++for ac_header in Files.h arpa/inet.h assert.h console.h ctype.h dirent.h errno.h fcntl.h float.h ftw.h grp.h ieee754.h inttypes.h limits.h locale.h malloc.h memory.h nlist.h pascal.h pwd.h sgtty.h siginfo.h signal.h stat.h stdint.h stdlib.h stddef.h stdarg.h string.h sys/fault.h sys/file.h sys/ioctl.h sys/limits.h sys/mman.h sys/param.h sys/procfs.h sys/resource.h sys/signal.h sys/socket.h netdb.h netinet/in.h netinet/tcp.h sys/stat.h sys/syscall.h sys/time.h sys/timeb.h sys/timers.h sys/times.h sys/types.h sys/un.h sys/utsname.h sys/vadvise.h sys/wait.h termio.h termios.h time.h types.h unistd.h utime.h values.h bfd.h winsock.h pthread.h sys/uio.h wchar.h
+ do
+ as_ac_Header=`echo "ac_cv_header_$ac_header" | $as_tr_sh`
+ if eval "test \"\${$as_ac_Header+set}\" = set"; then
+@@ -17755,6 +17778,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -17883,6 +17910,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -18011,6 +18042,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -18139,6 +18174,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -18267,6 +18306,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -18395,6 +18438,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -18523,6 +18570,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -18651,6 +18702,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -18779,6 +18834,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -18908,6 +18967,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -19036,6 +19099,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -19165,6 +19232,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -19293,6 +19364,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -19421,6 +19496,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -19549,6 +19628,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -19677,6 +19760,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -19805,6 +19892,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -19933,6 +20024,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -20061,6 +20156,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -20189,6 +20288,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -20317,6 +20420,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -20445,6 +20552,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -20573,6 +20684,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -20701,6 +20816,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -20829,6 +20948,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -20957,6 +21080,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -21085,6 +21212,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -21213,6 +21344,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -21341,6 +21476,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -21469,6 +21608,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -21597,6 +21740,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -21725,6 +21872,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -21853,6 +22004,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -21981,6 +22136,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -22111,6 +22270,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -22239,6 +22402,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -22367,6 +22534,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -22495,6 +22666,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -22623,6 +22798,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -22751,6 +22930,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -22879,6 +23062,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -23007,6 +23194,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -23135,6 +23326,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -23263,6 +23458,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -23391,6 +23590,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -23519,6 +23722,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -23647,6 +23854,10 @@
+ #include <stdio.h>
+ #include <stddef.h>
+ 
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
++
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+ #endif
+@@ -23774,6 +23985,10 @@
+ /* end confdefs.h.  */
+ #include <stdio.h>
+ #include <stddef.h>
++
++#if HAVE_WCHAR_H
++# include <wchar.h>
++#endif
+ 
+ #if HAVE_SYS_TYPES_H
+ # include <sys/types.h>
+@@ -30602,9 +30817,9 @@
+   echo $ECHO_N "(cached) $ECHO_C" >&6
+ else
+ 
+-echo 'foo() {}' > conftest.c
+-${CC-cc} -c conftest.c
+-if ${LdCmd} -r -x -o foo.o conftest.o; then
++echo 'int foo(void) { return 0; }' > conftest.c
++if ${CC-cc} $CPPFLAGS $CFLAGS -c conftest.c &&
++   ${LdCmd} -r -x -o foo.o conftest.o; then
+    fptools_cv_ld_x=yes
+ else
+    fptools_cv_ld_x=no
+--- a/configure.ac
++++ b/configure.ac
+@@ -53,9 +53,9 @@
+ fi
+ 
+ dnl ** canonicalize platform names
+-BuildPlatform=`/bin/sh $srcdir/config.sub $build` || exit 1
+-HostPlatform=`/bin/sh $srcdir/config.sub $host` || exit 1
+-TargetPlatform=`/bin/sh $srcdir/config.sub $target` || exit 1
++BuildPlatform=`"$SHELL" "$srcdir/config.sub" "$build"` || exit 1
++HostPlatform=`"$SHELL" "$srcdir/config.sub" "$host"` || exit 1
++TargetPlatform=`"$SHELL" "$srcdir/config.sub" "$target"` || exit 1
+ 
+ if test x"$TargetPlatform" != x"$HostPlatform" ; then
+     echo "GHC configuration does not support differing host/target (i.e., cross-compiling)"
+@@ -569,7 +569,27 @@
+ fi;
+ 
+ dnl ** Must have GHC to build GHC, unless --enable-hc-boot is on
+-if test "$BootingFromHc" = "NO" -a "$WithGhc" = "" -a -d "$srcdir/ghc"; then
++dnl Explicit TVP source-hosted compiler admission. This does not select .hc boot.
++AC_ARG_ENABLE(tvp-microhs-host,
++[  --enable-tvp-microhs-host
++        Configure C target facts for the explicitly declared MicroHs source host.
++],
++[case "$enableval" in
++   yes|no) tvp_microhs_host="$enableval" ;;
++   *) AC_MSG_ERROR([--enable-tvp-microhs-host accepts yes or no]) ;;
++ esac],
++[tvp_microhs_host=no])
++if test "$tvp_microhs_host" = yes; then
++  if test "$WithGhc" != "" -o "$WithHc" = "" -o "$BootingFromHc" != NO; then
++    AC_MSG_ERROR([MicroHs hosting requires --with-ghc=, an explicit --with-hc, and no .hc boot])
++  fi
++  case `"$WithHc" --version` in
++    "MicroHs, version "*) ;;
++    *) AC_MSG_ERROR([the declared source host is not MicroHs]) ;;
++  esac
++fi
++
++if test "$BootingFromHc" = "NO" -a "$WithGhc" = "" -a -d "$srcdir/ghc" -a "$tvp_microhs_host" != yes; then
+ AC_MSG_ERROR([GHC is required unless bootstrapping from .hc files.])
+ fi;
+ 
+@@ -868,7 +888,7 @@
+ AC_SYS_LARGEFILE
+ 
+ dnl ** check for specific header (.h) files that we are interested in
+-AC_CHECK_HEADERS(Files.h arpa/inet.h assert.h console.h ctype.h dirent.h errno.h fcntl.h float.h ftw.h grp.h ieee754.h inttypes.h limits.h locale.h malloc.h memory.h nlist.h pascal.h pwd.h sgtty.h siginfo.h signal.h stat.h stdint.h stdlib.h stddef.h stdarg.h string.h sys/fault.h sys/file.h sys/ioctl.h sys/limits.h sys/mman.h sys/param.h sys/procfs.h sys/resource.h sys/signal.h sys/socket.h netdb.h netinet/in.h netinet/tcp.h sys/stat.h sys/syscall.h sys/time.h sys/timeb.h sys/timers.h sys/times.h sys/types.h sys/un.h sys/utsname.h sys/vadvise.h sys/wait.h termio.h termios.h time.h types.h unistd.h utime.h values.h bfd.h winsock.h pthread.h sys/uio.h)
++AC_CHECK_HEADERS(Files.h arpa/inet.h assert.h console.h ctype.h dirent.h errno.h fcntl.h float.h ftw.h grp.h ieee754.h inttypes.h limits.h locale.h malloc.h memory.h nlist.h pascal.h pwd.h sgtty.h siginfo.h signal.h stat.h stdint.h stdlib.h stddef.h stdarg.h string.h sys/fault.h sys/file.h sys/ioctl.h sys/limits.h sys/mman.h sys/param.h sys/procfs.h sys/resource.h sys/signal.h sys/socket.h netdb.h netinet/in.h netinet/tcp.h sys/stat.h sys/syscall.h sys/time.h sys/timeb.h sys/timers.h sys/times.h sys/types.h sys/un.h sys/utsname.h sys/vadvise.h sys/wait.h termio.h termios.h time.h types.h unistd.h utime.h values.h bfd.h winsock.h pthread.h sys/uio.h wchar.h)
+ AC_CHECK_HEADER(unistd.h,[AC_CHECK_FUNCS(lchown)])
+ 
+ AC_CHECK_HEADER(readline/readline.h, [HaveReadlineReadlineH=YES], [HaveReadlineReadlineH=NO])
+--- a/ghc/compiler/HsVersions.h
++++ b/ghc/compiler/HsVersions.h
+@@ -82,19 +82,8 @@
+ import qualified FastString 
+ #endif
+ 
+--- GHC 6.2.2 predates Semigroup, and defines its own (<>) for pretty-printing
+--- documents (Pretty/Outputable). Modern base exports Semigroup's (<>) from the
+--- Prelude, which makes every use in the compiler ambiguous. An explicit
+--- Prelude import suppresses the implicit one, so this hides just that name.
+--- (<$>) likewise: TcHsSyn defines its own, and modern base exports one.
+-import Prelude hiding ((<>), (<$>))
+-import GhcCompat
+-
+--- Both macros expand to an unboxed string literal ("..."#), which MicroHs does
+--- not lex. Applied to a boxed String they denote the same values: FSLIT is a
+--- FastString either way, and LitString is a FastString in the shim.
+-#define SLIT(x)	 (FastString.mkLitString x)
+-#define FSLIT(x) (FastString.mkFastString x)
++#define SLIT(x)	 (FastString.mkLitString# (x#))
++#define FSLIT(x) (FastString.mkFastString# (x#))
+ 
+ #endif /* HsVersions.h */
+ 
+--- a/ghc/compiler/absCSyn/PprAbsC.lhs
++++ b/ghc/compiler/absCSyn/PprAbsC.lhs
+@@ -67,7 +67,17 @@
+ #endif
+ 
+ import Maybe		( isJust )
++import FastTypes (FastInt, iBox)
++#ifdef __MHS__
++import Data.Word (Word32, Word64)
++import Constants (wORD_SIZE_IN_BITS)
++import Foreign.Marshal.Alloc (alloca)
++import Foreign.Ptr (castPtr)
++import Foreign.Storable (peek, peekByteOff, poke)
++import System.IO.Unsafe (unsafePerformIO)
++#else
+ import GLAEXTS
++#endif
+ import MONAD_ST
+ 
+ infixr 9 `thenTE`
+@@ -97,9 +107,9 @@
+ -- printDoc LeftMode handle (pprAbsC absC (costs absC))
+ 
+ writeRealC handle absC
+- | opt_GranMacros = printForC handle $ 
++ | opt_GranMacros = {-# SCC "writeRealC" #-} printForC handle $ 
+ 				       pprCode CStyle (pprAbsC absC (costs absC))
+- | otherwise	  = printForC handle $
++ | otherwise	  = {-# SCC "writeRealC" #-} printForC handle $
+ 				       pprCode CStyle (pprAbsC absC (panic "costs"))
+ 
+ dumpRealC :: AbstractC -> SDoc
+@@ -1365,10 +1375,10 @@
+ 	       -> (SDoc, Maybe SDoc)
+ 
+ pprRegRelative sign_wanted (SpRel off)
+-  = (pprMagicId Sp, pprSignedInt sign_wanted (I# off))
++  = (pprMagicId Sp, pprSignedInt sign_wanted (iBox off))
+ 
+ pprRegRelative sign_wanted r@(HpRel o)
+-  = let pp_Hp	 = pprMagicId Hp; off = I# o
++  = let pp_Hp	 = pprMagicId Hp; off = iBox o
+     in
+     if off == 0 then
+ 	(pp_Hp, Nothing)
+@@ -1376,7 +1386,7 @@
+ 	(pp_Hp, Just ((<>) (char '-') (int off)))
+ 
+ pprRegRelative sign_wanted (NodeRel o)
+-  = let pp_Node = pprMagicId node; off = I# o
++  = let pp_Node = pprMagicId node; off = iBox o
+     in
+     if off == 0 then
+ 	(pp_Node, Nothing)
+@@ -1401,9 +1411,9 @@
+ pprMagicId (VanillaReg pk n)
+ 				    = hcat [ pprVanillaReg n, char '.',
+ 						  pprUnionTag pk ]
+-pprMagicId (FloatReg  n)            = ptext SLIT("F") <> int (I# n)
+-pprMagicId (DoubleReg n)	    = ptext SLIT("D") <> int (I# n)
+-pprMagicId (LongReg _ n)	    = ptext SLIT("L") <> int (I# n)
++pprMagicId (FloatReg  n)            = ptext SLIT("F") <> int (iBox n)
++pprMagicId (DoubleReg n)	    = ptext SLIT("D") <> int (iBox n)
++pprMagicId (LongReg _ n)	    = ptext SLIT("L") <> int (iBox n)
+ pprMagicId Sp			    = ptext SLIT("Sp")
+ pprMagicId SpLim		    = ptext SLIT("SpLim")
+ pprMagicId Hp			    = ptext SLIT("Hp")
+@@ -1411,8 +1421,8 @@
+ pprMagicId CurCostCentre	    = ptext SLIT("CCCS")
+ pprMagicId VoidReg		    = ptext SLIT("VoidReg")
+ 
+-pprVanillaReg :: Int# -> SDoc
+-pprVanillaReg n = char 'R' <> int (I# n)
++pprVanillaReg :: FastInt -> SDoc
++pprVanillaReg n = char 'R' <> int (iBox n)
+ 
+ pprUnionTag :: PrimRep -> SDoc
+ 
+@@ -1739,18 +1749,98 @@
+ \begin{code}
+ big_doubles = (getPrimRepSize DoubleRep) /= 1
+ 
+--- The original wrote the float into an unboxed array and read the bits back
+--- as an Int (through castSTUArray, or GHC 4's MutableByteArray). MicroHs has
+--- neither; GhcCompat.castFloatToInt / castDoubleToInts do the same bit cast
+--- through Data.Float/Data.Double.
++#ifdef __MHS__
++-- Bit-preserving native reads have explicit sizes; a Float allocation is never
++-- reinterpreted as a wider host Int array.  Construction requires host=target.
++-- Convert the unsigned bit pattern directly to a target signed Integer;
++-- avoid an intermediate host Int conversion at its unsigned upper boundary.
++signedTargetWord :: Integer -> Integer
++signedTargetWord n = if n >= sign then n - modulus else n
++  where
++    sign = 2 ^ (wORD_SIZE_IN_BITS - 1)
++    modulus = 2 ^ wORD_SIZE_IN_BITS
++
++floatToWord :: CAddrMode -> CAddrMode
++floatToWord (CLit (MachFloat r)) = unsafePerformIO $ alloca $ \p -> do
++  poke p (fromRational r :: Float)
++  w <- peek (castPtr p) :: IO Word32
++  return (CLit (MachInt (signedTargetWord (toInteger w))))
++
++doubleToWords :: CAddrMode -> [CAddrMode]
++doubleToWords (CLit (MachDouble r)) = unsafePerformIO $ alloca $ \p -> do
++  poke p (fromRational r :: Double)
++  if big_doubles then do
++    w1 <- peekByteOff p 0 :: IO Word32
++    w2 <- peekByteOff p 4 :: IO Word32
++    return [CLit (MachInt (signedTargetWord (toInteger w1))),
++            CLit (MachInt (signedTargetWord (toInteger w2)))]
++  else do
++    w <- peek (castPtr p) :: IO Word64
++    return [CLit (MachInt (signedTargetWord (toInteger w)))]
++#else
++#if __GLASGOW_HASKELL__ >= 504
++newFloatArray :: (Int,Int) -> ST s (STUArray s Int Float)
++newFloatArray = newArray_
++
++newDoubleArray :: (Int,Int) -> ST s (STUArray s Int Double)
++newDoubleArray = newArray_
++
++castFloatToIntArray :: STUArray s Int Float -> ST s (STUArray s Int Int)
++castFloatToIntArray = castSTUArray
++
++castDoubleToIntArray :: STUArray s Int Double -> ST s (STUArray s Int Int)
++castDoubleToIntArray = castSTUArray
++
++writeFloatArray :: STUArray s Int Float -> Int -> Float -> ST s ()
++writeFloatArray = writeArray
++
++writeDoubleArray :: STUArray s Int Double -> Int -> Double -> ST s ()
++writeDoubleArray = writeArray
++
++readIntArray :: STUArray s Int Int -> Int -> ST s Int
++readIntArray = readArray
++
++#else
++
++castFloatToIntArray :: MutableByteArray s t -> ST s (MutableByteArray s t)
++castFloatToIntArray = return
++
++castDoubleToIntArray :: MutableByteArray s t -> ST s (MutableByteArray s t)
++castDoubleToIntArray = return
++
++#endif
+ 
+ -- floats are always 1 word
+ floatToWord :: CAddrMode -> CAddrMode
+ floatToWord (CLit (MachFloat r))
+-  = CLit (MachInt (toInteger (castFloatToInt (fromRational r))))
++  = runST (do
++	arr <- newFloatArray ((0::Int),0)
++	writeFloatArray arr 0 (fromRational r)
++	arr' <- castFloatToIntArray arr
++	i <- readIntArray arr' 0
++	return (CLit (MachInt (toInteger i)))
++    )
+ 
+ doubleToWords :: CAddrMode -> [CAddrMode]
+ doubleToWords (CLit (MachDouble r))
+-  = [ CLit (MachInt (toInteger i))
+-    | i <- castDoubleToInts big_doubles (fromRational r) ]
+-\end{code}
++  | big_doubles				-- doubles are 2 words
++  = runST (do
++	arr <- newDoubleArray ((0::Int),1)
++	writeDoubleArray arr 0 (fromRational r)
++	arr' <- castDoubleToIntArray arr
++	i1 <- readIntArray arr' 0
++	i2 <- readIntArray arr' 1
++	return [ CLit (MachInt (toInteger i1))
++	       , CLit (MachInt (toInteger i2))
++	       ]
++    )
++  | otherwise				-- doubles are 1 word
++  = runST (do
++	arr <- newDoubleArray ((0::Int),0)
++	writeDoubleArray arr 0 (fromRational r)
++	arr' <- castDoubleToIntArray arr
++	i <- readIntArray arr' 0
++	return [ CLit (MachInt (toInteger i)) ]
++    )
++#endif
++\end{code}
+--- a/ghc/compiler/basicTypes/Literal.lhs
++++ b/ghc/compiler/basicTypes/Literal.lhs
+@@ -30,6 +30,9 @@
+ 			  intPrimTy, wordPrimTy, int64PrimTy, word64PrimTy
+ 			)
+ import PrimRep		( PrimRep(..) )
++#ifdef __MHS__
++import Constants (wORD_SIZE_IN_BITS)
++#endif
+ import TcType		( Type, tcCmpType )
+ import Type		( typePrimRep )
+ import PprType		( pprParendType )
+@@ -63,7 +66,11 @@
+ 
+ \begin{code}
+ tARGET_MIN_INT, tARGET_MAX_INT, tARGET_MAX_WORD :: Integer
+-#if __GLASGOW_HASKELL__
++#if defined(__MHS__)
++-- Literal ranges belong to the configured target, not the hosting compiler.
++tARGET_MIN_INT = negate (2 ^ (wORD_SIZE_IN_BITS - 1))
++tARGET_MAX_INT = negate tARGET_MIN_INT - 1
++#elif __GLASGOW_HASKELL__
+ tARGET_MIN_INT  = toInteger (minBound :: Int)
+ tARGET_MAX_INT  = toInteger (maxBound :: Int)
+ #else
+--- a/ghc/compiler/basicTypes/OccName.lhs
++++ b/ghc/compiler/basicTypes/OccName.lhs
+@@ -53,7 +53,9 @@
+ import Outputable
+ import Binary
+ 
++#ifndef __MHS__
+ import GLAEXTS
++#endif
+ \end{code}
+ 
+ We hold both module names and identifier names in a 'Z-encoded' form
+@@ -713,9 +715,17 @@
+ 
+ isSymbolASCII c = c `elem` "!#$%&*+./<=>?@\\^|~-"
+ isSymbolISO   c = ord c `elem` (0xd7 : 0xf7 : [0xa1 .. 0xbf])
++#ifdef __MHS__
++isUpperISO c = c >= '\xc0' && c <= '\xde' && c /= '\xd7'
++#else
+ isUpperISO    (C# c#) = c# `geChar#` '\xc0'# && c# `leChar#` '\xde'# && c# `neChar#` '\xd7'#
++#endif
+ 	--0xc0 <= oc && oc <= 0xde && oc /= 0xd7 where oc = ord c
++#ifdef __MHS__
++isLowerISO c = c >= '\xdf' && c <= '\xff' && c /= '\xf7'
++#else
+ isLowerISO    (C# c#) = c# `geChar#` '\xdf'# && c# `leChar#` '\xff'# && c# `neChar#` '\xf7'#
++#endif
+ 	--0xdf <= oc && oc <= 0xff && oc /= 0xf7 where oc = ord c
+ \end{code}
+ \begin{code}
+--- a/ghc/compiler/basicTypes/SrcLoc.lhs
++++ b/ghc/compiler/basicTypes/SrcLoc.lhs
+@@ -32,7 +32,9 @@
+ import FastTypes
+ import FastString
+ 
++#ifndef __MHS__
+ import GLAEXTS		( (+#), quotInt# )
++#endif
+ \end{code}
+ 
+ %************************************************************************
+@@ -112,12 +114,12 @@
+ 
+ advanceSrcLoc :: SrcLoc -> Char -> SrcLoc
+ advanceSrcLoc (SrcLoc f l c) '\t' = SrcLoc f  l (tab c)
+-advanceSrcLoc (SrcLoc f l c) '\n' = SrcLoc f  (l +# 1#) 0#
+-advanceSrcLoc (SrcLoc f l c) _    = SrcLoc f  l (c +# 1#)
++advanceSrcLoc (SrcLoc f l c) '\n' = SrcLoc f (l +# _ILIT(1)) (_ILIT(0))
++advanceSrcLoc (SrcLoc f l c) _    = SrcLoc f l (c +# _ILIT(1))
+ 
+ -- Advance to the next tab stop.  Tabs are at column positions 0, 8, 16, etc.
+ tab :: FastInt -> FastInt
+-tab c = (c `quotInt#` 8# +# 1#) *# 8#
++tab c = (c `quotFastInt` _ILIT(8) +# _ILIT(1)) *# _ILIT(8)
+ \end{code}
+ 
+ %************************************************************************
+--- a/ghc/compiler/basicTypes/UniqSupply.lhs
++++ b/ghc/compiler/basicTypes/UniqSupply.lhs
+@@ -25,12 +25,21 @@
+ 
+ import Unique
+ 
++#ifdef __MHS__
++import FastTypes (iUnbox)
++import Data.Bits (shiftL, (.|.))
++import Data.Char (ord)
++import Data.Word (Word)
++import Data.IORef (IORef, newIORef, atomicModifyIORef')
++import System.IO.Unsafe (unsafePerformIO, unsafeInterleaveIO)
++#else
+ import GLAEXTS
+ import UNSAFE_IO	( unsafeInterleaveIO )
+ 
+ w2i x = word2Int# x
+ i2w x = int2Word# x
+ i2w_s x = (x :: Int#)
++#endif
+ \end{code}
+ 
+ 
+@@ -61,6 +70,22 @@
+ \end{code}
+ 
+ \begin{code}
++#ifdef __MHS__
++-- This counter has the same process-wide, increasing semantics as genSymZh.
++-- Atomic update prevents duplicate values when a supply is forced by a thread.
++uniqCounter :: IORef Int
++uniqCounter = unsafePerformIO (newIORef 0)
++{-# NOINLINE uniqCounter #-}
++
++mkSplitUniqSupply c = mk_supply
++  where
++    mask = (fromIntegral (ord c) :: Word) `shiftL` 24
++    mk_supply = unsafeInterleaveIO $ do
++      u <- atomicModifyIORef' uniqCounter (\n -> let n' = n + 1 in (n', n))
++      s1 <- mk_supply
++      s2 <- mk_supply
++      return (MkSplitUniqSupply (fromIntegral (mask .|. fromIntegral u)) s1 s2)
++#else
+ mkSplitUniqSupply (C# c#)
+   = let
+ #if __GLASGOW_HASKELL__ >= 503
+@@ -79,22 +104,26 @@
+ 		return (MkSplitUniqSupply uniq s1 s2)
+ 	    )
+ 
+-	-- mhs: genSymZh is the RTS's C counter, reached through a foreign import
+-	-- with the safety after the entity string, which mhs does not parse.
+-	-- GhcCompat.genSym is the same counter in an IORef.
+-	mk_unique = genSym			>>= \ u ->
+-		    return (I# (w2i (mask# `or#` (i2w u))))
++	mk_unique = genSymZh		>>= \ (W# u#) ->
++		    return (I# (w2i (mask# `or#` u#)))
+     in
+     mk_supply#
+ 
+--- foreign import ccall "genSymZh" unsafe genSymZh :: IO Word  -- mhs: replaced by GhcCompat.genSym
++foreign import ccall "genSymZh" unsafe genSymZh :: IO Word
++
++#endif
+ 
+ splitUniqSupply (MkSplitUniqSupply _ s1 s2) = (s1, s2)
+ \end{code}
+ 
+ \begin{code}
++#ifdef __MHS__
++uniqFromSupply (MkSplitUniqSupply n _ _) = mkUniqueGrimily (iUnbox n)
++uniqsFromSupply (MkSplitUniqSupply n _ s2) = mkUniqueGrimily (iUnbox n) : uniqsFromSupply s2
++#else
+ uniqFromSupply  (MkSplitUniqSupply (I# n) _ _)  = mkUniqueGrimily n
+ uniqsFromSupply (MkSplitUniqSupply (I# n) _ s2) = mkUniqueGrimily n : uniqsFromSupply s2
++#endif
+ \end{code}
+ 
+ %************************************************************************
+--- a/ghc/compiler/basicTypes/Unique.lhs
++++ b/ghc/compiler/basicTypes/Unique.lhs
+@@ -52,7 +52,12 @@
+ import Outputable
+ import FastTypes
+ 
++#ifdef __MHS__
++import Data.Bits (shiftL, shiftR, (.|.), (.&.))
++import Data.Word (Word)
++#else
+ import GLAEXTS
++#endif
+ 
+ import Char		( chr, ord )
+ \end{code}
+@@ -67,7 +72,7 @@
+ Fast comparison is everything on @Uniques@:
+ 
+ \begin{code}
+-data Unique = MkUnique Int#
++data Unique = MkUnique FastInt
+ \end{code}
+ 
+ Now come the functions which construct uniques from their pieces, and vice versa.
+@@ -77,9 +82,9 @@
+ mkUnique	:: Char -> Int -> Unique	-- Builds a unique from pieces
+ unpkUnique	:: Unique -> (Char, Int)	-- The reverse
+ 
+-mkUniqueGrimily :: Int# -> Unique		-- A trap-door for UniqSupply
+-
+-getKey		:: Unique -> Int#		-- for Var
++mkUniqueGrimily :: FastInt -> Unique		-- A trap-door for UniqSupply
++
++getKey		:: Unique -> FastInt		-- for Var
+ 
+ incrUnique	:: Unique -> Unique
+ deriveUnique	:: Unique -> Int -> Unique
+@@ -95,11 +100,11 @@
+ {-# INLINE getKey #-}
+ getKey (MkUnique x) = x
+ 
+-incrUnique (MkUnique i) = MkUnique (i +# 1#)
++incrUnique (MkUnique i) = MkUnique (i +# _ILIT(1))
+ 
+ -- deriveUnique uses an 'X' tag so that it won't clash with
+ -- any of the uniques produced any other way
+-deriveUnique (MkUnique i) delta = mkUnique 'X' (I# i + delta)
++deriveUnique (MkUnique i) delta = mkUnique 'X' (iBox i + delta)
+ 
+ -- newTagUnique changes the "domain" of a unique to a different char
+ newTagUnique u c = mkUnique c i where (_,i) = unpkUnique u
+@@ -108,6 +113,16 @@
+ 
+ -- No 64-bit bugs here, as long as we have at least 32 bits. --JSM
+ 
++#ifdef __MHS__
++mkUnique c i = MkUnique (fromIntegral (tag .|. bits))
++  where
++    tag = (fromIntegral (ord c) :: Word) `shiftL` 24
++    bits = (fromIntegral i :: Word) .&. 0x00ffffff
++
++unpkUnique (MkUnique u) =
++  (chr (fromIntegral (w `shiftR` 24)), fromIntegral (w .&. 0x00ffffff))
++  where w = fromIntegral u :: Word
++#else
+ w2i x = word2Int# x
+ i2w x = int2Word# x
+ i2w_s x = (x::Int#)
+@@ -134,6 +149,7 @@
+ #else
+     shiftr x y = shiftRL# x y
+ #endif
++#endif
+ \end{code}
+ 
+ 
+@@ -155,7 +171,7 @@
+  getUnique fs = mkUniqueGrimily (uniqueOfFS fs)
+ 
+ instance Uniquable Int where
+- getUnique (I# i#) = mkUniqueGrimily i#
++ getUnique i = mkUniqueGrimily (iUnbox i)
+ \end{code}
+ 
+ 
+@@ -231,18 +247,25 @@
+ \begin{code}
+ iToBase62 :: Int -> SDoc
+ 
+--- The original indexed an unboxed string literal ("..."#) with
+--- indexCharOffAddr# to avoid a list index. MicroHs has neither, and for a
+--- 62-element constant table the portable version is equivalent.
+-iToBase62 n
++#ifdef __MHS__
++iToBase62 n = ASSERT(n >= 0)
++  if n < 62 then char (digits !! n)
++  else let (q,r) = quotRem n 62
++       in iToBase62 q <> char (digits !! r)
++  where digits = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
++#else
++iToBase62 n@(I# n#)
+   = ASSERT(n >= 0)
+-    if n < 62 then
+-	char (chars62 !! n)
++    if n# <# 62# then
++	case (indexCharOffAddr# chars62# n#) of { c ->
++	char (C# c) }
+     else
+-	case (quotRem n 62)		of { (q, r) ->
+-	(<>) (iToBase62 q) (char (chars62 !! r)) }
++	case (quotRem n 62)		of { (q, I# r#) ->
++	case (indexCharOffAddr# chars62# r#) of { c  ->
++	(<>) (iToBase62 q) (char (C# c)) }}
+   where
+-     chars62 = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
++     chars62# = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"#
++#endif
+ \end{code}
+ 
+ %************************************************************************
+--- a/ghc/compiler/codeGen/CgHeapery.lhs
++++ b/ghc/compiler/codeGen/CgHeapery.lhs
+@@ -8,10 +8,10 @@
+ \begin{code}
+ module CgHeapery (
+ 	funEntryChecks, altHeapCheck, unbxTupleHeapCheck, thunkChecks,
+-	allocDynClosure,
++	allocDynClosure
+ 
+         -- new functions, basically inserting macro calls into Code -- HWL
+-        fetchAndReschedule, yield	-- mhs: was ",fetchAndReschedule" after a trailing comma (double comma)
++        , fetchAndReschedule, yield
+     ) where
+ 
+ #include "HsVersions.h"
+@@ -37,7 +37,12 @@
+ import PprAbsC		( pprMagicId ) 
+ #endif
+ 
++#ifdef __MHS__
++import qualified Data.Bits as Bits
++import Data.Word (Word)
++#else
+ import GLAEXTS
++#endif
+ \end{code}
+ 
+ %************************************************************************
+@@ -201,12 +206,21 @@
+     checking_code (PrimAlt tc)
+       = case dataReturnConvPrim (tyConPrimRep tc) of
+ 	  VoidReg      -> HP_CHK_NOREGS
++#ifdef __MHS__
++	  FloatReg  1 -> HP_CHK_F1
++	  DoubleReg 1 -> HP_CHK_D1
++	  LongReg _ 1 -> HP_CHK_L1
++	  VanillaReg rep 1
++	    | isFollowableRep rep -> HP_CHK_UNPT_R1	-- R1 is boxed but unlifted: 
++	    | otherwise		  -> HP_CHK_UNBX_R1	-- R1 is unboxed
++#else
+ 	  FloatReg  1# -> HP_CHK_F1
+ 	  DoubleReg 1# -> HP_CHK_D1
+ 	  LongReg _ 1# -> HP_CHK_L1
+ 	  VanillaReg rep 1# 
+ 	    | isFollowableRep rep -> HP_CHK_UNPT_R1	-- R1 is boxed but unlifted: 
+ 	    | otherwise		  -> HP_CHK_UNBX_R1	-- R1 is unboxed
++#endif
+ #ifdef DEBUG
+ 	  other_reg -> pprPanic "CgHeapery.altHeapCheck" (ppr tc <+> pprMagicId other_reg)
+ #endif
+@@ -240,7 +254,7 @@
+ 	)  `thenC`
+ 	setRealHp words_required
+ 
+-    liveness = I# (word2Int# (mkRegLiveness regs ptrs nptrs))
++    liveness = regLivenessToInt (mkRegLiveness regs ptrs nptrs)
+     checking_code words_required = CCheck HP_CHK_UNBX_TUPLE
+ 					     [mkIntCLit words_required, 
+ 					      mkIntCLit liveness]
+@@ -248,6 +262,17 @@
+ 
+ -- build up a bitmap of the live pointer registers
+ 
++#ifdef __MHS__
++mkRegLiveness :: [MagicId] -> Int -> Int -> Word
++mkRegLiveness [] ptrs nptrs =
++  (fromIntegral nptrs `Bits.shiftL` 16) Bits..|. (fromIntegral ptrs `Bits.shiftL` 24)
++mkRegLiveness (VanillaReg rep i : regs) ptrs nptrs | isFollowableRep rep =
++  (1 `Bits.shiftL` (i - 1)) Bits..|. mkRegLiveness regs ptrs nptrs
++mkRegLiveness (_ : regs) ptrs nptrs = mkRegLiveness regs ptrs nptrs
++
++regLivenessToInt :: Word -> Int
++regLivenessToInt = fromIntegral
++#else
+ #if __GLASGOW_HASKELL__ >= 503
+ shiftL = uncheckedShiftL#
+ #else
+@@ -260,6 +285,9 @@
+ mkRegLiveness (VanillaReg rep i : regs) ptrs nptrs | isFollowableRep rep 
+   =  ((int2Word# 1#) `shiftL` (i -# 1#)) `or#` mkRegLiveness regs ptrs nptrs
+ mkRegLiveness (_ : regs)  ptrs nptrs =  mkRegLiveness regs ptrs nptrs
++
++regLivenessToInt w = I# (word2Int# w)
++#endif
+ 
+ -- The two functions below are only used in a GranSim setup
+ -- Emit macro for simulating a fetch and then reschedule
+@@ -275,7 +303,7 @@
+       where
+         liveness_mask = mkRegLiveness regs 0 0
+ 	reschedule_code = absC  (CMacroStmt GRAN_RESCHEDULE [
+-                                 mkIntCLit (I# (word2Int# liveness_mask)), 
++                                 mkIntCLit (regLivenessToInt liveness_mask), 
+ 				 mkIntCLit (if node_reqd then 1 else 0)])
+ 
+ 	 --HWL: generate GRAN_FETCH macro for GrAnSim
+@@ -309,7 +337,7 @@
+      liveness_mask = mkRegLiveness regs 0 0
+      yield_code = 
+        absC (CMacroStmt GRAN_YIELD 
+-                          [mkIntCLit (I# (word2Int# liveness_mask))])
++                          [mkIntCLit (regLivenessToInt liveness_mask)])
+ \end{code}
+ 
+ %************************************************************************
+--- a/ghc/compiler/codeGen/CgMonad.lhs
++++ b/ghc/compiler/codeGen/CgMonad.lhs
+@@ -257,12 +257,15 @@
+ newtype FCode a = FCode (CgInfoDownwards -> CgState -> (a, CgState))
+ type Code    = FCode ()
+ 
+--- Modern base makes Applicative a superclass of Monad.
++#ifdef __MHS__
+ instance Functor FCode where
+-  fmap f m = m >>= \ a -> return (f a)
++  fmap f m = thenFC m (\x -> returnFC (f x))
++
+ instance Applicative FCode where
+-  pure = return
+-  mf <*> ma = mf >>= \ f -> ma >>= \ a -> return (f a)
++  pure = returnFC
++  mf <*> mx = thenFC mf (\f -> thenFC mx (\x -> returnFC (f x)))
++#endif
++
+ instance Monad FCode where
+ 	(>>=) = thenFC
+ 	return = returnFC
+--- a/ghc/compiler/compMan/CompManager.lhs
++++ b/ghc/compiler/compMan/CompManager.lhs
+@@ -99,7 +99,11 @@
+ import Control.Exception as Exception ( Exception, try )
+ #endif
+ 
++#ifdef __MHS__
++import Panic (throwDyn)
++#else
+ import EXCEPTION	( throwDyn )
++#endif
+ 
+ -- std
+ import Directory        ( getModificationTime, doesFileExist )
+@@ -520,7 +524,7 @@
+         let 
+ 	    main_mod = mb_main_mod `orElse` "Main"
+ 	    a_root_is_Main 
+-               = any ((==main_mod).moduleNameUserString.modSummaryName) 
++               = any ((==main_mod) . moduleNameUserString . modSummaryName) 
+                      mg2unsorted
+ 
+         let mg2unsorted_names = map modSummaryName mg2unsorted
+@@ -673,7 +677,7 @@
+                      = findPartiallyCompletedCycles modsDone_names 
+ 			  mg2_with_srcimps
+               let mods_to_keep
+-                     = filter ((`notElem` mods_to_zap_names).modSummaryName) 
++                     = filter ((`notElem` mods_to_zap_names) . modSummaryName) 
+ 			  modsDone
+ 
+               let hpt4 = retainInTopLevelEnvs (map modSummaryName mods_to_keep) hpt3
+@@ -1177,7 +1181,7 @@
+ 	loop [] env = return (moduleEnvElts env)
+         loop imps env
+            = do -- imports for modules we don't already have
+-                let needed_imps = nub (filter (not . (`elemUFM` env).snd) imps)
++                let needed_imps = nub (filter (not . (`elemUFM` env) . snd) imps)
+ 
+ 		-- summarise them
+                 needed_summaries <- mapM getSummary needed_imps
+--- a/ghc/compiler/coreSyn/CoreUnfold.lhs
++++ b/ghc/compiler/coreSyn/CoreUnfold.lhs
+@@ -175,7 +175,7 @@
+ \end{code}
+ 
+ \begin{code}
+-sizeExpr :: Int# 	    -- Bomb out if it gets bigger than this
++sizeExpr :: FastInt 	    -- Bomb out if it gets bigger than this
+ 	 -> [Id]	    -- Arguments; we're interested in which of these
+ 			    -- get case'd
+ 	 -> CoreExpr
+@@ -233,7 +233,7 @@
+ 
+ 	    case alts of
+ 
+-		[alt] -> size_up_alt alt `addSize` SizeIs 0# (unitBag (v, 1)) 0#
++		[alt] -> size_up_alt alt `addSize` SizeIs (_ILIT(0)) (unitBag (v, 1)) (_ILIT(0))
+ 		-- We want to make wrapper-style evaluation look cheap, so that
+ 		-- when we inline a wrapper it doesn't make call site (much) bigger
+ 		-- Otherwise we get nasty phase ordering stuff: 
+@@ -327,7 +327,7 @@
+ 
+     ------------
+ 	-- We want to record if we're case'ing, or applying, an argument
+-    fun_discount v | v `elem` top_args = SizeIs 0# (unitBag (v, opt_UF_FunAppDiscount)) 0#
++    fun_discount v | v `elem` top_args = SizeIs (_ILIT(0)) (unitBag (v, opt_UF_FunAppDiscount)) (_ILIT(0))
+     fun_discount other		       = sizeZero
+ 
+     ------------
+@@ -396,7 +396,7 @@
+ 	-- and there's a good chance it'll get inlined back into C's RHS. Urgh!
+  | otherwise	      	    = sizeOne
+ 
+-buildSize = SizeIs (-2#) emptyBag 4#
++buildSize = SizeIs (_ILIT(-2)) emptyBag (_ILIT(4))
+ 	-- We really want to inline applications of build
+ 	-- build t (\cn -> e) should cost only the cost of e (because build will be inlined later)
+ 	-- Indeed, we should add a result_discount becuause build is 
+@@ -404,11 +404,11 @@
+ 	-- build is saturated (it usually is).  The "-2" discounts for the \c n, 
+ 	-- The "4" is rather arbitrary.
+ 
+-augmentSize = SizeIs (-2#) emptyBag 4#
++augmentSize = SizeIs (_ILIT(-2)) emptyBag (_ILIT(4))
+ 	-- Ditto (augment t (\cn -> e) ys) should cost only the cost of
+ 	-- e plus ys. The -2 accounts for the \cn 
+ 						
+-nukeScrutDiscount (SizeIs n vs d) = SizeIs n vs 0#
++nukeScrutDiscount (SizeIs n vs d) = SizeIs n vs (_ILIT(0))
+ nukeScrutDiscount TooBig	  = TooBig
+ 
+ -- When we return a lambda, give a discount if it's used (applied)
+--- a/ghc/compiler/coreSyn/CoreUtils.lhs
++++ b/ghc/compiler/coreSyn/CoreUtils.lhs
+@@ -37,7 +37,9 @@
+ #include "HsVersions.h"
+ 
+ 
++#ifndef __MHS__
+ import GLAEXTS		-- For `xori` 
++#endif
+ 
+ import CoreSyn
+ import PprCore		( pprCoreExpr )
+--- a/ghc/compiler/coreSyn/Subst.lhs
++++ b/ghc/compiler/coreSyn/Subst.lhs
+@@ -87,13 +87,13 @@
+ 	-- INVARIANT: it's not zero; we use it as a multiplier in uniqAway
+ 
+ emptyInScopeSet :: InScopeSet
+-emptyInScopeSet = InScope emptyVarSet 1#
++emptyInScopeSet = InScope emptyVarSet (_ILIT(1))
+ 
+ mkInScopeSet :: VarEnv Var -> InScopeSet
+-mkInScopeSet in_scope = InScope in_scope 1#
++mkInScopeSet in_scope = InScope in_scope (_ILIT(1))
+ 
+ extendInScopeSet :: InScopeSet -> Var -> InScopeSet
+-extendInScopeSet (InScope in_scope n) v = InScope (extendVarEnv in_scope v v) (n +# 1#)
++extendInScopeSet (InScope in_scope n) v = InScope (extendVarEnv in_scope v v) (n +# (_ILIT(1)))
+ 
+ extendInScopeSetList :: InScopeSet -> [Var] -> InScopeSet
+ extendInScopeSetList (InScope in_scope n) vs
+@@ -103,7 +103,7 @@
+ modifyInScopeSet :: InScopeSet -> Var -> Var -> InScopeSet
+ -- Exploit the fact that the in-scope "set" is really a map
+ -- 	Make old_v map to new_v
+-modifyInScopeSet (InScope in_scope n) old_v new_v = InScope (extendVarEnv in_scope old_v new_v) (n +# 1#)
++modifyInScopeSet (InScope in_scope n) old_v new_v = InScope (extendVarEnv in_scope old_v new_v) (n +# (_ILIT(1)))
+ 
+ delInScopeSet :: InScopeSet -> Var -> InScopeSet
+ delInScopeSet (InScope in_scope n) v = InScope (in_scope `delVarEnv` v) n
+@@ -135,17 +135,17 @@
+ -- of that and the hash-code found in the in-scope set
+ uniqAway (InScope set n) var
+   | not (var `elemVarSet` set) = var				-- Nothing to do
+-  | otherwise		       = try 1#
++  | otherwise		       = try (_ILIT(1))
+   where
+     orig_unique = getUnique var
+     try k 
+ #ifdef DEBUG
+-	  | k ># 1000#
++	  | k ># (_ILIT(1000))
+ 	  = pprPanic "uniqAway loop:" (ppr (iBox k) <+> text "tries" <+> ppr var <+> int (iBox n)) 
+ #endif			    
+-	  | uniq `elemUniqSet_Directly` set = try (k +# 1#)
++	  | uniq `elemUniqSet_Directly` set = try (k +# (_ILIT(1)))
+ #ifdef DEBUG
+-	  | opt_PprStyle_Debug && k ># 3#
++	  | opt_PprStyle_Debug && k ># (_ILIT(3))
+ 	  = pprTrace "uniqAway:" (ppr (iBox k) <+> text "tries" <+> ppr var <+> int (iBox n)) 
+ 	    setVarUnique var uniq
+ #endif			    
+--- a/ghc/compiler/deSugar/DsMonad.lhs
++++ b/ghc/compiler/deSugar/DsMonad.lhs
+@@ -80,12 +80,15 @@
+    | Splice TypecheckedHsExpr	-- These bindings are introduced by
+ 				-- the PendingSplices on a HsBracketOut
+ 
+--- Modern base makes Applicative a superclass of Monad.
++#ifdef __MHS__
+ instance Functor DsM where
+-  fmap f m = m >>= \ a -> return (f a)
++  fmap f m = thenDs m (\x -> returnDs (f x))
++
+ instance Applicative DsM where
+-  pure = return
+-  mf <*> ma = mf >>= \ f -> ma >>= \ a -> return (f a)
++  pure = returnDs
++  mf <*> mx = thenDs mf (\f -> thenDs mx (\x -> returnDs (f x)))
++#endif
++
+ instance Monad DsM where
+   return = returnDs
+   (>>=)  = thenDs
+--- a/ghc/compiler/main/BinIface.hs
++++ b/ghc/compiler/main/BinIface.hs
+@@ -35,7 +35,11 @@
+ import Util
+ 
+ import DATA_IOREF
++#ifdef __MHS__
++import Panic (throwDyn)
++#else
+ import EXCEPTION	( throwDyn )
++#endif
+ import Monad		( when )
+ 
+ #include "HsVersions.h"
+--- a/ghc/compiler/main/CmdLineOpts.lhs
++++ b/ghc/compiler/main/CmdLineOpts.lhs
+@@ -114,7 +114,9 @@
+ import Maybes		( firstJust )
+ 
+ import Panic		( ghcError, GhcException(UsageError) )
++#ifndef __MHS__
+ import GLAEXTS
++#endif
+ import DATA_IOREF	( IORef, readIORef, writeIORef )
+ import UNSAFE_IO	( unsafePerformIO )
+ \end{code}
+--- a/ghc/compiler/main/DriverFlags.hs
++++ b/ghc/compiler/main/DriverFlags.hs
+@@ -26,7 +26,9 @@
+ import Util
+ import Panic
+ 
++#ifndef __MHS__
+ import EXCEPTION
++#endif
+ import DATA_IOREF	( readIORef, writeIORef )
+ 
+ import System		( exitWith, ExitCode(..) )
+@@ -304,8 +306,13 @@
+   ,  ( "rdynamic"       , NoArg (return ()) ) -- ignored for compat w/ gcc
+ 
+ 	----- RTS opts ------------------------------------------------------
++#ifdef __MHS__
++  ,  ( "H", HasArg (\_ -> throwDyn (CmdLineError "-H is unavailable in the MicroHs-hosted construction profile")) )
++  ,  ( "Rghc-timing", NoArg (throwDyn (CmdLineError "-Rghc-timing is unavailable in the MicroHs-hosted construction profile")) )
++#else
+   ,  ( "H"                 , HasArg (setHeapSize . fromIntegral . decodeSize) )
+   ,  ( "Rghc-timing"	   , NoArg  (enableTimingStats) )
++#endif
+ 
+         ------ Compiler flags -----------------------------------------------
+   ,  ( "fno-asm-mangling"  , NoArg (writeIORef v_Do_asm_mangling False) )
+@@ -496,12 +503,14 @@
+ -----------------------------------------------------------------------------
+ -- RTS Hooks
+ 
++#ifndef __MHS__
+ #if __GLASGOW_HASKELL__ >= 504
+ foreign import ccall unsafe "setHeapSize"       setHeapSize       :: Int -> IO ()
+ foreign import ccall unsafe "enableTimingStats" enableTimingStats :: IO ()
+ #else
+ foreign import ccall unsafe "setHeapSize" setHeapSize       :: Int -> IO ()
+ foreign import ccall unsafe "enableTimingStats" enableTimingStats :: IO ()
++#endif
+ #endif
+ 
+ -----------------------------------------------------------------------------
+--- a/ghc/compiler/main/DriverMkDepend.hs
++++ b/ghc/compiler/main/DriverMkDepend.hs
+@@ -25,7 +25,9 @@
+ import Panic
+ 
+ import DATA_IOREF	( IORef, readIORef, writeIORef )
++#ifndef __MHS__
+ import EXCEPTION
++#endif
+ 
+ import Directory
+ import IO
+--- a/ghc/compiler/main/DriverUtil.hs
++++ b/ghc/compiler/main/DriverUtil.hs
+@@ -16,9 +16,15 @@
+ import Panic
+ import Config		( cLeadingUnderscore )
+ 
++#ifdef __MHS__
++import Control.Exception (SomeException, finally, throw)
++import qualified Control.Exception as Exception
++import System.Exit (ExitCode)
++#else
+ import EXCEPTION	( Exception(..), finally, throwDyn, catchDyn, throw )
+ import qualified EXCEPTION as Exception
+ import DYNAMIC
++#endif
+ import DATA_IOREF	( IORef, readIORef, writeIORef )
+ 
+ import Directory
+@@ -114,9 +120,20 @@
+ 
+ later = flip finally
+ 
++#ifdef __MHS__
++handleDyn :: (GhcException -> IO a) -> IO a -> IO a
++#else
+ handleDyn :: Typeable ex => (ex -> IO a) -> IO a -> IO a
++#endif
+ handleDyn = flip catchDyn
+ 
++#ifdef __MHS__
++handle :: (SomeException -> IO a) -> IO a -> IO a
++handle h f = f `Exception.catch` \e ->
++    case Exception.fromException e :: Maybe ExitCode of
++      Just code -> throw code
++      Nothing -> h e
++#else
+ handle :: (Exception -> IO a) -> IO a -> IO a
+ -- mhs: take the >= 501 branch as well. We compile with
+ -- -D__GLASGOW_HASKELL__=408 (for HsVersions.h's pre-hierarchical names), but
+@@ -131,6 +148,7 @@
+     ExitException _ -> throw e
+     _               -> h e
+ #endif
++#endif
+ 
+ split :: Char -> String -> [String]
+ split c s = case rest of
+--- a/ghc/compiler/main/HscMain.lhs
++++ b/ghc/compiler/main/HscMain.lhs
+@@ -118,7 +118,7 @@
+ hscMain hsc_env pcs mod location 
+ 	source_unchanged have_object maybe_old_iface
+  = do {
+-      (pcs_ch, maybe_chk_result) <- 
++      (pcs_ch, maybe_chk_result) <- {-# SCC "checkOldIface" #-} 
+ 				    checkOldIface hsc_env pcs mod 
+ 						  (ml_hi_file location)
+ 						  source_unchanged maybe_old_iface;
+@@ -152,7 +152,7 @@
+ 			showModMsg have_object mod location);
+ 
+       -- Typecheck 
+-      (pcs_tc, maybe_tc_result) <- -- mhs: _scc_ dropped
++      (pcs_tc, maybe_tc_result) <- {-# SCC "tcRnIface" #-}
+ 				   tcRnIface hsc_env pcs_ch old_iface ;
+ 
+       case maybe_tc_result of {
+@@ -192,7 +192,7 @@
+  	    -------------------
+  	    -- FLATTENING
+  	    -------------------
+-	 flat_result <- 
++	; flat_result <- {-# SCC "Flattening" #-}
+  			 flatten hsc_env pcs_tc ds_result
+ 
+ 
+@@ -217,14 +217,14 @@
+  	    -------------------
+  	    -- SIMPLIFY
+  	    -------------------
+-	; simpl_result <- 
++	; simpl_result <- {-# SCC     "Core2Core" #-}
+ 			  core2core hsc_env pkg_rule_base flat_result
+ 
+  	    -------------------
+  	    -- TIDY
+  	    -------------------
+ 	; (pcs_simpl, tidy_result) 
+-	     <- 
++	     <- {-# SCC "CoreTidy" #-}
+ 	        tidyCorePgm dflags pcs_middle simpl_result
+ 
+ 	-- ZAP the persistent compiler state altogether now if we're
+@@ -244,7 +244,7 @@
+ 	    -- This has to happen *after* code gen so that the back-end
+ 	    -- info has been set.  Not yet clear if it matters waiting
+ 	    -- until after code output
+-	; new_iface <- 
++	; new_iface <- {-# SCC "MkFinalIface" #-} 
+ 			mkIface hsc_env location 
+                          	maybe_checked_iface tidy_result
+ 
+@@ -290,7 +290,7 @@
+  	    -------------------
+  	    -- RENAME and TYPECHECK
+  	    -------------------
+-	 (pcs_tc, maybe_tc_result) <- 
++	; (pcs_tc, maybe_tc_result) <- {-# SCC "TypeCheck" #-} 
+ 			     	       tcRnExtCore hsc_env pcs_ch rdr_module
+ 	; case maybe_tc_result of {
+       	     Nothing       -> return (Left  (HscFail pcs_tc));
+@@ -313,7 +313,7 @@
+  	    -------------------
+  	    -- RENAME and TYPECHECK
+  	    -------------------
+-	 (pcs_tc, maybe_tc_result) <- 
++	; (pcs_tc, maybe_tc_result) <- {-# SCC "Typecheck-Rename" #-} 
+ 				        tcRnModule hsc_env pcs_ch rdr_module
+ 	; case maybe_tc_result of {
+       	     Nothing -> return (Left (HscFail pcs_ch));
+@@ -322,7 +322,7 @@
+  	    -------------------
+  	    -- DESUGAR
+  	    -------------------
+-	 ds_result <- 
++	; ds_result <- {-# SCC "DeSugar" #-} 
+ 		       deSugar hsc_env pcs_tc tc_result
+ 	; return (Right (pcs_tc, ds_result))
+ 	}}}}}
+@@ -341,7 +341,7 @@
+  	    -------------------
+  	    -- PREPARE FOR CODE GENERATION
+ 	    -- Do saturation and convert to A-normal form
+-  prepd_binds <- 
++  prepd_binds <- {-# SCC "CorePrep" #-}
+ 		 corePrepPgm dflags core_binds type_env;
+ 
+   case dopt_HscLang dflags of
+@@ -364,11 +364,11 @@
+       other ->
+ 	do
+ 	    -----------------  Convert to STG ------------------
+-	    (stg_binds, cost_centre_info) <- 
++	    (stg_binds, cost_centre_info) <- {-# SCC "CoreToStg" #-}
+ 	    		 myCoreToStg dflags this_mod prepd_binds	
+ 
+             ------------------  Code generation ------------------
+-	    abstractC <- 
++	    abstractC <- {-# SCC "CodeGen" #-}
+ 		         codeGen dflags this_mod type_env foreign_stubs
+ 				 dir_imps cost_centre_info stg_binds
+ 
+@@ -384,7 +384,7 @@
+ myParseModule dflags src_filename
+  = do --------------------------  Parser  ----------------
+       showPass dflags "Parser"
+-      do
++      ({-# SCC  "Parser" #-} do
+       buf <- hGetStringBuffer src_filename
+ 
+       let loc  = mkSrcLoc (mkFastString src_filename) 1 0
+@@ -403,15 +403,15 @@
+       
+       return (Just rdr_module)
+ 	-- ToDo: free the string buffer later.
+-      }}
++      }})
+ 
+ 
+ myCoreToStg dflags this_mod prepd_binds
+  = do 
+-      stg_binds <- 
++      stg_binds <- {-# SCC "Core2Stg" #-} 
+ 	     coreToStg dflags prepd_binds
+ 
+-      (stg_binds2, cost_centre_info) <- 
++      (stg_binds2, cost_centre_info) <- {-# SCC "Core2Stg" #-} 
+ 	     stg2stg dflags this_mod stg_binds
+ 
+       return (stg_binds2, cost_centre_info)
+--- a/ghc/compiler/main/Main.hs
++++ b/ghc/compiler/main/Main.hs
+@@ -57,8 +57,13 @@
+ import Panic		( GhcException(..), panic, installSignalHandlers )
+ 
+ import DATA_IOREF	( readIORef, writeIORef )
++#ifdef __MHS__
++import Panic (throwDyn)
++import qualified Control.Exception as E
++#else
+ import EXCEPTION	( throwDyn, Exception(..), 
+ 			  AsyncException(StackOverflow) )
++#endif
+ 
+ -- Standard Haskell libraries
+ import IO
+@@ -95,12 +100,20 @@
+   -- top-level exception handler: any unrecognised exception is a compiler bug.
+   handle (\exception -> do
+   	   hFlush stdout
++#ifdef __MHS__
++           case E.fromException exception :: Maybe IOError of
++             Just _ -> hPutStrLn stderr (show exception)
++             Nothing -> case E.fromException exception :: Maybe E.AsyncException of
++               Just E.StackOverflow -> hPutStrLn stderr "stack overflow in the MicroHs-hosted compiler"
++               _ -> hPutStr stderr (show (Panic (show exception)))
++#else
+ 	   case exception of
+ 		-- an IO exception probably isn't our fault, so don't panic
+ 		IOException _ ->  hPutStrLn stderr (show exception)
+ 		AsyncException StackOverflow ->
+ 			hPutStrLn stderr "stack overflow: use +RTS -K<size> to increase it"
+ 		_other ->  hPutStr stderr (show (Panic (show exception)))
++#endif
+ 	   exitWith (ExitFailure 1)
+          ) $ do
+ 
+--- a/ghc/compiler/main/MkIface.lhs
++++ b/ghc/compiler/main/MkIface.lhs
+@@ -166,7 +166,7 @@
+ 					   mi_deprecs  = deprecs } }
+ 
+ 		-- Add version information
+-	; let (final_iface, maybe_diffs) = addVersionInfo maybe_old_iface iface_w_decls
++	; let (final_iface, maybe_diffs) = {-# SCC "versioninfo" #-} addVersionInfo maybe_old_iface iface_w_decls
+ 
+ 		-- Write the interface file, if necessary
+ 	; when (must_write_hi_file maybe_diffs) $ do
+--- a/ghc/compiler/main/ParsePkgConf.y
++++ b/ghc/compiler/main/ParsePkgConf.y
+@@ -11,7 +11,11 @@
+ import SrcLoc
+ import Outputable
+ import Panic     ( GhcException(..) )
++#ifdef __MHS__
++import Panic (throwDyn)
++#else
+ import EXCEPTION ( throwDyn )
++#endif
+ 
+ }
+ 
+--- a/ghc/compiler/main/SysTools.lhs
++++ b/ghc/compiler/main/SysTools.lhs
+@@ -72,7 +72,11 @@
+ import Util		( global, notNull )
+ import CmdLineOpts	( dynFlag, verbosity )
+ 
++#ifdef __MHS__
++import Panic (throwDyn)
++#else
+ import EXCEPTION	( throwDyn )
++#endif
+ import DATA_IOREF	( IORef, readIORef, writeIORef )
+ import DATA_INT
+     
+@@ -88,12 +92,18 @@
+ 
+ -- GHC <= 4.08 didn't have rawSystem, and runs into problems with long command
+ -- lines on mingw32, so we disallow it now.
+-#if __GLASGOW_HASKELL__ < 500 && !defined(__MHS__)
+-/* mhs: we compile with -D__GLASGOW_HASKELL__=408 so HsVersions.h picks the
+-   pre-hierarchical library names our shims provide; the guard is not about us. */
++#if !defined(__MHS__) && __GLASGOW_HASKELL__ < 500
+ #error GHC >= 5.00 is required for bootstrapping GHC
+ #endif
+ 
++#ifdef __MHS__
++import Foreign.C.Types (CInt)
++import Foreign.C.String (CString, withCString)
++import Foreign.C.Error (throwErrnoIfMinus1)
++import Foreign.Marshal.Utils (withMany)
++import Foreign.Marshal.Array (withArray0)
++import Foreign.Ptr (nullPtr, Ptr)
++#else
+ #ifndef mingw32_HOST_OS
+ #if __GLASGOW_HASKELL__ > 504
+ import qualified System.Posix.Internals
+@@ -112,6 +122,7 @@
+ import CForeign		( CString, withCString, throwErrnoIfMinus1 )
+ #else
+ import System.Cmd	( rawSystem )
++#endif
+ #endif
+ \end{code}
+ 
+@@ -277,10 +288,10 @@
+ 
+ #ifndef mingw32_HOST_OS
+ 	-- check whether TMPDIR is set in the environment
+-	; IO.try (do dir <- getEnv "TMPDIR" -- fails if not set
+-	      	     setTmpDir dir
+-	      	     return ()
+-                 )
++	; IO.try (do { dir <- getEnv "TMPDIR" -- fails if not set
++	      	     ; setTmpDir dir
++	      	     ; return ()
++                 })
+ #else
+ 	  -- On Win32, consult GetTempPath() for a temp dir.
+ 	  --  => it first tries TMP, TEMP, then finally the
+@@ -805,8 +816,11 @@
+             0  -> return ExitSuccess
+             n  -> return (ExitFailure n)
+ 
+--- mhs: safety annotation must precede the entity string
++#ifdef __MHS__
+ foreign import ccall unsafe "rawSystem"
++#else
++foreign import ccall "rawSystem" unsafe
++#endif
+   c_rawSystem :: CString -> Ptr CString -> IO Int
+ 
+ #else
+@@ -931,10 +945,19 @@
+ foreign import stdcall "GetModuleFileNameA" unsafe
+   getModuleFileName :: Ptr () -> CString -> Int -> IO Int32
+ #else
++#ifdef __MHS__
++getBaseDir :: IO (Maybe String)
++getBaseDir = return Nothing
++#else
+ getBaseDir :: IO (Maybe String) = do return Nothing
+ #endif
+-
+-#ifdef mingw32_HOST_OS
++#endif
++
++#ifdef __MHS__
++foreign import ccall "getpid" c_getpid :: IO CInt
++getProcessID :: IO Int
++getProcessID = fmap fromIntegral c_getpid
++#elif defined(mingw32_HOST_OS)
+ foreign import ccall "_getpid" unsafe getProcessID :: IO Int -- relies on Int == Int32 on Windows
+ #elif __GLASGOW_HASKELL__ > 504
+ getProcessID :: IO Int
+--- a/ghc/compiler/ndpFlatten/FlattenMonad.hs
++++ b/ghc/compiler/ndpFlatten/FlattenMonad.hs
+@@ -154,22 +154,36 @@
+ 		      unFlatten :: (FlattenState -> (a, FlattenState))
+ 		    }
+ 
+--- Modern base makes Applicative a superclass of Monad.
++#ifdef __MHS__
++returnFlatten :: a -> Flatten a
++returnFlatten x = Flatten $ \s -> (x, s)
++
++thenFlatten :: Flatten a -> (a -> Flatten b) -> Flatten b
++thenFlatten m n = Flatten $ \s ->
++  let (r, s') = unFlatten m s
++  in unFlatten (n r) s'
++
+ instance Functor Flatten where
+-  fmap f m = m >>= \ a -> return (f a)
++  fmap f m = thenFlatten m (\x -> returnFlatten (f x))
++
+ instance Applicative Flatten where
+-  pure = return
+-  mf <*> ma = mf >>= \ f -> ma >>= \ a -> return (f a)
++  pure = returnFlatten
++  mf <*> mx = thenFlatten mf (\f -> thenFlatten mx (\x -> returnFlatten (f x)))
++
++instance Monad Flatten where
++  return = returnFlatten
++  (>>=) = thenFlatten
++
++instance MonadFail Flatten where
++  fail = error
++#else
+ instance Monad Flatten where
+   return x = Flatten $ \s -> (x, s)
+   m >>= n  = Flatten $ \s -> let 
+ 			       (r, s') = unFlatten m s
+ 			     in
+ 			     unFlatten (n r) s'
+--- Refutable patterns in do blocks need MonadFail in modern base; GHC's
+--- Monad fail defaulted to error, which is what this monad did.
+-instance MonadFail Flatten where
+-  fail = error
++#endif
+ 
+ -- execute the given flattening computation (EXPORTED)
+ --
+--- a/ghc/compiler/parser/LexCore.hs
++++ b/ghc/compiler/parser/LexCore.hs
+@@ -93,7 +93,7 @@
+       _ -> failP "invalid keyword" ('%':cs) 
+ 
+ 
+-#if __GLASGOW_HASKELL__ >= 504
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 504
+ -- The readFloat in the Numeric library will do the job
+ 
+ readFloat :: (RealFrac a) => ReadS a
+--- a/ghc/compiler/parser/Lexer.x
++++ b/ghc/compiler/parser/Lexer.x
+@@ -29,6 +29,10 @@
+   ) where
+ 
+ #include "HsVersions.h"
++
++#ifdef __MHS__
++import Control.Monad.Fail (MonadFail(..))
++#endif
+ 
+ import ForeignCall	( Safety(..) )
+ import ErrUtils		( Message )
+@@ -1113,10 +1117,26 @@
+ 
+ newtype P a = P { unP :: PState -> ParseResult a }
+ 
++#ifdef __MHS__
++instance Functor P where
++  fmap f m = thenP m (\x -> returnP (f x))
++
++instance Applicative P where
++  pure = returnP
++  mf <*> mx = thenP mf (\f -> thenP mx (\x -> returnP (f x)))
++
++instance Monad P where
++  return = returnP
++  (>>=) = thenP
++
++instance MonadFail P where
++  fail = failP
++#else
+ instance Monad P where
+   return = returnP
+   (>>=) = thenP
+   fail = failP
++#endif
+ 
+ returnP :: a -> P a
+ returnP a = P $ \s -> POk s a
+--- a/ghc/compiler/parser/Parser.y
++++ b/ghc/compiler/parser/Parser.y
+@@ -39,7 +39,9 @@
+ 			  Activation(..), FixitySig(..) )
+ import Panic
+ 
++#ifndef __MHS__
+ import GLAEXTS
++#endif
+ import CStrings		( CLabelString )
+ import FastString
+ import Maybes		( orElse )
+--- a/ghc/compiler/prelude/PrelRules.lhs
++++ b/ghc/compiler/prelude/PrelRules.lhs
+@@ -46,7 +46,7 @@
+ import CmdLineOpts      ( opt_SimplExcessPrecision )
+ 
+ import DATA_BITS	( Bits(..) )
+-#if __GLASGOW_HASKELL__ >= 500
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 500
+ import DATA_WORD	( Word )
+ #else
+ import DATA_WORD	( Word64 )
+@@ -79,14 +79,14 @@
+     primop_rule IntNegOp    = one_rule (oneLit  negOp)
+ 
+ 	-- Word operations
+-#if __GLASGOW_HASKELL__ >= 500
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 500
+     primop_rule WordAddOp   = one_rule (twoLits (wordOp2    (+)))
+     primop_rule WordSubOp   = one_rule (twoLits (wordOp2    (-)))
+     primop_rule WordMulOp   = one_rule (twoLits (wordOp2    (*)))
+ #endif
+     primop_rule WordQuotOp  = one_rule (twoLits (wordOp2Z   quot))
+     primop_rule WordRemOp   = one_rule (twoLits (wordOp2Z   rem))
+-#if __GLASGOW_HASKELL__ >= 407
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 407
+     primop_rule AndOp       = one_rule (twoLits (wordBitOp2 (.&.)))
+     primop_rule OrOp        = one_rule (twoLits (wordBitOp2 (.|.)))
+     primop_rule XorOp       = one_rule (twoLits (wordBitOp2 xor))
+@@ -222,7 +222,7 @@
+ intOp2Z op l1 l2 = Nothing		-- LitLit or zero dividend
+ 
+ --------------------------
+-#if __GLASGOW_HASKELL__ >= 500
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 500
+ wordOp2 op (MachWord w1) (MachWord w2)
+   = wordResult (w1 `op` w2)
+ wordOp2 op l1 l2 = Nothing		-- Could find LitLit
+@@ -232,7 +232,7 @@
+   | w2 /= 0 = Just (mkWordVal (w1 `op` w2))
+ wordOp2Z op l1 l2 = Nothing	-- LitLit or zero dividend
+ 
+-#if __GLASGOW_HASKELL__ >= 500
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 500
+ wordBitOp2 op l1@(MachWord w1) l2@(MachWord w2)
+   = Just (mkWordVal (w1 `op` w2))
+ #else
+@@ -306,7 +306,7 @@
+ intResult result
+   = Just (mkIntVal (toInteger (fromInteger result :: Int)))
+ 
+-#if __GLASGOW_HASKELL__ >= 500
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 500
+ wordResult :: Integer -> Maybe CoreExpr
+ wordResult result
+   = Just (mkWordVal (toInteger (fromInteger result :: Word)))
+--- a/ghc/compiler/rename/RnHiFiles.lhs
++++ b/ghc/compiler/rename/RnHiFiles.lhs
+@@ -643,7 +643,11 @@
+ @readIface@ tries just the one file.
+ 
+ \begin{code}
++#ifdef __MHS__
++readIface :: Module -> String -> IsBootInterface -> TcRn m (Either SomeException ParsedIface)
++#else
+ readIface :: Module -> String -> IsBootInterface -> TcRn m (Either Exception ParsedIface)
++#endif
+ 	-- Nothing <=> file not found, or unreadable, or illegible
+ 	-- Just x  <=> successfully found and parsed 
+ 
+--- a/ghc/compiler/rename/RnSource.lhs
++++ b/ghc/compiler/rename/RnSource.lhs
+@@ -49,7 +49,7 @@
+ import ErrUtils		( dumpIfSet )
+ import PrelNames	( newStablePtrName, bindIOName, returnIOName
+ 			  -- dotnet interop
+-		 	, objectTyConName	-- mhs: trailing comma before the next ", ..." line (double comma)
++		 	, objectTyConName 
+ 			, unmarshalObjectName, marshalObjectName
+ 			, unmarshalStringName, marshalStringName
+ 			, checkDotnetResName
+--- a/ghc/compiler/simplCore/OccurAnal.lhs
++++ b/ghc/compiler/simplCore/OccurAnal.lhs
+@@ -286,7 +286,7 @@
+ 
+ \begin{code}
+ occAnalBind env (Rec pairs) body_usage
+-  = foldr (do_final_bind) (body_usage, []) sccs
++  = foldr ({-# SCC "occAnalBind.dofinal" #-} do_final_bind) (body_usage, []) sccs
+   where
+     binders = map fst pairs
+     rhs_env = env `addNewCands` binders
+@@ -298,12 +298,12 @@
+ 		      ]
+ 
+     sccs :: [SCC (Node Details1)]
+-    sccs = stronglyConnCompR edges
++    sccs = {-# SCC "occAnalBind.scc" #-} stronglyConnCompR edges
+ 
+ 
+     ---- stuff for dependency analysis of binds -------------------------------
+     edges :: [Node Details1]
+-    edges = 
++    edges = {-# SCC "occAnalBind.assoc" #-}
+ 	    [ (details, idUnique id, edges_from rhs_usage)
+ 	    | details@(id, rhs_usage, rhs) <- analysed_pairs
+ 	    ]
+@@ -318,7 +318,7 @@
+ 	-- which has n**2 cost, and this meant that edges_from alone 
+ 	-- consumed 10% of total runtime!
+     edges_from :: UsageDetails -> [Unique]
+-    edges_from rhs_usage = 
++    edges_from rhs_usage = {-# SCC "occAnalBind.edges_from" #-}
+ 			   keysUFM rhs_usage
+ 
+     ---- stuff to "re-constitute" bindings from dependency-analysis info ------
+--- a/ghc/compiler/simplCore/SimplCore.lhs
++++ b/ghc/compiler/simplCore/SimplCore.lhs
+@@ -147,31 +147,31 @@
+ 	doCorePasses dflags rb (stats `plusSimplCount` stats1) us2 binds1 to_dos
+ 
+ doCorePass dfs rb us binds (CoreDoSimplify mode switches) 
+-   = simplifyPgm dfs rb mode switches us binds
++   = {-# SCC "Simplify" #-}      simplifyPgm dfs rb mode switches us binds
+ doCorePass dfs rb us binds CoreCSE		        
+-   = noStats dfs (cseProgram dfs binds)
++   = {-# SCC "CommonSubExpr" #-} noStats dfs (cseProgram dfs binds)
+ doCorePass dfs rb us binds CoreLiberateCase	        
+-   = noStats dfs (liberateCase dfs binds)
++   = {-# SCC "LiberateCase" #-}  noStats dfs (liberateCase dfs binds)
+ doCorePass dfs rb us binds CoreDoFloatInwards       
+-   = noStats dfs (floatInwards dfs binds)
++   = {-# SCC "FloatInwards" #-}  noStats dfs (floatInwards dfs binds)
+ doCorePass dfs rb us binds (CoreDoFloatOutwards f)  
+-   = noStats dfs (floatOutwards dfs f us binds)
++   = {-# SCC "FloatOutwards" #-} noStats dfs (floatOutwards dfs f us binds)
+ doCorePass dfs rb us binds CoreDoStaticArgs	        
+-   = noStats dfs (doStaticArgs us binds)
++   = {-# SCC "StaticArgs" #-}    noStats dfs (doStaticArgs us binds)
+ doCorePass dfs rb us binds CoreDoStrictness	        
+-   = noStats dfs (dmdAnalPgm dfs binds)
++   = {-# SCC "Stranal" #-}       noStats dfs (dmdAnalPgm dfs binds)
+ doCorePass dfs rb us binds CoreDoWorkerWrapper      
+-   = noStats dfs (wwTopBinds dfs us binds)
++   = {-# SCC "WorkWrap" #-}      noStats dfs (wwTopBinds dfs us binds)
+ doCorePass dfs rb us binds CoreDoSpecialising       
+-   = noStats dfs (specProgram dfs us binds)
++   = {-# SCC "Specialise" #-}    noStats dfs (specProgram dfs us binds)
+ doCorePass dfs rb us binds CoreDoSpecConstr
+-   = noStats dfs (specConstrProgram dfs us binds)
++   = {-# SCC "SpecConstr" #-}    noStats dfs (specConstrProgram dfs us binds)
+ #ifdef OLD_STRICTNESS
+ doCorePass dfs rb us binds CoreDoOldStrictness
+    = noStats dfs (doOldStrictness dfs binds)
+ #endif
+ doCorePass dfs rb us binds CoreDoPrintCore	        
+-   = noStats dfs (printCore binds)
++   = {-# SCC "PrintCore" #-}     noStats dfs (printCore binds)
+ doCorePass dfs rb us binds CoreDoGlomBinds	        
+    = noStats dfs (glomBinds dfs binds)
+ doCorePass dfs rb us binds (CoreDoRuleCheck phase pat)
+@@ -479,7 +479,7 @@
+       | let sz = coreBindsSize binds in sz == sz
+       = do {
+ 		-- Occurrence analysis
+-	   let { tagged_binds = occurAnalyseBinds binds } ;
++	   let { tagged_binds = {-# SCC "OccAnal" #-} occurAnalyseBinds binds } ;
+ 
+ 	   dumpIfSet_dyn dflags Opt_D_dump_occur_anal "Occurrence analysis"
+ 		     (pprCoreBindings tagged_binds);
+--- a/ghc/compiler/simplCore/SimplMonad.lhs
++++ b/ghc/compiler/simplCore/SimplMonad.lhs
+@@ -85,10 +85,19 @@
+ import FastString
+ import Maybes		( expectJust )
+ 
+-
+-import Array		( Array, (!) )
++#ifdef __MHS__
++import Data.Array (Array, array, (//), (!))
++#else
++import GLAEXTS		( indexArray# )
++
++#if __GLASGOW_HASKELL__ < 503
++import PrelArr  ( Array(..) )
++#else
++import GHC.Arr  ( Array(..) )
++#endif
+ 
+ import Array		( array, (//) )
++#endif
+ 
+ infixr 0  `thenSmpl`, `thenSmpl_`
+ \end{code}
+@@ -931,7 +940,7 @@
+ 			-- to work in Template Haskell when simplifying
+ 			-- splices, so we get simpler code for literal strings
+ 	SimplPhase n -> Just (isActive n)
+-\end{code}
++\end{code}	
+ 
+ 
+ %************************************************************************
+@@ -988,12 +997,16 @@
+ 
+ 	defined_elems = map mk_assoc_elem tidied_on_switches
+     in
++#ifdef __MHS__
++    \switch -> sw_tbl ! iBox (tagOf_SimplSwitch switch)
++#else
+     -- (avoid some unboxing, bounds checking, and other horrible things:)
+-    -- The original opened the Array constructor and used indexArray# with an
+-    -- unboxed tuple result, to skip bounds checking. MicroHs has neither the
+-    -- constructor's GHC-specific shape nor those primops, and the portable
+-    -- (!) is equivalent.
+-    \ switch -> sw_tbl ! iBox (tagOf_SimplSwitch switch)
++    case sw_tbl of { Array _ _ stuff ->
++    \ switch ->
++	case (indexArray# stuff (tagOf_SimplSwitch switch)) of
++	  (# v #) -> v
++    }
++#endif
+   where
+     mk_assoc_elem k@(MaxSimplifierIterations lvl)
+ 	= (iBox (tagOf_SimplSwitch k), SwInt lvl)
+--- a/ghc/compiler/simplStg/SimplStg.lhs
++++ b/ghc/compiler/simplStg/SimplStg.lhs
+@@ -71,7 +71,7 @@
+ 	     end_pass us2 "StgStats" ccs binds
+ 
+ 	  StgDoMassageForProfiling ->
+-	     
++	     {-# SCC "ProfMassage" #-}
+ 	     let
+ 		 (collected_CCs, binds3)
+ 		   = stgMassageForProfiling module_name us1 binds
+--- a/ghc/compiler/stgSyn/StgLint.lhs
++++ b/ghc/compiler/stgSyn/StgLint.lhs
+@@ -58,7 +58,7 @@
+ lintStgBindings :: String -> [StgBinding] -> [StgBinding]
+ 
+ lintStgBindings whodunnit binds
+-  = 
++  = {-# SCC "StgLint" #-}
+     case (initL (lint_binds binds)) of
+       Nothing  -> binds
+       Just msg -> pprPanic "" (vcat [
+--- a/ghc/compiler/typecheck/TcExpr.lhs
++++ b/ghc/compiler/typecheck/TcExpr.lhs
+@@ -7,6 +7,10 @@
+ module TcExpr ( tcCheckSigma, tcCheckRho, tcInferRho, tcMonoExpr ) where
+ 
+ #include "HsVersions.h"
++
++#ifdef __MHS__
++import Prelude hiding ((<>), (<$>))
++#endif
+ 
+ #ifdef GHCI 	/* Only if bootstrapped */
+ import {-# SOURCE #-}	TcSplice( tcSpliceExpr, tcBracket )
+--- a/ghc/compiler/typecheck/TcMatches.lhs
++++ b/ghc/compiler/typecheck/TcMatches.lhs
+@@ -12,6 +12,10 @@
+        ) where
+ 
+ #include "HsVersions.h"
++
++#ifdef __MHS__
++import Prelude hiding ((<>), (<$>))
++#endif
+ 
+ import {-# SOURCE #-}	TcExpr( tcCheckRho, tcMonoExpr )
+ 
+--- a/ghc/compiler/typecheck/TcPat.lhs
++++ b/ghc/compiler/typecheck/TcPat.lhs
+@@ -9,6 +9,10 @@
+   ) where
+ 
+ #include "HsVersions.h"
++
++#ifdef __MHS__
++import Prelude hiding ((<>), (<$>))
++#endif
+ 
+ import HsSyn		( Pat(..), HsConDetails(..), HsLit(..), HsOverLit(..), HsExpr(..) )
+ import RnHsSyn		( RenamedPat )
+--- a/ghc/compiler/typecheck/TcRnMonad.lhs
++++ b/ghc/compiler/typecheck/TcRnMonad.lhs
+@@ -40,7 +40,11 @@
+ import Maybe		( isJust )
+ import IO		( stderr )
+ import DATA_IOREF	( newIORef, readIORef )
++#ifdef __MHS__
++import Control.Exception (SomeException)
++#else
+ import EXCEPTION	( Exception )
++#endif
+ \end{code}
+ 
+ %************************************************************************
+@@ -417,7 +421,11 @@
+ 			  | otherwise		        -> Just r) 
+    }
+ 
++#ifdef __MHS__
++try_m :: TcRn m r -> TcRn m (Either SomeException r)
++#else
+ try_m :: TcRn m r -> TcRn m (Either Exception r)
++#endif
+ -- Does try_m, with a debug-trace on failure
+ try_m thing 
+   = do { mb_r <- tryM thing ;
+--- a/ghc/compiler/typecheck/TcRnTypes.lhs
++++ b/ghc/compiler/typecheck/TcRnTypes.lhs
+@@ -46,6 +46,10 @@
+   ) where
+ 
+ #include "HsVersions.h"
++
++#ifdef __MHS__
++import Control.Monad.Fail (MonadFail(..))
++#endif
+ 
+ import HsSyn		( PendingSplice, HsOverLit, MonoBinds, RuleDecl, ForeignDecl )
+ import RnHsSyn		( RenamedHsExpr, RenamedPat, RenamedArithSeqInfo )
+@@ -78,8 +82,13 @@
+ import DATA_IOREF	( IORef, newIORef, readIORef, writeIORef )
+ import UNSAFE_IO	( unsafeInterleaveIO )
+ import FIX_IO		( fixIO )
++#ifdef __MHS__
++import Control.Exception (SomeException, fromException)
++import System.IO.Error (IOError, isUserError)
++#else
+ import EXCEPTION	( Exception(..) )
+ import IO		( isUserError )
++#endif
+ import Maybe		( mapMaybe )
+ import ListSetOps	( unionLists )
+ import Panic		( tryJust )
+@@ -122,19 +131,28 @@
+ failM :: TcRn m a
+ failM = TcRn (\ env -> ioError (userError "TcRn failure"))
+ 
+--- Modern base makes Applicative a superclass of Monad.
++#ifdef __MHS__
+ instance Functor (TcRn m) where
+-  fmap f m = m >>= \ a -> return (f a)
++  fmap f m = thenM m (\x -> returnM (f x))
++
+ instance Applicative (TcRn m) where
+-  pure = return
+-  mf <*> ma = mf >>= \ f -> ma >>= \ a -> return (f a)
++  pure = returnM
++  mf <*> mx = thenM mf (\f -> thenM mx (\x -> returnM (f x)))
++
++instance Monad (TcRn m) where
++  (>>=) = thenM
++  (>>) = thenM_
++  return = returnM
++
++instance MonadFail (TcRn m) where
++  fail _ = failM	-- Preserve the original ignored diagnostic string.
++#else
+ instance Monad (TcRn m) where
+   (>>=)  = thenM
+   (>>)   = thenM_
+   return = returnM
+--- fail moved out of Monad in modern base.
+-instance MonadFail (TcRn m) where
+   fail s = failM	-- Ignore the string
++#endif
+ \end{code}
+ 
+ 
+@@ -168,11 +186,17 @@
+ Error recovery
+ 
+ \begin{code}
++#ifdef __MHS__
++tryM :: TcRn m r -> TcRn m (Either SomeException r)
++#else
+ tryM :: TcRn m r -> TcRn m (Either Exception r)
++#endif
+ -- Reflect exception into TcRn monad
+ tryM (TcRn thing) = TcRn (\ env -> tryJust tc_errors (thing env))
+   where 
+-#if __GLASGOW_HASKELL__ > 504 || __GLASGOW_HASKELL__ < 500
++#ifdef __MHS__
++        tc_errors e | Just ioe <- (fromException e :: Maybe IOError), isUserError ioe = Just e
++#elif __GLASGOW_HASKELL__ > 504 || __GLASGOW_HASKELL__ < 500
+ 	tc_errors e@(IOException ioe) | isUserError ioe = Just e
+ #elif __GLASGOW_HASKELL__ == 502
+ 	tc_errors e@(UserError _) = Just e
+--- a/ghc/compiler/typecheck/TcUnify.lhs
++++ b/ghc/compiler/typecheck/TcUnify.lhs
+@@ -25,6 +25,10 @@
+   ) where
+ 
+ #include "HsVersions.h"
++
++#ifdef __MHS__
++import Prelude hiding ((<>), (<$>))
++#endif
+ 
+ 
+ import HsSyn		( HsExpr(..) )
+--- a/ghc/compiler/utils/Binary.hs
++++ b/ghc/compiler/utils/Binary.hs
+@@ -38,6 +38,10 @@
+    lazyGet,
+    lazyPut,
+ 
++   -- GHC only:
++   ByteArray(..),
++   getByteArray,
++   putByteArray,
+ 
+    getBinFileWithDict,	-- :: Binary a => FilePath -> IO a
+    putBinFileWithDict,	-- :: Binary a => FilePath -> Module -> a -> IO ()
+@@ -56,6 +60,27 @@
+ import UniqFM
+ import FastMutInt
+ 
++#ifdef __MHS__
++import Data.Array.IO (IOUArray)
++import Data.Array.MArray (newArray, readArray, writeArray)
++import Data.Array
++import qualified Data.Array.Byte as A
++import Data.Bits
++import Data.Int
++import Data.Word
++import Data.IORef
++import Data.Char (ord, chr)
++import Data.Ratio (Ratio, numerator, denominator, (%))
++import Control.Monad (when, forM_, replicateM)
++import Control.Exception (bracket)
++import qualified System.IO as IO
++import System.IO
++import System.IO.Unsafe (unsafeInterleaveIO, unsafePerformIO)
++import System.IO.Error (mkIOError, eofErrorType)
++import Foreign.Marshal.Alloc (allocaBytes)
++import Foreign.Ptr (castPtr)
++import Foreign.Storable (poke, peekByteOff, pokeByteOff)
++#else
+ #if __GLASGOW_HASKELL__ < 503
+ import DATA_IOREF
+ import DATA_BITS
+@@ -64,14 +89,16 @@
+ import Char
+ import Monad
+ import Exception
+--- Both from the same module: the GlaExts shim's RealWorld is a distinct type
+--- from the one Control.Monad.ST's stToIO (and Data.Array.Byte) use.
+-import Control.Monad.ST	( stToIO, RealWorld )
++import GlaExts hiding (ByteArray, newByteArray, freezeByteArray)
+ import Array
+ import IO
+-import qualified System.IO.Error as IOErr
+-import Ratio		( Ratio(..), numerator, denominator, (%) )
+-import qualified Data.Array.Byte as B
++import PrelIOBase		( IOError(..), IOErrorType(..)
++#if __GLASGOW_HASKELL__ > 411
++				, IOException(..)
++#endif
++				)
++import PrelReal			( Ratio(..) )
++import PrelIOBase	 	( IO(..) )
+ import IOExts			( openFileEx, IOModeEx(..) )
+ #else
+ import Data.Array.IO
+@@ -99,39 +126,54 @@
+ import System.IO		( openBinaryFile )
+ #endif
+ #endif
+-
+-#if __GLASGOW_HASKELL__ < 601
++#endif
++
++#if !defined(__MHS__) && __GLASGOW_HASKELL__ < 601
+ openBinaryFile f mode = openFileEx f (BinaryMode mode)
+ #endif
+ 
+-#if __GLASGOW_HASKELL__ < 503
+--- The original's branch here uses hslibs' MutableByteArray with newCharArray /
+--- readWord8Array / writeWord8Array and hPutBufBAFull / hGetBufBAFull. MicroHs
+--- has none of those; its Data.Array.Byte is the same abstraction in ST, and
+--- the file transfers are byte loops (cf. D20: reimplement, don't emulate).
+-type BinArray = B.MutableByteArray RealWorld
+-newArray_ (lo,hi)    = stToIO (B.newMutableEmptyByteArray (hi-lo+1))
+-unsafeWrite arr ix e = stToIO (B.writeWord8 arr ix e)
+-unsafeRead  arr ix   = stToIO (B.readWord8 arr ix)
++#ifdef __MHS__
++type BinArray = IOUArray Int Word8
++
++newArray_ :: (Int, Int) -> IO BinArray
++newArray_ bounds = newArray bounds 0
++
++unsafeWrite :: BinArray -> Int -> Word8 -> IO ()
++unsafeWrite = writeArray
++
++unsafeRead :: BinArray -> Int -> IO Word8
++unsafeRead = readArray
+ 
+ hPutArray :: Handle -> BinArray -> Int -> IO ()
+-hPutArray h arr sz   = mapM_ (\i -> unsafeRead arr i >>= hPutChar h . chr . fromIntegral) [0 .. sz-1]
++hPutArray h arr n = allocaBytes n $ \p -> do
++    forM_ [0 .. n - 1] (\i -> readArray arr i >>= pokeByteOff p i)
++    hPutBuf h p n
+ 
+ hGetArray :: Handle -> BinArray -> Int -> IO Int
+-hGetArray h arr sz   = loop 0
+-  where loop i | i >= sz   = return i
+-               | otherwise = do eof <- hIsEOF h
+-                                if eof then return i else do
+-                                  c <- hGetChar h
+-                                  unsafeWrite arr i (fromIntegral (ord c))
+-                                  loop (i+1)
+-
+--- The old closed Exception type wraps a modern IOError.
+-mkIOError :: IOErr.IOErrorType -> String -> Maybe Handle -> Maybe FilePath -> Exception
++hGetArray h arr n = allocaBytes n $ \p -> do
++    count <- hGetBuf h p n
++    forM_ [0 .. count - 1] (\i -> peekByteOff p i >>= writeArray arr i)
++    return count
++#elif __GLASGOW_HASKELL__ < 503
++type BinArray = MutableByteArray RealWorld Int
++newArray_ bounds     = stToIO (newCharArray bounds)
++unsafeWrite arr ix e = stToIO (writeWord8Array arr ix e)
++unsafeRead  arr ix   = stToIO (readWord8Array arr ix)
++#if __GLASGOW_HASKELL__ < 411
++newByteArray#        = newCharArray#
++#endif
++hPutArray h arr sz   = hPutBufBAFull h arr sz
++hGetArray h sz       = hGetBufBAFull h sz
++
++mkIOError :: IOErrorType -> String -> Maybe Handle -> Maybe FilePath -> Exception
+ mkIOError t location maybe_hdl maybe_filename
+-  = IOException (IOErr.mkIOError t location maybe_hdl maybe_filename)
+-
+-eofErrorType = IOErr.eofErrorType
++  = IOException (IOError maybe_hdl t location ""
++#if __GLASGOW_HASKELL__ > 411
++		         maybe_filename
++#endif
++  		)
++
++eofErrorType = EOF
+ 
+ #ifndef SIZEOF_HSINT
+ #define SIZEOF_HSINT  INT_SIZE_IN_BYTES
+@@ -221,9 +263,18 @@
+ 
+ seekBin :: BinHandle -> Bin a -> IO ()
+ seekBin (BinIO _ ix_r h) (BinPtr p) = do 
++#ifdef __MHS__
++  when (p < 0) (ioError (userError "Binary.seekBin: negative offset"))
++  hSeek h AbsoluteSeek (fromIntegral p)
++  writeFastMutInt ix_r p
++#else
+   writeFastMutInt ix_r p
+   hSeek h AbsoluteSeek (fromIntegral p)
++#endif
+ seekBin h@(BinMem _ ix_r sz_r a) (BinPtr p) = do
++#ifdef __MHS__
++  when (p < 0) (ioError (userError "Binary.seekBin: negative offset"))
++#endif
+   sz <- readFastMutInt sz_r
+   if (p >= sz)
+ 	then do expandBin h p; writeFastMutInt ix_r p
+@@ -238,30 +289,46 @@
+ 
+ writeBinMem :: BinHandle -> FilePath -> IO ()
+ writeBinMem (BinIO _ _ _) _ = error "Data.Binary.writeBinMem: not a memory handle"
++#ifdef __MHS__
++writeBinMem (BinMem _ ix_r _ arr_r) fn =
++  bracket (openBinaryFile fn WriteMode) hClose $ \h -> do
++    arr <- readIORef arr_r
++    count <- readFastMutInt ix_r
++    hPutArray h arr count
++#else
+ writeBinMem (BinMem _ ix_r sz_r arr_r) fn = do
+   h <- openBinaryFile fn WriteMode
+   arr <- readIORef arr_r
+   ix  <- readFastMutInt ix_r
+   hPutArray h arr ix
+-#if __GLASGOW_HASKELL__ <= 500
++#if !defined(__MHS__) && __GLASGOW_HASKELL__ <= 500
+   -- workaround a bug in old implementation of hPutBuf (it doesn't
+   -- set the FILEOBJ_RW_WRITTEN flag on the file object, so the file doens't
+   -- get flushed properly).  Adding an extra '\0' doens't do any harm.
+   hPutChar h '\0'
+ #endif
+   hClose h
++#endif
+ 
+ readBinMem :: FilePath -> IO BinHandle
+-#if defined(__MHS__)
+--- mhs: the original reads the file with hGetArray, which MicroHs does not
+--- have. readBinMem has the path, so read the file whole in binary mode --
+--- byte for byte, no UTF-8 layer -- and let its length be the size. Same
+--- bytes as the hGetArray loop below.
++#ifdef __MHS__
+ readBinMem filename = do
+-  str <- readBinaryFile filename
+-  let filesize = length str
+-  arr <- newArray_ (0,filesize-1)
+-  zipWithM_ (\ i c -> unsafeWrite arr i (fromIntegral (ord c))) [0..] str
++  (arr, filesize) <- bracket (openBinaryFile filename ReadMode) hClose $ \h -> do
++    size <- hFileSize h
++    when (size < 0 || size > toInteger (maxBound :: Int))
++      (ioError (userError "Binary.readBinMem: file too large"))
++    let filesize = fromInteger size
++    arr <- newArray_ (0, filesize - 1)
++    count <- hGetArray h arr filesize
++    when (count /= filesize)
++      (ioError (userError ("Binary.readBinMem: only read " ++ show count ++ " bytes")))
++    return (arr, filesize)
++  arr_r <- newIORef arr
++  ix_r <- newFastMutInt
++  sz_r <- newFastMutInt
++  writeFastMutInt ix_r 0
++  writeFastMutInt sz_r filesize
++  return (BinMem initReadState ix_r sz_r arr_r)
+ #else
+ readBinMem filename = do
+   h <- openBinaryFile filename ReadMode
+@@ -272,19 +339,27 @@
+   when (count /= filesize)
+ 	(error ("Binary.readBinMem: only read " ++ show count ++ " bytes"))
+   hClose h
+-#endif
+   arr_r <- newIORef arr
+   ix_r <- newFastMutInt
+   writeFastMutInt ix_r 0
+   sz_r <- newFastMutInt
+   writeFastMutInt sz_r filesize
+   return (BinMem initReadState ix_r sz_r arr_r)
++#endif
+ 
+ -- expand the size of the array to include a specified offset
+ expandBin :: BinHandle -> Int -> IO ()
+ expandBin (BinMem _ ix_r sz_r arr_r) off = do
+    sz <- readFastMutInt sz_r
++#ifdef __MHS__
++   let grow n | n > off = n
++              | n > maxBound `quot` 2 =
++                  if off < maxBound then off + 1 else error "Binary.expandBin: array too large"
++              | otherwise = grow (n * 2)
++       sz' = grow (max 1 sz)
++#else
+    let sz' = head (dropWhile (<= off) (iterate (* 2) sz))
++#endif
+    arr <- readIORef arr_r
+    arr' <- newArray_ (0,sz'-1)
+    sequence_ [ unsafeRead arr i >>= unsafeWrite arr' i
+@@ -315,7 +390,11 @@
+     		return ()
+ putWord8 (BinIO _ ix_r h) w = do
+     ix <- readFastMutInt ix_r
++#ifdef __MHS__
++    allocaBytes 1 (\p -> pokeByteOff p 0 w >> hPutBuf h p 1)
++#else
+     hPutChar h (chr (fromIntegral w))	-- XXX not really correct
++#endif
+     writeFastMutInt ix_r (ix+1)
+     return ()
+ 
+@@ -324,7 +403,7 @@
+     ix <- readFastMutInt ix_r
+     sz <- readFastMutInt sz_r
+     when (ix >= sz)  $
+-#if __GLASGOW_HASKELL__ <= 408
++#if !defined(__MHS__) && __GLASGOW_HASKELL__ <= 408
+ 	throw (mkIOError eofErrorType "Data.Binary.getWord8" Nothing Nothing)
+ #else
+ 	ioError (mkIOError eofErrorType "Data.Binary.getWord8" Nothing Nothing)
+@@ -335,9 +414,18 @@
+     return w
+ getWord8 (BinIO _ ix_r h) = do
+     ix <- readFastMutInt ix_r
++#ifdef __MHS__
++    w <- allocaBytes 1 $ \p -> do
++      count <- hGetBuf h p 1
++      if count == 0 then ioError (mkIOError eofErrorType "Data.Binary.getWord8" (Just h) Nothing)
++      else peekByteOff p 0
++    writeFastMutInt ix_r (ix+1)
++    return w
++#else
+     c <- hGetChar h
+     writeFastMutInt ix_r (ix+1)
+     return $! (fromIntegral (ord c))	-- XXX not really correct
++#endif
+ 
+ putByte :: BinHandle -> Word8 -> IO ()
+ putByte bh w = put_ bh w
+@@ -417,7 +505,7 @@
+ -- as the signed value with the same bit pattern, so every 0x80..0xff byte
+ -- would raise "arithmetic overflow" instead. Do the
+ -- two's-complement fold by hand, in Integer, before narrowing.
+--- Int64 needs no such care: it is the machine word here and converts fine.
++-- The separate TVP Int64 instance below retains its explicit signed fold.
+ mhsSigned :: (Num a) => Integer -> Integer -> a
+ mhsSigned modulus u = fromInteger (if u >= modulus `div` 2 then u - modulus else u)
+ 
+@@ -448,7 +536,15 @@
+ 
+ instance Binary Int64 where
+   put_ h w = put_ h (fromIntegral w :: Word64)
++#ifdef __MHS__
++  get h = do
++    w <- get h
++    let unsigned = toInteger (w :: Word64)
++        signed = if unsigned >= 2 ^ (63 :: Int) then unsigned - 2 ^ (64 :: Int) else unsigned
++    return (fromInteger signed)
++#else
+   get h    = do w <- get h; return $! (fromIntegral (w::Word64))
++#endif
+ 
+ -- -----------------------------------------------------------------------------
+ -- Instances for standard types
+@@ -531,49 +627,158 @@
+                              0 -> do a <- get bh ; return (Left a)
+                              _ -> do b <- get bh ; return (Right b)
+ 
+-#ifdef __GLASGOW_HASKELL__
+--- GHC's Integer is S# Int# when the value fits a machine Int, else J# Int#
+--- ByteArray#: GMP's signed limb count and the limbs, least significant first,
+--- each a machine word in host byte order. MicroHs's Integer is a different
+--- type, but a pristine-source stage 2 reads the interface files this compiler
+--- writes, so the bytes must be the ones the pristine reader expects: tag 0 +
+--- Int, or tag 1 + limb count (negative for a negative value) + size in bytes
+--- + that many limb bytes, little-endian words of SIZEOF_HSWORD bytes (x86-64;
+--- a big-endian host would need each word reversed). Reading accepts both
+--- forms, as the original does.
++#ifdef __MHS__
+ instance Binary Integer where
+-    put_ bh i
+-      | i >= toInteger (minBound :: Int) && i <= toInteger (maxBound :: Int)
+-      = do putByte bh 0; put_ bh (fromInteger i :: Int)
+-      | otherwise
+-      = do putByte bh 1
+-           let bs = limbBytes (abs i)
+-               n  = length bs `div` SIZEOF_HSWORD
+-           put_ bh (if i < 0 then negate n else n)
+-           put_ bh (length bs)
+-           mapM_ (putByte bh) bs
+-      where limbBytes m = let bs  = bytes m
+-                              pad = (SIZEOF_HSWORD - length bs `mod` SIZEOF_HSWORD) `mod` SIZEOF_HSWORD
+-                          in bs ++ replicate pad 0
+-            bytes 0 = [] :: [Word8]
+-            bytes m = fromIntegral (m `mod` 256) : bytes (m `div` 256)
++    put_ bh integer
++      | integer >= toInteger (minBound :: Int) && integer <= toInteger (maxBound :: Int) = do
++          putByte bh 0
++          put_ bh (fromInteger integer :: Int)
++      | otherwise = do
++          let limbs = integerLimbs (abs integer)
++              count = length limbs
++              signedCount = if integer < 0 then negate count else count
++              bytes = concatMap limbBytes limbs
++          putByte bh 1
++          put_ bh signedCount
++          put_ bh (length bytes)
++          putByteArray bh (A.newByteArray bytes) (length bytes)
+     get bh = do
+-        b <- getByte bh
+-        case b of
+-          0 -> do i <- get bh
+-                  return $! toInteger (i :: Int)
+-          _ -> do s  <- get bh
+-                  sz <- get bh
+-                  bs <- sequence (take sz (repeat (getByte bh)))
+-                  let used = abs (s :: Int) * SIZEOF_HSWORD
+-                      n = foldr (\w acc -> acc * 256 + toInteger (w :: Word8)) 0 (take used bs)
+-                  return $! (if s < 0 then negate n else n)
+-
+--- MicroHs's Data.Ratio keeps :% abstract; numerator/denominator are the same
+--- two fields, and (%) reconstructs the (already canonical) ratio.
++        tag <- getByte bh
++        if tag == 0 then do
++          value <- get bh
++          return (toInteger (value :: Int))
++        else do
++          signedCount <- get bh
++          size <- get bh
++          let count = abs (toInteger (signedCount :: Int))
++              needed = count * toInteger limbSize
++          when (size < 0 || needed > toInteger (size :: Int))
++            (ioError (userError "Binary.Integer: invalid limb count or array length"))
++          BA bytes <- getByteArray bh size
++          -- The allocation can contain spare limbs. Consume it all, and decode
++          -- only the signed GMP limb count recorded in the wire format.
++          let limbs = [readLimb bytes i | i <- [0 .. fromInteger count - 1]]
++              magnitude = foldr (\limb acc -> limb + limbBase * acc) 0 limbs
++          return (if signedCount < 0 then negate magnitude else magnitude)
++
++limbSize :: Int
++limbSize = SIZEOF_HSWORD
++
++limbBase :: Integer
++limbBase = 256 ^ limbSize
++
++integerLimbs :: Integer -> [Integer]
++integerLimbs 0 = []
++integerLimbs n = let (rest, limb) = n `quotRem` limbBase in limb : integerLimbs rest
++
++{-# NOINLINE littleEndianLimbs #-}
++littleEndianLimbs :: Bool
++littleEndianLimbs = unsafePerformIO $ allocaBytes limbSize $ \p -> do
++    poke (castPtr p) (1 :: Word)
++    first <- peekByteOff p 0 :: IO Word8
++    return (first == 1)
++
++limbBytes :: Integer -> [Word8]
++limbBytes limb = if littleEndianLimbs then bytes else reverse bytes
++  where bytes = [fromInteger ((limb `quot` (256 ^ i)) `rem` 256) | i <- [0 .. limbSize - 1]]
++
++readLimb :: A.ByteArray -> Int -> Integer
++readLimb bytes index = foldr (\byte acc -> toInteger byte + 256 * acc) 0 little
++  where
++    raw = [A.indexWord8 bytes (index * limbSize + i) | i <- [0 .. limbSize - 1]]
++    little = if littleEndianLimbs then raw else reverse raw
++
++data ByteArray = BA A.ByteArray
++
++putByteArray :: BinHandle -> A.ByteArray -> Int -> IO ()
++putByteArray bh bytes n
++  | n < 0 || n > A.sizeOfByteArray bytes = error "Binary.putByteArray: invalid length"
++  | otherwise = mapM_ (putByte bh . A.indexWord8 bytes) [0 .. n - 1]
++
++getByteArray :: BinHandle -> Int -> IO ByteArray
++getByteArray bh n
++  | n < 0 = error "Binary.getByteArray: negative length"
++  | otherwise = BA . A.newByteArray <$> replicateM n (getByte bh)
++
+ instance (Integral a, Binary a) => Binary (Ratio a) where
+-    put_ bh r = do put_ bh (numerator r); put_ bh (denominator r)
++    put_ bh ratio = put_ bh (numerator ratio) >> put_ bh (denominator ratio)
+     get bh = do a <- get bh; b <- get bh; return (a % b)
++#elif defined(__GLASGOW_HASKELL__)
++instance Binary Integer where
++    put_ bh (S# i#) = do putByte bh 0; put_ bh (I# i#)
++    put_ bh (J# s# a#) = do
++ 	p <- putByte bh 1;
++	put_ bh (I# s#)
++	let sz# = sizeofByteArray# a#  -- in *bytes*
++	put_ bh (I# sz#)  -- in *bytes*
++	putByteArray bh a# sz#
++   
++    get bh = do 
++	b <- getByte bh
++	case b of
++	  0 -> do (I# i#) <- get bh
++		  return (S# i#)
++	  _ -> do (I# s#) <- get bh
++		  sz <- get bh
++		  (BA a#) <- getByteArray bh sz
++		  return (J# s# a#)
++
++putByteArray :: BinHandle -> ByteArray# -> Int# -> IO ()
++putByteArray bh a s# = loop 0#
++  where loop n# 
++	   | n# ==# s# = return ()
++	   | otherwise = do
++	   	putByte bh (indexByteArray a n#)
++		loop (n# +# 1#)
++
++getByteArray :: BinHandle -> Int -> IO ByteArray
++getByteArray bh (I# sz) = do
++  (MBA arr) <- newByteArray sz 
++  let loop n
++	   | n ==# sz = return ()
++	   | otherwise = do
++		w <- getByte bh 
++		writeByteArray arr n w
++		loop (n +# 1#)
++  loop 0#
++  freezeByteArray arr
++
++
++data ByteArray = BA ByteArray#
++data MBA = MBA (MutableByteArray# RealWorld)
++
++newByteArray :: Int# -> IO MBA
++newByteArray sz = IO $ \s ->
++  case newByteArray# sz s of { (# s, arr #) ->
++  (# s, MBA arr #) }
++
++freezeByteArray :: MutableByteArray# RealWorld -> IO ByteArray
++freezeByteArray arr = IO $ \s ->
++  case unsafeFreezeByteArray# arr s of { (# s, arr #) ->
++  (# s, BA arr #) }
++
++writeByteArray :: MutableByteArray# RealWorld -> Int# -> Word8 -> IO ()
++
++#if __GLASGOW_HASKELL__ < 503
++writeByteArray arr i w8 = IO $ \s ->
++  case word8ToWord w8 of { W# w# -> 
++  case writeCharArray# arr i (chr# (word2Int# w#)) s  of { s ->
++  (# s , () #) }}
++#else
++writeByteArray arr i (W8# w) = IO $ \s ->
++  case writeWord8Array# arr i w s of { s ->
++  (# s, () #) }
++#endif
++
++#if __GLASGOW_HASKELL__ < 503
++indexByteArray a# n# = fromIntegral (I# (ord# (indexCharArray# a# n#)))
++#else
++indexByteArray a# n# = W8# (indexWord8Array# a# n#)
++#endif
++
++instance (Integral a, Binary a) => Binary (Ratio a) where
++    put_ bh (a :% b) = do put_ bh a; put_ bh b
++    get bh = do a <- get bh; b <- get bh; return (a :% b)
+ #endif
+ 
+ instance Binary (Bin a) where
+@@ -676,16 +881,14 @@
+ constructDictionary :: Int -> UniqFM (Int,FastString) -> Dictionary
+ constructDictionary j fm = array (0,j-1) (eltsUFM fm)
+ 
+--- The shim FastString is an interned String (no ByteArray). The pristine
+--- format -- the length as an Int, then the Latin-1 bytes -- is what a
+--- pristine-source stage 2 reads, so write exactly that. As in the original,
+--- a character outside Latin-1 (the UnicodeStr case) is an error.
+-putFS bh s = do
+-  put_ bh (length str)
+-  mapM_ putLatin1 str
+-  where str = unpackFS s
+-        putLatin1 c | ord c < 256 = putByte bh (fromIntegral (ord c))
+-                    | otherwise   = error ("Binary.put_(FastString): " ++ str)
++putFS bh (FastString id l ba) = do
++#ifdef __MHS__
++  put_ bh l
++#else
++  put_ bh (I# l)
++#endif
++  putByteArray bh ba l
++putFS bh s = error ("Binary.put_(FastString): " ++ unpackFS s)
+ 	-- Note: the length of the FastString is *not* the same as
+ 	-- the size of the ByteArray: the latter is rounded up to a
+ 	-- multiple of the word size.
+@@ -698,12 +901,18 @@
+   return $! (mkFastSubStringBA# arr off l)
+ -}
+ getFS bh = do
++#ifdef __MHS__
+   l <- get bh
+-  bs <- sequence (take (l :: Int) (repeat (getByte bh)))
+-  return $! (mkFastString (map (chr . fromIntegral) bs))
++  BA ba <- getByteArray bh l
++  return $! mkFastSubStringBA# ba 0 l
++#else
++  (I# l) <- get bh
++  (BA ba) <- getByteArray bh (I# l)
++  return $! (mkFastSubStringBA# ba 0# l)
++#endif
+ 
+ instance Binary FastString where
+-  put_ bh f =
++  put_ bh f@(FastString id l ba) =
+     case getUserData bh of { (_, j_r, out_r, dict) -> do
+     out <- readIORef out_r
+     let uniq = getUnique f
+@@ -715,6 +924,7 @@
+ 	   writeIORef j_r (j+1)
+ 	   writeIORef out_r (addToUFM out uniq (j,f))
+     }
++  put_ bh s = error ("Binary.put_(FastString): " ++ show (unpackFS s))
+ 
+   get bh = do 
+ 	j <- get bh
+--- a/ghc/compiler/utils/BitSet.lhs
++++ b/ghc/compiler/utils/BitSet.lhs
+@@ -24,7 +24,10 @@
+ 
+ #include "HsVersions.h"
+ 
+-#ifdef __GLASGOW_HASKELL__
++#if defined(__MHS__)
++import Data.Word (Word)
++import Data.Bits
++#elif defined(__GLASGOW_HASKELL__)
+ import GLAEXTS
+ -- nothing to import
+ #elif defined(__YALE_HASKELL__)
+@@ -37,7 +40,27 @@
+ 	Word
+ #endif
+ 
+-#ifdef __GLASGOW_HASKELL__
++#if defined(__MHS__)
++data BitSet = MkBS Word
++emptyBS :: BitSet
++emptyBS = MkBS 0
++mkBS :: [Int] -> BitSet
++mkBS = foldr (unionBS . unitBS) emptyBS
++unitBS :: Int -> BitSet
++unitBS i = MkBS (bit i)
++unionBS :: BitSet -> BitSet -> BitSet
++unionBS (MkBS a) (MkBS b) = MkBS (a .|. b)
++minusBS :: BitSet -> BitSet -> BitSet
++minusBS (MkBS a) (MkBS b) = MkBS (a .&. complement b)
++intBS :: BitSet -> Int
++intBS (MkBS w) = fromIntegral w
++listBS :: BitSet -> [Int]
++listBS (MkBS w) = go w 0
++  where
++    go 0 _ = []
++    go x n = let rest = go (x `shiftR` 1) (n + 1)
++             in if testBit x 0 then n : rest else rest
++#elif defined(__GLASGOW_HASKELL__)
+ 
+ data BitSet = MkBS Word#
+ 
+--- a/ghc/compiler/utils/Digraph.lhs
++++ b/ghc/compiler/utils/Digraph.lhs
+@@ -45,7 +45,7 @@
+ import List
+ import Outputable
+ 
+-#if __GLASGOW_HASKELL__ >= 504
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 504
+ import Data.Array.ST  hiding ( indices, bounds )
+ #else
+ import ST
+@@ -101,8 +101,8 @@
+ stronglyConnCompR edges
+   = map decode forest
+   where
+-    (graph, vertex_fn) = graphFromEdges edges	-- mhs: _scc_ pragmas dropped
+-    forest	       = scc graph
++    (graph, vertex_fn) = {-# SCC "graphFromEdges" #-} graphFromEdges edges
++    forest	       = {-# SCC "Digraph.scc" #-} scc graph
+     decode (Node v []) | mentions_itself v = CyclicSCC [vertex_fn v]
+ 		       | otherwise	   = AcyclicSCC (vertex_fn v)
+     decode other = CyclicSCC (dec other [])
+@@ -241,7 +241,7 @@
+ %************************************************************************
+ 
+ \begin{code}
+-#if __GLASGOW_HASKELL__ >= 504
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 504
+ newSTArray :: Ix i => (i,i) -> e -> ST s (STArray s i e)
+ newSTArray = newArray
+ 
+--- a/ghc/compiler/utils/FastMutInt.lhs
++++ b/ghc/compiler/utils/FastMutInt.lhs
+@@ -1,3 +1,35 @@
++\begin{code}
++#ifdef __MHS__
++module FastMutInt (
++    FastMutInt, newFastMutInt, readFastMutInt, writeFastMutInt,
++    incFastMutInt, incFastMutIntBy
++  ) where
++
++import Data.IORef (IORef, newIORef, readIORef, writeIORef, atomicModifyIORef')
++import Data.Word (Word)
++
++newtype FastMutInt = FastMutInt (IORef Int)
++
++newFastMutInt :: IO FastMutInt
++newFastMutInt = FastMutInt <$> newIORef 0
++
++readFastMutInt :: FastMutInt -> IO Int
++readFastMutInt (FastMutInt ref) = readIORef ref
++
++writeFastMutInt :: FastMutInt -> Int -> IO ()
++writeFastMutInt (FastMutInt ref) value = writeIORef ref value
++
++incFastMutInt :: FastMutInt -> IO Int
++incFastMutInt value = incFastMutIntBy value 1
++
++incFastMutIntBy :: FastMutInt -> Int -> IO Int
++incFastMutIntBy (FastMutInt ref) amount =
++    atomicModifyIORef' ref (\old -> (addInt old amount, old))
++  where
++    -- Native Int# addition is modular; MicroHs' ordinary Int checks overflow.
++    addInt left right = fromEnum ((toEnum left :: Word) + toEnum right)
++#else
++\end{code}
+ {-# OPTIONS -cpp #-}
+ --
+ -- (c) The University of Glasgow 2002
+@@ -65,3 +97,7 @@
+ \end{code}
+ #endif
+ 
++
++\begin{code}
++#endif
++\end{code}
+--- a/ghc/compiler/utils/FastString.lhs
++++ b/ghc/compiler/utils/FastString.lhs
+@@ -1,3 +1,221 @@
++\begin{code}
++#ifdef __MHS__
++module FastString (
++    FastString(..), mkFastString, mkFastStringNarrow, mkFastSubString,
++    mkFastString#, mkFastSubStringBA#, mkFastStringInt,
++    uniqueOfFS, lengthFS, nullFastString, unpackFS, unpackIntFS,
++    appendFS, headFS, headIntFS, tailFS, concatFS, consFS, indexFS, nilFS,
++    hPutFS, LitString, mkLitString#, mkLitString, unpackLitString, hPutLitString
++  ) where
++
++import Data.Array.Byte (ByteArray, byteArrayToByteString, sizeOfByteArray,
++    withByteArrayPtr, indexWord8)
++import qualified Data.ByteString as BS
++import Data.Char (chr, ord)
++import Data.IORef (IORef, newIORef, atomicModifyIORef')
++import qualified Data.IntMap.Strict as IntMap
++import Data.Word (Word)
++import Foreign.C.String (newCAString)
++import qualified Foreign.Ptr as F
++import PrimPacked (Ptr(..), BA(..), packString, unpackNBytesBA,
++    copyPrefixStr, copySubStrBA, strLength)
++import System.IO (Handle, hPutBuf, hPutStr)
++import System.IO.Unsafe (unsafePerformIO)
++
++data FastString
++    = FastString Int Int ByteArray
++    | UnicodeStr Int [Int]
++
++instance Eq FastString where
++    FastString left _ _ == FastString right _ _ = left == right
++    left == right = cmpFS left right == EQ
++
++instance Ord FastString where
++    compare = cmpFS
++
++lengthFS :: FastString -> Int
++lengthFS (FastString _ n _) = n
++lengthFS (UnicodeStr _ chars) = length chars
++
++nullFastString :: FastString -> Bool
++nullFastString = (== 0) . lengthFS
++
++unpackFS :: FastString -> String
++unpackFS (FastString _ n bytes) = unpackNBytesBA (BA bytes) n
++unpackFS (UnicodeStr _ chars) = map chr chars
++
++unpackIntFS :: FastString -> [Int]
++unpackIntFS (UnicodeStr _ chars) = chars
++unpackIntFS value = map ord (unpackFS value)
++
++appendFS :: FastString -> FastString -> FastString
++appendFS left right = mkFastStringInt (unpackIntFS left ++ unpackIntFS right)
++
++concatFS :: [FastString] -> FastString
++concatFS = mkFastStringInt . concatMap unpackIntFS
++
++headFS :: FastString -> Char
++headFS value
++  | nullFastString value = error "headFS: empty FS"
++  | otherwise = indexFS value 0
++
++headIntFS :: FastString -> Int
++headIntFS (UnicodeStr _ (c:_)) = c
++headIntFS value = ord (headFS value)
++
++indexFS :: FastString -> Int -> Char
++indexFS value index
++  | index < 0 || index >= lengthFS value =
++      error ("indexFS: out of range: " ++ show (lengthFS value, index))
++indexFS (FastString _ _ bytes) index = chr (fromIntegral (indexWord8 bytes index))
++indexFS (UnicodeStr _ chars) index = chr (chars !! index)
++
++tailFS :: FastString -> FastString
++tailFS value
++  | nullFastString value = error "tailFS: empty FS"
++tailFS (FastString _ n bytes) = mkFastSubStringBA# bytes 1 (n - 1)
++tailFS value = mkFastStringInt (tail (unpackIntFS value))
++
++consFS :: Char -> FastString -> FastString
++consFS c value = mkFastStringInt (ord c : unpackIntFS value)
++
++uniqueOfFS :: FastString -> Int
++uniqueOfFS (FastString unique _ _) = unique
++uniqueOfFS (UnicodeStr unique _) = unique
++
++nilFS :: FastString
++nilFS = mkFastString ""
++
++data FastStringTable = FastStringTable Int (IntMap.IntMap [FastString])
++
++{-# NOINLINE string_table #-}
++string_table :: IORef FastStringTable
++string_table = unsafePerformIO (newIORef (FastStringTable 0 IntMap.empty))
++
++-- The single update both publishes an entry and reserves its stable unique.
++-- Separate narrow/Unicode buckets retain the original constructor invariant.
++{-# NOINLINE internFS #-}
++internFS :: Int -> (FastString -> Bool) -> (Int -> FastString) -> FastString
++internFS hash matches make = unsafePerformIO $ atomicModifyIORef' string_table $ \table ->
++    case table of
++      FastStringTable unique buckets ->
++        let bucket = IntMap.findWithDefault [] hash buckets
++        in case filter matches bucket of
++             existing:_ -> (table, existing)
++             [] -> let value = make unique
++                       next = FastStringTable (unique + 1)
++                           (IntMap.insert hash (value : bucket) buckets)
++                   in (next, value)
++
++mkFastString# :: F.Ptr a -> FastString
++mkFastString# p = mkFastSubString p 0 (strLength (Ptr p))
++
++mkFastSubString :: F.Ptr a -> Int -> Int -> FastString
++mkFastSubString p start n
++  | start < 0 = error "mkFastSubString: negative offset"
++  | otherwise = case copyPrefixStr (p `F.plusPtr` start) n of
++      BA bytes -> mkFastSubStringBA# bytes 0 n
++
++mkFastSubStringBA# :: ByteArray -> Int -> Int -> FastString
++mkFastSubStringBA# bytes start n
++  | start < 0 || n < 0 || start > size || n > size - start =
++      error "mkFastSubStringBA#: byte-array slice out of range"
++  | otherwise = internFS (hashBytes source) matches make
++  where
++    size = sizeOfByteArray bytes
++    source = BS.take n (BS.drop start (byteArrayToByteString bytes))
++    matches (FastString _ len candidate) =
++        len == n && byteArrayToByteString candidate == source
++    matches (UnicodeStr _ _) = False
++    make unique = case copySubStrBA (BA bytes) start n of
++        BA frozen -> FastString unique n frozen
++
++mkFastStringUnicode :: [Int] -> FastString
++mkFastStringUnicode chars = internFS (hashUnicode chars) matches (\unique -> UnicodeStr unique chars)
++  where
++    matches (UnicodeStr _ candidate) = chars == candidate
++    matches (FastString _ _ _) = False
++
++mkFastStringNarrow :: String -> FastString
++mkFastStringNarrow str = case packString str of
++    (n, BA bytes) -> mkFastSubStringBA# bytes 0 n
++
++mkFastString :: String -> FastString
++mkFastString str
++  | all (\c -> c >= '\1' && c <= '\xFF') str = mkFastStringNarrow str
++  | otherwise = mkFastStringUnicode (map ord str)
++
++mkFastStringInt :: [Int] -> FastString
++mkFastStringInt chars
++  | all (\c -> c >= 1 && c <= 0xFF) chars = mkFastStringNarrow (map chr chars)
++  | otherwise = mkFastStringUnicode chars
++
++hashBytes :: BS.ByteString -> Int
++hashBytes bytes = case n of
++    0 -> 0
++    1 -> mixHash [(c0, 631)] n
++    2 -> mixHash [(c0, 631), (c1, 217)] n
++    _ -> mixHash [(c0, 631), (c1, 217), (c2, 43)] n
++  where
++    n = BS.length bytes
++    c0 = fromIntegral (BS.index bytes 0)
++    c1 = fromIntegral (BS.index bytes (n `quot` 2 - 1))
++    c2 = fromIntegral (BS.index bytes (n - 1))
++
++hashUnicode :: [Int] -> Int
++hashUnicode [] = 0
++hashUnicode [c0] = mixHash [(c0, 631)] 1
++hashUnicode [c0, c1] = mixHash [(c0, 631), (c1, 217)] 2
++hashUnicode chars = mixHash [(c0, 631), (c1, 217), (c2, 43)] n
++  where
++    n = length chars
++    c0 = chars !! 0
++    c1 = chars !! (n `quot` 2 - 1)
++    c2 = chars !! (n - 1)
++
++mixHash :: [(Int, Word)] -> Int -> Int
++mixHash terms size = fromEnum score `rem` 993
++  where
++    -- Preserve the native Int# hash arithmetic even for explicit [Int] input.
++    score = foldl (\value (c, weight) -> value + toEnum c * weight)
++                  (toEnum size) terms
++
++cmpFS :: FastString -> FastString -> Ordering
++cmpFS (FastString u n bytes) (FastString v m other)
++  | u == v = EQ
++  | otherwise = compare (BS.take n (byteArrayToByteString bytes))
++                        (BS.take m (byteArrayToByteString other))
++cmpFS (UnicodeStr u left) (UnicodeStr v right)
++  | u == v = EQ
++  | otherwise = compare left right
++cmpFS left right = compare (unpackIntFS left) (unpackIntFS right)
++
++hPutFS :: Handle -> FastString -> IO ()
++hPutFS handle (FastString _ n bytes)
++  | n == 0 = return ()
++  | n < 0 || n > sizeOfByteArray bytes = error "hPutFS: byte-array length out of range"
++  | otherwise = withByteArrayPtr bytes (\p -> hPutBuf handle p n)
++-- This diagnostic representation is the original GHC 6.2.2 behavior.
++hPutFS handle (UnicodeStr _ chars) = hPutStr handle ("(UnicodeStr " ++ show chars ++ ")")
++
++type LitString = Ptr ()
++
++mkLitString# :: F.Ptr a -> LitString
++mkLitString# p = Ptr (F.castPtr p)
++
++-- Literal storage has process lifetime, as the original static C literals do.
++{-# NOINLINE mkLitString #-}
++mkLitString :: String -> LitString
++mkLitString str = unsafePerformIO (mkLitString# <$> newCAString str)
++
++unpackLitString :: LitString -> String
++unpackLitString value@(Ptr p) =
++    let n = strLength value in unpackNBytesBA (copyPrefixStr p n) n
++
++hPutLitString :: Handle -> LitString -> Int -> IO ()
++hPutLitString handle (Ptr p) n = hPutBuf handle p n
++#else
++\end{code}
+ %
+ % (c) The GRASP/AQUA Project, Glasgow University, 1997-1998
+ %
+@@ -502,3 +720,7 @@
+ mkLitString# :: Addr# -> LitString
+ mkLitString# a# = Ptr a#
+ \end{code}
++
++\begin{code}
++#endif
++\end{code}
+--- a/ghc/compiler/utils/FastTypes.lhs
++++ b/ghc/compiler/utils/FastTypes.lhs
+@@ -14,7 +14,40 @@
+ 
+ #include "HsVersions.h"
+ 
+-#if defined(__GLASGOW_HASKELL__)
++#if defined(__MHS__)
++-- Keep the existing FastTypes API, with ordinary boxed host values.
++infixl 6 +#, -#
++infixl 7 *#
++infix 4 ==#, <#, <=#, >=#, >#
++type FastInt = Int
++_ILIT :: Int -> FastInt
++_ILIT x = x
++iBox :: FastInt -> Int
++iBox x = x
++iUnbox :: Int -> FastInt
++iUnbox x = x
++(+#), (-#), (*#) :: FastInt -> FastInt -> FastInt
++(+#) = (+)
++(-#) = (-)
++(*#) = (*)
++quotFastInt :: FastInt -> FastInt -> FastInt
++quotFastInt = quot
++negateFastInt :: FastInt -> FastInt
++negateFastInt = negate
++(==#), (<#), (<=#), (>=#), (>#) :: FastInt -> FastInt -> Bool
++(==#) = (==)
++(<#) = (<)
++(<=#) = (<=)
++(>=#) = (>=)
++(>#) = (>)
++type FastBool = Bool
++fastBool :: Bool -> FastBool
++fastBool x = x
++isFastTrue :: FastBool -> Bool
++isFastTrue x = x
++fastOr :: FastBool -> FastBool -> FastBool
++fastOr = (||)
++#elif defined(__GLASGOW_HASKELL__)
+ 
+ -- Import the beggars
+ import GLAEXTS
+--- a/ghc/compiler/utils/FiniteMap.lhs
++++ b/ghc/compiler/utils/FiniteMap.lhs
+@@ -62,7 +62,9 @@
+ import Util
+ import Outputable
+ 
++#ifndef __MHS__
+ import GLAEXTS
++#endif
+ 
+ #if ! OMIT_NATIVE_CODEGEN
+ #  define IF_NCG(a) a
+--- a/ghc/compiler/utils/Outputable.lhs
++++ b/ghc/compiler/utils/Outputable.lhs
+@@ -63,7 +63,7 @@
+ 
+ import IO		( Handle, stderr, stdout, hFlush )
+ import Char             ( chr )
+-#if __GLASGOW_HASKELL__ < 410
++#if !defined(__MHS__) && __GLASGOW_HASKELL__ < 410
+ import Char		( ord, isDigit )
+ #endif
+ \end{code}
+@@ -393,7 +393,7 @@
+ %************************************************************************
+ 
+ \begin{code}
+-#if __GLASGOW_HASKELL__ < 410
++#if !defined(__MHS__) && __GLASGOW_HASKELL__ < 410
+ -- Assume we have only 8-bit Chars.
+ 
+ pprHsChar :: Int -> SDoc
+--- a/ghc/compiler/utils/Panic.lhs
++++ b/ghc/compiler/utils/Panic.lhs
+@@ -1,3 +1,116 @@
++\begin{code}
++#ifdef __MHS__
++module Panic (
++    GhcException(..), ghcError, progName, panic, panic#, assertPanic, trace,
++    showException, showGhcException, tryMost, installSignalHandlers,
++    catchJust, tryJust, ioErrors, throwTo, throwDyn, catchDyn
++  ) where
++
++import Config (cProjectVersion)
++import FastTypes (FastInt)
++import Control.Concurrent (myThreadId, throwTo)
++import qualified Control.Exception as E
++import Data.Typeable (Typeable)
++import Debug.Trace (trace)
++import System.Environment (getProgName)
++import System.Exit (ExitCode(..))
++import System.IO.Unsafe (unsafePerformIO)
++#ifndef mingw32_HOST_OS
++import MicroHs.Runtime.Signal (Handler(Catch), installHandler, sigINT, sigQUIT)
++#endif
++
++data GhcException
++    = PhaseFailed String ExitCode
++    | Interrupted
++    | UsageError String
++    | CmdLineError String
++    | Panic String
++    | InstallationError String
++    | ProgramError String
++    deriving (Eq, Typeable)
++
++instance E.Exception GhcException
++
++ghcError :: GhcException -> a
++ghcError = E.throw
++
++throwDyn :: GhcException -> a
++throwDyn = ghcError
++
++catchDyn :: IO a -> (GhcException -> IO a) -> IO a
++catchDyn = E.catch
++
++{-# NOINLINE progName #-}
++progName :: String
++progName = unsafePerformIO getProgName
++
++short_usage = "Usage: For basic information, try the `--help' option."
++
++showException :: E.SomeException -> String
++showException exception = case E.fromException exception of
++    Just ghcException -> show (ghcException :: GhcException)
++    Nothing -> show exception
++
++instance Show GhcException where
++    showsPrec _ e@(ProgramError _) = showGhcException e
++    showsPrec _ e = showString progName . showString ": " . showGhcException e
++
++showGhcException :: GhcException -> ShowS
++showGhcException (UsageError str)
++    = showString str . showChar '\n' . showString short_usage
++showGhcException (PhaseFailed phase code)
++    = showString "phase `" . showString phase . showString "' failed (exitcode = "
++      . shows int_code . showString ")"
++  where int_code = case code of ExitSuccess -> 0; ExitFailure n -> n
++showGhcException (CmdLineError str) = showString str
++showGhcException (ProgramError str) = showString str
++showGhcException (InstallationError str) = showString str
++showGhcException Interrupted = showString "interrupted"
++showGhcException (Panic str) = showString
++    ("panic! (the `impossible' happened, GHC version " ++ cProjectVersion ++ "):\n\t"
++     ++ str ++ "\n\n" ++ "Please report it as a compiler bug "
++     ++ "to glasgow-haskell-bugs@haskell.org,\n"
++     ++ "or http://sourceforge.net/projects/ghc/.\n\n")
++
++panic :: String -> a
++panic = ghcError . Panic
++
++panic# :: String -> FastInt
++panic# = panic
++
++assertPanic :: String -> Int -> a
++assertPanic file line = panic ("ASSERT failed! file " ++ file ++ ", line " ++ show line)
++
++tryMost :: IO a -> IO (Either E.SomeException a)
++tryMost action = do
++    result <- E.try action
++    case result of
++      Left exception -> case E.fromException exception :: Maybe GhcException of
++        Just Interrupted -> E.throwIO exception
++        Just (Panic _) -> E.throwIO exception
++        _ -> return (Left exception)
++      Right value -> return (Right value)
++
++catchJust :: (E.SomeException -> Maybe b) -> IO a -> (b -> IO a) -> IO a
++catchJust = E.catchJust
++
++tryJust :: (E.SomeException -> Maybe b) -> IO a -> IO (Either b a)
++tryJust = E.tryJust
++
++ioErrors :: E.SomeException -> Maybe IOError
++ioErrors = E.fromException
++
++installSignalHandlers :: IO ()
++installSignalHandlers = do
++#ifndef mingw32_HOST_OS
++    mainThread <- myThreadId
++    let handler = Catch (throwTo mainThread Interrupted)
++    installHandler sigQUIT handler
++    installHandler sigINT handler
++#endif
++    return ()
++#else
++\end{code}
+ %
+ % (c) The GRASP Project, Glasgow University, 1992-2000
+ %
+@@ -121,8 +234,10 @@
+ 	         ++ "to glasgow-haskell-bugs@haskell.org,\n"
+ 		 ++ "or http://sourceforge.net/projects/ghc/.\n\n")
+ 
+--- MicroHs generates a Typeable instance for every data type, so the
+--- hand-written hslibs-era instance (mkTyCon/mkAppTy) would be a duplicate.
++ghcExceptionTc = mkTyCon "GhcException"
++{-# NOINLINE ghcExceptionTc #-}
++instance Typeable GhcException where
++  typeOf _ = mkAppTy ghcExceptionTc []
+ \end{code}
+ 
+ Panics and asserts.
+@@ -166,7 +281,7 @@
+ #else
+ myTry = Exception.try
+ #endif
+-\end{code}
++\end{code}	
+ 
+ Compatibility stuff:
+ 
+@@ -195,3 +310,7 @@
+ #endif
+   return ()
+ \end{code}
++
++\begin{code}
++#endif
++\end{code}
+--- a/ghc/compiler/utils/Pretty.lhs
++++ b/ghc/compiler/utils/Pretty.lhs
+@@ -178,14 +178,32 @@
+ #include "HsVersions.h"
+ 
+ import FastString
+-
++import PrimPacked 	( strLength )
++
++#ifndef __MHS__
+ import GLAEXTS
++#endif
+ 
+ import Numeric (fromRat)
+ import IO
+ 
+-
+-
++#ifdef __MHS__
++import System.IO (hPutBuf)
++#elif __GLASGOW_HASKELL__ < 503
++import IOExts		( hPutBufFull )
++#else
++import System.IO	( hPutBuf )
++#endif
++
++#ifndef __MHS__
++#if __GLASGOW_HASKELL__ < 503
++import PrelBase		( unpackCString# )
++#else
++import GHC.Base		( unpackCString# )
++#endif
++#endif
++
++import PrimPacked	( Ptr(..) )
+ 
+ -- Don't import Util( assertPanic ) because it makes a loop in the module structure
+ 
+@@ -499,6 +517,11 @@
+ data TextDetails = Chr  Char
+                  | Str  String
+                  | PStr FastString	-- a hashed string
++#ifdef __MHS__
++                 | LStr LitString Int
++#else
++		 | LStr Addr# Int#	-- a '\0'-terminated array of bytes
++#endif
+ 
+ space_text = Chr ' '
+ nl_text    = Chr '\n'
+@@ -585,14 +608,26 @@
+ isEmpty Empty = True
+ isEmpty _     = False
+ 
++#ifdef __MHS__
++char  c = textBeside_ (Chr c) ILIT(1) Empty
++#else
+ char  c = textBeside_ (Chr c) 1# Empty
++#endif
+ text  s = case length   s of {IBOX(sl) -> textBeside_ (Str s)  sl Empty}
+ ftext s = case lengthFS s of {IBOX(sl) -> textBeside_ (PStr s) sl Empty}
+--- GHC 6.2.2's ptext takes a LitString: an Addr# to a NUL-terminated C string,
+--- produced by SLIT's unboxed literal. With SLIT redefined over a boxed String
+--- (HsVersions.h) LitString is a FastString in the shim, so this is ftext.
+-ptext s = ftext s
+-
++#ifdef __MHS__
++ptext s = case strLength s of {IBOX(sl) -> textBeside_ (LStr s sl) sl Empty}
++#else
++ptext (Ptr s) = case strLength (Ptr s) of {IBOX(sl) -> textBeside_ (LStr s sl) sl Empty}
++#endif
++
++-- RULE that turns (text "abc") into (ptext (A# "abc"#)) to avoid the
++-- intermediate packing/unpacking of the string.
++#ifndef __MHS__
++{-# RULES 
++  "text/str" forall a. text (unpackCString# a) = ptext (Ptr a)
++ #-}
++#endif
+ 
+ nest IBOX(k)  p = mkNest k (reduceDoc p)        -- Externally callable version
+ 
+@@ -907,7 +942,18 @@
+ string_txt (Chr c)   s  = c:s
+ string_txt (Str s1)  s2 = s1 ++ s2
+ string_txt (PStr s1) s2 = unpackFS s1 ++ s2
+-
++string_txt (LStr s1 _) s2 = unpackLitString s1 ++ s2
++
++#ifndef __MHS__
++unpackLitString addr =
++ unpack 0#
++ where
++    unpack nh
++      | ch `eqChar#` '\0'# = []
++      | otherwise   = C# ch : unpack (nh +# 1#)
++      where
++	ch = indexCharOffAddr# addr nh
++#endif
+ \end{code}
+ 
+ \begin{code}
+@@ -999,8 +1045,22 @@
+     put (Chr c)  next = hPutChar hdl c >> next 
+     put (Str s)  next = hPutStr  hdl s >> next 
+     put (PStr s) next = hPutFS   hdl s >> next 
++    put (LStr s l) next = hPutLitString hdl s l >> next 
+ 
+     done = hPutChar hdl '\n'
+ 
+-
+-\end{code}
++#ifndef __MHS__
++#if __GLASGOW_HASKELL__ < 503
++hPutBuf = hPutBufFull
++#endif
++
++  -- some versions of hPutBuf will barf if the length is zero
++hPutLitString handle a# 0# = return ()
++hPutLitString handle a# l#
++#if __GLASGOW_HASKELL__ < 411
++  = hPutBuf handle (A# a#) (I# l#)
++#else
++  = hPutBuf handle (Ptr a#) (I# l#)
++#endif
++#endif
++\end{code}
+--- a/ghc/compiler/utils/PrimPacked.lhs
++++ b/ghc/compiler/utils/PrimPacked.lhs
+@@ -1,3 +1,100 @@
++\begin{code}
++#ifdef __MHS__
++module PrimPacked (
++    Ptr(..), nullPtr, writeCharOffPtr, plusAddr#,
++    BA(..), MBA(..),
++    packString, unpackNBytesBA, strLength,
++    copyPrefixStr, copySubStr, copySubStrBA,
++    eqStrPrefix, eqCharStrPrefix, eqStrPrefixBA, eqCharStrPrefixBA
++  ) where
++
++import Data.Array.Byte (ByteArray, MutableByteArray,
++    newByteArray, sizeOfByteArray,
++    byteArrayToByteString, byteStringToByteArray)
++import qualified Data.ByteString as BS
++import Data.Char (chr, ord)
++import Data.Word (Word8)
++import qualified Foreign.Ptr as F
++import Foreign.Storable (pokeByteOff)
++import System.IO.Unsafe (unsafePerformIO)
++
++-- Keep the constructor used by Pretty, around the provider's real pointer.
++newtype Ptr a = Ptr (F.Ptr a) deriving (Eq, Ord)
++
++nullPtr :: Ptr a
++nullPtr = Ptr F.nullPtr
++
++plusAddr# :: F.Ptr a -> Int -> F.Ptr a
++plusAddr# = F.plusPtr
++
++-- GHC's CharOffAddr primops operate on bytes, unlike Storable Char.
++writeCharOffPtr :: Ptr a -> Int -> Char -> IO ()
++writeCharOffPtr (Ptr p) i c = pokeByteOff p i (fromIntegral (ord c) :: Word8)
++
++data BA = BA ByteArray
++data MBA s = MBA (MutableByteArray s)
++
++packString :: String -> (Int, BA)
++packString str = (length str, BA (newByteArray (map (fromIntegral . ord) str)))
++
++unpackNBytesBA :: BA -> Int -> String
++unpackNBytesBA ba n = bytesToString (sliceBA "unpackNBytesBA" ba 0 n)
++
++strLength :: Ptr a -> Int
++strLength (Ptr p) = unsafePerformIO (BS.length <$> BS.packCString (F.castPtr p))
++
++copyPrefixStr :: F.Ptr a -> Int -> BA
++copyPrefixStr p n
++  | n < 0 = error "copyPrefixStr: negative length"
++  | n == 0 = BA (newByteArray [])
++  | otherwise = BA (byteStringToByteArray (unsafePerformIO
++      (BS.packCStringLen (F.castPtr p, n))))
++
++copySubStr :: F.Ptr a -> Int -> Int -> BA
++copySubStr p start n
++  | start < 0 = error "copySubStr: negative offset"
++  | otherwise = copyPrefixStr (p `F.plusPtr` start) n
++
++copySubStrBA :: BA -> Int -> Int -> BA
++copySubStrBA ba@(BA bytes) start n
++  | start < 0 || n < 0 || start > size || n > size - start =
++      error "copySubStrBA: byte-array slice out of range"
++  | otherwise = BA (byteStringToByteArray
++      (BS.copy (sliceBA "copySubStrBA" ba start n)))
++  where size = sizeOfByteArray bytes
++
++eqStrPrefix :: F.Ptr a -> ByteArray -> Int -> Bool
++eqStrPrefix p ba n =
++  let BA prefix = copyPrefixStr p n
++  in byteArrayToByteString prefix == sliceBA "eqStrPrefix" (BA ba) 0 n
++
++eqCharStrPrefix :: F.Ptr a -> F.Ptr b -> Int -> Bool
++eqCharStrPrefix p q n =
++  let BA left = copyPrefixStr p n
++      BA right = copyPrefixStr q n
++  in left == right
++
++eqStrPrefixBA :: ByteArray -> ByteArray -> Int -> Int -> Bool
++eqStrPrefixBA left right start n =
++    sliceBA "eqStrPrefixBA" (BA left) 0 n
++      == sliceBA "eqStrPrefixBA" (BA right) start n
++
++eqCharStrPrefixBA :: F.Ptr a -> ByteArray -> Int -> Int -> Bool
++eqCharStrPrefixBA p ba start n =
++  let BA prefix = copyPrefixStr p n
++  in byteArrayToByteString prefix == sliceBA "eqCharStrPrefixBA" (BA ba) start n
++
++sliceBA :: String -> BA -> Int -> Int -> BS.ByteString
++sliceBA who (BA ba) start n
++  | start < 0 || n < 0 || start > size || n > size - start =
++      error (who ++ ": byte-array slice out of range")
++  | otherwise = BS.take n (BS.drop start (byteArrayToByteString ba))
++  where size = sizeOfByteArray ba
++
++bytesToString :: BS.ByteString -> String
++bytesToString = map (chr . fromIntegral) . BS.unpack
++#else
++\end{code}
+ %
+ % (c) The GRASP/AQUA Project, Glasgow University, 1997-1998
+ %
+@@ -260,3 +357,7 @@
+ foreign import ccall "ghc_memcmp_off" unsafe
+   memcmp_baoff_ba :: ByteArray# -> Int -> ByteArray# -> Int -> IO Int
+ \end{code}
++
++\begin{code}
++#endif
++\end{code}
+--- a/ghc/compiler/utils/StringBuffer.lhs
++++ b/ghc/compiler/utils/StringBuffer.lhs
+@@ -1,3 +1,83 @@
++\begin{code}
++#ifdef __MHS__
++module StringBuffer (
++    StringBuffer, hGetStringBuffer, stringToStringBuffer,
++    currentChar, prevChar, lookAhead, atEnd, difference,
++    stepOn, stepOnBy, lexemeToString, lexemeToFastString
++  ) where
++
++import Control.Exception (bracket)
++import Data.Array.Byte (ByteArray, newByteArray, indexWord8,
++    byteStringToByteArray)
++import qualified Data.ByteString as BS
++import Data.Char (chr, ord)
++import FastString (FastString, mkFastSubStringBA#)
++import Foreign.Marshal.Alloc (allocaBytes)
++import Foreign.Ptr (castPtr)
++import System.IO (IOMode(ReadMode), openBinaryFile, hClose, hFileSize, hGetBuf)
++
++data StringBuffer = StringBuffer ByteArray Int Int
++
++instance Show StringBuffer where
++    showsPrec _ _ = showString "<stringbuffer>"
++
++hGetStringBuffer :: FilePath -> IO StringBuffer
++hGetStringBuffer fname = bracket (openBinaryFile fname ReadMode) hClose $ \h -> do
++    size <- hFileSize h
++    if size < 0 || size > toInteger (maxBound :: Int) then
++        ioError (userError "hGetStringBuffer: file too large")
++    else do
++        let n = fromInteger size
++        allocaBytes n $ \p -> do
++            count <- hGetBuf h p n
++            if count /= n then ioError (userError "short read of file")
++            else do
++                bytes <- BS.packCStringLen (castPtr p, n)
++                return (StringBuffer (byteStringToByteArray bytes) n 0)
++
++stringToStringBuffer :: String -> IO StringBuffer
++stringToStringBuffer str = return (StringBuffer
++    (newByteArray (map (fromIntegral . ord) str)) (length str) 0)
++
++currentChar :: StringBuffer -> Char
++currentChar s = lookAhead s 0
++
++prevChar :: StringBuffer -> Char -> Char
++prevChar (StringBuffer _ _ 0) deflt = deflt
++prevChar s _ = lookAhead s (-1)
++
++lookAhead :: StringBuffer -> Int -> Char
++lookAhead (StringBuffer bytes size pos) offset
++  | offset < negate pos || offset >= size - pos =
++      error "lookAhead: string buffer index out of range"
++  | otherwise = chr (fromIntegral (indexWord8 bytes (pos + offset)))
++
++difference :: StringBuffer -> StringBuffer -> Int
++difference (StringBuffer _ _ left) (StringBuffer _ _ right) = right - left
++
++stepOn :: StringBuffer -> StringBuffer
++stepOn = stepOnBy 1
++
++stepOnBy :: Int -> StringBuffer -> StringBuffer
++stepOnBy offset (StringBuffer bytes size pos)
++  | offset < negate pos || offset > size - pos =
++      error "stepOnBy: string buffer cursor out of range"
++  | otherwise = StringBuffer bytes size (pos + offset)
++
++atEnd :: StringBuffer -> Bool
++atEnd (StringBuffer _ size pos) = size == pos
++
++lexemeToString :: StringBuffer -> Int -> String
++lexemeToString (StringBuffer bytes size pos) n
++  | n < 0 || n > size - pos = error "lexemeToString: string buffer slice out of range"
++  | otherwise = map (chr . fromIntegral . indexWord8 bytes) [pos .. pos + n - 1]
++
++lexemeToFastString :: StringBuffer -> Int -> FastString
++lexemeToFastString (StringBuffer bytes size pos) n
++  | n < 0 || n > size - pos = error "lexemeToFastString: string buffer slice out of range"
++  | otherwise = mkFastSubStringBA# bytes pos n
++#else
++\end{code}
+ %
+ % (c) The University of Glasgow, 1997-2003
+ %
+@@ -178,3 +258,7 @@
+ lexemeToFastString (StringBuffer fo _ current#) (I# len) =
+     mkFastSubStringBA# fo current# len
+ \end{code}
++
++\begin{code}
++#endif
++\end{code}
+--- a/ghc/compiler/utils/UniqFM.lhs
++++ b/ghc/compiler/utils/UniqFM.lhs
+@@ -53,7 +53,12 @@
+ import FastTypes
+ import Outputable
+ 
++#ifdef __MHS__
++import qualified Data.Bits as Bits
++import Data.Word (Word)
++#else
+ import GLAEXTS		-- Lots of Int# operations
++#endif
+ \end{code}
+ 
+ %************************************************************************
+@@ -798,7 +803,11 @@
+ shiftL_ :: FastInt -> FastInt -> FastInt
+ shiftR_ :: FastInt -> FastInt -> FastInt
+ 
+-#if __GLASGOW_HASKELL__
++#if defined(__MHS__)
++-- Convert through Word so that the right shift remains logical for all keys.
++shiftL_ n p = fromIntegral ((fromIntegral n :: Word) `Bits.shiftL` p)
++shiftR_ n p = fromIntegral ((fromIntegral n :: Word) `Bits.shiftR` p)
++#elif __GLASGOW_HASKELL__
+ {-# INLINE shiftL_ #-}
+ {-# INLINE shiftR_ #-}
+ #if __GLASGOW_HASKELL__ >= 503
+--- a/ghc/compiler/utils/Util.lhs
++++ b/ghc/compiler/utils/Util.lhs
+@@ -56,7 +56,7 @@
+ import Panic		( panic, trace )
+ import FastTypes
+ 
+-#if __GLASGOW_HASKELL__ <= 408
++#if !defined(__MHS__) && __GLASGOW_HASKELL__ <= 408
+ import EXCEPTION	( catchIO, justIoErrors, raiseInThread )
+ #endif
+ import DATA_IOREF	( IORef, newIORef )
+--- a/mk/config.h.in
++++ b/mk/config.h.in
+@@ -817,6 +817,9 @@
+ 
+ /* Define to 1 if you have the `vsnprintf' function. */
+ #undef HAVE_VSNPRINTF
++
++/* Define to 1 if you have the <wchar.h> header file. */
++#undef HAVE_WCHAR_H
+ 
+ /* Define to 1 if you have the <wctype.h> header file. */
+ #undef HAVE_WCTYPE_H
