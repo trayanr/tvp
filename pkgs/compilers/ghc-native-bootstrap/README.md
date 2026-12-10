@@ -32,8 +32,13 @@ follows FastString to account for the import hidden in HsVersions.h. Original
 per-module compiler flags remain explicit. Parser's original `-Onot` boundary
 is retained; historical resource-driven optimizer retries, seeded fallback
 flags, timeouts and unsupported MicroHs RTS switches are not copied.
-Haskell interfaces impose compilation order. Independent C objects use Make
-with `NIX_BUILD_CORES`.
+The original hosted driver's `-M` mode generates CPP-aware Make prerequisites,
+including imports hidden in HsVersions.h and the authored SOURCE boot
+interfaces. Make compiles independent Haskell modules with at most eight jobs,
+capped by `NIX_BUILD_CORES` when its budget is smaller. Each module has its own
+temporary directory and log; dependent modules wait for both compilation and
+interface decoding to succeed. No custom dependency scanner or scheduler is
+maintained. Independent C objects use Make with `NIX_BUILD_CORES`.
 
 Hosted compilation and interface decoding select MicroHs's documented
 `+RTS -K50M -RTS` stack budget, as the reference compiler-module procedure does.

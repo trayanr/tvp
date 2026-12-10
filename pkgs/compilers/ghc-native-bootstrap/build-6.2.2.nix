@@ -74,6 +74,7 @@ in
     viaCBackend = true;
     nativeRuntimeAndLibraries = true;
     hostedCompilerStackEntries = 50000000;
+    hostedCompilerMaxJobs = 8;
     gmpCompatibility = "6.1.2-pre-lazy-zero-limbs";
     nativeGhcFixedPoint = false;
     originalConfigureInstallation = false;
@@ -238,45 +239,76 @@ in
       done < module-order.names
     '')
     (command "ghc-native-bootstrap.compile-modules" ''
-      top=${h98Top}
       mkdir compiler-logs compiler-tmp
+      cat > compile-module.sh <<'EOF'
+      set -euo pipefail
+      module=$1
+      source=$2
+      module_started=$SECONDS
+      top=${h98Top}
+      stem=''${source%.*}
+      export TMPDIR="$PWD/../../compiler-tmp/$module"
+      mkdir -p "$TMPDIR"
+      log="../../compiler-logs/$module.log"
+      idirs=()
+      while IFS= read -r directory; do idirs+=("-i$directory"); done < ../../compiler-directories.txt
+      opt=-O
+      extra=()
+      case "$source" in
+        parser/Parser.hs) opt=-Onot; extra+=(-fno-warn-incomplete-patterns -fvia-C) ;;
+        main/ParsePkgConf.hs) extra+=(-fno-warn-incomplete-patterns) ;;
+        utils/Binary.hs) extra+=(-funbox-strict-fields) ;;
+        parser/Lexer.hs) extra+=(-funbox-strict-fields) ;;
+        prelude/PrimOp.lhs) extra+=(-no-recomp) ;;
+        prelude/PrelRules.lhs|utils/Panic.lhs) extra+=(-fvia-C) ;;
+        compMan/CompManager.lhs|main/CmdLineOpts.lhs|main/DriverFlags.hs|main/DriverMkDepend.hs|main/DriverPipeline.hs|main/DriverState.hs|main/DriverUtil.hs|main/Finder.lhs|main/SysTools.lhs) extra+=(-fno-cse) ;;
+      esac
+      if ! ${final.ghc}/bin/ghc-bootstrap +RTS -K50M -RTS -B"$top" -v1 -C -cpp -fglasgow-exts \
+        -I. -IcodeGen -InativeGen -Iparser -DOMIT_NATIVE_CODEGEN \
+        '-#include' '"hschooks.h"' -recomp "''${idirs[@]}" "$opt" "''${extra[@]}" \
+        -o "$stem.hc" -ohi "$stem.hi" "$source" > "$log" 2>&1; then
+        cat "$log" >&2
+        exit 1
+      fi
+      test -s "$stem.hi"
+      test -s "$stem.hc"
+      if ! ${final.ghc}/bin/ghc-bootstrap +RTS -K50M -RTS -B"$top" --show-iface "$stem.hi" >> "$log" 2>&1; then
+        cat "$log" >&2
+        exit 1
+      fi
+      printf 'native GHC %s: interface and emitted C produced (%ss elapsed)\n' \
+        "$module" "$((SECONDS - module_started))"
+      EOF
       (
         cd ghc/compiler
         idirs=()
         while IFS= read -r directory; do idirs+=("-i$directory"); done < ../../compiler-directories.txt
+        sources=()
+        printf 'SHELL := %s\n.DELETE_ON_ERROR:\n.PHONY: all\nall:' '${tools.bash}/bin/bash' > ../../compiler-modules.mk
         while IFS=$'\t' read -r module source; do
-          module_started=$SECONDS
+          sources+=("$source")
           stem=''${source%.*}
-          export TMPDIR="$PWD/../../compiler-tmp/$module"
-          mkdir -p "$TMPDIR"
-          log="../../compiler-logs/$module.log"
-          opt=-O
-          extra=()
-          case "$source" in
-            parser/Parser.hs) opt=-Onot; extra+=(-fno-warn-incomplete-patterns -fvia-C) ;;
-            main/ParsePkgConf.hs) extra+=(-fno-warn-incomplete-patterns) ;;
-            utils/Binary.hs) extra+=(-funbox-strict-fields) ;;
-            parser/Lexer.hs) extra+=(-funbox-strict-fields) ;;
-            prelude/PrimOp.lhs) extra+=(-no-recomp) ;;
-            prelude/PrelRules.lhs|utils/Panic.lhs) extra+=(-fvia-C) ;;
-            compMan/CompManager.lhs|main/CmdLineOpts.lhs|main/DriverFlags.hs|main/DriverMkDepend.hs|main/DriverPipeline.hs|main/DriverState.hs|main/DriverUtil.hs|main/Finder.lhs|main/SysTools.lhs) extra+=(-fno-cse) ;;
-          esac
-          if ! ${final.ghc}/bin/ghc-bootstrap +RTS -K50M -RTS -B"$top" -v1 -C -cpp -fglasgow-exts \
-            -I. -IcodeGen -InativeGen -Iparser -DOMIT_NATIVE_CODEGEN \
-            '-#include' '"hschooks.h"' -recomp "''${idirs[@]}" "$opt" "''${extra[@]}" \
-            -o "$stem.hc" -ohi "$stem.hi" "$source" > "$log" 2>&1; then
-            cat "$log" >&2
-            exit 1
-          fi
-          test -s "$stem.hi"
-          test -s "$stem.hc"
-          if ! ${final.ghc}/bin/ghc-bootstrap +RTS -K50M -RTS -B"$top" --show-iface "$stem.hi" >> "$log" 2>&1; then
-            cat "$log" >&2
-            exit 1
-          fi
-          printf 'native GHC %s: interface and emitted C produced (%ss elapsed)\n' \
-            "$module" "$((SECONDS - module_started))"
+          printf ' %s.hi' "$stem" >> ../../compiler-modules.mk
         done < ../../module-order.tsv
+        printf '\n\n' >> ../../compiler-modules.mk
+        while IFS=$'\t' read -r module source; do
+          # Make releases the interface prerequisite only after compilation
+          # and --show-iface have both succeeded, not when the file appears.
+          printf '%s.hi: %s\n\t%s ../../compile-module.sh %s %s\n\n' \
+            "''${source%.*}" "$source" '${tools.bash}/bin/bash' "$module" "$source" >> ../../compiler-modules.mk
+        done < ../../module-order.tsv
+        # Use the original driver's CPP-aware imports and SOURCE boot rules;
+        # -osuf hi makes its dependency targets the interfaces Make builds.
+        export TMPDIR="$PWD/../../compiler-tmp/dependencies"
+        mkdir -p "$TMPDIR"
+        ${final.ghc}/bin/ghc-bootstrap +RTS -K50M -RTS -B${h98Top} -M -osuf hi -cpp -fglasgow-exts \
+          -I. -IcodeGen -InativeGen -Iparser -DOMIT_NATIVE_CODEGEN "''${idirs[@]}" \
+          -optdep-f -optdep../../compiler-modules.mk "''${sources[@]}"
+        jobs=$NIX_BUILD_CORES
+        if (( jobs == 0 || jobs > ${toString final.buildFeatures.hostedCompilerMaxJobs} )); then
+          jobs=${toString final.buildFeatures.hostedCompilerMaxJobs}
+        fi
+        ${tools.gnumake}/bin/make -rR -f ../../compiler-modules.mk -j"$jobs" all
       )
     '')
     (command "ghc-native-bootstrap.native-compiler" ''
@@ -325,7 +357,7 @@ in
       done
       cp module-order.tsv source-modules.tsv compiler-directories.txt compiler-objects.list \
         source-inputs.sha256 reference-inputs.sha256 configured-inputs.sha256 generated-inputs.sha256 \
-        host-Config.hs native-build.mk "$out/share/doc/ghc-native-bootstrap/"
+        host-Config.hs compiler-modules.mk native-build.mk "$out/share/doc/ghc-native-bootstrap/"
       cp ${./README.md} "$out/share/doc/ghc-native-bootstrap/TVP.md"
       cp bootstrap-reference/ghc622/nix/stage2.nix "$out/share/doc/ghc-native-bootstrap/REFERENCE-stage2.nix"
       cp bootstrap-reference/ghc622/tools/fix-generated-parsers.sh \
