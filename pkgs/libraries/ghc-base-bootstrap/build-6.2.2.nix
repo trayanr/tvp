@@ -340,6 +340,8 @@ in
     (steps.split "ghc-base-bootstrap.finalize")
     (outputs.copyArtifacts { })
     (outputs.checkPaths {
+      # Validate retained relocatable objects, then audit runtime ELF paths.
+      elfKinds = [ "runtime" ];
       paths = [
         "lib"
         "share/ghc-base-bootstrap"
