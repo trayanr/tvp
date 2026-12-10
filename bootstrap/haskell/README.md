@@ -40,3 +40,10 @@ ports Bedini's `ghc622/nix/rts.nix` procedure and consumes his three RTS patches
 from the same pinned revision. It uses TVP's complete GenApply provider and the
 hosted compiler's measured headers, retaining the original source licenses and
 the reference license alongside the installed provenance.
+
+The [complete base library stage](../../pkgs/libraries/ghc-base-bootstrap/README.md)
+ports Bedini's `ghc622/nix/base.nix` procedure. It consumes the pinned module-order
+data and GMP regression fixture directly, while using TVP's existing hsc2hs,
+GenPrimOpCode, hosted GHC and native RTS providers. Original GHC sources supply
+the library modules and RTS linker roots; generated Haskell, interfaces and C
+are rebuilt by the declared tools.
