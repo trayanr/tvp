@@ -38,6 +38,7 @@ in
       readUntilCountOrEOF = true;
       checkedWritesAndFinalization = true;
       preserveLookahead = true;
+      checkedNonconsumingEOF = true;
       nativeAndSerialized = true;
     };
     runtimeSignals = {

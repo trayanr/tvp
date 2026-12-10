@@ -640,3 +640,23 @@ LZMA and CRLF transformations. The fixture includes a partial Base64 tail so
 codec finalization must emit its remaining encoded bytes. The buffer-above-UTF8
 order retains its existing nonseekable contract and is checked through genuine
 character/raw transfers and lookahead; the existing seek exclusions remain.
+
+## Checked EOF for GHC binary input
+
+CI391 reaches GHC6.2.2 `Binary.isEOFBin`, whose file-backed branch calls
+`hIsEOF`. The pinned MicroHs provider does not supply that public interface.
+Add `hIsEOF` and its standard-input convenience `isEOF` to `System.IO.Base`,
+re-exported by `System.IO`, with a checked native stream probe registered for
+both compiled and serialized consumers. GHC retains its original EOF call.
+
+The probe preserves unread data and logical byte positions, including raw NUL,
+malformed UTF8, decoded lookahead and split pending bytes. It checks transformed
+streams at their logical end, works on nonseekable pipes, and reports native
+read failures and invalid handle modes through the existing checked I/O error
+path. It does not infer EOF from file size or decode text to look ahead.
+
+The existing native test leaf exercises repeated probes around its raw-byte,
+text, buffer and six codec checks, real pipe input, and typed closed/mode and
+directory-read errors; the same fixture runs in the serialized runtime.
+GHC's existing binary leaf additionally checks `isEOFBin` before and after its
+all-byte file roundtrip. These checks await normal automatic CI on this change.

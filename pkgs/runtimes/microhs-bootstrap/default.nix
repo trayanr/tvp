@@ -98,6 +98,10 @@ let
             file = ./patches/0023-checked-raw-block-io.patch;
             reason = "Preserve actual raw bytes and checked transfer/finalization errors in the existing buffer IO APIs required by GHC's pretty-printer and interface-file construction, with matching native and serialized runtime entries.";
           }
+          {
+            file = ./patches/0024-checked-eof-probe.patch;
+            reason = "Provide GHC Binary's missing hIsEOF host interface through a checked nonconsuming stream probe, preserving unread bytes, text lookahead, codec state and typed native errors in both native and serialized execution.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";

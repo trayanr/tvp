@@ -62,8 +62,16 @@ main = do
         mapM_ (B.putByte stream) bytes
     bracket (openBinaryFile "file-bytes.bin" ReadMode) hClose $ \h -> do
         stream <- B.openBinIO_ h
+        before <- B.isEOFBin stream
+        beforeAgain <- B.isEOFBin stream
+        position <- hTell h
+        check "BinIO EOF probes preserve its first byte and logical position"
+            (not before && not beforeAgain && position == 0)
         actual <- replicateM 256 (B.getByte stream)
         check "BinIO preserves NUL and high bytes" (actual == bytes)
+        after <- B.isEOFBin stream
+        afterAgain <- B.isEOFBin stream
+        check "BinIO EOF probes detect actual file end" (after && afterAgain)
         rejects "BinIO reports EOF" (B.getByte stream)
     prefix <- memory 512
     mapM_ (B.putByte prefix) (take 17 bytes)
