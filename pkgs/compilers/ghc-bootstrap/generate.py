@@ -4,10 +4,12 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import shutil
+import re
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('root', type=Path)
-for name in ('cpphs', 'cpp', 'happy', 'alex', 'genprimopcode'):
+for name in ('cpphs', 'cpp', 'happy', 'alex', 'genprimopcode', 'unlit'):
     parser.add_argument('--' + name, required=True)
 args = parser.parse_args()
 root = args.root.resolve()
@@ -42,27 +44,12 @@ includes = ['-I' + str(root / name) for name in manifest['cppIncludeDirectories'
 for filename in manifest['moduleSources']:
     source = root / filename
     assert source.is_file(), filename
-    # Preserve authored LaTeX/bird code blocks, then use declared cpphs.
-    try:
-        text = source.read_text(encoding='utf8')
-    except UnicodeDecodeError:
-        assert filename == 'ghc/compiler/parser/Ctype.lhs', filename
-        text = source.read_bytes().decode('latin1')
-    if source.suffix == '.lhs':
-        if '\\begin{code}' in text:
-            parts = []
-            inside = False
-            for line in text.splitlines(True):
-                if line.strip() == '\\begin{code}': inside = True
-                elif line.strip() == '\\end{code}': inside = False
-                else: parts.append(line if inside or line.startswith('#') else '\n')
-            assert not inside
-            text = ''.join(parts)
-        else:
-            text = ''.join(line[1:] if line.startswith('>') else '\n'
-                           for line in text.splitlines(True))
+    # Use GHC's actual literate-source tool instead of reconstructing it here.
     raw = prepared / (source.stem + '.input')
-    raw.write_text(text)
+    if source.suffix == '.lhs':
+        execute([args.unlit, str(source), str(raw)])
+    else:
+        shutil.copyfile(source, raw)
     target = prepared / (source.stem + '.hs')
     # Included C headers contain C89 comments, not Haskell declarations.
     execute([args.cpphs, '--noline', '--strip', *['-D' + d for d in manifest['cppDefinitions']],
@@ -76,5 +63,12 @@ receipt['generatedCompilerModules'] = {
 }
 receipt['targetCppDefinitions'] = target_definitions
 receipt['generationTools'] = {name: getattr(args, name) for name in
-                             ('cpphs', 'cpp', 'happy', 'alex', 'genprimopcode')}
+                             ('cpphs', 'cpp', 'happy', 'alex', 'genprimopcode', 'unlit')}
+boot = {path.name.removesuffix('.hs-boot')
+        for path in (root / 'compiler-compatibility').glob('*.hs-boot')}
+needed = {name for path in prepared.glob('*.hs') for name in
+          re.findall(r'^[ \t]*import\s+\{-#\s*SOURCE\s*#-\}\s+(?:qualified\s+)?([A-Z]\w*)',
+                     path.read_text(), re.M)}
+assert needed <= boot, 'missing pinned static boot interfaces: ' + ', '.join(sorted(needed - boot))
+receipt['staticBootInterfaceCoverage'] = sorted(needed)
 (root / 'source-inventory.json').write_text(json.dumps(receipt, indent=2) + '\n')

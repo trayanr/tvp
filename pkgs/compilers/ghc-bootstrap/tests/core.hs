@@ -4,6 +4,7 @@ import Control.Exception (SomeException, bracket, evaluate, try)
 import Data.Array.Byte (newByteArray)
 import FastMutInt
 import FastString
+import qualified IO as LegacyIO
 import Foreign.C.String (withCAString)
 import Foreign.Marshal.Alloc (allocaBytes)
 import PrimPacked
@@ -28,6 +29,15 @@ main = do
 
 run :: FilePath -> IO ()
 run path = do
+    cleanup <- newFastMutInt
+    LegacyIO.bracket_ (return 7) (writeFastMutInt cleanup) (return ())
+    cleaned <- readFastMutInt cleanup
+    check "historical bracket_ passes its acquired value to cleanup" (cleaned == 7)
+    throws "historical bracket_ propagates failure after cleanup"
+      (LegacyIO.bracket_ (return 11) (writeFastMutInt cleanup)
+        (ioError (userError "cleanup fixture")))
+    cleanedFailure <- readFastMutInt cleanup
+    check "historical bracket_ performs real cleanup on failure" (cleanedFailure == 11)
     let narrow = ['\0', '\1', '\x7f', '\x80', '\xff']
         (n, ba) = packString narrow
         BA bytes = ba

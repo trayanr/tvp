@@ -6,7 +6,7 @@ Applies after all ghc622/patches from Andrea Bedini's ghc-bootstrap, revision
 Keep the checked TVP MicroHs source SDKs and real byte/pointer/binary/signal
 interfaces instead of the reference's deliberately partial construction shims.
 Select host-specific branches through __MHS__, preserve native GHC branches,
-and leave HsVersions aliases to prepare.py's checked source adaptation.
+and declare HsVersions aliases explicitly in this source patch.
 Retain the upstream source-location strictness, numeric narrowing, source-byte
 handling and syntax fixes; retain equivalent SCC labels as native pragmas.
 
@@ -697,7 +697,39 @@ Derived GHC source remains under the original GHC license.
  AC_CHECK_HEADER(readline/readline.h, [HaveReadlineReadlineH=YES], [HaveReadlineReadlineH=NO])
 --- a/ghc/compiler/HsVersions.h
 +++ b/ghc/compiler/HsVersions.h
-@@ -82,19 +82,8 @@
+@@ -10,7 +10,21 @@
+ 
+ #endif
+ 
+-#if __GLASGOW_HASKELL__ >= 504
++#ifdef __MHS__
++#define CONCURRENT  Control.Concurrent
++#define EXCEPTION   Control.Exception
++#define DYNAMIC     Data.Dynamic
++#define DATA_BITS   Data.Bits
++#define DATA_INT    Data.Int
++#define DATA_WORD   Data.Word
++#define UNSAFE_IO   System.IO.Unsafe
++#define TRACE       Debug.Trace
++#define DATA_IOREF  Data.IORef
++#define FIX_IO      System.IO
++#define MONAD_ST    Control.Monad.ST
++#define ST_ARRAY    Data.Array.ST
++/* GLAEXTS has no portable equivalent. Its individual uses are ported at source. */
++#elif __GLASGOW_HASKELL__ >= 504
+ 
+ #define CONCURRENT  Control.Concurrent
+ #define EXCEPTION   Control.Exception
+@@ -46,7 +60,7 @@
+ 
+ #endif
+ 
+-#ifdef __GLASGOW_HASKELL__
++#if defined(__GLASGOW_HASKELL__) || defined(__MHS__)
+ #define GLOBAL_VAR(name,value,ty)  \
+ name = Util.global (value) :: IORef (ty); \
+ {-# NOINLINE name #-}
+@@ -82,19 +96,17 @@
  import qualified FastString 
  #endif
  
@@ -706,16 +738,23 @@ Derived GHC source remains under the original GHC license.
 --- Prelude, which makes every use in the compiler ambiguous. An explicit
 --- Prelude import suppresses the implicit one, so this hides just that name.
 --- (<$>) likewise: TcHsSyn defines its own, and modern base exports one.
--import Prelude hiding ((<>), (<$>))
++#ifdef __MHS__
+ import Prelude hiding ((<>), (<$>))
 -import GhcCompat
--
++#endif
+ 
 --- Both macros expand to an unboxed string literal ("..."#), which MicroHs does
 --- not lex. Applied to a boxed String they denote the same values: FSLIT is a
 --- FastString either way, and LitString is a FastString in the shim.
 -#define SLIT(x)	 (FastString.mkLitString x)
 -#define FSLIT(x) (FastString.mkFastString x)
++#ifdef __MHS__
++#define SLIT(x)  (FastString.mkLitString (x))
++#define FSLIT(x) (FastString.mkFastString (x))
++#else
 +#define SLIT(x)	 (FastString.mkLitString# (x#))
 +#define FSLIT(x) (FastString.mkFastString# (x#))
++#endif
  
  #endif /* HsVersions.h */
  
@@ -2303,9 +2342,12 @@ Derived GHC source remains under the original GHC license.
  import RnHsSyn		( RenamedPat )
 --- a/ghc/compiler/typecheck/TcRnMonad.lhs
 +++ b/ghc/compiler/typecheck/TcRnMonad.lhs
-@@ -40,7 +40,11 @@
+@@ -38,9 +38,13 @@
+ import Panic		( showException )
+  
  import Maybe		( isJust )
- import IO		( stderr )
+-import IO		( stderr )
++import IO		( stderr, catch )
  import DATA_IOREF	( newIORef, readIORef )
 +#ifdef __MHS__
 +import Control.Exception (SomeException)
@@ -2434,7 +2476,7 @@ Derived GHC source remains under the original GHC license.
  
     getBinFileWithDict,	-- :: Binary a => FilePath -> IO a
     putBinFileWithDict,	-- :: Binary a => FilePath -> Module -> a -> IO ()
-@@ -56,6 +60,27 @@
+@@ -56,6 +60,28 @@
  import UniqFM
  import FastMutInt
  
@@ -2451,6 +2493,7 @@ Derived GHC source remains under the original GHC license.
 +import Data.Ratio (Ratio, numerator, denominator, (%))
 +import Control.Monad (when, forM_, replicateM)
 +import Control.Exception (bracket)
++import Data.Functor ((<$>))
 +import qualified System.IO as IO
 +import System.IO
 +import System.IO.Unsafe (unsafeInterleaveIO, unsafePerformIO)
@@ -2462,7 +2505,7 @@ Derived GHC source remains under the original GHC license.
  #if __GLASGOW_HASKELL__ < 503
  import DATA_IOREF
  import DATA_BITS
-@@ -64,14 +89,16 @@
+@@ -64,14 +90,16 @@
  import Char
  import Monad
  import Exception
@@ -2485,7 +2528,7 @@ Derived GHC source remains under the original GHC license.
  import IOExts			( openFileEx, IOModeEx(..) )
  #else
  import Data.Array.IO
-@@ -99,39 +126,54 @@
+@@ -99,39 +127,54 @@
  import System.IO		( openBinaryFile )
  #endif
  #endif
@@ -2565,7 +2608,7 @@ Derived GHC source remains under the original GHC license.
  
  #ifndef SIZEOF_HSINT
  #define SIZEOF_HSINT  INT_SIZE_IN_BYTES
-@@ -221,9 +263,18 @@
+@@ -221,9 +264,18 @@
  
  seekBin :: BinHandle -> Bin a -> IO ()
  seekBin (BinIO _ ix_r h) (BinPtr p) = do 
@@ -2584,7 +2627,7 @@ Derived GHC source remains under the original GHC license.
    sz <- readFastMutInt sz_r
    if (p >= sz)
  	then do expandBin h p; writeFastMutInt ix_r p
-@@ -238,30 +289,46 @@
+@@ -238,30 +290,46 @@
  
  writeBinMem :: BinHandle -> FilePath -> IO ()
  writeBinMem (BinIO _ _ _) _ = error "Data.Binary.writeBinMem: not a memory handle"
@@ -2641,7 +2684,7 @@ Derived GHC source remains under the original GHC license.
  #else
  readBinMem filename = do
    h <- openBinaryFile filename ReadMode
-@@ -272,19 +339,27 @@
+@@ -272,19 +340,27 @@
    when (count /= filesize)
  	(error ("Binary.readBinMem: only read " ++ show count ++ " bytes"))
    hClose h
@@ -2670,7 +2713,7 @@ Derived GHC source remains under the original GHC license.
     arr <- readIORef arr_r
     arr' <- newArray_ (0,sz'-1)
     sequence_ [ unsafeRead arr i >>= unsafeWrite arr' i
-@@ -315,7 +390,11 @@
+@@ -315,7 +391,11 @@
      		return ()
  putWord8 (BinIO _ ix_r h) w = do
      ix <- readFastMutInt ix_r
@@ -2682,7 +2725,7 @@ Derived GHC source remains under the original GHC license.
      writeFastMutInt ix_r (ix+1)
      return ()
  
-@@ -324,7 +403,7 @@
+@@ -324,7 +404,7 @@
      ix <- readFastMutInt ix_r
      sz <- readFastMutInt sz_r
      when (ix >= sz)  $
@@ -2691,7 +2734,7 @@ Derived GHC source remains under the original GHC license.
  	throw (mkIOError eofErrorType "Data.Binary.getWord8" Nothing Nothing)
  #else
  	ioError (mkIOError eofErrorType "Data.Binary.getWord8" Nothing Nothing)
-@@ -335,9 +414,18 @@
+@@ -335,9 +415,18 @@
      return w
  getWord8 (BinIO _ ix_r h) = do
      ix <- readFastMutInt ix_r
@@ -2710,7 +2753,7 @@ Derived GHC source remains under the original GHC license.
  
  putByte :: BinHandle -> Word8 -> IO ()
  putByte bh w = put_ bh w
-@@ -417,7 +505,7 @@
+@@ -417,7 +506,7 @@
  -- as the signed value with the same bit pattern, so every 0x80..0xff byte
  -- would raise "arithmetic overflow" instead. Do the
  -- two's-complement fold by hand, in Integer, before narrowing.
@@ -2719,7 +2762,7 @@ Derived GHC source remains under the original GHC license.
  mhsSigned :: (Num a) => Integer -> Integer -> a
  mhsSigned modulus u = fromInteger (if u >= modulus `div` 2 then u - modulus else u)
  
-@@ -448,7 +536,15 @@
+@@ -448,7 +537,15 @@
  
  instance Binary Int64 where
    put_ h w = put_ h (fromIntegral w :: Word64)
@@ -2735,7 +2778,7 @@ Derived GHC source remains under the original GHC license.
  
  -- -----------------------------------------------------------------------------
  -- Instances for standard types
-@@ -531,49 +627,158 @@
+@@ -531,49 +628,158 @@
                               0 -> do a <- get bh ; return (Left a)
                               _ -> do b <- get bh ; return (Right b)
  
@@ -2933,7 +2976,7 @@ Derived GHC source remains under the original GHC license.
  #endif
  
  instance Binary (Bin a) where
-@@ -676,16 +881,14 @@
+@@ -676,16 +882,14 @@
  constructDictionary :: Int -> UniqFM (Int,FastString) -> Dictionary
  constructDictionary j fm = array (0,j-1) (eltsUFM fm)
  
@@ -2958,7 +3001,7 @@ Derived GHC source remains under the original GHC license.
  	-- Note: the length of the FastString is *not* the same as
  	-- the size of the ByteArray: the latter is rounded up to a
  	-- multiple of the word size.
-@@ -698,12 +901,18 @@
+@@ -698,12 +902,18 @@
    return $! (mkFastSubStringBA# arr off l)
  -}
  getFS bh = do
@@ -2980,7 +3023,7 @@ Derived GHC source remains under the original GHC license.
      case getUserData bh of { (_, j_r, out_r, dict) -> do
      out <- readIORef out_r
      let uniq = getUnique f
-@@ -715,6 +924,7 @@
+@@ -715,6 +925,7 @@
  	   writeIORef j_r (j+1)
  	   writeIORef out_r (addToUFM out uniq (j,f))
      }

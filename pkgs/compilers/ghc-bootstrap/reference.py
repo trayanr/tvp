@@ -17,6 +17,12 @@ assert len(patches) == 19, 'unexpected pinned GHC 6.2.2 patch series'
 assert 'Copyright (c) 2026, Andrea Bedini' in (reference / 'LICENSE').read_text()
 consumed = patches + [reference / 'LICENSE', reference / 'README.md',
                       reference / 'ghc622/README.md']
+boot_interfaces = sorted((reference / 'ghc622/hsboot').glob('*.hs-boot'))
+assert len(boot_interfaces) == 31, 'unexpected pinned static boot interface set'
+facades = [reference / 'ghc622/shims-h98' / (name + '.hs')
+           for name in ('Array', 'Char', 'Directory', 'Ix', 'List', 'Maybe', 'Monad', 'Ratio')]
+facades += [reference / 'ghc622/shims' / (name + '.hs') for name in ('IO', 'System', 'Time')]
+consumed += boot_interfaces + facades
 provenance = {
     'repository': 'https://github.com/andreabedini/ghc-bootstrap',
     'revision': args.revision,
@@ -25,6 +31,8 @@ provenance = {
     'author': 'Andrea Bedini',
     'license': 'BSD-3-Clause for original work; derived patches retain upstream licenses',
     'patchOrder': [str(p.relative_to(reference)) for p in patches],
+    'staticBootInterfaces': [str(p.relative_to(reference)) for p in boot_interfaces],
+    'libraryFacades': [str(p.relative_to(reference)) for p in facades],
     'consumedFiles': {str(p.relative_to(reference)): hashlib.sha256(p.read_bytes()).hexdigest()
                       for p in consumed},
     'nixExpressionsEvaluated': [],

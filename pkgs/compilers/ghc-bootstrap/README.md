@@ -14,6 +14,16 @@ upstream Nix expressions are not evaluated, and this recipe introduces no
 Nixpkgs input. [Attribution and licensing](../../../bootstrap/haskell/README.md)
 are retained in the tree and installed output.
 
+The recipe stages the reference's 31 static `.hs-boot` interfaces and 11
+Haskell98 source facades. Small source patches preserve the real `ModuleName`
+type and select TVP's complete IO, time and process providers. These files
+replace the Python boot-interface generator and compiler-import rewriter.
+Host header aliases are explicit source patches. GHC's original C-built
+`unlit` extracts literate Haskell, followed by the declared preprocessors and
+generators. Python retains source inventories, build orchestration, measured
+target configuration and installation; it no longer constructs type interfaces
+or rewrites compiler imports.
+
 TVP retains real source-owned byte arrays, string/pointer operations, binary
 serialization, filesystem and time providers, signals and exception handling.
 The reference's temporary placeholder interfaces do not replace them. The host

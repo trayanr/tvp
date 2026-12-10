@@ -22,6 +22,14 @@ let
             file = ./patches/tvp-reference-provider-integration.patch;
             reason = "Adapt the complete pinned upstream GHC 6.2.2 patch series to TVP's real byte-array, string, filesystem, binary and exception providers; preserve the existing installed assertions and explicit MicroHs admission.";
           }
+          {
+            file = ./patches/reference-boot-interfaces.patch;
+            reason = "Use the pinned static boot interfaces with the actual ModuleName newtype, replacing TVP's handwritten Python interface generator.";
+          }
+          {
+            file = ./patches/reference-io-providers.patch;
+            reason = "Use upstream Haskell98 source facades over real TVP IO/time/process providers instead of rewriting compiler imports; preserve seeking, EOF, typed errors and historical cleanup types.";
+          }
         ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {

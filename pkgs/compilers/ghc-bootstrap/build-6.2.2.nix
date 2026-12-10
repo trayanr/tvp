@@ -68,7 +68,10 @@ in
     compilerIdentity = "GHC-6.2.2";
     hostCompiler = "MicroHs-0.17.0.0";
     bootstrapProcedure = "andreabedini/ghc-bootstrap:ghc622/stage1";
-    referenceCompatibility = "complete-upstream-patch-series-with-TVP-provider-adaptation";
+    referenceCompatibility = "upstream-patches-static-interfaces-and-provider-facades";
+    bootInterfaces = "pinned-upstream-static-hs-boot";
+    importRewriting = false;
+    literateSourceTool = "original-GHC-unlit";
     wrappingHostInt = true;
     externalBinaryHaskellSeed = false;
     authoredParsersRegenerated = true;
@@ -113,7 +116,7 @@ in
     inherit (final) referenceRevision referenceHash;
     url = "https://codeload.github.com/andreabedini/ghc-bootstrap/tar.gz/${final.referenceRevision}";
     author = "Andrea Bedini";
-    role = "GHC 6.2.2 bootstrap compatibility patches and documentation";
+    role = "GHC 6.2.2 bootstrap patches, static interfaces, facades and documentation";
     importsNixpkgs = false;
   };
   plan = steps.sequence [
@@ -141,6 +144,16 @@ in
         patch: "${tools.patch}/bin/patch --batch --fuzz=0 -p1 < ${patch}"
       ) final.patches;
     }
+    (command "ghc-bootstrap.static-compatibility" ''
+      mkdir compiler-compatibility
+      cp bootstrap-reference/ghc622/hsboot/*.hs-boot compiler-compatibility/
+      for module in Array Char Directory Ix List Maybe Monad Ratio; do
+        cp "bootstrap-reference/ghc622/shims-h98/$module.hs" compiler-compatibility/
+      done
+      for module in IO System Time; do
+        cp "bootstrap-reference/ghc622/shims/$module.hs" compiler-compatibility/
+      done
+    '')
     (command "ghc-bootstrap.stage-authored-inputs" ''
       ${tools.python}/bin/python3 -B ${./prepare.py} . '${final.version}' --phase stage
     '')
@@ -152,22 +165,21 @@ in
         --diff ${tools.diffutils}/bin/diff --happy ${final.happy}/bin/happy --alex ${final.alex}/bin/alex \
         --profile unregistered
     '')
-    (command "ghc-bootstrap.regenerate-compiler" ''
-      ${tools.python}/bin/python3 -B ${./generate.py} . --cpphs ${final.cpphs}/bin/cpphs \
-        --cpp ${tools.gcc}/bin/cpp --happy ${final.happy}/bin/happy --alex ${final.alex}/bin/alex \
-        --genprimopcode ${final.genprimopcode}/bin/genprimopcode
-      ${tools.python}/bin/python3 -B ${./prepare.py} . '${final.version}' \
-        --phase imports --prepared-directory compiler-prepared
-    '')
     (command "ghc-bootstrap.native-host-helpers" ''
       ${tools.gcc}/bin/gcc -std=gnu89 -O2 -Ighc/includes \
         -c compiler-native/rawSystem.c -o compiler-native/rawSystem.o
       ${tools.binutils}/bin/ar rcs compiler-native/libghchost.a compiler-native/rawSystem.o
       ${tools.gcc}/bin/gcc -std=gnu89 -O2 ghc/utils/unlit/unlit.c -o compiler-native/unlit
     '')
+    (command "ghc-bootstrap.regenerate-compiler" ''
+      ${tools.python}/bin/python3 -B ${./generate.py} . --cpphs ${final.cpphs}/bin/cpphs \
+        --cpp ${tools.gcc}/bin/cpp --happy ${final.happy}/bin/happy --alex ${final.alex}/bin/alex \
+        --genprimopcode ${final.genprimopcode}/bin/genprimopcode \
+        --unlit "$PWD/compiler-native/unlit"
+    '')
     (command "ghc-bootstrap.hosted-compiler" ''
       (cd compiler-prepared
-        MHSCPPHS=${final.cpphs}/bin/cpphs ${final.microhs}/bin/mhs -z -a -i -i. \
+        MHSCPPHS=${final.cpphs}/bin/cpphs ${final.microhs}/bin/mhs -z -a -i -i../compiler-compatibility -i. \
           ${moduleFlags} -i${final.microhs}/lib Main -o../ghc-hosted.c)
       ${tools.gcc}/bin/gcc -std=gnu11 -O2 -fwrapv -D_GNU_SOURCE \
         -I${final.microhs}/src/runtime -I${final.microhs}/src/runtime/unix \
@@ -187,6 +199,7 @@ in
       install -d "$out/${final.sourceLayout.moduleDirectory}" "$out/share/doc/ghc-bootstrap" \
         "$out/share/licenses/ghc-bootstrap" "$out/include/ghc-bootstrap" "$out/share/ghc-bootstrap/generated"
       cp -r compiler-prepared/. "$out/${final.sourceLayout.moduleDirectory}/"
+      cp -r compiler-compatibility/. "$out/${final.sourceLayout.moduleDirectory}/"
       cp -r ghc/includes/. "$out/include/ghc-bootstrap/"
       cp compiler-native/libghchost.a "$out/${final.sourceLayout.nativeLibrary}"
       cp ${./helpers/host-ffi.h} "$out/include/ghc-bootstrap/tvp-host-ffi.h"

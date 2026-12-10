@@ -29,3 +29,7 @@ explicit provider adaptation. No upstream Nix expression or Nixpkgs package set
 is imported. The installed source inventory records the archive identity, patch
 order and consumed file hashes. Later native bootstrap stages and compiler eras
 have their own procedure and qualification boundaries.
+
+The entry stage also consumes the reference's static boot interfaces and
+Haskell98 facades. Explicit patches bind those facades to TVP's real providers;
+the compiler's types and imports are not reconstructed by a Python adapter.
