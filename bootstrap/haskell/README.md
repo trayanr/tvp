@@ -53,3 +53,9 @@ ports the separate 30-module `haskell98` stage from Bedini's
 `ghc622/nix/stage2.nix`. Its modules come from the official GHC source bundle
 and use TVP's complete base and RTS providers. The native compiler stage that
 consumes these libraries remains a separate procedure.
+
+The [native GHC construction stage](../../pkgs/compilers/ghc-native-bootstrap/README.md)
+ports the compiler portion of Bedini's `ghc622/nix/stage2.nix`. It uses original
+GHC sources, freshly generated parsers and primitive tables, the reference's
+comment-only source fix and explicit source order, and TVP's qualified target
+libraries. No MicroHs-specific compiler implementation is copied into this stage.
