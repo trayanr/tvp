@@ -17,10 +17,17 @@ context.mkSuite {
         cp ${./Producer.hs} Producer.hs
         cp ${./Consumer.hs} Consumer.hs
         cp ${./Invalid.hs} Invalid.hs
-        ${compile "Producer.hs" "Producer.hc"}
+        mkdir 'compiler tmp'
+        (
+          export TMPDIR="$PWD/compiler tmp"
+          ${compile "Producer.hs" "Producer.hc"}
+        )
         test -s Producer.hc
         test -s Producer.hi
-        ${compile "Consumer.hs" "Consumer.hc"}
+        (
+          unset TMPDIR
+          ${compile "Consumer.hs" "Consumer.hc"}
+        )
         test -s Consumer.hc
         test -s Consumer.hi
         ${ghc} --show-iface Producer.hi > producer.iface

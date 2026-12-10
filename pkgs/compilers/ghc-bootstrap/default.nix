@@ -34,6 +34,10 @@ let
             file = ./patches/0007-portable-export-separators.patch;
             reason = "Remove empty export entries accepted by historical GHC but not the MicroHs host, preserving every exported identifier and source implementation.";
           }
+          {
+            file = ./patches/0008-explicit-io-block-layout.patch;
+            reason = "Keep the original three TMPDIR actions in one explicit do block when legacy IO.try is routed to the longer typed IO.tryIOError identifier; preserve environment lookup, directory selection and exception fallback.";
+          }
         ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {
