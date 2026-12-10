@@ -26,6 +26,10 @@ let
             file = ./patches/0005-modern-monads.patch;
             reason = "Express the five compiler monads through modern Functor/Applicative and MonadFail while preserving their original sequencing and failure behavior.";
           }
+          {
+            file = ./patches/0006-configure-type-and-linker-probes.patch;
+            reason = "Detect and include wchar.h in original type probes so wint_t is genuinely measured; compile a prototyped linker fixture with declared flags instead of falsely rejecting ld -x under modern C defaults.";
+          }
         ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {
