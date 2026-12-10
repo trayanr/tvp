@@ -7,9 +7,13 @@ import qualified Directory as Legacy
 import qualified System.Directory as D
 import Foreign.C.Error (eISDIR)
 import qualified System.IO.Error as IO
+import qualified System.Process as Process
 
 main :: IO ()
 main = do
+  captured <- Process.readProcess "cat" [] "ghc-directory-process-input\n"
+  check "MicroHs readProcess composes with the complete classic Directory provider"
+    (captured == "ghc-directory-process-input\n")
   regular <- D.doesFileExist "fixtures/regular"
   unreadable <- D.doesFileExist "fixtures/unreadable"
   fifo <- D.doesFileExist "fixtures/named-pipe"

@@ -102,6 +102,10 @@ let
             file = ./patches/0024-checked-eof-probe.patch;
             reason = "Provide GHC Binary's missing hIsEOF host interface through a checked nonconsuming stream probe, preserving unread bytes, text lookahead, codec state and typed native errors in both native and serialized execution.";
           }
+          {
+            file = ./patches/0025-process-temp-provider.patch;
+            reason = "Share MicroHs's unchanged temporary-directory implementation privately between Directory and Process so the latter can also use the complete older GHC Directory provider without requiring an API that source era never exported.";
+          }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {
           category = "construction";

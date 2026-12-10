@@ -1,0 +1,54 @@
+--- /dev/null
++++ lib/MicroHs/Internal/TemporaryDirectory.hs
+@@ -0,0 +1,14 @@
++-- Temporary-directory selection from System.Directory in MicroHs 0.17.0.0.
++-- See LICENSE file for full license.
++module MicroHs.Internal.TemporaryDirectory(getTemporaryDirectory) where
++import qualified Prelude(); import MiniPrelude
++import System.Environment(lookupEnv)
++
++getTemporaryDirectory :: IO FilePath
++getTemporaryDirectory =
++  if _isWindows then
++    tmp "TMP"    $ tmp "TEMP" $ tmp "USERPROFILE" $ return "C:\\Windows\\Temp"
++  else
++    tmp "TMPDIR" $ tmp "TNP"  $ tmp "TEMP"        $ return "/tmp"
++  where tmp :: String -> IO String -> IO String
++        tmp e els = maybe els return =<< lookupEnv e
+--- lib/System/Directory.hs.orig
++++ lib/System/Directory.hs
+@@ -83,6 +83,7 @@
+ import System.IO
+ import System.IO.Error(ioError)
+ import System.Environment
++import MicroHs.Internal.TemporaryDirectory(getTemporaryDirectory)
+ 
+ data DIR
+ data Dirent
+@@ -235,14 +236,6 @@
+   else
+     getEnv "HOME"
+ 
+-getTemporaryDirectory :: IO FilePath
+-getTemporaryDirectory =
+-  if _isWindows then
+-    tmp "TMP"    $ tmp "TEMP" $ tmp "USERPROFILE" $ return "C:\\Windows\\Temp"
+-  else
+-    tmp "TMPDIR" $ tmp "TNP"  $ tmp "TEMP"        $ return "/tmp"
+-  where tmp :: String -> IO String -> IO String
+-        tmp e els = maybe els return =<< lookupEnv e
+ 
+ data Permissions
+   = Permissions
+--- lib/System/Process.hs.orig
++++ lib/System/Process.hs
+@@ -10,7 +10,8 @@
+ import Foreign.C.String
+ import Foreign.C.Error (throwErrnoIfMinus1)
+ import System.IO.Error (IOErrorType(OtherError), ioError, mkIOError)
+-import System.Directory
++import System.Directory(removeFile)
++import MicroHs.Internal.TemporaryDirectory(getTemporaryDirectory)
+ import System.Exit
+ import System.IO.Base
+ 

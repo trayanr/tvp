@@ -660,3 +660,23 @@ text, buffer and six codec checks, real pipe input, and typed closed/mode and
 directory-read errors; the same fixture runs in the serialized runtime.
 GHC's existing binary leaf additionally checks `isEOFBin` before and after its
 all-byte file roundtrip. These checks await normal automatic CI on this change.
+
+## Process composition with the classic Directory provider
+
+CI394 exposes a source-era mismatch: MicroHs's `System.Process.readProcess`
+uses `getTemporaryDirectory`, but the complete GHC6.2.2 `System.Directory`
+provider predates that API. Its 13 authored actions are present; this is not
+a missing export from that pinned source.
+
+Move MicroHs's existing temporary-directory function unchanged into the private
+`MicroHs.Internal.TemporaryDirectory` module. The ordinary MicroHs Directory
+module re-exports it, while Process imports it directly and obtains `removeFile`
+from the selected filesystem provider. This preserves the public MicroHs API,
+the exact environment precedence and platform branches, and the original
+process implementation without adding APIs to the classic Directory source.
+
+The existing native and serialized process fixtures check temporary-directory
+selection and a real `readProcess` stdin/output roundtrip. The classic Directory
+paths fixture runs that same process interface against its complete installed
+source provider. Automatic CI must qualify this composition before a pass is
+claimed.

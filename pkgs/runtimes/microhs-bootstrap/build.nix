@@ -32,6 +32,7 @@ in
     cpp = true;
     hsc2hs = true;
     nativeRuntimeDefaults = true;
+    processTemporaryDirectoryProvider = "MicroHs.Internal.TemporaryDirectory";
     runtimeBlockIO = {
       rawBytesOnTextAndBinaryHandles = true;
       signedCheckedCounts = true;
