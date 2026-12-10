@@ -18,6 +18,13 @@ This integration requirement overrides the generic package-queue permission to
 merge compatible prerequisite subsets. Passing one construction stage is an
 intermediate result, not completion of the integration.
 
+During development, PR #548 compares against the frozen review branch
+`review/haskell-after-shellcheck` at
+`81ac60fc60706aa4578437225c85b4012d6a3693`, immediately after ShellCheck was
+merged. Never merge into or advance that review branch. Before final landing,
+retarget the PR to current master, incorporate any master changes, and require
+fresh CI and signed output evidence for that exact head and master base.
+
 Prefer pinned upstream build procedures and compatible supplied interfaces over
 TVP-specific Python source rewriting or handwritten boot-interface generation.
 Remove unnecessary custom transformations while retaining real declared
