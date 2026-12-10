@@ -47,3 +47,9 @@ data and GMP regression fixture directly, while using TVP's existing hsc2hs,
 GenPrimOpCode, hosted GHC and native RTS providers. Original GHC sources supply
 the library modules and RTS linker roots; generated Haskell, interfaces and C
 are rebuilt by the declared tools.
+
+The [Haskell98 compatibility library](../../pkgs/libraries/ghc-haskell98-bootstrap/README.md)
+ports the separate 30-module `haskell98` stage from Bedini's
+`ghc622/nix/stage2.nix`. Its modules come from the official GHC source bundle
+and use TVP's complete base and RTS providers. The native compiler stage that
+consumes these libraries remains a separate procedure.

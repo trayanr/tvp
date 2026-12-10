@@ -12,6 +12,7 @@ tvp.lib.packages.mergeNamespaces {
   ghc-directory-bootstrap = import ./ghc-directory-bootstrap { inherit tvp; };
   ghc-core-interfaces-bootstrap = import ./ghc-core-interfaces-bootstrap { inherit tvp; };
   ghc-base-bootstrap = import ./ghc-base-bootstrap { inherit tvp; };
+  ghc-haskell98-bootstrap = import ./ghc-haskell98-bootstrap { inherit tvp; };
   json-c = import ./json-c { inherit pkgs tvp; };
   nghttp2 = import ./nghttp2 { inherit pkgs tvp; };
   libxfixes = import ./libxfixes { inherit pkgs tvp; };
