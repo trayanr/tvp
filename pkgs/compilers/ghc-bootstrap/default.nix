@@ -38,6 +38,10 @@ let
             file = ./patches/0008-explicit-io-block-layout.patch;
             reason = "Keep the original three TMPDIR actions in one explicit do block when legacy IO.try is routed to the longer typed IO.tryIOError identifier; preserve environment lookup, directory selection and exception fallback.";
           }
+          {
+            file = ./patches/0009-host-foreign-import-order.patch;
+            reason = "Use the MicroHs host's safety-before-symbol foreign-import syntax for rawSystem while preserving its unsafe annotation, native branch, exact type and original argument-vector implementation.";
+          }
         ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {
