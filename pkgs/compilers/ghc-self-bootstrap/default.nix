@@ -1,4 +1,4 @@
-{ tvp, ... }:
+{ pkgs, tvp, ... }:
 let
   pname = "ghc-self-bootstrap";
   versionTable = tvp.lib.packages.mkTable [
@@ -86,10 +86,44 @@ let
     tests = import ./tests/default.nix;
   };
   canonical = tvp.lib.packages.mkVersions family;
+  variants = tvp.lib.packages.mkVariants (
+    family
+    // {
+      inherit pkgs;
+      profiles = {
+        stage4 = {
+          base = family.versionTable."6.2.2".def.base;
+          versions."6.2.2" = {
+            opts = {
+              bootstrapStage = 4;
+              documentation = ./README.md;
+            };
+            deps.ghc = tvp.lib.packages.withConstraint {
+              category = "construction";
+              reason = "The fourth compiler stage rebuilds the same original GHC6.2.2 sources with the qualified native stage3 compiler.";
+            } canonical.ghc-self-bootstrap_6_2_2;
+          };
+        };
+        stage5 = {
+          base = family.versionTable."6.2.2".def.base;
+          versions."6.2.2" = {
+            opts = {
+              bootstrapStage = 5;
+              documentation = ./README.md;
+            };
+            deps.ghc = tvp.lib.packages.withConstraint {
+              category = "construction";
+              reason = "The fifth compiler stage rebuilds all220 original modules with stage4 and supplies the strict all-module emitted-C fixed-point comparison.";
+            } variants.stage4.ghc-self-bootstrap_6_2_2;
+          };
+        };
+      };
+    }
+  );
 in
 {
   recipes.${pname} = family;
-  inherit canonical;
+  inherit canonical variants;
   inherit (family) instantiate;
   aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
 }

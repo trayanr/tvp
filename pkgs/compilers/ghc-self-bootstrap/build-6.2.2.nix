@@ -18,8 +18,15 @@
   referenceSource,
   referenceRevision,
   referenceHash,
+  bootstrapStage ? 3,
+  documentation ? ./stage3/README.md,
 }:
 final:
+assert builtins.elem bootstrapStage [
+  3
+  4
+  5
+];
 let
   inherit (tvp.builder.forBase final.base) steps outputs tools;
   command = steps.command { environment = final.environment; };
@@ -61,10 +68,10 @@ in
   };
   buildFeatures = {
     profile = "native-self-rebuild-vanilla-unregisterised-construction";
-    bootstrapStage = 3;
+    inherit bootstrapStage;
     nativeSelfRebuild = true;
     target = "x86_64-linux-lp64";
-    bootstrapProcedure = "andreabedini/ghc-bootstrap:ghc622/native-stage3";
+    bootstrapProcedure = "andreabedini/ghc-bootstrap:ghc622/native-stage${toString bootstrapStage}";
     compiledModules = 220;
     originalNativeCompilerSources = true;
     authoredParsersRegenerated = true;
@@ -352,7 +359,7 @@ in
       cp module-order.tsv source-modules.tsv compiler-directories.txt compiler-objects.list \
         source-inputs.sha256 reference-inputs.sha256 configured-inputs.sha256 generated-inputs.sha256 \
         bootstrap-Config.hs compiler-modules.mk native-build.mk "$out/share/doc/ghc-self-bootstrap/"
-      cp ${./README.md} "$out/share/doc/ghc-self-bootstrap/TVP.md"
+      cp ${documentation} "$out/share/doc/ghc-self-bootstrap/TVP.md"
       cp bootstrap-reference/ghc622/nix/native.nix "$out/share/doc/ghc-self-bootstrap/REFERENCE-native.nix"
       cp bootstrap-reference/ghc622/nix/stage2.nix "$out/share/doc/ghc-self-bootstrap/REFERENCE-stage2.nix"
       cp bootstrap-reference/ghc622/tools/fix-generated-parsers.sh "$out/share/doc/ghc-self-bootstrap/"
