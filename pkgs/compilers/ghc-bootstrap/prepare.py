@@ -339,7 +339,9 @@ def prepare_boot_interfaces(root, prepared):
 
     needed = set()
     for path in prepared.glob('*.hs'):
-        needed.update(re.findall(r'import\s+\{-#\s*SOURCE\s*#-\}\s+(?:qualified\s+)?([A-Z]\w*)', path.read_text()))
+        # Source imports are declarations, not examples inside line comments.
+        needed.update(re.findall(r'^[ \t]*import\s+\{-#\s*SOURCE\s*#-\}\s+(?:qualified\s+)?([A-Z]\w*)',
+                                 path.read_text(), re.M))
     for module in sorted(needed):
         interface(module)
     for module, text in sorted(texts.items()):
