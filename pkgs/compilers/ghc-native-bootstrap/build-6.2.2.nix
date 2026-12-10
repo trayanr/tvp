@@ -367,15 +367,22 @@ in
     '')
     (steps.split "ghc-native-bootstrap.finalize")
     (outputs.copyArtifacts { })
-    (command "ghc-native-bootstrap.installed-driver" ''
-      install -d "$out/bin"
-      cat > "$out/${final.sourceLayout.executable}" <<EOF
-      #!${tools.bash}/bin/bash
-      export PATH="${tools.coreutils}/bin\''${PATH:+:\$PATH}"
-      exec "$out/${final.sourceLayout.nativeExecutable}" "-B$out/${final.sourceLayout.topDirectory}" "\$@"
-      EOF
-      chmod +x "$out/${final.sourceLayout.executable}"
-    '')
+    (steps.command
+      {
+        environment = final.environment;
+        cwd = ".";
+      }
+      "ghc-native-bootstrap.installed-driver"
+      ''
+        install -d "$out/bin"
+        cat > "$out/${final.sourceLayout.executable}" <<EOF
+        #!${tools.bash}/bin/bash
+        export PATH="${tools.coreutils}/bin\''${PATH:+:\$PATH}"
+        exec "$out/${final.sourceLayout.nativeExecutable}" "-B$out/${final.sourceLayout.topDirectory}" "\$@"
+        EOF
+        chmod +x "$out/${final.sourceLayout.executable}"
+      ''
+    )
     (outputs.rpaths {
       paths = [ "libexec" ];
       libraries = [ final.gmp ];
