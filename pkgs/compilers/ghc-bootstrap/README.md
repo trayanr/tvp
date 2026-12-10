@@ -1,0 +1,51 @@
+# GHC 6.2.2 hosted construction compiler
+
+This profile builds GHC's actual batch compiler from the official 6.2.2 source
+bundle with the source-built MicroHs 0.17 host. It is an intermediate construction
+compiler for the source route tracked in #491, a prerequisite of ShellCheck #473.
+It is not a native GHC installation with target libraries.
+
+The build retains the original source and licenses, removes shipped generated
+compiler outputs, regenerates the three Happy parsers and Alex lexer, and derives
+primitive-operation tables from the original declarations. Native target facts
+come from the original configure probes and independent native C observations.
+DerivedConstants and NativeDefs come from the original C generators. The compiler
+uses genuine `__MHS__` branches; it never claims that MicroHs is a GHC release.
+
+| Interface or feature | Hosted construction profile |
+| --- | --- |
+| Batch Haskell frontend, optimizer and via-C backend | Actual GHC compiler modules |
+| Binary interface reader/writer and package configuration parser | Enabled, with boxed host representations and compatible integer limb encoding |
+| External Core parser and foreign-call source handling | Retained |
+| Strings, byte buffers, uniques and bit sets | Explicit MicroHs branches; native branches retained |
+| Process execution | Original `rawSystem.c` argument vectors and wait-status handling |
+| SIGINT/SIGQUIT and compiler exceptions | Real MicroHs signal callbacks and typed exceptions |
+| GHC host RTS `-H` / `-Rghc-timing` | Rejected with an explicit unsupported-profile diagnostic |
+| Unregistered target C generation | Selected construction profile |
+| x86_64 native code generator | Excluded by upstream 6.2.2 architecture support |
+| GHCi and Template Haskell | Excluded from this host profile, following the original non-interpreter source selection |
+| Native target RTS, libraries and compiler fixed point | Outstanding on #491 |
+| Later GHC releases, Cabal and ShellCheck dependencies | Outstanding on #491 / #473 |
+
+`bin/ghc-bootstrap` runs the hosted compiler with its installed support directory.
+The package database is intentionally empty: no native base/RTS interface is
+claimed before it has been built. `-fno-implicit-prelude -C` supports focused
+frontend construction checks without silently importing external interfaces.
+`bin/mhs-ghc-bootstrap` compiles consumers of the installed compiler modules with
+the declared array, containers, Directory, old-time and MicroHs source providers.
+
+Three focused automatic checks cover actual C/interface production and rejection
+of an ill-typed program, compiler core bytes/Unicode/bounds/mutation plus safe
+external-tool arguments, and binary serialization with an independent wire-format
+check. Buildbot owns all compilation and execution. Local checks are source-only
+or evaluation-only; they do not establish that the construction compiler works.
+
+Compilation and installation precede the artifact split; output relocation,
+stripping and lookup-path auditing follow it. Installed tests depend on the final
+output. Test-only edits do not rebuild production.
+
+The family declares release discovery at the official GHC download index,
+including stable source-bundle versions across release lines. Discovery does not
+imply that newer source eras use this construction procedure. The 6.2.2 archive
+SHA256 is `a0fe7eb8d447f25fbc616cdbce2bb4e03961a884c2c37969d1e23588b588a852`.
+The official source listing and release feed were verified on 2026-12-10.

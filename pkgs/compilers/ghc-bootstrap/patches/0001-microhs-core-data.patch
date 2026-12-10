@@ -1,0 +1,459 @@
+--- a/ghc/compiler/utils/PrimPacked.lhs
++++ b/ghc/compiler/utils/PrimPacked.lhs
+@@ -0,0 +1,97 @@
++\begin{code}
++#ifdef __MHS__
++module PrimPacked (
++    Ptr(..), nullPtr, writeCharOffPtr, plusAddr#,
++    BA(..), MBA(..),
++    packString, unpackNBytesBA, strLength,
++    copyPrefixStr, copySubStr, copySubStrBA,
++    eqStrPrefix, eqCharStrPrefix, eqStrPrefixBA, eqCharStrPrefixBA
++  ) where
++
++import Data.Array.Byte (ByteArray, MutableByteArray,
++    newByteArray, sizeOfByteArray,
++    byteArrayToByteString, byteStringToByteArray)
++import qualified Data.ByteString as BS
++import Data.Char (chr, ord)
++import Data.Word (Word8)
++import qualified Foreign.Ptr as F
++import Foreign.Storable (pokeByteOff)
++import System.IO.Unsafe (unsafePerformIO)
++
++-- Keep the constructor used by Pretty, around the provider's real pointer.
++newtype Ptr a = Ptr (F.Ptr a) deriving (Eq, Ord)
++
++nullPtr :: Ptr a
++nullPtr = Ptr F.nullPtr
++
++plusAddr# :: F.Ptr a -> Int -> F.Ptr a
++plusAddr# = F.plusPtr
++
++-- GHC's CharOffAddr primops operate on bytes, unlike Storable Char.
++writeCharOffPtr :: Ptr a -> Int -> Char -> IO ()
++writeCharOffPtr (Ptr p) i c = pokeByteOff p i (fromIntegral (ord c) :: Word8)
++
++data BA = BA ByteArray
++data MBA s = MBA (MutableByteArray s)
++
++packString :: String -> (Int, BA)
++packString str = (length str, BA (newByteArray (map (fromIntegral . ord) str)))
++
++unpackNBytesBA :: BA -> Int -> String
++unpackNBytesBA ba n = bytesToString (sliceBA "unpackNBytesBA" ba 0 n)
++
++strLength :: Ptr a -> Int
++strLength (Ptr p) = unsafePerformIO (BS.length <$> BS.packCString (F.castPtr p))
++
++copyPrefixStr :: F.Ptr a -> Int -> BA
++copyPrefixStr p n
++  | n < 0 = error "copyPrefixStr: negative length"
++  | n == 0 = BA (newByteArray [])
++  | otherwise = BA (byteStringToByteArray (unsafePerformIO
++      (BS.packCStringLen (F.castPtr p, n))))
++
++copySubStr :: F.Ptr a -> Int -> Int -> BA
++copySubStr p start n
++  | start < 0 = error "copySubStr: negative offset"
++  | otherwise = copyPrefixStr (p `F.plusPtr` start) n
++
++copySubStrBA :: BA -> Int -> Int -> BA
++copySubStrBA ba@(BA bytes) start n
++  | start < 0 || n < 0 || start > size || n > size - start =
++      error "copySubStrBA: byte-array slice out of range"
++  | otherwise = BA (byteStringToByteArray
++      (BS.copy (sliceBA "copySubStrBA" ba start n)))
++  where size = sizeOfByteArray bytes
++
++eqStrPrefix :: F.Ptr a -> ByteArray -> Int -> Bool
++eqStrPrefix p ba n =
++  let BA prefix = copyPrefixStr p n
++  in byteArrayToByteString prefix == sliceBA "eqStrPrefix" (BA ba) 0 n
++
++eqCharStrPrefix :: F.Ptr a -> F.Ptr b -> Int -> Bool
++eqCharStrPrefix p q n =
++  let BA left = copyPrefixStr p n
++      BA right = copyPrefixStr q n
++  in left == right
++
++eqStrPrefixBA :: ByteArray -> ByteArray -> Int -> Int -> Bool
++eqStrPrefixBA left right start n =
++    sliceBA "eqStrPrefixBA" (BA left) 0 n
++      == sliceBA "eqStrPrefixBA" (BA right) start n
++
++eqCharStrPrefixBA :: F.Ptr a -> ByteArray -> Int -> Int -> Bool
++eqCharStrPrefixBA p ba start n =
++  let BA prefix = copyPrefixStr p n
++  in byteArrayToByteString prefix == sliceBA "eqCharStrPrefixBA" (BA ba) start n
++
++sliceBA :: String -> BA -> Int -> Int -> BS.ByteString
++sliceBA who (BA ba) start n
++  | start < 0 || n < 0 || start > size || n > size - start =
++      error (who ++ ": byte-array slice out of range")
++  | otherwise = BS.take n (BS.drop start (byteArrayToByteString ba))
++  where size = sizeOfByteArray ba
++
++bytesToString :: BS.ByteString -> String
++bytesToString = map (chr . fromIntegral) . BS.unpack
++#else
++\end{code}
+@@ -261,0 +359,4 @@
++\end{code}
++
++\begin{code}
++#endif
+--- a/ghc/compiler/utils/FastString.lhs
++++ b/ghc/compiler/utils/FastString.lhs
+@@ -0,0 +1,218 @@
++\begin{code}
++#ifdef __MHS__
++module FastString (
++    FastString(..), mkFastString, mkFastStringNarrow, mkFastSubString,
++    mkFastString#, mkFastSubStringBA#, mkFastStringInt,
++    uniqueOfFS, lengthFS, nullFastString, unpackFS, unpackIntFS,
++    appendFS, headFS, headIntFS, tailFS, concatFS, consFS, indexFS, nilFS,
++    hPutFS, LitString, mkLitString#, mkLitString, unpackLitString, hPutLitString
++  ) where
++
++import Data.Array.Byte (ByteArray, byteArrayToByteString, sizeOfByteArray,
++    withByteArrayPtr, indexWord8)
++import qualified Data.ByteString as BS
++import Data.Char (chr, ord)
++import Data.IORef (IORef, newIORef, atomicModifyIORef')
++import qualified Data.IntMap.Strict as IntMap
++import Data.Word (Word)
++import Foreign.C.String (newCAString)
++import qualified Foreign.Ptr as F
++import PrimPacked (Ptr(..), BA(..), packString, unpackNBytesBA,
++    copyPrefixStr, copySubStrBA, strLength)
++import System.IO (Handle, hPutBuf, hPutStr)
++import System.IO.Unsafe (unsafePerformIO)
++
++data FastString
++    = FastString Int Int ByteArray
++    | UnicodeStr Int [Int]
++
++instance Eq FastString where
++    FastString left _ _ == FastString right _ _ = left == right
++    left == right = cmpFS left right == EQ
++
++instance Ord FastString where
++    compare = cmpFS
++
++lengthFS :: FastString -> Int
++lengthFS (FastString _ n _) = n
++lengthFS (UnicodeStr _ chars) = length chars
++
++nullFastString :: FastString -> Bool
++nullFastString = (== 0) . lengthFS
++
++unpackFS :: FastString -> String
++unpackFS (FastString _ n bytes) = unpackNBytesBA (BA bytes) n
++unpackFS (UnicodeStr _ chars) = map chr chars
++
++unpackIntFS :: FastString -> [Int]
++unpackIntFS (UnicodeStr _ chars) = chars
++unpackIntFS value = map ord (unpackFS value)
++
++appendFS :: FastString -> FastString -> FastString
++appendFS left right = mkFastStringInt (unpackIntFS left ++ unpackIntFS right)
++
++concatFS :: [FastString] -> FastString
++concatFS = mkFastStringInt . concatMap unpackIntFS
++
++headFS :: FastString -> Char
++headFS value
++  | nullFastString value = error "headFS: empty FS"
++  | otherwise = indexFS value 0
++
++headIntFS :: FastString -> Int
++headIntFS (UnicodeStr _ (c:_)) = c
++headIntFS value = ord (headFS value)
++
++indexFS :: FastString -> Int -> Char
++indexFS value index
++  | index < 0 || index >= lengthFS value =
++      error ("indexFS: out of range: " ++ show (lengthFS value, index))
++indexFS (FastString _ _ bytes) index = chr (fromIntegral (indexWord8 bytes index))
++indexFS (UnicodeStr _ chars) index = chr (chars !! index)
++
++tailFS :: FastString -> FastString
++tailFS value
++  | nullFastString value = error "tailFS: empty FS"
++tailFS (FastString _ n bytes) = mkFastSubStringBA# bytes 1 (n - 1)
++tailFS value = mkFastStringInt (tail (unpackIntFS value))
++
++consFS :: Char -> FastString -> FastString
++consFS c value = mkFastStringInt (ord c : unpackIntFS value)
++
++uniqueOfFS :: FastString -> Int
++uniqueOfFS (FastString unique _ _) = unique
++uniqueOfFS (UnicodeStr unique _) = unique
++
++nilFS :: FastString
++nilFS = mkFastString ""
++
++data FastStringTable = FastStringTable Int (IntMap.IntMap [FastString])
++
++{-# NOINLINE string_table #-}
++string_table :: IORef FastStringTable
++string_table = unsafePerformIO (newIORef (FastStringTable 0 IntMap.empty))
++
++-- The single update both publishes an entry and reserves its stable unique.
++-- Separate narrow/Unicode buckets retain the original constructor invariant.
++{-# NOINLINE internFS #-}
++internFS :: Int -> (FastString -> Bool) -> (Int -> FastString) -> FastString
++internFS hash matches make = unsafePerformIO $ atomicModifyIORef' string_table $ \table ->
++    case table of
++      FastStringTable unique buckets ->
++        let bucket = IntMap.findWithDefault [] hash buckets
++        in case filter matches bucket of
++             existing:_ -> (table, existing)
++             [] -> let value = make unique
++                       next = FastStringTable (unique + 1)
++                           (IntMap.insert hash (value : bucket) buckets)
++                   in (next, value)
++
++mkFastString# :: F.Ptr a -> FastString
++mkFastString# p = mkFastSubString p 0 (strLength (Ptr p))
++
++mkFastSubString :: F.Ptr a -> Int -> Int -> FastString
++mkFastSubString p start n
++  | start < 0 = error "mkFastSubString: negative offset"
++  | otherwise = case copyPrefixStr (p `F.plusPtr` start) n of
++      BA bytes -> mkFastSubStringBA# bytes 0 n
++
++mkFastSubStringBA# :: ByteArray -> Int -> Int -> FastString
++mkFastSubStringBA# bytes start n
++  | start < 0 || n < 0 || start > size || n > size - start =
++      error "mkFastSubStringBA#: byte-array slice out of range"
++  | otherwise = internFS (hashBytes source) matches make
++  where
++    size = sizeOfByteArray bytes
++    source = BS.take n (BS.drop start (byteArrayToByteString bytes))
++    matches (FastString _ len candidate) =
++        len == n && byteArrayToByteString candidate == source
++    matches (UnicodeStr _ _) = False
++    make unique = case copySubStrBA (BA bytes) start n of
++        BA frozen -> FastString unique n frozen
++
++mkFastStringUnicode :: [Int] -> FastString
++mkFastStringUnicode chars = internFS (hashUnicode chars) matches (\unique -> UnicodeStr unique chars)
++  where
++    matches (UnicodeStr _ candidate) = chars == candidate
++    matches (FastString _ _ _) = False
++
++mkFastStringNarrow :: String -> FastString
++mkFastStringNarrow str = case packString str of
++    (n, BA bytes) -> mkFastSubStringBA# bytes 0 n
++
++mkFastString :: String -> FastString
++mkFastString str
++  | all (\c -> c >= '\1' && c <= '\xFF') str = mkFastStringNarrow str
++  | otherwise = mkFastStringUnicode (map ord str)
++
++mkFastStringInt :: [Int] -> FastString
++mkFastStringInt chars
++  | all (\c -> c >= 1 && c <= 0xFF) chars = mkFastStringNarrow (map chr chars)
++  | otherwise = mkFastStringUnicode chars
++
++hashBytes :: BS.ByteString -> Int
++hashBytes bytes = case n of
++    0 -> 0
++    1 -> mixHash [(c0, 631)] n
++    2 -> mixHash [(c0, 631), (c1, 217)] n
++    _ -> mixHash [(c0, 631), (c1, 217), (c2, 43)] n
++  where
++    n = BS.length bytes
++    c0 = fromIntegral (BS.index bytes 0)
++    c1 = fromIntegral (BS.index bytes (n `quot` 2 - 1))
++    c2 = fromIntegral (BS.index bytes (n - 1))
++
++hashUnicode :: [Int] -> Int
++hashUnicode [] = 0
++hashUnicode [c0] = mixHash [(c0, 631)] 1
++hashUnicode [c0, c1] = mixHash [(c0, 631), (c1, 217)] 2
++hashUnicode chars = mixHash [(c0, 631), (c1, 217), (c2, 43)] n
++  where
++    n = length chars
++    c0 = chars !! 0
++    c1 = chars !! (n `quot` 2 - 1)
++    c2 = chars !! (n - 1)
++
++mixHash :: [(Int, Word)] -> Int -> Int
++mixHash terms size = fromEnum score `rem` 993
++  where
++    -- Preserve the native Int# hash arithmetic even for explicit [Int] input.
++    score = foldl (\value (c, weight) -> value + toEnum c * weight)
++                  (toEnum size) terms
++
++cmpFS :: FastString -> FastString -> Ordering
++cmpFS (FastString u n bytes) (FastString v m other)
++  | u == v = EQ
++  | otherwise = compare (BS.take n (byteArrayToByteString bytes))
++                        (BS.take m (byteArrayToByteString other))
++cmpFS (UnicodeStr u left) (UnicodeStr v right)
++  | u == v = EQ
++  | otherwise = compare left right
++cmpFS left right = compare (unpackIntFS left) (unpackIntFS right)
++
++hPutFS :: Handle -> FastString -> IO ()
++hPutFS handle (FastString _ n bytes)
++  | n == 0 = return ()
++  | n < 0 || n > sizeOfByteArray bytes = error "hPutFS: byte-array length out of range"
++  | otherwise = withByteArrayPtr bytes (\p -> hPutBuf handle p n)
++-- This diagnostic representation is the original GHC 6.2.2 behavior.
++hPutFS handle (UnicodeStr _ chars) = hPutStr handle ("(UnicodeStr " ++ show chars ++ ")")
++
++type LitString = Ptr ()
++
++mkLitString# :: F.Ptr a -> LitString
++mkLitString# p = Ptr (F.castPtr p)
++
++-- Literal storage has process lifetime, as the original static C literals do.
++{-# NOINLINE mkLitString #-}
++mkLitString :: String -> LitString
++mkLitString str = unsafePerformIO (mkLitString# <$> newCAString str)
++
++unpackLitString :: LitString -> String
++unpackLitString value@(Ptr p) =
++    let n = strLength value in unpackNBytesBA (copyPrefixStr p n) n
++
++hPutLitString :: Handle -> LitString -> Int -> IO ()
++hPutLitString handle (Ptr p) n = hPutBuf handle p n
++#else
++\end{code}
+@@ -503,0 +722,4 @@
++\end{code}
++
++\begin{code}
++#endif
+--- a/ghc/compiler/utils/StringBuffer.lhs
++++ b/ghc/compiler/utils/StringBuffer.lhs
+@@ -0,0 +1,80 @@
++\begin{code}
++#ifdef __MHS__
++module StringBuffer (
++    StringBuffer, hGetStringBuffer, stringToStringBuffer,
++    currentChar, prevChar, lookAhead, atEnd, difference,
++    stepOn, stepOnBy, lexemeToString, lexemeToFastString
++  ) where
++
++import Control.Exception (bracket)
++import Data.Array.Byte (ByteArray, newByteArray, indexWord8,
++    byteStringToByteArray)
++import qualified Data.ByteString as BS
++import Data.Char (chr, ord)
++import FastString (FastString, mkFastSubStringBA#)
++import Foreign.Marshal.Alloc (allocaBytes)
++import Foreign.Ptr (castPtr)
++import System.IO (IOMode(ReadMode), openBinaryFile, hClose, hFileSize, hGetBuf)
++
++data StringBuffer = StringBuffer ByteArray Int Int
++
++instance Show StringBuffer where
++    showsPrec _ _ = showString "<stringbuffer>"
++
++hGetStringBuffer :: FilePath -> IO StringBuffer
++hGetStringBuffer fname = bracket (openBinaryFile fname ReadMode) hClose $ \h -> do
++    size <- hFileSize h
++    if size < 0 || size > toInteger (maxBound :: Int) then
++        ioError (userError "hGetStringBuffer: file too large")
++    else do
++        let n = fromInteger size
++        allocaBytes n $ \p -> do
++            count <- hGetBuf h p n
++            if count /= n then ioError (userError "short read of file")
++            else do
++                bytes <- BS.packCStringLen (castPtr p, n)
++                return (StringBuffer (byteStringToByteArray bytes) n 0)
++
++stringToStringBuffer :: String -> IO StringBuffer
++stringToStringBuffer str = return (StringBuffer
++    (newByteArray (map (fromIntegral . ord) str)) (length str) 0)
++
++currentChar :: StringBuffer -> Char
++currentChar s = lookAhead s 0
++
++prevChar :: StringBuffer -> Char -> Char
++prevChar (StringBuffer _ _ 0) deflt = deflt
++prevChar s _ = lookAhead s (-1)
++
++lookAhead :: StringBuffer -> Int -> Char
++lookAhead (StringBuffer bytes size pos) offset
++  | offset < negate pos || offset >= size - pos =
++      error "lookAhead: string buffer index out of range"
++  | otherwise = chr (fromIntegral (indexWord8 bytes (pos + offset)))
++
++difference :: StringBuffer -> StringBuffer -> Int
++difference (StringBuffer _ _ left) (StringBuffer _ _ right) = right - left
++
++stepOn :: StringBuffer -> StringBuffer
++stepOn = stepOnBy 1
++
++stepOnBy :: Int -> StringBuffer -> StringBuffer
++stepOnBy offset (StringBuffer bytes size pos)
++  | offset < negate pos || offset > size - pos =
++      error "stepOnBy: string buffer cursor out of range"
++  | otherwise = StringBuffer bytes size (pos + offset)
++
++atEnd :: StringBuffer -> Bool
++atEnd (StringBuffer _ size pos) = size == pos
++
++lexemeToString :: StringBuffer -> Int -> String
++lexemeToString (StringBuffer bytes size pos) n
++  | n < 0 || n > size - pos = error "lexemeToString: string buffer slice out of range"
++  | otherwise = map (chr . fromIntegral . indexWord8 bytes) [pos .. pos + n - 1]
++
++lexemeToFastString :: StringBuffer -> Int -> FastString
++lexemeToFastString (StringBuffer bytes size pos) n
++  | n < 0 || n > size - pos = error "lexemeToFastString: string buffer slice out of range"
++  | otherwise = mkFastSubStringBA# bytes pos n
++#else
++\end{code}
+@@ -179,0 +260,4 @@
++\end{code}
++
++\begin{code}
++#endif
+--- a/ghc/compiler/utils/FastMutInt.lhs
++++ b/ghc/compiler/utils/FastMutInt.lhs
+@@ -0,0 +1,32 @@
++\begin{code}
++#ifdef __MHS__
++module FastMutInt (
++    FastMutInt, newFastMutInt, readFastMutInt, writeFastMutInt,
++    incFastMutInt, incFastMutIntBy
++  ) where
++
++import Data.IORef (IORef, newIORef, readIORef, writeIORef, atomicModifyIORef')
++import Data.Word (Word)
++
++newtype FastMutInt = FastMutInt (IORef Int)
++
++newFastMutInt :: IO FastMutInt
++newFastMutInt = FastMutInt <$> newIORef 0
++
++readFastMutInt :: FastMutInt -> IO Int
++readFastMutInt (FastMutInt ref) = readIORef ref
++
++writeFastMutInt :: FastMutInt -> Int -> IO ()
++writeFastMutInt (FastMutInt ref) value = writeIORef ref value
++
++incFastMutInt :: FastMutInt -> IO Int
++incFastMutInt value = incFastMutIntBy value 1
++
++incFastMutIntBy :: FastMutInt -> Int -> IO Int
++incFastMutIntBy (FastMutInt ref) amount =
++    atomicModifyIORef' ref (\old -> (addInt old amount, old))
++  where
++    -- Native Int# addition is modular; MicroHs' ordinary Int checks overflow.
++    addInt left right = fromEnum ((toEnum left :: Word) + toEnum right)
++#else
++\end{code}
+@@ -67,0 +100,4 @@
++
++\begin{code}
++#endif
++\end{code}

@@ -1,0 +1,567 @@
+--- a/ghc/compiler/utils/Binary.hs
++++ b/ghc/compiler/utils/Binary.hs
+@@ -62,0 +63,21 @@
++#ifdef __MHS__
++import Data.Array.IO (IOUArray)
++import Data.Array.MArray (newArray, readArray, writeArray)
++import Data.Array
++import qualified Data.Array.Byte as A
++import Data.Bits
++import Data.Int
++import Data.Word
++import Data.IORef
++import Data.Char (ord, chr)
++import Data.Ratio (Ratio, numerator, denominator, (%))
++import Control.Monad (when, forM_, replicateM)
++import Control.Exception (bracket)
++import qualified System.IO as IO
++import System.IO
++import System.IO.Unsafe (unsafeInterleaveIO, unsafePerformIO)
++import System.IO.Error (mkIOError, eofErrorType)
++import Foreign.Marshal.Alloc (allocaBytes)
++import Foreign.Ptr (castPtr)
++import Foreign.Storable (poke, peekByteOff, pokeByteOff)
++#else
+@@ -107,0 +129 @@
++#endif
+@@ -109 +131 @@
+-#if __GLASGOW_HASKELL__ < 601
++#if !defined(__MHS__) && __GLASGOW_HASKELL__ < 601
+@@ -113 +135,23 @@
+-#if __GLASGOW_HASKELL__ < 503
++#ifdef __MHS__
++type BinArray = IOUArray Int Word8
++
++newArray_ :: (Int, Int) -> IO BinArray
++newArray_ bounds = newArray bounds 0
++
++unsafeWrite :: BinArray -> Int -> Word8 -> IO ()
++unsafeWrite = writeArray
++
++unsafeRead :: BinArray -> Int -> IO Word8
++unsafeRead = readArray
++
++hPutArray :: Handle -> BinArray -> Int -> IO ()
++hPutArray h arr n = allocaBytes n $ \p -> do
++    forM_ [0 .. n - 1] (\i -> readArray arr i >>= pokeByteOff p i)
++    hPutBuf h p n
++
++hGetArray :: Handle -> BinArray -> Int -> IO Int
++hGetArray h arr n = allocaBytes n $ \p -> do
++    count <- hGetBuf h p n
++    forM_ [0 .. count - 1] (\i -> peekByteOff p i >>= writeArray arr i)
++    return count
++#elif __GLASGOW_HASKELL__ < 503
+@@ -221,0 +266,5 @@
++#ifdef __MHS__
++  when (p < 0) (ioError (userError "Binary.seekBin: negative offset"))
++  hSeek h AbsoluteSeek (fromIntegral p)
++  writeFastMutInt ix_r p
++#else
+@@ -223,0 +273 @@
++#endif
+@@ -224,0 +275,3 @@
++#ifdef __MHS__
++  when (p < 0) (ioError (userError "Binary.seekBin: negative offset"))
++#endif
+@@ -238,0 +292,7 @@
++#ifdef __MHS__
++writeBinMem (BinMem _ ix_r _ arr_r) fn =
++  bracket (openBinaryFile fn WriteMode) hClose $ \h -> do
++    arr <- readIORef arr_r
++    count <- readFastMutInt ix_r
++    hPutArray h arr count
++#else
+@@ -244 +304 @@
+-#if __GLASGOW_HASKELL__ <= 500
++#if !defined(__MHS__) && __GLASGOW_HASKELL__ <= 500
+@@ -250,0 +311 @@
++#endif
+@@ -252,0 +314,19 @@
++#ifdef __MHS__
++readBinMem filename = do
++  (arr, filesize) <- bracket (openBinaryFile filename ReadMode) hClose $ \h -> do
++    size <- hFileSize h
++    when (size < 0 || size > toInteger (maxBound :: Int))
++      (ioError (userError "Binary.readBinMem: file too large"))
++    let filesize = fromInteger size
++    arr <- newArray_ (0, filesize - 1)
++    count <- hGetArray h arr filesize
++    when (count /= filesize)
++      (ioError (userError ("Binary.readBinMem: only read " ++ show count ++ " bytes")))
++    return (arr, filesize)
++  arr_r <- newIORef arr
++  ix_r <- newFastMutInt
++  sz_r <- newFastMutInt
++  writeFastMutInt ix_r 0
++  writeFastMutInt sz_r filesize
++  return (BinMem initReadState ix_r sz_r arr_r)
++#else
+@@ -267,0 +348 @@
++#endif
+@@ -272,0 +354,7 @@
++#ifdef __MHS__
++   let grow n | n > off = n
++              | n > maxBound `quot` 2 =
++                  if off < maxBound then off + 1 else error "Binary.expandBin: array too large"
++              | otherwise = grow (n * 2)
++       sz' = grow (max 1 sz)
++#else
+@@ -273,0 +362 @@
++#endif
+@@ -303,0 +393,3 @@
++#ifdef __MHS__
++    allocaBytes 1 (\p -> pokeByteOff p 0 w >> hPutBuf h p 1)
++#else
+@@ -304,0 +397 @@
++#endif
+@@ -313 +406 @@
+-#if __GLASGOW_HASKELL__ <= 408
++#if !defined(__MHS__) && __GLASGOW_HASKELL__ <= 408
+@@ -323,0 +417,8 @@
++#ifdef __MHS__
++    w <- allocaBytes 1 $ \p -> do
++      count <- hGetBuf h p 1
++      if count == 0 then ioError (mkIOError eofErrorType "Data.Binary.getWord8" (Just h) Nothing)
++      else peekByteOff p 0
++    writeFastMutInt ix_r (ix+1)
++    return w
++#else
+@@ -326,0 +428 @@
++#endif
+@@ -412,0 +515,7 @@
++#ifdef __MHS__
++  get h = do
++    w <- get h
++    let unsigned = toInteger (w :: Word64)
++        signed = if unsigned >= 2 ^ (63 :: Int) then unsigned - 2 ^ (64 :: Int) else unsigned
++    return (fromInteger signed)
++#else
+@@ -413,0 +523 @@
++#endif
+@@ -496 +606,77 @@
+-#ifdef __GLASGOW_HASKELL__
++#ifdef __MHS__
++instance Binary Integer where
++    put_ bh integer
++      | integer >= toInteger (minBound :: Int) && integer <= toInteger (maxBound :: Int) = do
++          putByte bh 0
++          put_ bh (fromInteger integer :: Int)
++      | otherwise = do
++          let limbs = integerLimbs (abs integer)
++              count = length limbs
++              signedCount = if integer < 0 then negate count else count
++              bytes = concatMap limbBytes limbs
++          putByte bh 1
++          put_ bh signedCount
++          put_ bh (length bytes)
++          putByteArray bh (A.newByteArray bytes) (length bytes)
++    get bh = do
++        tag <- getByte bh
++        if tag == 0 then do
++          value <- get bh
++          return (toInteger (value :: Int))
++        else do
++          signedCount <- get bh
++          size <- get bh
++          let count = abs (toInteger (signedCount :: Int))
++              needed = count * toInteger limbSize
++          when (size < 0 || needed > toInteger (size :: Int))
++            (ioError (userError "Binary.Integer: invalid limb count or array length"))
++          BA bytes <- getByteArray bh size
++          -- The allocation can contain spare limbs. Consume it all, and decode
++          -- only the signed GMP limb count recorded in the wire format.
++          let limbs = [readLimb bytes i | i <- [0 .. fromInteger count - 1]]
++              magnitude = foldr (\limb acc -> limb + limbBase * acc) 0 limbs
++          return (if signedCount < 0 then negate magnitude else magnitude)
++
++limbSize :: Int
++limbSize = SIZEOF_HSWORD
++
++limbBase :: Integer
++limbBase = 256 ^ limbSize
++
++integerLimbs :: Integer -> [Integer]
++integerLimbs 0 = []
++integerLimbs n = let (rest, limb) = n `quotRem` limbBase in limb : integerLimbs rest
++
++{-# NOINLINE littleEndianLimbs #-}
++littleEndianLimbs :: Bool
++littleEndianLimbs = unsafePerformIO $ allocaBytes limbSize $ \p -> do
++    poke (castPtr p) (1 :: Word)
++    first <- peekByteOff p 0 :: IO Word8
++    return (first == 1)
++
++limbBytes :: Integer -> [Word8]
++limbBytes limb = if littleEndianLimbs then bytes else reverse bytes
++  where bytes = [fromInteger ((limb `quot` (256 ^ i)) `rem` 256) | i <- [0 .. limbSize - 1]]
++
++readLimb :: A.ByteArray -> Int -> Integer
++readLimb bytes index = foldr (\byte acc -> toInteger byte + 256 * acc) 0 little
++  where
++    raw = [A.indexWord8 bytes (index * limbSize + i) | i <- [0 .. limbSize - 1]]
++    little = if littleEndianLimbs then raw else reverse raw
++
++data ByteArray = BA A.ByteArray
++
++putByteArray :: BinHandle -> A.ByteArray -> Int -> IO ()
++putByteArray bh bytes n
++  | n < 0 || n > A.sizeOfByteArray bytes = error "Binary.putByteArray: invalid length"
++  | otherwise = mapM_ (putByte bh . A.indexWord8 bytes) [0 .. n - 1]
++
++getByteArray :: BinHandle -> Int -> IO ByteArray
++getByteArray bh n
++  | n < 0 = error "Binary.getByteArray: negative length"
++  | otherwise = BA . A.newByteArray <$> replicateM n (getByte bh)
++
++instance (Integral a, Binary a) => Binary (Ratio a) where
++    put_ bh ratio = put_ bh (numerator ratio) >> put_ bh (denominator ratio)
++    get bh = do a <- get bh; b <- get bh; return (a % b)
++#elif defined(__GLASGOW_HASKELL__)
+@@ -674,0 +861,3 @@
++#ifdef __MHS__
++  put_ bh l
++#else
+@@ -675,0 +865 @@
++#endif
+@@ -689,0 +880,5 @@
++#ifdef __MHS__
++  l <- get bh
++  BA ba <- getByteArray bh l
++  return $! mkFastSubStringBA# ba 0 l
++#else
+@@ -692,0 +888 @@
++#endif
+--- a/ghc/compiler/utils/Pretty.lhs
++++ b/ghc/compiler/utils/Pretty.lhs
+@@ -182,0 +183 @@
++#ifndef __MHS__
+@@ -183,0 +185 @@
++#endif
+@@ -188 +190,3 @@
+-#if __GLASGOW_HASKELL__ < 503
++#ifdef __MHS__
++import System.IO (hPutBuf)
++#elif __GLASGOW_HASKELL__ < 503
+@@ -193,0 +198 @@
++#ifndef __MHS__
+@@ -198,0 +204 @@
++#endif
+@@ -513,0 +520,3 @@
++#ifdef __MHS__
++                 | LStr LitString Int
++#else
+@@ -514,0 +524 @@
++#endif
+@@ -600,0 +611,3 @@
++#ifdef __MHS__
++char  c = textBeside_ (Chr c) ILIT(1) Empty
++#else
+@@ -601,0 +615 @@
++#endif
+@@ -603,0 +618,3 @@
++#ifdef __MHS__
++ptext s = case strLength s of {IBOX(sl) -> textBeside_ (LStr s sl) sl Empty}
++#else
+@@ -604,0 +622 @@
++#endif
+@@ -607,0 +626 @@
++#ifndef __MHS__
+@@ -610,0 +630 @@
++#endif
+@@ -926,0 +947 @@
++#ifndef __MHS__
+@@ -934,0 +956 @@
++#endif
+@@ -1029,0 +1052 @@
++#ifndef __MHS__
+@@ -1040,0 +1064 @@
++#endif
+--- a/ghc/compiler/utils/Panic.lhs
++++ b/ghc/compiler/utils/Panic.lhs
+@@ -0,0 +1,113 @@
++\begin{code}
++#ifdef __MHS__
++module Panic (
++    GhcException(..), ghcError, progName, panic, panic#, assertPanic, trace,
++    showException, showGhcException, tryMost, installSignalHandlers,
++    catchJust, tryJust, ioErrors, throwTo, throwDyn, catchDyn
++  ) where
++
++import Config (cProjectVersion)
++import FastTypes (FastInt)
++import Control.Concurrent (myThreadId, throwTo)
++import qualified Control.Exception as E
++import Data.Typeable (Typeable)
++import Debug.Trace (trace)
++import System.Environment (getProgName)
++import System.Exit (ExitCode(..))
++import System.IO.Unsafe (unsafePerformIO)
++#ifndef mingw32_HOST_OS
++import MicroHs.Runtime.Signal (Handler(Catch), installHandler, sigINT, sigQUIT)
++#endif
++
++data GhcException
++    = PhaseFailed String ExitCode
++    | Interrupted
++    | UsageError String
++    | CmdLineError String
++    | Panic String
++    | InstallationError String
++    | ProgramError String
++    deriving (Eq, Typeable)
++
++instance E.Exception GhcException
++
++ghcError :: GhcException -> a
++ghcError = E.throw
++
++throwDyn :: GhcException -> a
++throwDyn = ghcError
++
++catchDyn :: IO a -> (GhcException -> IO a) -> IO a
++catchDyn = E.catch
++
++{-# NOINLINE progName #-}
++progName :: String
++progName = unsafePerformIO getProgName
++
++short_usage = "Usage: For basic information, try the `--help' option."
++
++showException :: E.SomeException -> String
++showException exception = case E.fromException exception of
++    Just ghcException -> show (ghcException :: GhcException)
++    Nothing -> show exception
++
++instance Show GhcException where
++    showsPrec _ e@(ProgramError _) = showGhcException e
++    showsPrec _ e = showString progName . showString ": " . showGhcException e
++
++showGhcException :: GhcException -> ShowS
++showGhcException (UsageError str)
++    = showString str . showChar '\n' . showString short_usage
++showGhcException (PhaseFailed phase code)
++    = showString "phase `" . showString phase . showString "' failed (exitcode = "
++      . shows int_code . showString ")"
++  where int_code = case code of ExitSuccess -> 0; ExitFailure n -> n
++showGhcException (CmdLineError str) = showString str
++showGhcException (ProgramError str) = showString str
++showGhcException (InstallationError str) = showString str
++showGhcException Interrupted = showString "interrupted"
++showGhcException (Panic str) = showString
++    ("panic! (the `impossible' happened, GHC version " ++ cProjectVersion ++ "):\n\t"
++     ++ str ++ "\n\n" ++ "Please report it as a compiler bug "
++     ++ "to glasgow-haskell-bugs@haskell.org,\n"
++     ++ "or http://sourceforge.net/projects/ghc/.\n\n")
++
++panic :: String -> a
++panic = ghcError . Panic
++
++panic# :: String -> FastInt
++panic# = panic
++
++assertPanic :: String -> Int -> a
++assertPanic file line = panic ("ASSERT failed! file " ++ file ++ ", line " ++ show line)
++
++tryMost :: IO a -> IO (Either E.SomeException a)
++tryMost action = do
++    result <- E.try action
++    case result of
++      Left exception -> case E.fromException exception :: Maybe GhcException of
++        Just Interrupted -> E.throwIO exception
++        Just (Panic _) -> E.throwIO exception
++        _ -> return (Left exception)
++      Right value -> return (Right value)
++
++catchJust :: (E.SomeException -> Maybe b) -> IO a -> (b -> IO a) -> IO a
++catchJust = E.catchJust
++
++tryJust :: (E.SomeException -> Maybe b) -> IO a -> IO (Either b a)
++tryJust = E.tryJust
++
++ioErrors :: E.SomeException -> Maybe IOError
++ioErrors = E.fromException
++
++installSignalHandlers :: IO ()
++installSignalHandlers = do
++#ifndef mingw32_HOST_OS
++    mainThread <- myThreadId
++    let handler = Catch (throwTo mainThread Interrupted)
++    installHandler sigQUIT handler
++    installHandler sigINT handler
++#endif
++    return ()
++#else
++\end{code}
+@@ -198,0 +312,4 @@
++\end{code}
++
++\begin{code}
++#endif
+--- a/ghc/compiler/main/Main.hs
++++ b/ghc/compiler/main/Main.hs
+@@ -59,0 +60,4 @@
++#ifdef __MHS__
++import Panic (throwDyn)
++import qualified Control.Exception as E
++#else
+@@ -61,0 +66 @@
++#endif
+@@ -97,0 +103,7 @@
++#ifdef __MHS__
++           case E.fromException exception :: Maybe IOError of
++             Just _ -> hPutStrLn stderr (show exception)
++             Nothing -> case E.fromException exception :: Maybe E.AsyncException of
++               Just E.StackOverflow -> hPutStrLn stderr "stack overflow in the MicroHs-hosted compiler"
++               _ -> hPutStr stderr (show (Panic (show exception)))
++#else
+@@ -103,0 +116 @@
++#endif
+--- a/ghc/compiler/main/DriverUtil.hs
++++ b/ghc/compiler/main/DriverUtil.hs
+@@ -18,0 +19,5 @@
++#ifdef __MHS__
++import Control.Exception (SomeException, finally, throw)
++import qualified Control.Exception as Exception
++import System.Exit (ExitCode)
++#else
+@@ -21,0 +27 @@
++#endif
+@@ -116,0 +123,3 @@
++#ifdef __MHS__
++handleDyn :: (GhcException -> IO a) -> IO a -> IO a
++#else
+@@ -117,0 +127 @@
++#endif
+@@ -119,0 +130,7 @@
++#ifdef __MHS__
++handle :: (SomeException -> IO a) -> IO a -> IO a
++handle h f = f `Exception.catch` \e ->
++    case Exception.fromException e :: Maybe ExitCode of
++      Just code -> throw code
++      Nothing -> h e
++#else
+@@ -126,0 +144 @@
++#endif
+--- a/ghc/compiler/typecheck/TcRnTypes.lhs
++++ b/ghc/compiler/typecheck/TcRnTypes.lhs
+@@ -80,0 +81,4 @@
++#ifdef __MHS__
++import Control.Exception (SomeException, fromException)
++import System.IO.Error (IOError, isUserError)
++#else
+@@ -82,0 +87 @@
++#endif
+@@ -162,0 +168,3 @@
++#ifdef __MHS__
++tryM :: TcRn m r -> TcRn m (Either SomeException r)
++#else
+@@ -163,0 +172 @@
++#endif
+@@ -167 +176,3 @@
+-#if __GLASGOW_HASKELL__ > 504 || __GLASGOW_HASKELL__ < 500
++#ifdef __MHS__
++        tc_errors e | Just ioe <- (fromException e :: Maybe IOError), isUserError ioe = Just e
++#elif __GLASGOW_HASKELL__ > 504 || __GLASGOW_HASKELL__ < 500
+--- a/ghc/compiler/typecheck/TcRnMonad.lhs
++++ b/ghc/compiler/typecheck/TcRnMonad.lhs
+@@ -42,0 +43,3 @@
++#ifdef __MHS__
++import Control.Exception (SomeException)
++#else
+@@ -43,0 +47 @@
++#endif
+@@ -419,0 +424,3 @@
++#ifdef __MHS__
++try_m :: TcRn m r -> TcRn m (Either SomeException r)
++#else
+@@ -420,0 +428 @@
++#endif
+--- a/ghc/compiler/main/SysTools.lhs
++++ b/ghc/compiler/main/SysTools.lhs
+@@ -74,0 +75,3 @@
++#ifdef __MHS__
++import Panic (throwDyn)
++#else
+@@ -75,0 +79 @@
++#endif
+@@ -91 +95 @@
+-#if __GLASGOW_HASKELL__ < 500
++#if !defined(__MHS__) && __GLASGOW_HASKELL__ < 500
+@@ -94,0 +99,8 @@
++#ifdef __MHS__
++import Foreign.C.Types (CInt)
++import Foreign.C.String (CString, withCString)
++import Foreign.C.Error (throwErrnoIfMinus1)
++import Foreign.Marshal.Utils (withMany)
++import Foreign.Marshal.Array (withArray0)
++import Foreign.Ptr (nullPtr, Ptr)
++#else
+@@ -113,0 +126 @@
++#endif
+@@ -930,0 +944,4 @@
++#ifdef __MHS__
++getBaseDir :: IO (Maybe String)
++getBaseDir = return Nothing
++#else
+@@ -932,0 +950 @@
++#endif
+@@ -934 +952,5 @@
+-#ifdef mingw32_HOST_OS
++#ifdef __MHS__
++foreign import ccall "getpid" c_getpid :: IO CInt
++getProcessID :: IO Int
++getProcessID = fmap fromIntegral c_getpid
++#elif defined(mingw32_HOST_OS)
+--- a/ghc/compiler/main/DriverFlags.hs
++++ b/ghc/compiler/main/DriverFlags.hs
+@@ -28,0 +29 @@
++#ifndef __MHS__
+@@ -29,0 +31 @@
++#endif
+@@ -306,0 +309,4 @@
++#ifdef __MHS__
++  ,  ( "H", HasArg (\_ -> throwDyn (CmdLineError "-H is unavailable in the MicroHs-hosted construction profile")) )
++  ,  ( "Rghc-timing", NoArg (throwDyn (CmdLineError "-Rghc-timing is unavailable in the MicroHs-hosted construction profile")) )
++#else
+@@ -308,0 +315 @@
++#endif
+@@ -498,0 +506 @@
++#ifndef __MHS__
+@@ -504,0 +513 @@
++#endif
+--- a/ghc/compiler/utils/Util.lhs
++++ b/ghc/compiler/utils/Util.lhs
+@@ -59 +59 @@
+-#if __GLASGOW_HASKELL__ <= 408
++#if !defined(__MHS__) && __GLASGOW_HASKELL__ <= 408
+--- a/ghc/compiler/main/BinIface.hs
++++ b/ghc/compiler/main/BinIface.hs
+@@ -37,0 +38,3 @@
++#ifdef __MHS__
++import Panic (throwDyn)
++#else
+@@ -38,0 +42 @@
++#endif
+--- a/ghc/compiler/main/DriverMkDepend.hs
++++ b/ghc/compiler/main/DriverMkDepend.hs
+@@ -27,0 +28 @@
++#ifndef __MHS__
+@@ -28,0 +30 @@
++#endif
+--- a/ghc/compiler/main/ParsePkgConf.y
++++ b/ghc/compiler/main/ParsePkgConf.y
+@@ -13,0 +14,3 @@
++#ifdef __MHS__
++import Panic (throwDyn)
++#else
+@@ -14,0 +18 @@
++#endif
+--- a/ghc/compiler/compMan/CompManager.lhs
++++ b/ghc/compiler/compMan/CompManager.lhs
+@@ -101,0 +102,3 @@
++#ifdef __MHS__
++import Panic (throwDyn)
++#else
+@@ -102,0 +106 @@
++#endif

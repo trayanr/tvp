@@ -1,6 +1,7 @@
 { pkgs, tvp }:
 tvp.lib.packages.mergeNamespaces {
   llvm = import ./llvm { inherit pkgs tvp; };
+  ghc-bootstrap = import ./ghc-bootstrap { inherit pkgs tvp; };
   go = import ./go { inherit pkgs tvp; };
   go-bootstrap = import ./go-bootstrap { inherit pkgs tvp; };
   rust = import ./rust { inherit pkgs tvp; };

@@ -1,0 +1,866 @@
+--- a/ghc/compiler/absCSyn/PprAbsC.lhs
++++ b/ghc/compiler/absCSyn/PprAbsC.lhs
+@@ -67,7 +67,17 @@
+ #endif
+ 
+ import Maybe		( isJust )
++import FastTypes (FastInt, iBox)
++#ifdef __MHS__
++import Data.Word (Word32, Word64)
++import Constants (wORD_SIZE_IN_BITS)
++import Foreign.Marshal.Alloc (alloca)
++import Foreign.Ptr (castPtr)
++import Foreign.Storable (peek, peekByteOff, poke)
++import System.IO.Unsafe (unsafePerformIO)
++#else
+ import GLAEXTS
++#endif
+ import MONAD_ST
+ 
+ infixr 9 `thenTE`
+@@ -1365,10 +1375,10 @@
+ 	       -> (SDoc, Maybe SDoc)
+ 
+ pprRegRelative sign_wanted (SpRel off)
+-  = (pprMagicId Sp, pprSignedInt sign_wanted (I# off))
++  = (pprMagicId Sp, pprSignedInt sign_wanted (iBox off))
+ 
+ pprRegRelative sign_wanted r@(HpRel o)
+-  = let pp_Hp	 = pprMagicId Hp; off = I# o
++  = let pp_Hp	 = pprMagicId Hp; off = iBox o
+     in
+     if off == 0 then
+ 	(pp_Hp, Nothing)
+@@ -1376,7 +1386,7 @@
+ 	(pp_Hp, Just ((<>) (char '-') (int off)))
+ 
+ pprRegRelative sign_wanted (NodeRel o)
+-  = let pp_Node = pprMagicId node; off = I# o
++  = let pp_Node = pprMagicId node; off = iBox o
+     in
+     if off == 0 then
+ 	(pp_Node, Nothing)
+@@ -1401,9 +1411,9 @@
+ pprMagicId (VanillaReg pk n)
+ 				    = hcat [ pprVanillaReg n, char '.',
+ 						  pprUnionTag pk ]
+-pprMagicId (FloatReg  n)            = ptext SLIT("F") <> int (I# n)
+-pprMagicId (DoubleReg n)	    = ptext SLIT("D") <> int (I# n)
+-pprMagicId (LongReg _ n)	    = ptext SLIT("L") <> int (I# n)
++pprMagicId (FloatReg  n)            = ptext SLIT("F") <> int (iBox n)
++pprMagicId (DoubleReg n)	    = ptext SLIT("D") <> int (iBox n)
++pprMagicId (LongReg _ n)	    = ptext SLIT("L") <> int (iBox n)
+ pprMagicId Sp			    = ptext SLIT("Sp")
+ pprMagicId SpLim		    = ptext SLIT("SpLim")
+ pprMagicId Hp			    = ptext SLIT("Hp")
+@@ -1411,8 +1421,8 @@
+ pprMagicId CurCostCentre	    = ptext SLIT("CCCS")
+ pprMagicId VoidReg		    = ptext SLIT("VoidReg")
+ 
+-pprVanillaReg :: Int# -> SDoc
+-pprVanillaReg n = char 'R' <> int (I# n)
++pprVanillaReg :: FastInt -> SDoc
++pprVanillaReg n = char 'R' <> int (iBox n)
+ 
+ pprUnionTag :: PrimRep -> SDoc
+ 
+@@ -1739,6 +1749,35 @@
+ \begin{code}
+ big_doubles = (getPrimRepSize DoubleRep) /= 1
+ 
++#ifdef __MHS__
++-- Bit-preserving native reads have explicit sizes; a Float allocation is never
++-- reinterpreted as a wider host Int array.  Construction requires host=target.
++-- Convert the unsigned bit pattern directly to a target signed Integer;
++-- avoid an intermediate host Int conversion at its unsigned upper boundary.
++signedTargetWord :: Integer -> Integer
++signedTargetWord n = if n >= sign then n - modulus else n
++  where
++    sign = 2 ^ (wORD_SIZE_IN_BITS - 1)
++    modulus = 2 ^ wORD_SIZE_IN_BITS
++
++floatToWord :: CAddrMode -> CAddrMode
++floatToWord (CLit (MachFloat r)) = unsafePerformIO $ alloca $ \p -> do
++  poke p (fromRational r :: Float)
++  w <- peek (castPtr p) :: IO Word32
++  return (CLit (MachInt (signedTargetWord (toInteger w))))
++
++doubleToWords :: CAddrMode -> [CAddrMode]
++doubleToWords (CLit (MachDouble r)) = unsafePerformIO $ alloca $ \p -> do
++  poke p (fromRational r :: Double)
++  if big_doubles then do
++    w1 <- peekByteOff p 0 :: IO Word32
++    w2 <- peekByteOff p 4 :: IO Word32
++    return [CLit (MachInt (signedTargetWord (toInteger w1))),
++            CLit (MachInt (signedTargetWord (toInteger w2)))]
++  else do
++    w <- peek (castPtr p) :: IO Word64
++    return [CLit (MachInt (signedTargetWord (toInteger w)))]
++#else
+ #if __GLASGOW_HASKELL__ >= 504
+ newFloatArray :: (Int,Int) -> ST s (STUArray s Int Float)
+ newFloatArray = newArray_
+@@ -1803,4 +1842,5 @@
+ 	i <- readIntArray arr' 0
+ 	return [ CLit (MachInt (toInteger i)) ]
+     )
+-\end{code}
++#endif
++\end{code}
+--- a/ghc/compiler/basicTypes/Literal.lhs
++++ b/ghc/compiler/basicTypes/Literal.lhs
+@@ -30,6 +30,9 @@
+ 			  intPrimTy, wordPrimTy, int64PrimTy, word64PrimTy
+ 			)
+ import PrimRep		( PrimRep(..) )
++#ifdef __MHS__
++import Constants (wORD_SIZE_IN_BITS)
++#endif
+ import TcType		( Type, tcCmpType )
+ import Type		( typePrimRep )
+ import PprType		( pprParendType )
+@@ -63,7 +66,11 @@
+ 
+ \begin{code}
+ tARGET_MIN_INT, tARGET_MAX_INT, tARGET_MAX_WORD :: Integer
+-#if __GLASGOW_HASKELL__
++#if defined(__MHS__)
++-- Literal ranges belong to the configured target, not the hosting compiler.
++tARGET_MIN_INT = negate (2 ^ (wORD_SIZE_IN_BITS - 1))
++tARGET_MAX_INT = negate tARGET_MIN_INT - 1
++#elif __GLASGOW_HASKELL__
+ tARGET_MIN_INT  = toInteger (minBound :: Int)
+ tARGET_MAX_INT  = toInteger (maxBound :: Int)
+ #else
+--- a/ghc/compiler/basicTypes/OccName.lhs
++++ b/ghc/compiler/basicTypes/OccName.lhs
+@@ -53,7 +53,9 @@
+ import Outputable
+ import Binary
+ 
++#ifndef __MHS__
+ import GLAEXTS
++#endif
+ \end{code}
+ 
+ We hold both module names and identifier names in a 'Z-encoded' form
+@@ -713,9 +715,17 @@
+ 
+ isSymbolASCII c = c `elem` "!#$%&*+./<=>?@\\^|~-"
+ isSymbolISO   c = ord c `elem` (0xd7 : 0xf7 : [0xa1 .. 0xbf])
++#ifdef __MHS__
++isUpperISO c = c >= '\xc0' && c <= '\xde' && c /= '\xd7'
++#else
+ isUpperISO    (C# c#) = c# `geChar#` '\xc0'# && c# `leChar#` '\xde'# && c# `neChar#` '\xd7'#
++#endif
+ 	--0xc0 <= oc && oc <= 0xde && oc /= 0xd7 where oc = ord c
++#ifdef __MHS__
++isLowerISO c = c >= '\xdf' && c <= '\xff' && c /= '\xf7'
++#else
+ isLowerISO    (C# c#) = c# `geChar#` '\xdf'# && c# `leChar#` '\xff'# && c# `neChar#` '\xf7'#
++#endif
+ 	--0xdf <= oc && oc <= 0xff && oc /= 0xf7 where oc = ord c
+ \end{code}
+ \begin{code}
+--- a/ghc/compiler/basicTypes/SrcLoc.lhs
++++ b/ghc/compiler/basicTypes/SrcLoc.lhs
+@@ -32,7 +32,9 @@
+ import FastTypes
+ import FastString
+ 
++#ifndef __MHS__
+ import GLAEXTS		( (+#), quotInt# )
++#endif
+ \end{code}
+ 
+ %************************************************************************
+@@ -108,12 +110,12 @@
+ 
+ advanceSrcLoc :: SrcLoc -> Char -> SrcLoc
+ advanceSrcLoc (SrcLoc f l c) '\t' = SrcLoc f  l (tab c)
+-advanceSrcLoc (SrcLoc f l c) '\n' = SrcLoc f  (l +# 1#) 0#
+-advanceSrcLoc (SrcLoc f l c) _    = SrcLoc f  l (c +# 1#)
++advanceSrcLoc (SrcLoc f l c) '\n' = SrcLoc f (l +# _ILIT(1)) (_ILIT(0))
++advanceSrcLoc (SrcLoc f l c) _    = SrcLoc f l (c +# _ILIT(1))
+ 
+ -- Advance to the next tab stop.  Tabs are at column positions 0, 8, 16, etc.
+ tab :: FastInt -> FastInt
+-tab c = (c `quotInt#` 8# +# 1#) *# 8#
++tab c = (c `quotFastInt` _ILIT(8) +# _ILIT(1)) *# _ILIT(8)
+ \end{code}
+ 
+ %************************************************************************
+--- a/ghc/compiler/basicTypes/UniqSupply.lhs
++++ b/ghc/compiler/basicTypes/UniqSupply.lhs
+@@ -25,12 +25,21 @@
+ 
+ import Unique
+ 
++#ifdef __MHS__
++import FastTypes (iUnbox)
++import Data.Bits (shiftL, (.|.))
++import Data.Char (ord)
++import Data.Word (Word)
++import Data.IORef (IORef, newIORef, atomicModifyIORef')
++import System.IO.Unsafe (unsafePerformIO, unsafeInterleaveIO)
++#else
+ import GLAEXTS
+ import UNSAFE_IO	( unsafeInterleaveIO )
+ 
+ w2i x = word2Int# x
+ i2w x = int2Word# x
+ i2w_s x = (x :: Int#)
++#endif
+ \end{code}
+ 
+ 
+@@ -61,6 +70,22 @@
+ \end{code}
+ 
+ \begin{code}
++#ifdef __MHS__
++-- This counter has the same process-wide, increasing semantics as genSymZh.
++-- Atomic update prevents duplicate values when a supply is forced by a thread.
++uniqCounter :: IORef Int
++uniqCounter = unsafePerformIO (newIORef 0)
++{-# NOINLINE uniqCounter #-}
++
++mkSplitUniqSupply c = mk_supply
++  where
++    mask = (fromIntegral (ord c) :: Word) `shiftL` 24
++    mk_supply = unsafeInterleaveIO $ do
++      u <- atomicModifyIORef' uniqCounter (\n -> let n' = n + 1 in (n', n))
++      s1 <- mk_supply
++      s2 <- mk_supply
++      return (MkSplitUniqSupply (fromIntegral (mask .|. fromIntegral u)) s1 s2)
++#else
+ mkSplitUniqSupply (C# c#)
+   = let
+ #if __GLASGOW_HASKELL__ >= 503
+@@ -86,12 +111,19 @@
+ 
+ foreign import ccall "genSymZh" unsafe genSymZh :: IO Word
+ 
++#endif
++
+ splitUniqSupply (MkSplitUniqSupply _ s1 s2) = (s1, s2)
+ \end{code}
+ 
+ \begin{code}
++#ifdef __MHS__
++uniqFromSupply (MkSplitUniqSupply n _ _) = mkUniqueGrimily (iUnbox n)
++uniqsFromSupply (MkSplitUniqSupply n _ s2) = mkUniqueGrimily (iUnbox n) : uniqsFromSupply s2
++#else
+ uniqFromSupply  (MkSplitUniqSupply (I# n) _ _)  = mkUniqueGrimily n
+ uniqsFromSupply (MkSplitUniqSupply (I# n) _ s2) = mkUniqueGrimily n : uniqsFromSupply s2
++#endif
+ \end{code}
+ 
+ %************************************************************************
+--- a/ghc/compiler/basicTypes/Unique.lhs
++++ b/ghc/compiler/basicTypes/Unique.lhs
+@@ -52,7 +52,12 @@
+ import Outputable
+ import FastTypes
+ 
++#ifdef __MHS__
++import Data.Bits (shiftL, shiftR, (.|.), (.&.))
++import Data.Word (Word)
++#else
+ import GLAEXTS
++#endif
+ 
+ import Char		( chr, ord )
+ \end{code}
+@@ -67,7 +72,7 @@
+ Fast comparison is everything on @Uniques@:
+ 
+ \begin{code}
+-data Unique = MkUnique Int#
++data Unique = MkUnique FastInt
+ \end{code}
+ 
+ Now come the functions which construct uniques from their pieces, and vice versa.
+@@ -77,9 +82,9 @@
+ mkUnique	:: Char -> Int -> Unique	-- Builds a unique from pieces
+ unpkUnique	:: Unique -> (Char, Int)	-- The reverse
+ 
+-mkUniqueGrimily :: Int# -> Unique		-- A trap-door for UniqSupply
+-
+-getKey		:: Unique -> Int#		-- for Var
++mkUniqueGrimily :: FastInt -> Unique		-- A trap-door for UniqSupply
++
++getKey		:: Unique -> FastInt		-- for Var
+ 
+ incrUnique	:: Unique -> Unique
+ deriveUnique	:: Unique -> Int -> Unique
+@@ -95,11 +100,11 @@
+ {-# INLINE getKey #-}
+ getKey (MkUnique x) = x
+ 
+-incrUnique (MkUnique i) = MkUnique (i +# 1#)
++incrUnique (MkUnique i) = MkUnique (i +# _ILIT(1))
+ 
+ -- deriveUnique uses an 'X' tag so that it won't clash with
+ -- any of the uniques produced any other way
+-deriveUnique (MkUnique i) delta = mkUnique 'X' (I# i + delta)
++deriveUnique (MkUnique i) delta = mkUnique 'X' (iBox i + delta)
+ 
+ -- newTagUnique changes the "domain" of a unique to a different char
+ newTagUnique u c = mkUnique c i where (_,i) = unpkUnique u
+@@ -108,6 +113,16 @@
+ 
+ -- No 64-bit bugs here, as long as we have at least 32 bits. --JSM
+ 
++#ifdef __MHS__
++mkUnique c i = MkUnique (fromIntegral (tag .|. bits))
++  where
++    tag = (fromIntegral (ord c) :: Word) `shiftL` 24
++    bits = (fromIntegral i :: Word) .&. 0x00ffffff
++
++unpkUnique (MkUnique u) =
++  (chr (fromIntegral (w `shiftR` 24)), fromIntegral (w .&. 0x00ffffff))
++  where w = fromIntegral u :: Word
++#else
+ w2i x = word2Int# x
+ i2w x = int2Word# x
+ i2w_s x = (x::Int#)
+@@ -134,6 +149,7 @@
+ #else
+     shiftr x y = shiftRL# x y
+ #endif
++#endif
+ \end{code}
+ 
+ 
+@@ -155,7 +171,7 @@
+  getUnique fs = mkUniqueGrimily (uniqueOfFS fs)
+ 
+ instance Uniquable Int where
+- getUnique (I# i#) = mkUniqueGrimily i#
++ getUnique i = mkUniqueGrimily (iUnbox i)
+ \end{code}
+ 
+ 
+@@ -231,6 +247,13 @@
+ \begin{code}
+ iToBase62 :: Int -> SDoc
+ 
++#ifdef __MHS__
++iToBase62 n = ASSERT(n >= 0)
++  if n < 62 then char (digits !! n)
++  else let (q,r) = quotRem n 62
++       in iToBase62 q <> char (digits !! r)
++  where digits = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
++#else
+ iToBase62 n@(I# n#)
+   = ASSERT(n >= 0)
+     if n# <# 62# then
+@@ -242,6 +265,7 @@
+ 	(<>) (iToBase62 q) (char (C# c)) }}
+   where
+      chars62# = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"#
++#endif
+ \end{code}
+ 
+ %************************************************************************
+--- a/ghc/compiler/codeGen/CgHeapery.lhs
++++ b/ghc/compiler/codeGen/CgHeapery.lhs
+@@ -37,7 +37,12 @@
+ import PprAbsC		( pprMagicId ) 
+ #endif
+ 
++#ifdef __MHS__
++import qualified Data.Bits as Bits
++import Data.Word (Word)
++#else
+ import GLAEXTS
++#endif
+ \end{code}
+ 
+ %************************************************************************
+@@ -201,12 +206,21 @@
+     checking_code (PrimAlt tc)
+       = case dataReturnConvPrim (tyConPrimRep tc) of
+ 	  VoidReg      -> HP_CHK_NOREGS
++#ifdef __MHS__
++	  FloatReg  1 -> HP_CHK_F1
++	  DoubleReg 1 -> HP_CHK_D1
++	  LongReg _ 1 -> HP_CHK_L1
++	  VanillaReg rep 1
++	    | isFollowableRep rep -> HP_CHK_UNPT_R1	-- R1 is boxed but unlifted: 
++	    | otherwise		  -> HP_CHK_UNBX_R1	-- R1 is unboxed
++#else
+ 	  FloatReg  1# -> HP_CHK_F1
+ 	  DoubleReg 1# -> HP_CHK_D1
+ 	  LongReg _ 1# -> HP_CHK_L1
+ 	  VanillaReg rep 1# 
+ 	    | isFollowableRep rep -> HP_CHK_UNPT_R1	-- R1 is boxed but unlifted: 
+ 	    | otherwise		  -> HP_CHK_UNBX_R1	-- R1 is unboxed
++#endif
+ #ifdef DEBUG
+ 	  other_reg -> pprPanic "CgHeapery.altHeapCheck" (ppr tc <+> pprMagicId other_reg)
+ #endif
+@@ -240,7 +254,7 @@
+ 	)  `thenC`
+ 	setRealHp words_required
+ 
+-    liveness = I# (word2Int# (mkRegLiveness regs ptrs nptrs))
++    liveness = regLivenessToInt (mkRegLiveness regs ptrs nptrs)
+     checking_code words_required = CCheck HP_CHK_UNBX_TUPLE
+ 					     [mkIntCLit words_required, 
+ 					      mkIntCLit liveness]
+@@ -248,6 +262,17 @@
+ 
+ -- build up a bitmap of the live pointer registers
+ 
++#ifdef __MHS__
++mkRegLiveness :: [MagicId] -> Int -> Int -> Word
++mkRegLiveness [] ptrs nptrs =
++  (fromIntegral nptrs `Bits.shiftL` 16) Bits..|. (fromIntegral ptrs `Bits.shiftL` 24)
++mkRegLiveness (VanillaReg rep i : regs) ptrs nptrs | isFollowableRep rep =
++  (1 `Bits.shiftL` (i - 1)) Bits..|. mkRegLiveness regs ptrs nptrs
++mkRegLiveness (_ : regs) ptrs nptrs = mkRegLiveness regs ptrs nptrs
++
++regLivenessToInt :: Word -> Int
++regLivenessToInt = fromIntegral
++#else
+ #if __GLASGOW_HASKELL__ >= 503
+ shiftL = uncheckedShiftL#
+ #else
+@@ -260,6 +285,9 @@
+ mkRegLiveness (VanillaReg rep i : regs) ptrs nptrs | isFollowableRep rep 
+   =  ((int2Word# 1#) `shiftL` (i -# 1#)) `or#` mkRegLiveness regs ptrs nptrs
+ mkRegLiveness (_ : regs)  ptrs nptrs =  mkRegLiveness regs ptrs nptrs
++
++regLivenessToInt w = I# (word2Int# w)
++#endif
+ 
+ -- The two functions below are only used in a GranSim setup
+ -- Emit macro for simulating a fetch and then reschedule
+@@ -275,7 +303,7 @@
+       where
+         liveness_mask = mkRegLiveness regs 0 0
+ 	reschedule_code = absC  (CMacroStmt GRAN_RESCHEDULE [
+-                                 mkIntCLit (I# (word2Int# liveness_mask)), 
++                                 mkIntCLit (regLivenessToInt liveness_mask), 
+ 				 mkIntCLit (if node_reqd then 1 else 0)])
+ 
+ 	 --HWL: generate GRAN_FETCH macro for GrAnSim
+@@ -309,7 +337,7 @@
+      liveness_mask = mkRegLiveness regs 0 0
+      yield_code = 
+        absC (CMacroStmt GRAN_YIELD 
+-                          [mkIntCLit (I# (word2Int# liveness_mask))])
++                          [mkIntCLit (regLivenessToInt liveness_mask)])
+ \end{code}
+ 
+ %************************************************************************
+--- a/ghc/compiler/coreSyn/CoreUnfold.lhs
++++ b/ghc/compiler/coreSyn/CoreUnfold.lhs
+@@ -175,7 +175,7 @@
+ \end{code}
+ 
+ \begin{code}
+-sizeExpr :: Int# 	    -- Bomb out if it gets bigger than this
++sizeExpr :: FastInt 	    -- Bomb out if it gets bigger than this
+ 	 -> [Id]	    -- Arguments; we're interested in which of these
+ 			    -- get case'd
+ 	 -> CoreExpr
+@@ -233,7 +233,7 @@
+ 
+ 	    case alts of
+ 
+-		[alt] -> size_up_alt alt `addSize` SizeIs 0# (unitBag (v, 1)) 0#
++		[alt] -> size_up_alt alt `addSize` SizeIs (_ILIT(0)) (unitBag (v, 1)) (_ILIT(0))
+ 		-- We want to make wrapper-style evaluation look cheap, so that
+ 		-- when we inline a wrapper it doesn't make call site (much) bigger
+ 		-- Otherwise we get nasty phase ordering stuff: 
+@@ -327,7 +327,7 @@
+ 
+     ------------
+ 	-- We want to record if we're case'ing, or applying, an argument
+-    fun_discount v | v `elem` top_args = SizeIs 0# (unitBag (v, opt_UF_FunAppDiscount)) 0#
++    fun_discount v | v `elem` top_args = SizeIs (_ILIT(0)) (unitBag (v, opt_UF_FunAppDiscount)) (_ILIT(0))
+     fun_discount other		       = sizeZero
+ 
+     ------------
+@@ -396,7 +396,7 @@
+ 	-- and there's a good chance it'll get inlined back into C's RHS. Urgh!
+  | otherwise	      	    = sizeOne
+ 
+-buildSize = SizeIs (-2#) emptyBag 4#
++buildSize = SizeIs (_ILIT(-2)) emptyBag (_ILIT(4))
+ 	-- We really want to inline applications of build
+ 	-- build t (\cn -> e) should cost only the cost of e (because build will be inlined later)
+ 	-- Indeed, we should add a result_discount becuause build is 
+@@ -404,11 +404,11 @@
+ 	-- build is saturated (it usually is).  The "-2" discounts for the \c n, 
+ 	-- The "4" is rather arbitrary.
+ 
+-augmentSize = SizeIs (-2#) emptyBag 4#
++augmentSize = SizeIs (_ILIT(-2)) emptyBag (_ILIT(4))
+ 	-- Ditto (augment t (\cn -> e) ys) should cost only the cost of
+ 	-- e plus ys. The -2 accounts for the \cn 
+ 						
+-nukeScrutDiscount (SizeIs n vs d) = SizeIs n vs 0#
++nukeScrutDiscount (SizeIs n vs d) = SizeIs n vs (_ILIT(0))
+ nukeScrutDiscount TooBig	  = TooBig
+ 
+ -- When we return a lambda, give a discount if it's used (applied)
+--- a/ghc/compiler/coreSyn/CoreUtils.lhs
++++ b/ghc/compiler/coreSyn/CoreUtils.lhs
+@@ -37,7 +37,9 @@
+ #include "HsVersions.h"
+ 
+ 
++#ifndef __MHS__
+ import GLAEXTS		-- For `xori` 
++#endif
+ 
+ import CoreSyn
+ import PprCore		( pprCoreExpr )
+--- a/ghc/compiler/coreSyn/Subst.lhs
++++ b/ghc/compiler/coreSyn/Subst.lhs
+@@ -87,13 +87,13 @@
+ 	-- INVARIANT: it's not zero; we use it as a multiplier in uniqAway
+ 
+ emptyInScopeSet :: InScopeSet
+-emptyInScopeSet = InScope emptyVarSet 1#
++emptyInScopeSet = InScope emptyVarSet (_ILIT(1))
+ 
+ mkInScopeSet :: VarEnv Var -> InScopeSet
+-mkInScopeSet in_scope = InScope in_scope 1#
++mkInScopeSet in_scope = InScope in_scope (_ILIT(1))
+ 
+ extendInScopeSet :: InScopeSet -> Var -> InScopeSet
+-extendInScopeSet (InScope in_scope n) v = InScope (extendVarEnv in_scope v v) (n +# 1#)
++extendInScopeSet (InScope in_scope n) v = InScope (extendVarEnv in_scope v v) (n +# (_ILIT(1)))
+ 
+ extendInScopeSetList :: InScopeSet -> [Var] -> InScopeSet
+ extendInScopeSetList (InScope in_scope n) vs
+@@ -103,7 +103,7 @@
+ modifyInScopeSet :: InScopeSet -> Var -> Var -> InScopeSet
+ -- Exploit the fact that the in-scope "set" is really a map
+ -- 	Make old_v map to new_v
+-modifyInScopeSet (InScope in_scope n) old_v new_v = InScope (extendVarEnv in_scope old_v new_v) (n +# 1#)
++modifyInScopeSet (InScope in_scope n) old_v new_v = InScope (extendVarEnv in_scope old_v new_v) (n +# (_ILIT(1)))
+ 
+ delInScopeSet :: InScopeSet -> Var -> InScopeSet
+ delInScopeSet (InScope in_scope n) v = InScope (in_scope `delVarEnv` v) n
+@@ -135,17 +135,17 @@
+ -- of that and the hash-code found in the in-scope set
+ uniqAway (InScope set n) var
+   | not (var `elemVarSet` set) = var				-- Nothing to do
+-  | otherwise		       = try 1#
++  | otherwise		       = try (_ILIT(1))
+   where
+     orig_unique = getUnique var
+     try k 
+ #ifdef DEBUG
+-	  | k ># 1000#
++	  | k ># (_ILIT(1000))
+ 	  = pprPanic "uniqAway loop:" (ppr (iBox k) <+> text "tries" <+> ppr var <+> int (iBox n)) 
+ #endif			    
+-	  | uniq `elemUniqSet_Directly` set = try (k +# 1#)
++	  | uniq `elemUniqSet_Directly` set = try (k +# (_ILIT(1)))
+ #ifdef DEBUG
+-	  | opt_PprStyle_Debug && k ># 3#
++	  | opt_PprStyle_Debug && k ># (_ILIT(3))
+ 	  = pprTrace "uniqAway:" (ppr (iBox k) <+> text "tries" <+> ppr var <+> int (iBox n)) 
+ 	    setVarUnique var uniq
+ #endif			    
+--- a/ghc/compiler/main/CmdLineOpts.lhs
++++ b/ghc/compiler/main/CmdLineOpts.lhs
+@@ -114,7 +114,9 @@
+ import Maybes		( firstJust )
+ 
+ import Panic		( ghcError, GhcException(UsageError) )
++#ifndef __MHS__
+ import GLAEXTS
++#endif
+ import DATA_IOREF	( IORef, readIORef, writeIORef )
+ import UNSAFE_IO	( unsafePerformIO )
+ \end{code}
+--- a/ghc/compiler/parser/LexCore.hs
++++ b/ghc/compiler/parser/LexCore.hs
+@@ -93,7 +93,7 @@
+       _ -> failP "invalid keyword" ('%':cs) 
+ 
+ 
+-#if __GLASGOW_HASKELL__ >= 504
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 504
+ -- The readFloat in the Numeric library will do the job
+ 
+ readFloat :: (RealFrac a) => ReadS a
+--- a/ghc/compiler/parser/Parser.y
++++ b/ghc/compiler/parser/Parser.y
+@@ -39,7 +39,9 @@
+ 			  Activation(..), FixitySig(..) )
+ import Panic
+ 
++#ifndef __MHS__
+ import GLAEXTS
++#endif
+ import CStrings		( CLabelString )
+ import FastString
+ import Maybes		( orElse )
+--- a/ghc/compiler/prelude/PrelRules.lhs
++++ b/ghc/compiler/prelude/PrelRules.lhs
+@@ -46,7 +46,7 @@
+ import CmdLineOpts      ( opt_SimplExcessPrecision )
+ 
+ import DATA_BITS	( Bits(..) )
+-#if __GLASGOW_HASKELL__ >= 500
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 500
+ import DATA_WORD	( Word )
+ #else
+ import DATA_WORD	( Word64 )
+@@ -79,14 +79,14 @@
+     primop_rule IntNegOp    = one_rule (oneLit  negOp)
+ 
+ 	-- Word operations
+-#if __GLASGOW_HASKELL__ >= 500
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 500
+     primop_rule WordAddOp   = one_rule (twoLits (wordOp2    (+)))
+     primop_rule WordSubOp   = one_rule (twoLits (wordOp2    (-)))
+     primop_rule WordMulOp   = one_rule (twoLits (wordOp2    (*)))
+ #endif
+     primop_rule WordQuotOp  = one_rule (twoLits (wordOp2Z   quot))
+     primop_rule WordRemOp   = one_rule (twoLits (wordOp2Z   rem))
+-#if __GLASGOW_HASKELL__ >= 407
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 407
+     primop_rule AndOp       = one_rule (twoLits (wordBitOp2 (.&.)))
+     primop_rule OrOp        = one_rule (twoLits (wordBitOp2 (.|.)))
+     primop_rule XorOp       = one_rule (twoLits (wordBitOp2 xor))
+@@ -222,7 +222,7 @@
+ intOp2Z op l1 l2 = Nothing		-- LitLit or zero dividend
+ 
+ --------------------------
+-#if __GLASGOW_HASKELL__ >= 500
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 500
+ wordOp2 op (MachWord w1) (MachWord w2)
+   = wordResult (w1 `op` w2)
+ wordOp2 op l1 l2 = Nothing		-- Could find LitLit
+@@ -232,7 +232,7 @@
+   | w2 /= 0 = Just (mkWordVal (w1 `op` w2))
+ wordOp2Z op l1 l2 = Nothing	-- LitLit or zero dividend
+ 
+-#if __GLASGOW_HASKELL__ >= 500
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 500
+ wordBitOp2 op l1@(MachWord w1) l2@(MachWord w2)
+   = Just (mkWordVal (w1 `op` w2))
+ #else
+@@ -306,7 +306,7 @@
+ intResult result
+   = Just (mkIntVal (toInteger (fromInteger result :: Int)))
+ 
+-#if __GLASGOW_HASKELL__ >= 500
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 500
+ wordResult :: Integer -> Maybe CoreExpr
+ wordResult result
+   = Just (mkWordVal (toInteger (fromInteger result :: Word)))
+--- a/ghc/compiler/simplCore/SimplMonad.lhs
++++ b/ghc/compiler/simplCore/SimplMonad.lhs
+@@ -85,6 +85,9 @@
+ import FastString
+ import Maybes		( expectJust )
+ 
++#ifdef __MHS__
++import Data.Array (Array, array, (//), (!))
++#else
+ import GLAEXTS		( indexArray# )
+ 
+ #if __GLASGOW_HASKELL__ < 503
+@@ -94,6 +97,7 @@
+ #endif
+ 
+ import Array		( array, (//) )
++#endif
+ 
+ infixr 0  `thenSmpl`, `thenSmpl_`
+ \end{code}
+@@ -993,12 +997,16 @@
+ 
+ 	defined_elems = map mk_assoc_elem tidied_on_switches
+     in
++#ifdef __MHS__
++    \switch -> sw_tbl ! iBox (tagOf_SimplSwitch switch)
++#else
+     -- (avoid some unboxing, bounds checking, and other horrible things:)
+     case sw_tbl of { Array _ _ stuff ->
+     \ switch ->
+ 	case (indexArray# stuff (tagOf_SimplSwitch switch)) of
+ 	  (# v #) -> v
+     }
++#endif
+   where
+     mk_assoc_elem k@(MaxSimplifierIterations lvl)
+ 	= (iBox (tagOf_SimplSwitch k), SwInt lvl)
+--- a/ghc/compiler/utils/BitSet.lhs
++++ b/ghc/compiler/utils/BitSet.lhs
+@@ -24,7 +24,10 @@
+ 
+ #include "HsVersions.h"
+ 
+-#ifdef __GLASGOW_HASKELL__
++#if defined(__MHS__)
++import Data.Word (Word)
++import Data.Bits
++#elif defined(__GLASGOW_HASKELL__)
+ import GLAEXTS
+ -- nothing to import
+ #elif defined(__YALE_HASKELL__)
+@@ -37,7 +40,27 @@
+ 	Word
+ #endif
+ 
+-#ifdef __GLASGOW_HASKELL__
++#if defined(__MHS__)
++data BitSet = MkBS Word
++emptyBS :: BitSet
++emptyBS = MkBS 0
++mkBS :: [Int] -> BitSet
++mkBS = foldr (unionBS . unitBS) emptyBS
++unitBS :: Int -> BitSet
++unitBS i = MkBS (bit i)
++unionBS :: BitSet -> BitSet -> BitSet
++unionBS (MkBS a) (MkBS b) = MkBS (a .|. b)
++minusBS :: BitSet -> BitSet -> BitSet
++minusBS (MkBS a) (MkBS b) = MkBS (a .&. complement b)
++intBS :: BitSet -> Int
++intBS (MkBS w) = fromIntegral w
++listBS :: BitSet -> [Int]
++listBS (MkBS w) = go w 0
++  where
++    go 0 _ = []
++    go x n = let rest = go (x `shiftR` 1) (n + 1)
++             in if testBit x 0 then n : rest else rest
++#elif defined(__GLASGOW_HASKELL__)
+ 
+ data BitSet = MkBS Word#
+ 
+--- a/ghc/compiler/utils/Digraph.lhs
++++ b/ghc/compiler/utils/Digraph.lhs
+@@ -45,7 +45,7 @@
+ import List
+ import Outputable
+ 
+-#if __GLASGOW_HASKELL__ >= 504
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 504
+ import Data.Array.ST  hiding ( indices, bounds )
+ #else
+ import ST
+@@ -241,7 +241,7 @@
+ %************************************************************************
+ 
+ \begin{code}
+-#if __GLASGOW_HASKELL__ >= 504
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 504
+ newSTArray :: Ix i => (i,i) -> e -> ST s (STArray s i e)
+ newSTArray = newArray
+ 
+--- a/ghc/compiler/utils/FastTypes.lhs
++++ b/ghc/compiler/utils/FastTypes.lhs
+@@ -14,7 +14,40 @@
+ 
+ #include "HsVersions.h"
+ 
+-#if defined(__GLASGOW_HASKELL__)
++#if defined(__MHS__)
++-- Keep the existing FastTypes API, with ordinary boxed host values.
++infixl 6 +#, -#
++infixl 7 *#
++infix 4 ==#, <#, <=#, >=#, >#
++type FastInt = Int
++_ILIT :: Int -> FastInt
++_ILIT x = x
++iBox :: FastInt -> Int
++iBox x = x
++iUnbox :: Int -> FastInt
++iUnbox x = x
++(+#), (-#), (*#) :: FastInt -> FastInt -> FastInt
++(+#) = (+)
++(-#) = (-)
++(*#) = (*)
++quotFastInt :: FastInt -> FastInt -> FastInt
++quotFastInt = quot
++negateFastInt :: FastInt -> FastInt
++negateFastInt = negate
++(==#), (<#), (<=#), (>=#), (>#) :: FastInt -> FastInt -> Bool
++(==#) = (==)
++(<#) = (<)
++(<=#) = (<=)
++(>=#) = (>=)
++(>#) = (>)
++type FastBool = Bool
++fastBool :: Bool -> FastBool
++fastBool x = x
++isFastTrue :: FastBool -> Bool
++isFastTrue x = x
++fastOr :: FastBool -> FastBool -> FastBool
++fastOr = (||)
++#elif defined(__GLASGOW_HASKELL__)
+ 
+ -- Import the beggars
+ import GLAEXTS
+--- a/ghc/compiler/utils/FiniteMap.lhs
++++ b/ghc/compiler/utils/FiniteMap.lhs
+@@ -62,7 +62,9 @@
+ import Util
+ import Outputable
+ 
++#ifndef __MHS__
+ import GLAEXTS
++#endif
+ 
+ #if ! OMIT_NATIVE_CODEGEN
+ #  define IF_NCG(a) a
+--- a/ghc/compiler/utils/Outputable.lhs
++++ b/ghc/compiler/utils/Outputable.lhs
+@@ -63,7 +63,7 @@
+ 
+ import IO		( Handle, stderr, stdout, hFlush )
+ import Char             ( chr )
+-#if __GLASGOW_HASKELL__ < 410
++#if !defined(__MHS__) && __GLASGOW_HASKELL__ < 410
+ import Char		( ord, isDigit )
+ #endif
+ \end{code}
+@@ -393,7 +393,7 @@
+ %************************************************************************
+ 
+ \begin{code}
+-#if __GLASGOW_HASKELL__ < 410
++#if !defined(__MHS__) && __GLASGOW_HASKELL__ < 410
+ -- Assume we have only 8-bit Chars.
+ 
+ pprHsChar :: Int -> SDoc
+--- a/ghc/compiler/utils/UniqFM.lhs
++++ b/ghc/compiler/utils/UniqFM.lhs
+@@ -53,7 +53,12 @@
+ import FastTypes
+ import Outputable
+ 
++#ifdef __MHS__
++import qualified Data.Bits as Bits
++import Data.Word (Word)
++#else
+ import GLAEXTS		-- Lots of Int# operations
++#endif
+ \end{code}
+ 
+ %************************************************************************
+@@ -798,7 +803,11 @@
+ shiftL_ :: FastInt -> FastInt -> FastInt
+ shiftR_ :: FastInt -> FastInt -> FastInt
+ 
+-#if __GLASGOW_HASKELL__
++#if defined(__MHS__)
++-- Convert through Word so that the right shift remains logical for all keys.
++shiftL_ n p = fromIntegral ((fromIntegral n :: Word) `Bits.shiftL` p)
++shiftR_ n p = fromIntegral ((fromIntegral n :: Word) `Bits.shiftR` p)
++#elif __GLASGOW_HASKELL__
+ {-# INLINE shiftL_ #-}
+ {-# INLINE shiftR_ #-}
+ #if __GLASGOW_HASKELL__ >= 503
