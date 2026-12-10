@@ -578,6 +578,16 @@ for target in a:
 
 
 class NativeProtocols(unittest.TestCase):
+    def test_worker_diagnostics_use_fixed_locale_with_old_host_settings(self):
+        config = {'bin': '/frozen/bin', 'environment': {
+            'PATH': '/caller/bin', 'LANG': 'bg_BG.UTF-8', 'LANGUAGE': 'bg',
+            'LC_ALL': 'bg_BG.UTF-8', 'LC_MESSAGES': 'bg_BG.UTF-8',
+        }}
+        env = s.environment(config)
+        self.assertEqual({key: env[key] for key in ('LC_ALL', 'LANG', 'LANGUAGE')},
+                         {'LC_ALL': 'C', 'LANG': 'C', 'LANGUAGE': 'C'})
+        self.assertEqual(env['PATH'], '/frozen/bin:/caller/bin')
+
     def native(self):
         key = drv('gcc-1')
         return {'version':4, 'derivations':{key: dict(builder='/bin/sh', system='x86_64-linux',

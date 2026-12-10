@@ -28,6 +28,8 @@ import json, os
 from pathlib import Path
 import sys, time
 args=sys.argv[1:]
+if os.environ.get('FAKE_EXPECT_C_LOCALE'):
+    assert all(os.environ.get(key) == 'C' for key in ('LC_ALL', 'LANG', 'LANGUAGE'))
 with open(os.environ['FAKE_COMMANDS'], 'a') as commands:
     commands.write(json.dumps(args)+'\n')
 link=Path(args[args.index('--out-link')+1])
@@ -181,6 +183,14 @@ class RunnerTests(unittest.TestCase):
         result=self.cli('start','--full','--smoke','--state-dir',str(self.state))
         self.assertNotEqual(result.returncode,0)
         self.assertFalse(self.commands_file.exists())
+
+    def test_caller_locale_does_not_change_foreground_or_worker_diagnostics(self):
+        self.env.update(LANG='bg_BG.UTF-8', LANGUAGE='bg', LC_ALL='bg_BG.UTF-8',
+                        LC_MESSAGES='bg_BG.UTF-8', LC_TIME='bg_BG.UTF-8',
+                        FAKE_EXPECT_C_LOCALE='1')
+        result = self.cli('all', '--state-dir', str(self.state), '--json')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)['phase'], 'passed')
 
     def catalogue_fixture(self):
         outputs = {name: str(self.root / f'package.{name}') for name in ('out', 'dev')}

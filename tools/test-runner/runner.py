@@ -740,6 +740,9 @@ def positive(value):
 
 
 def main():
+    # Pin CLI/Nix diagnostics too; package test steps have their own clean,
+    # declared environments and can explicitly select a different test locale.
+    os.environ.update(LC_ALL="C", LANG="C", LANGUAGE="C")
     if len(sys.argv) > 1 and sys.argv[1] == "latest":
         from latest import main as latest_main
         return latest_main(sys.argv[2:])
