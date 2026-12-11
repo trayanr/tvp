@@ -17,6 +17,7 @@ context.mkSuite {
       tools = [
         tools.diffutils
         tools.grep
+        tools.patch
       ];
       script = environment + ''
         case "$(${happy} --version)" in
@@ -36,7 +37,11 @@ context.mkSuite {
             ${happy} -agc "src/$parser.ly" -o"$parser.hs" >&2
             ${tools.diffutils}/bin/cmp "$parser.hs" ${generated}/gen2/"$parser.hs"
           done
-          ${spec.runtime.shell}/bin/bash ${generated}/cmp-generated.sh Parser.hs ${generated}/shipped/Parser.hs >&2
+          cp ${generated}/shipped/Parser.hs upstream-Parser.hs
+          ${tools.patch}/bin/patch --batch --fuzz=0 upstream-Parser.hs < ${./parser-eof-backport.patch} > comparison-patch.log 2>&1 || { cat comparison-patch.log >&2; exit 1; }
+          cat comparison-patch.log >&2
+          if ${tools.grep}/bin/grep -E 'fuzz|offset' comparison-patch.log; then exit 1; fi
+          ${spec.runtime.shell}/bin/bash ${generated}/cmp-generated.sh Parser.hs upstream-Parser.hs >&2
         )
         ${happy} --help > help.txt
         for option in --mangle --lr0 --action --goto --lookaheads; do

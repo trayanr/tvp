@@ -10,9 +10,10 @@ The qualified installed GHC 6.2.2 compiles Happy from its authored sources.
 Source-built Happy 1.19.5 regenerates both grammars first; the resulting native
 Happy regenerates them for a second native generation. Installed checks compare
 both generations byte for byte, regenerate them with the final executable, and
-compare the main parser with upstream's shipped parser, ignoring only blank
-lines and preprocessor line markers. The shipped parser is comparison data;
-it is never compiled. Full upstream `Data.Version` and Cabal `Compat.ReadP`
+compare the main parser with a copy of upstream's shipped parser carrying the
+exact expected EOF-repair delta, ignoring only blank lines and preprocessor
+line markers. The pristine shipped parser is retained; neither comparison
+copy is ever compiled. Full upstream `Data.Version` and Cabal `Compat.ReadP`
 sources from GHC 6.6 provide the compatibility interface missing in GHC 6.2.2.
 
 All nine ordinary templates and four upstream GLR templates are installed.
@@ -23,6 +24,11 @@ parser debugging and developer diagnostics are enabled. A conditional `Show`
 instance adapts Happy's existing old-`Set` branch for developer diagnostics.
 The GLR debug template explicitly imports the `System.IO` functions used by
 its original trace helper, covering both portable and GHC debug targets.
+The upstream EOF error-handling repair, recorded in Happy 1.18.7 and present
+in 1.19.5, is backported to the generator and ordinary template. It passes
+the saved token opcode to the error handler and omits the synthetic EOF
+placeholder from list-input errors. Existing empty-input and offending-token
+suffix assertions remain unchanged across every ordinary backend.
 Happy 1.16 predates parameterized nonterminals.
 
 Three focused installed checks exercise native consumers, parser regeneration,

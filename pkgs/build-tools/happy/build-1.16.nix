@@ -127,7 +127,7 @@ in
       sha256sum compat/Data/Version.hs compat/Distribution/Compat/ReadP.hs \
         reference/ghc66/happy116.nix reference/ghc66/cpp-template.sh \
         reference/ghc622/tools/fix-generated-parsers.sh reference/ghc66/cmp-generated.sh > compatibility-inputs.sha256
-      for patch in ${./patches/0008-native-debug-set-1.16.patch} ${./patches/0009-glr-debug-io-1.16.patch}; do
+      for patch in ${./patches/0008-native-debug-set-1.16.patch} ${./patches/0009-glr-debug-io-1.16.patch} ${./patches/0010-eof-error-token-1.16.patch}; do
         ${tools.patch}/bin/patch --batch --fuzz=0 -p1 < "$patch" > patch.log 2>&1 || { cat patch.log >&2; exit 1; }
         cat patch.log >&2
         if ${tools.grep}/bin/grep -E 'fuzz|offset' patch.log; then exit 1; fi
