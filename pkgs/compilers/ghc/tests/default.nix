@@ -48,6 +48,8 @@ context.mkSuite {
         ${ghcPkg} field X11 cc-options > x11-cc-options.txt
         ${tools.grep}/bin/grep -F '${spec.libx11}/include' x11-cc-options.txt >&2
         ${tools.grep}/bin/grep -F '${spec.xorgproto}/include' x11-cc-options.txt >&2
+        test -s "$top/include/HsTime.h"
+        test -s "$top/include/HsTimeConfig.h"
         find "$top" -type f -name '*.a' > archives.txt
         for way in ${builtins.concatStringsSep " " features.runtimeWays}; do
           ${tools.grep}/bin/grep -E "/libHSrts_$way[.]a$" archives.txt >&2

@@ -1,0 +1,13 @@
+The compatibility subprocess helper maps every signalled child to EINTR.
+Report its command and actual signal before preserving that error mapping.
+This distinguishes a child failure from an interrupted wait (already retried)
+without changing process execution, default compiler selection or retries.
+
+--- a/compat/cbits/rawSystem.c
++++ b/compat/cbits/rawSystem.c
+@@ -132,2 +132,3 @@
+-    else if (WIFSIGNALED(wstat)) {
+-	errno = EINTR;
++    else if (WIFSIGNALED(wstat)) {
++	fprintf(stderr, "rawSystem: %s terminated by signal %d\n", cmd, WTERMSIG(wstat));
++	errno = EINTR;
