@@ -65,7 +65,7 @@ context.mkSuite {
             printf '%s\n' "happy: native ordinary $mode" >&2
             ${happy} $options -iOrdinary.info -mTVP_ -oMain.hs ${./native-ordinary.y} >&2
             test -s Ordinary.info
-            ${compile} Main.hs -oordinary >&2
+            ${compile} Main.hs -o ordinary >&2
             test "$(./ordinary 2>runtime.log)" = happy-ordinary-ok
             case "$mode" in
               *debug) ${tools.grep}/bin/grep -F 'shift, enter state ' runtime.log >&2 ;;
@@ -106,7 +106,7 @@ context.mkSuite {
             sed -e '/^{-# LANGUAGE CPP #-}$/d' \
               -e 's/import qualified Data.Map as Map/import Data.FiniteMap (lookupFM)/' \
               -e 's/Map.lookup node forest/lookupFM forest node/' ${./glr-main.hs} > Main.hs
-            ${compile} $compileFlags Main.hs -oglr >&2
+            ${compile} $compileFlags Main.hs -o glr >&2
             test "$(./glr 2>runtime.log)" = happy-glr-ok
             case "$mode" in
               *debug) ${tools.grep}/bin/grep -F 'Stacks after R*/S pass' runtime.log >&2 ;;
@@ -127,7 +127,7 @@ context.mkSuite {
             case "$mode" in default) options= ;; arrays) options=-a ;; coerce) options=-agc ;; esac
             printf '%s\n' "happy: native attributes $mode" >&2
             ${happy} $options -oMain.hs ${./attributes.y} >&2
-            ${compile} Main.hs -oattributes >&2
+            ${compile} Main.hs -o attributes >&2
             test "$(./attributes)" = happy-attributes-ok
           )
         done
