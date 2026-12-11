@@ -1,4 +1,4 @@
-{ tvp, ... }:
+{ pkgs, tvp, ... }:
 let
   pname = "ghc";
   versionTable = tvp.lib.packages.mkTable [
@@ -69,6 +69,56 @@ let
       };
       releases."6.6" = "79b2a29136d56c8120a526188297603304dc80d3093cda76fde939df7d4dcc7e";
     }
+    {
+      def = {
+        builder = ./build-6.10.4.nix;
+        deps = {
+          bootGhc = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Build the original GHC6.10.4 stage1/stage2 procedure with the source-built registered GHC6.6 qualified by signed CI453 evidence.";
+          } tvp.packages.ghc_6_6;
+          happy = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "All eight shipped core/extras GHC6.10.4 Happy parsers name1.18.4; use the complete native generator qualified by signed CI455, retaining strict source comparisons and explicit EOF comparison-data deltas.";
+          } tvp.packages.happy_1_18_4;
+          alex = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Qualified source-built Alex2.1 regenerates all four authored GHC6.10.4 lexers exactly after the existing line-pragma/blank-line normalization.";
+          } tvp.packages.alex_2_1_0;
+          gmp = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Preserve the pre-GHC8 Integer/GC limb ownership with the source-built GMP6.1.2 provider used by the qualified compiler ladder.";
+          } tvp.packages.gmp_6_1_2;
+          ncurses = tvp.packages.ncurses_6;
+        };
+        opts = {
+          profile = "registered";
+          referenceRevision = "5ae701d7bc208637aee225dfd11d606718cf218c";
+          referenceSource =
+            (tvp.lib.sources.archive {
+              url = "https://codeload.github.com/andreabedini/ghc-bootstrap/tar.gz/5ae701d7bc208637aee225dfd11d606718cf218c";
+            })
+              {
+                version = "5ae701d7bc208637aee225dfd11d606718cf218c";
+                sha256 = "1161ea13ec299d0e32e606fe0f07be30ad17d4934a0c3125f2b828951ea137aa";
+              };
+          extralibsSource =
+            (tvp.lib.sources.archive {
+              url = "https://downloads.haskell.org/~ghc/6.10.4/ghc-6.10.4-src-extralibs.tar.bz2";
+            })
+              {
+                version = "6.10.4";
+                sha256 = "dcb7113104bfc2f864d7b6cf696a5192c817a3f93168e833b025ae4334b2c6df";
+              };
+          sourcePatches = [
+            ./patches/6.10.4/0001-modern-gnu-toolchain.patch
+            ./patches/6.10.4/0002-declared-process-shell.patch
+            ./patches/6.10.4/0003-complete-original-build.patch
+          ];
+        };
+      };
+      releases."6.10.4" = "d66a8e52572f4ff819fe5c4e34c6dd1e84a7763e25c3fadcc222453c0bd8534d";
+    }
   ];
   family = tvp.lib.packages.mkFamily {
     inherit pname versionTable;
@@ -97,10 +147,20 @@ let
     tests = import ./tests/default.nix;
   };
   canonical = tvp.lib.packages.mkVersions family;
+  variants = tvp.lib.packages.mkVariants (
+    family
+    // {
+      inherit pkgs;
+      profiles.profiledCompiler = {
+        base = family.versionTable."6.10.4".def.base;
+        versions."6.10.4".opts.profile = "profiled-compiler";
+      };
+    }
+  );
 in
 {
   recipes.${pname} = family;
-  inherit canonical;
+  inherit canonical variants;
   inherit (family) instantiate;
   aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
 }

@@ -1,0 +1,44 @@
+GHC6.10.4: retain the original registered x86_64 ABI with modern GNU tools.
+
+Use a real C prototype in the authored/release ld-x probe. Bind installed
+RTS C consumers to the same GNU89/wrapping/non-PIE ABI as the build. Generated
+via-C entry points must remain separate, and tentative closure declarations
+must keep the common-symbol layout understood by this era's mangler. Match
+assembly directives on physical lines, moving only numeric .size metadata;
+calculated sizes belong to their original entry/info-symbol chunk. Accept
+the modern ELF PLT32 call relocation through the existing PC32 range and
+jump-island handling. The Perl5 probe and regexp syntax are already modern
+in this source era and need no GHC6.6 compatibility patch.
+
+--- a/aclocal.m4
++++ b/aclocal.m4
+@@ -332 +332 @@
+-[echo 'foo() {}' > conftest.c
++[echo 'int foo(void) { return 0; }' > conftest.c
+--- a/configure
++++ b/configure
+@@ -20293 +20293 @@
+-  echo 'foo() {}' > conftest.c
++  echo 'int foo(void) { return 0; }' > conftest.c
+--- a/rts/package.conf.in
++++ b/rts/package.conf.in
+@@ -76 +76 @@
+-cc-options:
++cc-options:		"-std=gnu89", "-fwrapv", "-fno-strict-aliasing", "-fno-pie", "-D_GNU_SOURCE", "-Wno-error=implicit-function-declaration", "-Wno-error=implicit-int", "-Wno-error=int-conversion", "-Wno-error=incompatible-pointer-types"
+@@ -78 +78 @@
+-ld-options:
++ld-options:		"-no-pie",
+--- a/compiler/main/DynFlags.hs
++++ b/compiler/main/DynFlags.hs
+@@ -2135,0 +2136,2 @@
++                 "-fcommon",
++                 "-fno-ipa-icf-functions",
+--- a/driver/mangler/ghc-asm.lprl
++++ b/driver/mangler/ghc-asm.lprl
+@@ -227 +227 @@
+-    $T_MOVE_DIRVS   = '^(\s*\.(globl|text|data|section|align|size|type|ident|local)([ \t].*)?\n)';
++    $T_MOVE_DIRVS   = '^([ \t]*(\.(globl|section|align|type|ident|local)[ \t]+[^\n]*|\.(text|data)([ \t]+[^\n]*)?|\.size[ \t]+\S+[ \t]*,[ \t]*\d+[ \t]*)\n)';
+--- a/rts/Linker.c
++++ b/rts/Linker.c
+@@ -3617,0 +3618 @@
++      case R_X86_64_PLT32:

@@ -76,6 +76,13 @@ Provider and package-metadata repairs remain explicit source patches; the
 reference's generated-source comparison helper is consumed unchanged, with
 the qualified Happy EOF repair recorded as an exact comparison-data delta.
 
+The [GHC 6.10.4 procedure](../../pkgs/compilers/ghc/README-6.10.4.md)
+separately adapts Bedini's `ghc610/default.nix` and
+`common/regen-parsers.sh`. It uses the registered GHC 6.6, native Happy 1.18.4
+and declared Alex providers, preserving authored-source comparisons and the
+original staged Cabal/Make installation. Supported features and the independent
+threaded/profiled compiler selections are recorded for that source era.
+
 The [native Happy 1.16 procedure](../../pkgs/build-tools/happy/README-native-1.16.md)
 ports Bedini's `ghc66/happy116.nix`, consuming his template preprocessor,
 generated-parser compatibility script and source comparison normalizer directly

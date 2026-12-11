@@ -1,5 +1,9 @@
 # GHC 6.6 source-era installation
 
+The later Cabal/Make source era has its own complete
+[GHC 6.10.4 procedure](README-6.10.4.md) and installed profiles. The constraints
+below apply specifically to GHC 6.6.
+
 This complete era procedure ports Andrea Bedini's `ghc66/ghc.nix` from
 `andreabedini/ghc-bootstrap`, pinned at
 `5ae701d7bc208637aee225dfd11d606718cf218c`. Attribution and the reference BSD
