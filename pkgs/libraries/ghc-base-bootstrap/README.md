@@ -20,10 +20,18 @@ remain in the tree and installed output. The official GHC source SHA256 is
 The reference's static pre-HSC order contains143 modules. Moving its three
 post-HSC importers after the four generated modules, using the reference's
 `after-hsc2hs.txt`, produces all147 unique modules. No Python implementation or
-copied upstream order generator is needed. The compiler builds modules in that
-dependency order; independent emitted-C, cbits and foreign-stub compilation uses
-Make with `NIX_BUILD_CORES`. Compilation retains the same optimizer settings
-throughout, without worker-dependent fallbacks.
+copied upstream order generator is needed. The order remains the complete module
+inventory. GHC's own CPP-aware `-M` scan supplies the actual interface and boot
+dependencies to Make. The historical scan omits implicit Prelude imports;
+the recipe adds that edge unless the source disables it, following the pinned
+reference's `base_deps` rule. Make schedules independent modules with up to eight
+hosted compilers, bounded by `NIX_BUILD_CORES`. Each module has separate temporary
+files and logs; dependants start only after compilation and `--show-iface` both
+succeed. Per-module elapsed times and the generated dependency Makefile are
+retained with the installed build evidence. Independent emitted-C, cbits and
+foreign-stub compilation also uses Make with `NIX_BUILD_CORES`. Compilation
+retains the same optimizer settings throughout, without worker-dependent
+fallbacks.
 
 Shipped `.hi`, `.hc`, objects, primitive wrappers and HSC outputs are removed.
 `genprimopcode_6_2_2` regenerates `GHC.PrimopWrappers` from the original

@@ -62,6 +62,8 @@ in
     target = "x86_64-linux-lp64";
     bootstrapProcedure = "andreabedini/ghc-bootstrap:ghc622/base";
     compiledModules = 147;
+    hostedCompilerMaxJobs = 8;
+    moduleScheduling = "GHC-M-interface-dependencies-and-Make";
     regeneratedHscModules = 4;
     primitiveWrappers = true;
     compilerInterfaces = true;
@@ -137,6 +139,7 @@ in
       mkdir bootstrap-reference
       tar -xzf ${final.referenceSource} --strip-components=1 -C bootstrap-reference
       sha256sum bootstrap-reference/ghc622/nix/base.nix \
+        bootstrap-reference/build/mk/gen-deps.py \
         bootstrap-reference/build/ghc622-mhs/base-order.txt \
         bootstrap-reference/ghc622/base/after-hsc2hs.txt \
         bootstrap-reference/ghc622/base/topdir/package.conf \
@@ -262,31 +265,69 @@ in
     (command "ghc-base-bootstrap.compile-modules" ''
       top="$PWD/base-top"
       mkdir compiler-logs compiler-tmp
+      cat > compile-base-module.sh <<'EOF'
+      set -euo pipefail
+      module=$1
+      source=$2
+      top="$(cd ../.. && pwd)/base-top"
+      stem=''${source%.*}
+      module_started=$SECONDS
+      export TMPDIR="$top/../compiler-tmp/$module"
+      mkdir -p "$TMPDIR"
+      log="../../compiler-logs/$module.log"
+      printf 'base %s: compiling\n' "$module"
+      if ! ${final.ghc}/bin/ghc-bootstrap -B"$top" -v1 -C \
+        -fglasgow-exts -cpp -Iinclude '-#include' HsBase.h \
+        -funbox-strict-fields -package-name base -O "$source" > "$log" 2>&1; then
+        cat "$log" >&2
+        exit 1
+      fi
+      test -s "$stem.hi"
+      test -s "$stem.hc"
+      if ! ${final.ghc}/bin/ghc-bootstrap -B"$top" --show-iface "$stem.hi" >> "$log" 2>&1; then
+        cat "$log" >&2
+        exit 1
+      fi
+      printf 'base %s: interface and emitted C produced (%ss elapsed)\n' \
+        "$module" "$((SECONDS - module_started))" | tee -a "$log"
+      EOF
       (
         cd libraries/base
-        # GHC's actual interface dependencies require this order. The later C
-        # compilation is independent and uses Make's Nix concurrency budget.
+        sources=()
+        printf 'SHELL := %s\n.DELETE_ON_ERROR:\n.PHONY: all\nall:' '${tools.bash}/bin/bash' > ../../base-modules.mk
         while IFS= read -r module; do
           stem=$(printf '%s' "$module" | tr . /)
           if test -f "$stem.lhs"; then source="$stem.lhs"; else source="$stem.hs"; fi
           test -s "$source"
-          export TMPDIR="$top/../compiler-tmp/$module"
-          mkdir -p "$TMPDIR"
-          log="../../compiler-logs/$module.log"
-          if ! ${final.ghc}/bin/ghc-bootstrap -B"$top" -v1 -C \
-            -fglasgow-exts -cpp -Iinclude '-#include' HsBase.h \
-            -funbox-strict-fields -package-name base -O "$source" > "$log" 2>&1; then
-            cat "$log" >&2
-            exit 1
-          fi
-          test -s "$stem.hi"
-          test -s "$stem.hc"
-          if ! ${final.ghc}/bin/ghc-bootstrap -B"$top" --show-iface "$stem.hi" >> "$log" 2>&1; then
-            cat "$log" >&2
-            exit 1
-          fi
-          printf 'base %s: interface and emitted C produced\n' "$module"
+          sources+=("$source")
+          printf ' %s.hi' "$stem" >> ../../base-modules.mk
         done < ../../base-order.txt
+        printf '\n\n' >> ../../base-modules.mk
+        while IFS= read -r module; do
+          stem=$(printf '%s' "$module" | tr . /)
+          if test -f "$stem.lhs"; then source="$stem.lhs"; else source="$stem.hs"; fi
+          # Dependants wait for the recipe, including interface decoding,
+          # rather than observing a partially written interface file.
+          printf '%s.hi: %s\n\t%s ../../compile-base-module.sh %s %s\n\n' \
+            "$stem" "$source" '${tools.bash}/bin/bash' "$module" "$source" >> ../../base-modules.mk
+          # This historical -M scans explicit imports only. Match the pinned
+          # reference's base_deps rule for the implicit home-package Prelude.
+          if test "$module" != Prelude && ! ${tools.grep}/bin/grep -Fq -- '-fno-implicit-prelude' "$source"; then
+            printf '%s.hi: Prelude.hi\n\n' "$stem" >> ../../base-modules.mk
+          fi
+        done < ../../base-order.txt
+        export TMPDIR="$top/../compiler-tmp/dependencies"
+        mkdir -p "$TMPDIR"
+        ${final.ghc}/bin/ghc-bootstrap -B"$top" -M -osuf hi \
+          -fglasgow-exts -cpp -i. -Iinclude '-#include' HsBase.h \
+          -funbox-strict-fields -package-name base -O \
+          -optdep-f -optdep../../base-modules.mk "''${sources[@]}"
+        jobs=$NIX_BUILD_CORES
+        if (( jobs == 0 || jobs > ${toString final.buildFeatures.hostedCompilerMaxJobs} )); then
+          jobs=${toString final.buildFeatures.hostedCompilerMaxJobs}
+        fi
+        printf 'base: dependency-aware compilation with %s workers\n' "$jobs"
+        ${tools.gnumake}/bin/make -rR -f ../../base-modules.mk -j"$jobs" all
         test -s Control/Concurrent_stub.c
       )
     '')
@@ -339,8 +380,9 @@ in
       for name in includes rts unlit ghc-usage.txt ghci-usage.txt; do
         cp -a "base-top/$name" "$out/${final.sourceLayout.topDirectory}/$name"
       done
-      cp base-order.txt base-directories.txt base-source-modules.txt source-inputs.sha256 reference-inputs.sha256 configured-inputs.sha256 \
+      cp base-modules.mk base-order.txt base-directories.txt base-source-modules.txt source-inputs.sha256 reference-inputs.sha256 configured-inputs.sha256 \
         generated-inputs.sha256 "$out/share/doc/ghc-base-bootstrap/"
+      cp -r compiler-logs "$out/share/doc/ghc-base-bootstrap/"
       cp rts-link-options.txt "$out/share/ghc-base-bootstrap/"
       cp ghc/compiler/prelude/primops.txt.pp ghc/compiler/prelude/primops.txt \
         "$out/share/ghc-base-bootstrap/"
