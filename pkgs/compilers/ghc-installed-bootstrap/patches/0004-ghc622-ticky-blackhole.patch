@@ -1,0 +1,14 @@
+The eager-blackholing CAF info table must reference the entry function defined
+immediately below it. Keep the original table layout and blackhole behavior.
+
+--- a/ghc/rts/StgMiscClosures.hc
++++ b/ghc/rts/StgMiscClosures.hc
+@@ -618,7 +618,7 @@
+   FE_
+ }
+
+-INFO_TABLE(stg_SE_CAF_BLACKHOLE_info, SE_CAF_BLACKHOLE_entry,0,2,SE_CAF_BLACKHOLE,,IF_,"CAF_BLACKHOLE","CAF_BLACKHOLE");
++INFO_TABLE(stg_SE_CAF_BLACKHOLE_info, stg_SE_CAF_BLACKHOLE_entry,0,2,SE_CAF_BLACKHOLE,,IF_,"CAF_BLACKHOLE","CAF_BLACKHOLE");
+ IF_(stg_SE_CAF_BLACKHOLE_entry)
+ {
+   FB_

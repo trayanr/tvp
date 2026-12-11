@@ -75,6 +75,12 @@ context.mkSuite {
               -package haskell-src -package network -package parsec -package QuickCheck \
               -package unix -package readline Main.hs -o consumer >&2
             case "$mode" in
+              ticky)
+                test "$(./consumer +RTS -rconsumer.ticky -RTS)" = ghc-installed-consumer-ok
+                test -s consumer.ticky
+                ${tools.grep}/bin/grep -F 'ALLOCATIONS:' consumer.ticky >&2
+                ${tools.grep}/bin/grep -F 'ENTERS:' consumer.ticky >&2
+                ;;
               *profiling)
                 test "$(./consumer +RTS -p -RTS)" = ghc-installed-consumer-ok
                 test -s consumer.prof

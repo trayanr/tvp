@@ -33,7 +33,10 @@ versioned header/API macros. The custom linker probe uses an ANSI C function
 definition so GCC16 tests the linker instead of rejecting implicit int. Both
 authored configure inputs and the release script retain these adaptations.
 The profiling counter definition keeps the external linkage declared by its RTS
-header. Explicit Make prerequisites cover the old dependency scanner's omissions:
+header.
+The eager-blackholing CAF info table names its actual `stg_` entry function,
+repairing the original ticky-mode link typo without changing blackhole behavior.
+Explicit Make prerequisites cover the old dependency scanner's omissions:
 eleven base modules implicitly import Prelude, and generated primitive wrappers
 need GHC.Base's wired-in definitions. Fractional defaulting loads GHC.Float while
 compiling Text.Read.Lex, so its interface is another explicit prerequisite.
@@ -83,8 +86,8 @@ Unix, networking, Readline and deterministic QuickCheck behavior across supporte
 modes plus the GMP/GC regression, and an actual installed hsc2hs generation and
 native consumer. The bundled reader parses a floating exponent and Data.Generics
 inspects a real constructor in every mode.
-Profiling modes also request and inspect the actual cost-centre
-report. The new base's actual System.system shell path, POSIX argv0
+Profiling modes inspect actual cost-centre reports; ticky mode requests and
+inspects its allocation/entry statistics. The new base's actual System.system shell path, POSIX argv0
 and nonzero exit status are checked in every consumer mode with an empty child
 search path. A real fork/execute/wait cycle exercises the Unix timer helper and
 glibc execvpe with an explicit child environment in every mode.
