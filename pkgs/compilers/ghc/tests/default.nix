@@ -90,7 +90,9 @@ context.mkSuite {
       script = environment + ''
         export TVP_EXPECTED_SYSTEM_SHELL=${spec.runtime.shell}/bin/bash
         export TVP_SYSTEM_READLINK=${tools.coreutils}/bin/readlink
-        for mode in vanilla profiling debug debug-profiling ticky threaded threaded-debug; do
+        for mode in vanilla profiling debug debug-profiling ${
+          if features.ticky then "ticky" else ""
+        } threaded threaded-debug; do
           mkdir "$mode"
           cp ${./Consumer.hs} "$mode/Main.hs"
           flags=()
@@ -151,6 +153,7 @@ context.mkSuite {
       expected = "ghc-consumers-ok";
     };
     tooling = {
+      tools = [ tools.grep ];
       script = environment + ''
         mkdir hsc2hs api via-c
         (
@@ -171,7 +174,10 @@ context.mkSuite {
         (
           cd via-c
           cp ${./Backend.hs} Main.hs
-          ${ghc} +RTS -K50M -RTS --make -O -fvia-C Main.hs -o via-c >&2
+          ${ghc} +RTS -K50M -RTS --make -v -O -fvia-C -split-objs Main.hs -o via-c >build.stdout 2>build.stderr || { cat build.stderr >&2; exit 1; }
+          cat build.stderr >&2
+          ${tools.grep}/bin/grep -F '/ghc-asm' build.stderr >&2
+          ${tools.grep}/bin/grep -F '/ghc-split' build.stderr >&2
           test "$(./via-c)" = '42'
         )
         ${

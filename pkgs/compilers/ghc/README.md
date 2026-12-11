@@ -38,7 +38,7 @@ the release, despite its conflicting standalone Cabal metadata.
 | GHCi and Template Haskell | Enabled in stage2 |
 | Threaded RTS | Enabled |
 | True SMP and split objects | Enabled |
-| Vanilla, profiling and ticky libraries | Enabled |
+| Vanilla and profiling libraries | Enabled |
 | Compatible debug RTS modes | Enabled |
 | Core and compatible extra libraries | Enabled |
 | X11/HGL native dependencies | Declared |
@@ -53,6 +53,9 @@ Source and provider adaptations remain narrow:
 
 - Authored and release configure probes accept modern Perl5, test an ANSI C
   linker input and discover the declared ncursesw interface for Readline.
+- The assembly mangler and splitter use lexical regexp modes instead of
+  Perl's removed `$*` variable. Multiline matching remains enabled in helpers;
+  splitter constant-continuation blocks retain whole-string anchoring.
 - Original RTS metadata carries the GNU89, wrapping and non-PIE C ABI flags
   needed by this source era and the declared compiler.
 - Glibc owns its compatible execvpe implementation. Only the conflicting
@@ -93,12 +96,22 @@ These are unfinished work, not waived features:
 | DocBook XML4.2, XSL and PDF/PS tools | #515 / #514 / #516 |
 | Dynamic Haskell libraries: source PIC/runtime-closure port | #491 |
 | Profiled compiler and threaded/profiling driver combination | #491 |
+| Ticky allocation instrumentation: unfinished compiler/RTS routines | #491 |
 
 For this release, `StaticFlags.hs:433–465` rejects threaded/profiling combinations
 before filtering RTS-only ways despite the corresponding RTS archive rules.
 The compiler executable's profiled way also meets its unconditional threaded
 flag. Qualifying that driver/procedure combination remains separate work;
 compatible profiling and threaded modes stay enabled.
+
+Ticky is not enabled for GHC 6.6: `compiler/codeGen/CgTicky.hs:236–265`
+contains explicit `ToDo` panics for allocation instrumentation, called by
+`compiler/cmm/CmmParse.y:599–603`. In addition,
+`rts/StgMiscClosures.cmm:297` passes an argument to the zero-arity
+`TICK_ENT_PERM_IND` macro in `includes/Cmm.h:436`. Fixing that macro alone
+does not implement the missing compiler routines. This exact source-era
+constraint remains actionable on #491; ordinary profiling/debug/threaded
+interfaces and their installed checks remain enabled.
 
 GranSim and PVM modes require a verified source port: `Schedule.c` passes a
 collector callback to `markSparkQueue(void)`, whose implementation still refers

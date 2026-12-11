@@ -119,15 +119,14 @@ assert builtins.elem profile [
     x11 = true;
     hgl = true;
     profiling = true;
-    ticky = true;
+    ticky = false;
+    tickyRestriction = "GHC6.6 CgTicky allocation routines explicitly panic with ToDo, and StgMiscClosures passes an argument to the zero-arity TICK_ENT_PERM_IND macro. A compiler/RTS source port remains outstanding on #491; neither ABI has qualified ticky support.";
     debug = true;
     libraryWays = [
       "p"
-      "t"
     ];
     runtimeWays = [
       "p"
-      "t"
       "thr"
       "thr_p"
       "debug"
@@ -321,6 +320,7 @@ assert builtins.elem profile [
         esac
       done
       sha256sum configure.ac configure aclocal.m4 compiler/Makefile libraries/Makefile \
+        driver/mangler/ghc-asm.lprl driver/split/ghc-split.lprl \
         libraries/base/System/Process/Internals.hs libraries/base/include/HsBase.h \
         libraries/base/cbits/execvpe.c libraries/readline/configure.ac libraries/readline/configure \
         libraries/arrows/Makefile rts/package.conf.in > configured-inputs.sha256
@@ -429,7 +429,12 @@ assert builtins.elem profile [
         test -s "$out/${final.sourceLayout.topDirectory}/libHSrts_$way.a"
       done
       test -s "$out/${final.sourceLayout.topDirectory}/libHSbase_p.a"
-      test -s "$out/${final.sourceLayout.topDirectory}/libHSbase_t.a"
+      ${
+        if final.buildFeatures.ticky then
+          ''test -s "$out/${final.sourceLayout.topDirectory}/libHSbase_t.a"''
+        else
+          ""
+      }
       install -d "$out/share/doc/ghc" "$out/share/licenses/ghc" \
         "$out/${final.sourceLayout.sourceComparisonDirectory}/shipped" \
         "$out/${final.sourceLayout.sourceComparisonDirectory}/regenerated"
