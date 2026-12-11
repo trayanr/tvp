@@ -4,6 +4,45 @@ let
   versionTable = tvp.lib.packages.mkTable [
     {
       def = {
+        builder = ./build-1.16.nix;
+        deps = {
+          ghc = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Build the GHC6.6-era Happy generator with the qualified original installed GHC6.2.2, including its complete native and legacy library interfaces.";
+          } tvp.packages.ghc-installed-bootstrap_6_2_2;
+          bootstrapHappy = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Regenerate both authored Happy1.16 grammars with the qualified source-built Happy1.19.5 before native self-regeneration; no shipped parser seed is compiled.";
+          } tvp.packages.happy_1_19_5;
+          gmp = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Match the native GHC6.2.2 Integer/RTS ABI used by this historical generator.";
+          } tvp.packages.gmp_6_1_2;
+        };
+        opts = {
+          referenceRevision = "5ae701d7bc208637aee225dfd11d606718cf218c";
+          referenceSource =
+            (tvp.lib.sources.archive {
+              url = "https://codeload.github.com/andreabedini/ghc-bootstrap/tar.gz/5ae701d7bc208637aee225dfd11d606718cf218c";
+            })
+              {
+                version = "5ae701d7bc208637aee225dfd11d606718cf218c";
+                sha256 = "1161ea13ec299d0e32e606fe0f07be30ad17d4934a0c3125f2b828951ea137aa";
+              };
+          compatibilitySource =
+            (tvp.lib.sources.archive {
+              url = "https://downloads.haskell.org/~ghc/6.6/ghc-6.6-src.tar.bz2";
+            })
+              {
+                version = "6.6";
+                sha256 = "79b2a29136d56c8120a526188297603304dc80d3093cda76fde939df7d4dcc7e";
+              };
+        };
+      };
+      releases."1.16" = "4da47f4904dbdddfb58140edb0395383feba72dfc77759e57587a526dd9496c5";
+    }
+    {
+      def = {
         builder = ./build-1.19.5.nix;
         patches = [
           {

@@ -54,6 +54,14 @@ ports the separate 30-module `haskell98` stage from Bedini's
 and use TVP's complete base and RTS providers. The native compiler stage that
 consumes these libraries remains a separate procedure.
 
+The [native Happy 1.16 procedure](../../pkgs/build-tools/happy/README-native-1.16.md)
+ports Bedini's `ghc66/happy116.nix`, consuming his template preprocessor,
+generated-parser compatibility script and source comparison normalizer directly
+from the pinned archive. TVP also builds the supported GLR templates, enables
+developer diagnostics, and replaces the reference's small version shim with
+complete original GHC/Cabal compatibility modules. Both native generations and
+the upstream parser comparison remain installed checks.
+
 The [native GHC construction stage](../../pkgs/compilers/ghc-native-bootstrap/README.md)
 ports the compiler portion of Bedini's `ghc622/nix/stage2.nix`. It uses original
 GHC sources, freshly generated parsers and primitive tables, the reference's

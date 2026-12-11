@@ -1,0 +1,139 @@
+{ package, context, ... }:
+let
+  spec = package.specification;
+  tools = spec.base.tools;
+  happy = "${package}/bin/happy";
+  compile = "${spec.ghc}/bin/ghc +RTS -K50M -RTS --make -v0 -cpp -fglasgow-exts -package lang -package text";
+  generated = "${package}/${spec.sourceLayout.generatedParserDirectory}";
+  grammars = "${package}/${spec.sourceLayout.grammarDirectory}";
+  environment = ''
+    export LC_ALL=C LANG=C TZ=UTC0
+  '';
+in
+context.mkSuite {
+  inherit package;
+  tests = {
+    ordinary = {
+      tools = [
+        tools.diffutils
+        tools.grep
+      ];
+      script = environment + ''
+        case "$(${happy} --version)" in
+          *'Happy Version ${package.version}'*) ;;
+          *) exit 1 ;;
+        esac
+        ${tools.grep}/bin/grep -F 'Happy Version ${package.version}' ${package}/share/man/man1/happy.1 >&2
+        for template in ${builtins.concatStringsSep " " spec.buildFeatures.templateFiles}; do
+          test -s ${package}/${spec.sourceLayout.templateDirectory}/"$template"
+        done
+        mkdir -p regen/src
+        cp ${grammars}/src/*.ly regen/src/
+        (
+          cd regen
+          for parser in Parser AttrGrammarParser; do
+            ${tools.diffutils}/bin/cmp ${generated}/gen1/"$parser.hs" ${generated}/gen2/"$parser.hs"
+            ${happy} -agc "src/$parser.ly" -o"$parser.hs" >&2
+            ${tools.diffutils}/bin/cmp "$parser.hs" ${generated}/gen2/"$parser.hs"
+          done
+          ${spec.runtime.shell}/bin/bash ${generated}/cmp-generated.sh Parser.hs ${generated}/shipped/Parser.hs >&2
+        )
+        ${happy} --help > help.txt
+        for option in --mangle --lr0 --action --goto --lookaheads; do
+          ${tools.grep}/bin/grep -F -- "$option" help.txt >&2
+        done
+        ${happy} --mangle --lr0 --action --goto --lookaheads \
+          -oDeveloper.hs ${./native-ordinary.y} > diagnostics.log
+        test -s diagnostics.log
+        test -s Developer.hs
+        for mode in default arrays strict debug ghc ghc-coerce arrays-ghc arrays-coerce ghc-debug coerce-debug; do
+          mkdir "$mode"
+          (
+            cd "$mode"
+            case "$mode" in
+              default) options= ;;
+              arrays) options=-a ;;
+              strict) options=-as ;;
+              debug) options=-ad ;;
+              ghc) options=-g ;;
+              ghc-coerce) options=-gc ;;
+              arrays-ghc) options=-ag ;;
+              arrays-coerce) options=-agc ;;
+              ghc-debug) options=-agd ;;
+              coerce-debug) options=-agcd ;;
+            esac
+            printf '%s\n' "happy: native ordinary $mode" >&2
+            ${happy} $options -iOrdinary.info -mTVP_ -oMain.hs ${./native-ordinary.y} >&2
+            test -s Ordinary.info
+            ${compile} Main.hs -oordinary >&2
+            test "$(./ordinary 2>runtime.log)" = happy-ordinary-ok
+            case "$mode" in
+              *debug) ${tools.grep}/bin/grep -F 'shift, enter state ' runtime.log >&2 ;;
+            esac
+            cat runtime.log >&2
+          )
+        done
+        printf '%s\n' happy-native-ordinary-ok
+      '';
+      expected = "happy-native-ordinary-ok";
+    };
+    glr = {
+      tools = [
+        tools.sed
+        tools.grep
+      ];
+      script = environment + ''
+        printf '{\n-- TVP_HAPPY_GLR_HEADER\n}\n' > header.y
+        cat header.y ${./ambiguous.y} > Ambiguous.y
+        cat header.y ${./ambiguous-label.y} > Labels.y
+        for mode in tree filtered labels debug ghc-debug; do
+          mkdir "$mode"
+          (
+            cd "$mode"
+            case "$mode" in
+              tree) options=-lk; grammar=Ambiguous.y; compileFlags= ;;
+              filtered) options=-lkf; grammar=Ambiguous.y; compileFlags= ;;
+              labels) options=-l; grammar=Labels.y; compileFlags=-DTVP_GLR_LABEL ;;
+              debug) options=-alkd; grammar=Ambiguous.y; compileFlags= ;;
+              ghc-debug) options=-algkd; grammar=Ambiguous.y; compileFlags= ;;
+            esac
+            printf '%s\n' "happy: native GLR $mode" >&2
+            ${happy} "$options" -oAmbiguous.hs "../$grammar" >&2
+            test -s Ambiguous.hs
+            test -s AmbiguousData.hs
+            ${tools.grep}/bin/grep -F TVP_HAPPY_GLR_HEADER AmbiguousData.hs >&2
+            # Reuse the same forest assertions through the actual GHC6.2.2 API.
+            sed -e '/^{-# LANGUAGE CPP #-}$/d' \
+              -e 's/import qualified Data.Map as Map/import Data.FiniteMap (lookupFM)/' \
+              -e 's/Map.lookup node forest/lookupFM forest node/' ${./glr-main.hs} > Main.hs
+            ${compile} $compileFlags Main.hs -oglr >&2
+            test "$(./glr 2>runtime.log)" = happy-glr-ok
+            case "$mode" in
+              *debug) ${tools.grep}/bin/grep -F 'Stacks after R*/S pass' runtime.log >&2 ;;
+            esac
+            cat runtime.log >&2
+          )
+        done
+        printf '%s\n' happy-native-glr-ok
+      '';
+      expected = "happy-native-glr-ok";
+    };
+    attributes = {
+      script = environment + ''
+        for mode in default arrays coerce; do
+          mkdir "$mode"
+          (
+            cd "$mode"
+            case "$mode" in default) options= ;; arrays) options=-a ;; coerce) options=-agc ;; esac
+            printf '%s\n' "happy: native attributes $mode" >&2
+            ${happy} $options -oMain.hs ${./attributes.y} >&2
+            ${compile} Main.hs -oattributes >&2
+            test "$(./attributes)" = happy-attributes-ok
+          )
+        done
+        printf '%s\n' happy-native-attributes-ok
+      '';
+      expected = "happy-native-attributes-ok";
+    };
+  };
+}
