@@ -29,24 +29,25 @@ metadata also establish base2.1, stm2.1, fgl5.3 and X11 1.2; stale Make/configur
 identities are repaired narrowly. Bundled Unix remains1.0, as documented by
 the release, despite its conflicting standalone Cabal metadata.
 
-## Profiles and coverage
+## Compiler coverage
 
-| Feature | Registered default | Unregisterised profile |
-|---|---|---|
-| Optimizer and via-C backend | Enabled | Enabled |
-| x86_64 native code generator | Enabled | Incompatible with this ABI |
-| GHCi and Template Haskell | Enabled in stage2 | Enabled in stage2 |
-| Threaded RTS | Enabled | Enabled |
-| True SMP and split objects | Enabled | Upstream ABI restriction |
-| Vanilla, profiling and ticky libraries | Enabled | Enabled |
-| Compatible debug RTS modes | Enabled | Enabled |
-| Core and compatible extra libraries | Enabled | Enabled |
-| X11/HGL native dependencies | Declared | Declared |
+| Feature | Registered compiler |
+|---|---|
+| Optimizer and via-C backend | Enabled |
+| x86_64 native code generator | Enabled |
+| GHCi and Template Haskell | Enabled in stage2 |
+| Threaded RTS | Enabled |
+| True SMP and split objects | Enabled |
+| Vanilla, profiling and ticky libraries | Enabled |
+| Compatible debug RTS modes | Enabled |
+| Core and compatible extra libraries | Enabled |
+| X11/HGL native dependencies | Declared |
 
 The source supports this x86_64 native/interpreter/SMP configuration in
 `mk/config.mk.in:229–278`. The reference's minimal source-only ladder settings
-are not inherited as unsupported-feature claims. The optional profile is
-available through `variants.unregisterised.ghc_6_6`.
+are not inherited as unsupported-feature claims. The catalogue exposes one
+GHC 6.6 compiler: the registered build. Its prerequisite is the existing
+GHC 6.2.2 installation; a second unregisterised GHC 6.6 build is not needed.
 
 Source and provider adaptations remain narrow:
 

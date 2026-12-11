@@ -524,7 +524,7 @@ assert builtins.elem profile [
     })
   ];
   meta = {
-    description = "Native GHC6.6 with registered/unregisterised profiles, interpreter, compiler API, complete compatible bundled libraries and runtime ways";
+    description = "Native registered GHC6.6 with interpreter, compiler API, complete compatible bundled libraries and runtime ways";
     homepage = "https://downloads.haskell.org/~ghc/6.6/";
     license = lib.licenses.bsd3;
     platforms = [ "x86_64-linux" ];

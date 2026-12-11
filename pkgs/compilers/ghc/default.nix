@@ -1,4 +1,4 @@
-{ tvp, pkgs, ... }:
+{ tvp, ... }:
 let
   pname = "ghc";
   versionTable = tvp.lib.packages.mkTable [
@@ -90,20 +90,10 @@ let
     tests = import ./tests/default.nix;
   };
   canonical = tvp.lib.packages.mkVersions family;
-  variants = tvp.lib.packages.mkVariants (
-    family
-    // {
-      inherit pkgs;
-      profiles.unregisterised = {
-        base = family.versionTable."6.6".def.base;
-        versions."6.6".opts.profile = "unregisterised";
-      };
-    }
-  );
 in
 {
   recipes.${pname} = family;
-  inherit canonical variants;
+  inherit canonical;
   inherit (family) instantiate;
   aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
 }
