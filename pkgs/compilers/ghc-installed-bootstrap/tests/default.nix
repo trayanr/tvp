@@ -71,7 +71,15 @@ context.mkSuite {
             ${ghc} +RTS -K50M -RTS --make -O -fglasgow-exts "''${flags[@]}" \
               -package haskell-src -package network -package parsec -package QuickCheck \
               -package unix -package readline Main.hs -o consumer >&2
-            test "$(./consumer)" = ghc-installed-consumer-ok
+            case "$mode" in
+              *profiling)
+                test "$(./consumer +RTS -p -RTS)" = ghc-installed-consumer-ok
+                test -s consumer.prof
+                ${tools.grep}/bin/grep -F 'COST CENTRE' consumer.prof >&2
+                ${tools.grep}/bin/grep -F 'total time' consumer.prof >&2
+                ;;
+              *) test "$(./consumer)" = ghc-installed-consumer-ok ;;
+            esac
           )
         done
         mkdir integer-zero

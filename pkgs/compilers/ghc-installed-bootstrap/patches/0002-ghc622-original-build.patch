@@ -1,0 +1,32 @@
+The profiling definition must agree with Profiling.h's external declaration.
+The old dependency scanner sees only explicit imports: five base modules use
+implicit Prelude, and generated PrimopWrappers needs GHC.Base's wired-in names.
+Keep these prerequisites in Make for every way, without serializing the build.
+
+--- a/ghc/rts/Profiling.c
++++ b/ghc/rts/Profiling.c
+@@ -41,7 +41,7 @@
+ /* figures for the profiling report.
+  */
+ static ullong total_alloc;
+-static lnat   total_prof_ticks;
++lnat          total_prof_ticks;
+
+ /* Globals for opening the profiling log file(s)
+  */
+--- a/libraries/base/Makefile
++++ b/libraries/base/Makefile
+@@ -120,6 +120,13 @@
+
+ # -----------------------------------------------------------------------------
+
++# Dependencies hidden from GHC6.2.2's explicit-import-only scanner.
++# Keep the interface prerequisites in the same way as their consumers.
++Data/FiniteMap.$(way_)o Data/Graph.$(way_)o \
++Data/STRef/Lazy.$(way_)o Data/Tree.$(way_)o \
++System/Posix/Signals.$(way_)o: Prelude.$(way_)hi
++GHC/PrimopWrappers.$(way_)o: GHC/Base.$(way_)hi
++
+ include $(TOP)/mk/target.mk
+
+ ifeq "$(OBJECT_FILEFORMAT)" "PEi"

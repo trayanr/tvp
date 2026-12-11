@@ -168,6 +168,11 @@ in
         cat patch.log >&2
         if ${tools.grep}/bin/grep -E 'fuzz|offset' patch.log; then exit 1; fi
       done
+      # Preserve profiling and parallel builds: repair the conflicting counter
+      # linkage and the base prerequisites omitted by the old import scan.
+      ${tools.patch}/bin/patch --batch --fuzz=0 -p1 < ${./patches/0002-ghc622-original-build.patch} > patch.log 2>&1 || { cat patch.log >&2; exit 1; }
+      cat patch.log >&2
+      if ${tools.grep}/bin/grep -E 'fuzz|offset' patch.log; then exit 1; fi
       # Bind the original process provider before any native base Cbits build.
       test "$(${tools.grep}/bin/grep -c -F 'execl("/bin/sh", "sh", "-c", cmd, NULL);' libraries/base/cbits/system.c)" = 1
       ${tools.sed}/bin/sed -i 's@execl("/bin/sh", "sh", "-c", cmd, NULL);@execl("${final.runtime.shell}/bin/bash", "sh", "-c", cmd, NULL);@' libraries/base/cbits/system.c
@@ -215,7 +220,7 @@ in
           '#!'*perl*) ${tools.sed}/bin/sed -i '1c\#!${final.runtime.perl}/bin/perl' "$file" ;;
         esac
       done
-      sha256sum configure.ac configure aclocal.m4 ghc/compiler/Makefile libraries/base/cbits/system.c libraries/unix/include/HsUnix.h \
+      sha256sum configure.ac configure aclocal.m4 ghc/compiler/Makefile ghc/rts/Profiling.c libraries/base/Makefile libraries/base/cbits/system.c libraries/unix/include/HsUnix.h \
         libraries/unix/cbits/execvpe.c hslibs/posix/cbits/HsPosix.h ghc/rts/gmp/gmp.h > configured-inputs.sha256
     '')
     (command "ghc-installed-bootstrap.generator-interface" ''
