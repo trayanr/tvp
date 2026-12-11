@@ -1,6 +1,9 @@
 --- a/ghc/utils/ghc-pkg/ParsePkgConfLite.hs
 +++ b/ghc/utils/ghc-pkg/ParsePkgConfLite.hs
-@@ -375,6 +375,3 @@
+@@ -372,9 +372,6 @@
+ instance Functor HappyIdentity where
+     fmap f (HappyIdentity a) = HappyIdentity (f a)
+
 -instance Applicative HappyIdentity where
 -    pure  = return
 -    (<*>) = ap
