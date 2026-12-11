@@ -43,11 +43,17 @@ context.mkSuite {
         ${ghcPkg} field readline library-dirs > readline-dirs.txt
         ${tools.grep}/bin/grep -F '${spec.readline}/lib' readline-dirs.txt >&2
         ${tools.grep}/bin/grep -F '${spec.ncurses}/lib' readline-dirs.txt >&2
+        ${ghcPkg} field readline ld-options > readline-ld-options.txt
+        for directory in '${spec.readline}/lib' '${spec.ncurses}/lib'; do
+          ${tools.grep}/bin/grep -F -- "-Wl,-rpath,$directory" readline-ld-options.txt >&2
+        done
         ${ghcPkg} field readline include-dirs > readline-includes.txt
         ${tools.grep}/bin/grep -F '${spec.readline}/include' readline-includes.txt >&2
         ${ghcPkg} field X11 cc-options > x11-cc-options.txt
         ${tools.grep}/bin/grep -F '${spec.libx11}/include' x11-cc-options.txt >&2
         ${tools.grep}/bin/grep -F '${spec.xorgproto}/include' x11-cc-options.txt >&2
+        ${ghcPkg} field X11 ld-options > x11-ld-options.txt
+        ${tools.grep}/bin/grep -F -- '-Wl,-rpath,${spec.libx11}/lib' x11-ld-options.txt >&2
         ${ghcPkg} field rts library-dirs > rts-library-dirs.txt
         ${tools.grep}/bin/grep -F '${spec.gmp}/lib' rts-library-dirs.txt >&2
         ${ghcPkg} field rts ld-options > rts-ld-options.txt
@@ -60,6 +66,10 @@ context.mkSuite {
         done
         for way in ${builtins.concatStringsSep " " features.libraryWays}; do
           ${tools.grep}/bin/grep -E "/libHSbase_$way[.]a$" archives.txt >&2
+        done
+        ${tools.binutils}/bin/nm -g --defined-only "$top/libHSrts.a" > rts-symbols.txt
+        for symbol in mp_tmp1 mp_tmp2 mp_tmp_w; do
+          ${tools.grep}/bin/grep -E "[[:space:]][BCD][[:space:]]$symbol$" rts-symbols.txt >&2
         done
         prelude=$(find "$top" -type f -name Prelude.hi -print -quit)
         test -s "$prelude"
@@ -190,6 +200,7 @@ context.mkSuite {
           ${tools.grep}/bin/grep -F '/ghc-asm' build.stderr >&2
           ${tools.grep}/bin/grep -F '/ghc-split' build.stderr >&2
           ${tools.grep}/bin/grep -F -- '-fno-ipa-icf-functions' build.stderr >&2
+          ${tools.grep}/bin/grep -F -- '-fcommon' build.stderr >&2
           test "$(./via-c)" = '42'
         )
         ${

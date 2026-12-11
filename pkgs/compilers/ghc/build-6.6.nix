@@ -206,6 +206,14 @@ assert builtins.elem profile [
     compilerLibrary = true;
     developmentInterfaces = true;
     inherit (final.buildFeatures) enabledPackages;
+    packageRuntimeLibraries = {
+      rts = [ final.gmp ];
+      readline = [
+        final.readline
+        final.ncurses
+      ];
+      X11 = [ final.libx11 ];
+    };
   };
   environment = {
     tools = [
@@ -541,15 +549,27 @@ assert builtins.elem profile [
         pkg="$out/${final.sourceLayout.packageManager}"
         "$pkg" --global --global-conf="$db" describe rts > rts.original
         test "$(${tools.grep}/bin/grep -c '^library-dirs:' rts.original)" = 1
-        test "$(${tools.grep}/bin/grep -c '^ld-options:' rts.original)" = 1
         # Preserve GHC's own library directory first: the driver also uses
-        # that entry to locate Main.dll_o. Bind the external GMP provider for
-        # both link-time lookup and execution of newly compiled consumers.
+        # that entry to locate Main.dll_o. Other bundled packages already
+        # register their external library directories during configure/install.
         ${tools.sed}/bin/sed \
           -e '/^library-dirs:/s|$|, "${final.gmp}/lib"|' \
-          -e 's|^ld-options:[[:space:]]*|ld-options: "-Wl,-rpath,${final.gmp}/lib" |' \
           rts.original > rts.bound
         "$pkg" --global --global-conf="$db" update rts.bound
+        # GHC6.6 turns package library-dirs into -L options only. Each owning
+        # package must also bind its external providers for installed consumers.
+        ${lib.concatStringsSep "\n" (
+          lib.mapAttrsToList (name: libraries: ''
+            "$pkg" --global --global-conf="$db" describe ${name} > ${name}.original
+            test "$(${tools.grep}/bin/grep -c '^ld-options:' ${name}.original)" = 1
+            ${tools.sed}/bin/sed \
+              's|^ld-options:[[:space:]]*|ld-options: ${
+                lib.concatMapStrings (p: ''"-Wl,-rpath,${p}/lib" '') libraries
+              }|' \
+              ${name}.original > ${name}.bound
+            "$pkg" --global --global-conf="$db" update ${name}.bound
+          '') final.installedInterface.packageRuntimeLibraries
+        )}
         rm -f "$db.old"
       ''
     )

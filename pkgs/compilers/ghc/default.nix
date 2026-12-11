@@ -62,6 +62,8 @@ let
             ./patches/0007-x86_64-function-folding-6.6.patch
             ./patches/0008-time-installed-headers-6.6.patch
             ./patches/0009-compat-child-signal-diagnostic-6.6.patch
+            ./patches/0010-x86_64-generated-c-common-6.6.patch
+            ./patches/0011-x86_64-plt32-relocation-6.6.patch
           ];
         };
       };
