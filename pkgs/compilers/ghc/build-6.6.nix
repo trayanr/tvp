@@ -299,7 +299,10 @@ assert builtins.elem profile [
       ${tools.sed}/bin/sed -i '/^SUBDIRS += $(wildcard mtl)$/a\SUBDIRS += $(wildcard arrows)' libraries/Makefile
       cp ${final.gmp}/include/gmp.h rts/gmp/gmp.h
       cp ${final.gmp}/include/gmp.h includes/gmp.h
-      find compiler libraries compat utils rts includes -type f \( -name '*.o' -o -name '*.hi' -o -name '*.a' \) -delete
+      # The official extralibs archive also ships HGL profiling objects and
+      # interfaces referring to the previous X11 package. Rebuild both ways.
+      find compiler libraries compat utils rts includes -type f \
+        \( -name '*.o' -o -name '*.hi' -o -name '*.p_o' -o -name '*.p_hi' -o -name '*.a' \) -delete
       find compiler libraries -type f -name '*.hc' -delete
       find . -type f \( -name config.cache -o -name config.status \) -delete
       rm -f compiler/main/Config.hs compiler/prelude/primops.txt compiler/primop-*.hs-incl \

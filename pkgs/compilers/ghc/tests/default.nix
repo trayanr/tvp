@@ -135,12 +135,17 @@ context.mkSuite {
           )
         done
         mkdir graphics integer-zero
-        (
-          cd graphics
-          cp ${./Graphics.hs} Main.hs
-          ${ghc} +RTS -K50M -RTS --make -O -package X11 -package HGL Main.hs -o graphics >&2
-          test "$(./graphics)" = ghc-graphics-ok
-        )
+        for mode in vanilla profiling; do
+          (
+            mkdir "graphics/$mode"
+            cd "graphics/$mode"
+            flags=()
+            if test "$mode" = profiling; then flags=(-prof -auto-all); fi
+            cp ${./Graphics.hs} Main.hs
+            ${ghc} +RTS -K50M -RTS --make -O "''${flags[@]}" -package X11 -package HGL Main.hs -o graphics >&2
+            test "$(./graphics)" = ghc-graphics-ok
+          )
+        done
         (
           cd integer-zero
           tar -xzf ${spec.referenceSource} --strip-components=1 --wildcards '*/common/test/GmpZero.hs'
