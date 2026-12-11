@@ -58,6 +58,7 @@ let
             ./patches/0003-arrows-version-6.6.patch
             ./patches/0004-bundled-package-versions-6.6.patch
             ./patches/0005-modern-perl-assembly-drivers-6.6.patch
+            ./patches/0006-x86_64-assembly-sizes-6.6.patch
           ];
         };
       };

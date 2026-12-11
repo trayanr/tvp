@@ -1,0 +1,12 @@
+GHC 6.6: keep computed x86_64 function sizes with their assembly code.
+
+Moving a trailing .size expression to the next chunk can cross sections or
+escape the entry-to-info symbol rewrite. Match the existing i386/PowerPC
+policy: only literal numeric .size directives may move between chunks.
+Retain calculated sizes, entry-symbol rewriting and split-object support.
+
+--- a/driver/mangler/ghc-asm.lprl
++++ b/driver/mangler/ghc-asm.lprl
+@@ -222 +222 @@
+-    $T_MOVE_DIRVS   = '^(\s*\.(globl|text|data|section|align|size|type|ident|local)\s+.*\n)';
++    $T_MOVE_DIRVS   = '^(\s*(\.(globl|text|data|section|align|type|ident|local)\s+.*|\.size\s+\S+\s*,\s*\d+)\n)';
