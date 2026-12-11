@@ -24,6 +24,14 @@ two-line generation using the verified ProjectVersion. All ten authored Parsec
 modules are compiled, including its token, expression, language and permutation
 interfaces, then archived with their genuine native interfaces.
 
+Unlike the compiler grammars, the package grammar has no explicit `%monad`.
+Happy1.19.5 therefore emits an identity monad with a later `Applicative`
+instance. A checked, target-specific patch removes only that three-line
+instance: GHC6.2.2 predates this class, and the generated original `Monad`
+instance already defines the required return and bind. The authored grammar,
+parser tables, identity type and Functor/Monad behavior are preserved. Happy's
+general templates remain suitable for their other targets.
+
 The compiler's existing package metadata supplies the qualified GNU89, wrapping,
 non-PIE, NO_REGS/mini-interpreter and native link options. The wrapper supplies
 the same narrow GCC16 warning-compatibility flags used by the earlier native

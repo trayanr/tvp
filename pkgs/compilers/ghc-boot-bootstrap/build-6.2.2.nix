@@ -81,6 +81,7 @@ in
       tools.binutils
       tools.diffutils
       tools.grep
+      tools.patch
       tools.sed
       tools.findutils
     ];
@@ -138,6 +139,18 @@ in
       printf '%s\n' 'module Version where' 'version = "6.2.2"' > ghc/utils/ghc-pkg/Version.hs
       ${final.happy}/bin/happy -oghc/utils/ghc-pkg/ParsePkgConfLite.hs ghc/utils/ghc-pkg/ParsePkgConfLite.y
       ${tools.bash}/bin/bash bootstrap-reference/ghc622/tools/fix-generated-parsers.sh ghc/utils/ghc-pkg/ParsePkgConfLite.hs
+      # This grammar has no %monad: Happy also emits its own identity monad.
+      # GHC6.2.2 needs its original Monad instance, without the later superclass.
+      test "$(${tools.grep}/bin/grep -c -x 'instance Applicative HappyIdentity where' ghc/utils/ghc-pkg/ParsePkgConfLite.hs)" = 1
+      ${tools.patch}/bin/patch --batch --fuzz=0 -p1 < ${./patches/0001-ghc622-happy-identity.patch}
+      if ${tools.grep}/bin/grep -w -e Applicative -e ap ghc/utils/ghc-pkg/ParsePkgConfLite.hs; then
+        printf '%s\n' 'The generated package parser still needs a later base interface.' >&2
+        exit 1
+      fi
+      ${tools.grep}/bin/grep -F -x 'instance Monad HappyIdentity where' ghc/utils/ghc-pkg/ParsePkgConfLite.hs
+      ${tools.grep}/bin/grep -F -x '    return = HappyIdentity' ghc/utils/ghc-pkg/ParsePkgConfLite.hs
+      ${tools.grep}/bin/grep -F -x '    (HappyIdentity p) >>= q = q p' ghc/utils/ghc-pkg/ParsePkgConfLite.hs
+      sha256sum ${./patches/0001-ghc622-happy-identity.patch} >> configured-inputs.sha256
       sha256sum ghc/utils/ghc-pkg/Version.hs ghc/utils/ghc-pkg/ParsePkgConfLite.hs > generated-inputs.sha256
       (cd libraries/parsec && find Text -type f -name '*.hs' | sort) > parsec-sources.txt
       test "$(wc -l < parsec-sources.txt)" = 10
