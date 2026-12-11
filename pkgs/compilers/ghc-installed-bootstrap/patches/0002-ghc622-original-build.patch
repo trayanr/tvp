@@ -1,6 +1,7 @@
 The profiling definition must agree with Profiling.h's external declaration.
-The old dependency scanner sees only explicit imports: five base modules use
+The old dependency scanner sees only explicit imports: eleven base modules use
 implicit Prelude, and generated PrimopWrappers needs GHC.Base's wired-in names.
+The six Data.Generics imports of Prelude are active only for Haddock.
 Fractional defaulting also loads GHC.Float while compiling Text.Read.Lex.
 Keep these prerequisites in Make for every way, without serializing the build.
 
@@ -17,13 +18,16 @@ Keep these prerequisites in Make for every way, without serializing the build.
   */
 --- a/libraries/base/Makefile
 +++ b/libraries/base/Makefile
-@@ -120,6 +120,14 @@
+@@ -120,6 +120,17 @@
 
  # -----------------------------------------------------------------------------
 
 +# Dependencies hidden from GHC6.2.2's explicit-import-only scanner.
 +# Keep the interface prerequisites in the same way as their consumers.
 +Data/FiniteMap.$(way_)o Data/Graph.$(way_)o \
++Data/Generics/Aliases.$(way_)o Data/Generics/Basics.$(way_)o \
++Data/Generics/Reify.$(way_)o Data/Generics/Schemes.$(way_)o \
++Data/Generics/Text.$(way_)o Data/Generics/Twins.$(way_)o \
 +Data/STRef/Lazy.$(way_)o Data/Tree.$(way_)o \
 +System/Posix/Signals.$(way_)o: Prelude.$(way_)hi
 +GHC/PrimopWrappers.$(way_)o: GHC/Base.$(way_)hi

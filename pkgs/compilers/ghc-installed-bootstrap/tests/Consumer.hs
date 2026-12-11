@@ -2,6 +2,7 @@ module Main where
 
 import Control.Monad (unless)
 import Data.Array
+import qualified Data.Generics as Generic
 import qualified Debug.QuickCheck as QC
 import Language.Haskell.Parser
 import qualified Network.Socket as Socket
@@ -18,6 +19,7 @@ check label value = unless value (error label)
 main = do
   check "array" (sum (elems (listArray (0, 2) [12, 14, 16] :: Array Int Int)) == 42)
   check "read floating exponent" ((read "4.2e1" :: Double) == 42)
+  check "generic constructor" (Generic.conString (Generic.toConstr (Just (42 :: Int))) == "Just")
   case parse (many1 digit >>= \x -> eof >> return x) "number" "42" of
     Right "42" -> return ()
     _ -> error "parsec"
