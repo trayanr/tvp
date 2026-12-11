@@ -5,6 +5,7 @@ tvp.lib.packages.mergeNamespaces {
   ghc-native-bootstrap = import ./ghc-native-bootstrap { inherit tvp; };
   ghc-self-bootstrap = import ./ghc-self-bootstrap { inherit pkgs tvp; };
   ghc-boot-bootstrap = import ./ghc-boot-bootstrap { inherit tvp; };
+  ghc-installed-bootstrap = import ./ghc-installed-bootstrap { inherit tvp; };
   go = import ./go { inherit pkgs tvp; };
   go-bootstrap = import ./go-bootstrap { inherit pkgs tvp; };
   rust = import ./rust { inherit pkgs tvp; };

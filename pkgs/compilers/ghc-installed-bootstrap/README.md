@@ -1,0 +1,58 @@
+# Original installed GHC 6.2.2
+
+This construction family runs the original configure, Make boot, compiler stages
+and installation rules with the qualified native boot compiler. It installs its
+own compiler, runtime, libraries, package manager, HSC generator and original
+utilities. The predecessor compiler is a build input, not a runtime delegate.
+
+The complete era builder adapts Andrea Bedini's pinned
+[installation recipe](https://github.com/andreabedini/ghc-bootstrap/blob/5ae701d7bc208637aee225dfd11d606718cf218c/ghc622/nix/inst.nix).
+Reference revision `5ae701d7bc208637aee225dfd11d606718cf218c`, archive SHA256
+`1161ea13ec299d0e32e606fe0f07be30ad17d4934a0c3125f2b828951ea137aa`,
+is retained with [author attribution and licensing](../../../bootstrap/haskell/README.md).
+The official source-bundle SHA256 is
+`a0fe7eb8d447f25fbc616cdbce2bb4e03961a884c2c37969d1e23588b588a852`.
+No Nixpkgs recipe is imported. Source, reference, configured and freshly generated
+input inventories and the complete production logs are installed for review.
+
+All six authored Happy grammars and the Alex lexer are regenerated. The pinned
+target adaptation and checked default-identity patch retain GHC6.2.2's grammar
+semantics; shipped generated Haskell/interfaces/objects are not compiler seeds.
+Preferred, hand-authored RTS `.hc` sources are preserved. The original build
+system generates primitive metadata, apply code, configuration and C ABI headers.
+The reference's measured HTYPE probe uses the declared C compiler. Its three RTS
+compatibility patches and GMP6.1.2 preserve the qualified allocator/Integer ABI.
+The original System.system C provider is bound to the declared Bash path before
+compilation; glibc's real execvpe replaces the conflicting bundled declaration.
+
+| Interface | Scope |
+| --- | --- |
+| Compiler | Optimizing unregisterised via-C compiler, original stage2 installed layout |
+| Core packages | base, haskell98, haskell-src, network, parsec, QuickCheck, Unix and Readline |
+| Legacy packages | Real lang/concurrent/posix/util/data/text/net/hssource implementations |
+| Library ways | Vanilla, profiling, ticky and GranSim; distinct coinstalled archives/interfaces |
+| RTS ways | Matching library ways plus threaded, threaded profiling and supported debug combinations |
+| Installed utilities | Original ghc-pkg, hsc2hs, unlit, hasktags, hp2ps and source-selected utilities |
+| NCG, GHCi, Template Haskell | Verified GHC6.2.2 x86_64 target restrictions remain; no unavailable loader is advertised |
+| SMP/PVM | SMP unsupported for this unregisterised/x86_64 source target; PVM requires a separate missing provider |
+| Graphics, ObjectIO and Haddock | Outstanding dependency/source compatibility work on #491; this construction family does not claim their interfaces |
+
+Stage1 must precede stage2; the upstream all target leaves them independent, so
+the builder sequences those stage boundaries while GNU Make uses NIX_BUILD_CORES
+within each. GranSim injects `-package concurrent`: the first complete vanilla,
+profiling and ticky pass establishes that real legacy package in the original
+in-place database before the extra GranSim pass. No empty package aliases are
+used. Checked Make logs reject nested errors even if a legacy recursive loop
+returns success. The supported runtime ways can coexist in one installation;
+programs choose their intended mode through the original driver flags.
+
+Compilation and original installation precede the artifact split. Finalization
+copies the artifact, relocates the actual text drivers/database, supplies declared
+runtime tools, repairs RPATHs and audits the result. It never recompiles source or
+rewrites arbitrary binary strings. Three automatic installed checks cover the
+actual version/package/way interfaces, optimized programs using bundled parser,
+Unix, networking, Readline and deterministic QuickCheck behavior across supported
+modes plus the GMP/GC regression, and an actual installed hsc2hs generation and
+native consumer. The new base's actual System.system shell path, POSIX argv0
+and nonzero exit status are checked in every consumer mode with an empty child
+search path. Locale/timezone are explicit, with neutral ASCII fixtures.

@@ -1,0 +1,49 @@
+module Main where
+
+import Control.Monad (unless)
+import Data.Array
+import qualified Debug.QuickCheck as QC
+import Language.Haskell.Parser
+import qualified Network.Socket as Socket
+import qualified System.Console.Readline as Readline
+import System.Cmd (system)
+import System.Environment (getEnv)
+import System.Exit (ExitCode(..))
+import System.Posix.Process (getProcessID)
+import System.Random (mkStdGen)
+import Text.ParserCombinators.Parsec
+
+check label value = unless value (error label)
+
+main = do
+  check "array" (sum (elems (listArray (0, 2) [12, 14, 16] :: Array Int Int)) == 42)
+  case parse (many1 digit >>= \x -> eof >> return x) "number" "42" of
+    Right "42" -> return ()
+    _ -> error "parsec"
+  case parseModule "module Fixture where answer = 42" of
+    ParseOk _ -> return ()
+    _ -> error "haskell-src valid module"
+  case parseModule "module Fixture where answer =" of
+    ParseFailed _ _ -> return ()
+    _ -> error "haskell-src malformed module accepted"
+  let result = QC.generate 4 (mkStdGen 12345)
+        (QC.evaluate ((\xs -> reverse (reverse xs) == xs) :: [Int] -> Bool))
+  check "QuickCheck deterministic property" (QC.ok result == Just True)
+  process <- getProcessID
+  check "unix process" (process > 0)
+  sock <- Socket.socket Socket.AF_UNIX Socket.Stream 0
+  Socket.sClose sock
+  Readline.initialize
+  Readline.setLineBuffer "native-42"
+  line <- Readline.getLineBuffer
+  check "readline buffer" (line == "native-42")
+  expectedShell <- getEnv "TVP_EXPECTED_SYSTEM_SHELL"
+  readlink <- getEnv "TVP_SYSTEM_READLINK"
+  status <- system ("PATH=; '" ++ readlink ++ "' /proc/$$/exe > system-shell; "
+                    ++ "printf '%s\\n' \"$0\" > system-argv0; exit 23")
+  check "system exit status" (status == ExitFailure 23)
+  actualShell <- readFile "system-shell"
+  check "system declared shell" (actualShell == expectedShell ++ "\n")
+  argv0 <- readFile "system-argv0"
+  check "system POSIX shell argv0" (argv0 == "sh\n")
+  putStrLn "ghc-installed-consumer-ok"
