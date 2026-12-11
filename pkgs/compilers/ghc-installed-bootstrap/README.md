@@ -45,21 +45,32 @@ parallel compilation and the original source implementations are retained.
 | Compiler | Optimizing unregisterised via-C compiler, original stage2 installed layout |
 | Core packages | base, haskell98, haskell-src, network, parsec, QuickCheck, Unix and Readline |
 | Legacy packages | Real lang/concurrent/posix/util/data/text/net/hssource implementations |
-| Library ways | Vanilla, profiling, ticky and GranSim; distinct coinstalled archives/interfaces |
+| Library ways | Vanilla, profiling and ticky; distinct coinstalled archives/interfaces |
 | RTS ways | Matching library ways plus threaded, threaded profiling and supported debug combinations |
 | Installed utilities | Original ghc-pkg, hsc2hs, unlit, hasktags, hp2ps and source-selected utilities |
 | NCG, GHCi, Template Haskell | Verified GHC6.2.2 x86_64 target restrictions remain; no unavailable loader is advertised |
 | SMP/PVM | SMP unsupported for this unregisterised/x86_64 source target; PVM requires a separate missing provider |
+| GranSim | GHC6.2.2's original GRAN scheduler/collector/linker interfaces conflict; source repair remains outstanding on #491 |
 | Graphics, ObjectIO and Haddock | Outstanding dependency/source compatibility work on #491; this construction family does not claim their interfaces |
 
 Stage1 must precede stage2; the upstream all target leaves them independent, so
 the builder sequences those stage boundaries while GNU Make uses NIX_BUILD_CORES
-within each. GranSim injects `-package concurrent`: the first complete vanilla,
-profiling and ticky pass establishes that real legacy package in the original
-in-place database before the extra GranSim pass. No empty package aliases are
-used. Checked Make logs reject nested errors even if a legacy recursive loop
+within each. The vanilla, profiling and ticky passes establish every selected
+core and legacy package in the original database. Checked Make logs reject
+nested errors even if a legacy recursive loop
 returns success. The supported runtime ways can coexist in one installation;
 programs choose their intended mode through the original driver flags.
+
+CI429 reached the extra GranSim (`mg`) pass after those libraries compiled.
+In the exact official 6.2.2 source, `GRAN` removes `sleeping_queue` while
+Schedule.c and Select.c still use it. Schedule.c passes a collector callback to
+`markSparkQueue(void)`; its GranSim implementation still calls the removed
+`MarkRoot` interface. Linker.c also puts the address of the processor-indexed
+`run_queue_hd` macro in a constant initializer. These source conflicts block
+GranSim for this release. Enabling it requires a port of its scheduler,
+collector and linker interfaces followed by an installed simulator check;
+the feature remains actionable on #491. The exclusion is scoped to GHC6.2.2
+GranSim, independently of other releases' support.
 
 Compilation and original installation precede the artifact split. Finalization
 copies the artifact, relocates the actual text drivers/database, supplies declared

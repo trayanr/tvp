@@ -35,10 +35,10 @@ context.mkSuite {
         ${tools.grep}/bin/grep -w '${spec.buildFeatures.terminalLibrary}' readline-libraries.txt >&2
         ${ghcPkg} -s readline --field include_dirs > readline-includes.txt
         ${tools.grep}/bin/grep -F '${spec.readline}/include' readline-includes.txt >&2
-        for way in p t mg thr thr_p debug debug_p thr_debug thr_debug_p; do
+        for way in p t thr thr_p debug debug_p thr_debug thr_debug_p; do
           test -s ${top}/libHSrts_$way.a
         done
-        for way in p t mg; do test -s ${top}/libHSbase_$way.a; done
+        for way in p t; do test -s ${top}/libHSbase_$way.a; done
         ${ghc} --show-iface ${top}/imports/Prelude.hi > prelude.iface
         ${tools.grep}/bin/grep -F Prelude prelude.iface >&2
         if test -e ${package}/bin/ghci; then exit 1; fi
@@ -51,7 +51,7 @@ context.mkSuite {
         export TVP_EXPECTED_SYSTEM_SHELL=${spec.runtime.shell}/bin/bash
         export TVP_SYSTEM_READLINK=${tools.coreutils}/bin/readlink
         cp ${./Consumer.hs} Consumer.hs
-        for mode in vanilla profiling threaded threaded-profiling debug debug-profiling threaded-debug threaded-debug-profiling ticky gransim; do
+        for mode in vanilla profiling threaded threaded-profiling debug debug-profiling threaded-debug threaded-debug-profiling ticky; do
           mkdir "$mode"
           cp Consumer.hs "$mode/Main.hs"
           flags=()
@@ -64,7 +64,6 @@ context.mkSuite {
             threaded-debug) flags=(-threaded -debug) ;;
             threaded-debug-profiling) flags=(-threaded -debug -prof -auto-all) ;;
             ticky) flags=(-ticky) ;;
-            gransim) flags=(-gransim) ;;
           esac
           (
             cd "$mode"

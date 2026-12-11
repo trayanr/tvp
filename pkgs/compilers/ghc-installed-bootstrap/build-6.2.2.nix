@@ -88,8 +88,9 @@ in
     libraryWays = [
       "p"
       "t"
-      "mg"
     ];
+    granSim = false;
+    granSimRestriction = "GHC6.2.2 GRAN scheduler, collector and linker interfaces conflict in the official source; verified by CI429, tracked on #491";
     runtimeWays = [
       "thr"
       "thr_p"
@@ -353,18 +354,12 @@ in
       # The original all target lists stage1/stage2 as independent prerequisites.
       # Sequence these stage boundaries; preserve parallelism within each stage.
       checked stage1 ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" stage1
-      # -gransim selects the real legacy concurrent package. It does not
-      # exist in the boot compiler, so populate the original in-place DB first.
-      ghc/utils/ghc-pkg/ghc-pkg-inplace -s concurrent > concurrent-package.conf
-      ${tools.grep}/bin/grep -F HSconcurrent concurrent-package.conf
-      printf '\nGhcLibWays = p t mg\n' >> mk/build.mk
-      checked gransim-stage1 ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" stage1
       checked stage2 ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" stage2
       checked install ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" stage=2 install
       test -x "$out/${final.sourceLayout.nativeExecutable}"
       test -x "$out/${final.sourceLayout.nativePackageManager}"
       test -s "$out/${final.sourceLayout.packageDatabase}"
-      for way in p t mg thr thr_p debug debug_p thr_debug thr_debug_p; do
+      for way in p t thr thr_p debug debug_p thr_debug thr_debug_p; do
         test -s "$out/${final.sourceLayout.topDirectory}/libHSrts_$way.a"
       done
       test -s "$out/${final.sourceLayout.topDirectory}/libHSbase_p.a"
