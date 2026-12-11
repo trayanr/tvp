@@ -3,7 +3,7 @@ module Main where
 import Control.Arrow (arr)
 import Control.Arrow.Transformer.State (StateArrow, runState)
 import Control.Concurrent (forkIO, newEmptyMVar, putMVar, takeMVar)
-import Control.Concurrent.STM
+import Control.Concurrent.STM (atomically, newTVar, readTVar, writeTVar)
 import Control.Monad (unless)
 import qualified Control.Monad.State as State
 import Data.Array

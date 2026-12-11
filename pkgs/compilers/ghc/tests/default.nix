@@ -165,7 +165,7 @@ context.mkSuite {
           cd hsc2hs
           cp ${./Constants.hsc} Constants.hsc
           cp ${./ConstantsMain.hs} Main.hs
-          ${package}/${layout.hsc2hs} Constants.hsc >&2
+          ${package}/${layout.hsc2hs} -v Constants.hsc >&2
           test -s Constants.hs
           ${ghc} +RTS -K50M -RTS --make -O Main.hs -o constants >&2
           test "$(./constants)" = ghc-hsc2hs-ok
