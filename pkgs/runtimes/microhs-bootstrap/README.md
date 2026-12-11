@@ -80,13 +80,11 @@ the patch files in [default.nix](default.nix). They preserve these contracts:
   one-byte chunk avoids waiting to fill a request while a pipe writer stays open.
 - **Processes and time:** POSIX `system()` statuses use actual wait macros,
   preserving exit codes, signal termination and native errors. `System.Cmd`
-  shares that implementation. A private temporary-directory provider lets
-  Process compose with the older complete GHC Directory API. The private cpphs
+  shares that implementation. Process uses MicroHs's own Directory API. The private cpphs
   compatibility formatter supplies English UTC date/time fields and `%%`, with
   pre-epoch/leap-century Gregorian conversion; other directives fail explicitly.
 - **Native scalar and allocation interfaces:** register existing C char/short
-  Storable runtime entries and signed `CSUSeconds` storage using measured native
-  layout. Scoped allocation and C-string helpers use masked `bracket`, releasing
+  Storable runtime entries. Scoped allocation and C-string helpers use masked `bracket`, releasing
   actual native allocations on callback exceptions and retaining typed errors.
 - **Positioning and buffering:** real `hSeek`/`hTell`/`hIsSeekable` account for
   FILE/FD buffers, raw-byte pushback and UTF8 lookahead. Logical byte positions,

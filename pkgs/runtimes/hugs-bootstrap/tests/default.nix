@@ -28,7 +28,6 @@ context.mkSuite {
     modules = {
       script = ''
         ${package}/bin/runhugs -98 ${./modules.hs}
-        TZ=UTC0 ${package}/bin/runhugs -98 ${./time-primitives.hs}
       '';
       expected = "modules-ok";
     };

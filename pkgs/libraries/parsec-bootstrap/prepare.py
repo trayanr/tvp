@@ -1,4 +1,4 @@
-"""Verify complete authored public source inventories for each Parsec era."""
+"""Verify the authored public source inventory for construction Parsec2.1.0.1."""
 import json
 from pathlib import Path
 import re

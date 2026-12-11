@@ -10,7 +10,6 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import shutil
 
 
 COMPILER_DIRS = (
@@ -136,9 +135,6 @@ def stage(root):
             path.unlink()
     native = root / 'compiler-native'
     native.mkdir()
-    # Preserve the actual shell-less execvp/waitpid implementation, including
-    # argument-vector boundaries and EINTR handling, for the compiler FFI table.
-    shutil.copyfile(root / 'libraries/base/cbits/rawSystem.c', native / 'rawSystem.c')
     compiler = root / 'ghc/compiler'
     modules = []
     for directory in COMPILER_DIRS:
@@ -152,25 +148,24 @@ def stage(root):
         'moduleSources': sorted(modules),
         'compilerDirectories': COMPILER_DIRS,
         'excludedModuleSources': sorted(EXCLUDED),
-        'cppDefinitions': ['__MHS__=1', 'OMIT_NATIVE_CODEGEN=1'],
+        'cppDefinitions': ['__MHS__=1', 'OMIT_NATIVE_CODEGEN=1', '__HASKELL__=98',
+                           '__HASKELL1__=5', '__GLASGOW_HASKELL__=408',
+                           '__HASKELL98__=1', '__CONCURRENT_HASKELL__=1'],
         'cppIncludeDirectories': ['ghc/compiler', 'ghc/compiler/codeGen', 'ghc/compiler/parser', 'ghc/includes'],
         'grammarGenerators': {name: {'tool': 'alex' if name.endswith('.x') else 'happy', 'output': output}
                               for name, output in GRAMMARS.items()},
         'primopGenerators': PRIMOPS,
-        'nativeSource': 'compiler-native/rawSystem.c',
-        'nativeSourceOrigin': 'libraries/base/cbits/rawSystem.c',
+        'nativeSource': 'bootstrap-reference/ghc622/stage1/stubs.c',
     })
     receipt['removedShippedGeneratedOutputs'] = removed
     receipt['selectedModuleCount'] = len(modules)
     receipt['selectedModuleSources'] = sorted(modules)
-    receipt['hostHeaderPort'] = 'explicit __MHS__ library aliases, IORef globals and boxed string literals'
+    receipt['hostHeaderPort'] = 'complete pinned upstream patch series and construction compatibility sources'
     receipt['nativeSources'] = {
-        'compiler-native/rawSystem.c': {
-            'original': 'libraries/base/cbits/rawSystem.c',
-            'sha256': digest((native / 'rawSystem.c').read_bytes()),
-            'license': 'libraries/base/LICENSE',
-            'shellCommandConstruction': False,
-        },
+        'bootstrap-reference/ghc622/stage1/' + name: {
+            'sha256': digest((root / 'bootstrap-reference/ghc622/stage1' / name).read_bytes()),
+            'license': 'Andrea Bedini BSD-3-Clause and GHC-derived source notices',
+        } for name in ('stubs.c', 'stubs.h')
     }
     receipt['preparedSourceHashes'] = {
         str(path.relative_to(root)): digest(path.read_bytes())
@@ -178,11 +173,13 @@ def stage(root):
         for path in sorted((root / directory).rglob('*')) if path.is_file()
     }
     reference = receipt['bootstrapReference']
-    origins = {Path(name).name: name for name in
-               reference['staticBootInterfaces'] + reference['libraryFacades']}
+    origins = reference['compatibilitySources']
     receipt['staticCompatibilityFiles'] = {
-        path.name: {'origin': origins[path.name], 'sha256': digest(path.read_bytes())}
-        for path in sorted((root / 'compiler-compatibility').iterdir()) if path.is_file()
+        str(path.relative_to(root / 'compiler-compatibility')): {
+            'origin': origins[str(path.relative_to(root / 'compiler-compatibility'))],
+            'sha256': digest(path.read_bytes()),
+        }
+        for path in sorted((root / 'compiler-compatibility').rglob('*')) if path.is_file()
     }
     require(set(receipt['staticCompatibilityFiles']) == set(origins),
             'staged compatibility sources differ from the pinned input set')

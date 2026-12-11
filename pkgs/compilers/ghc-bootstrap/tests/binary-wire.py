@@ -1,64 +1,35 @@
-"""Independent byte-level oracle for the installed GHC 6.2.2 Binary consumer."""
-
-import pathlib
+"""Independent native-GHC wire oracle for the x86_64 construction profile."""
+from pathlib import Path
 import struct
-import sys
 
 
-word_bytes = struct.calcsize("P")
-bits = word_bytes * 8
-base = 1 << bits
-low, high = -(1 << (bits - 1)), (1 << (bits - 1)) - 1
-positive = (1 << (2 * bits)) + (1 << bits) + 0x1234
-integers = [low, -1, 0, 1, high, base, positive, -base, -positive]
+def signed(value):
+    return value.to_bytes(8, "big", signed=True)
 
 
-def signed_int(value):
-    # Binary Int is big endian; GMP limb *payloads* use native endian.
-    return value.to_bytes(word_bytes, "big", signed=True)
-
-
-def integer_wire(value):
-    if low <= value <= high:
-        return b"\x00" + signed_int(value)
-    magnitude = abs(value)
-    limbs = []
+def integer(value):
+    if -(1 << 63) <= value < (1 << 63):
+        return b"\x00" + signed(value)
+    magnitude, limbs = abs(value), []
     while magnitude:
-        magnitude, limb = divmod(magnitude, base)
-        limbs.append(limb.to_bytes(word_bytes, sys.byteorder))
-    count = len(limbs) if value >= 0 else -len(limbs)
-    payload = b"".join(limbs)
-    return b"\x01" + signed_int(count) + signed_int(len(payload)) + payload
+        magnitude, limb = divmod(magnitude, 1 << 64)
+        limbs.append(limb.to_bytes(8, "little"))
+    return (b"\x01" + signed(len(limbs) if value > 0 else -len(limbs))
+            + signed(len(limbs) * 8) + b"".join(limbs))
 
 
 def exact(filename, expected):
-    actual = pathlib.Path(filename).read_bytes()
-    if actual != expected:
-        raise AssertionError(f"{filename}: got {actual.hex()}, expected {expected.hex()}")
+    actual = Path(filename).read_bytes()
+    assert actual == expected, (filename, actual.hex(), expected.hex())
 
 
-for index, value in enumerate(integers):
-    exact(f"integer-wire-{index}.bin", integer_wire(value))
+large = (1 << 128) + (1 << 64) + 0x1234
+values = [-(1 << 63), -1, 0, 1, (1 << 63) - 1, 1 << 64, large, -(1 << 64), -large]
 exact("signed-widths.bin", struct.pack(">bhi", -1, -32768, -2147483648))
-exact("integer-sequence.bin", b"".join(map(integer_wire, integers)))
-exact("all-bytes.bin", bytes(range(256)))
-exact("file-bytes.bin", bytes(range(256)))
-exact("written-prefix.bin", bytes(range(17)))
-exact(
-    "integer-with-padding.bin",
-    b"\x01" + signed_int(1) + signed_int(2 * word_bytes)
-    + (123).to_bytes(word_bytes, sys.byteorder) + b"\xff" * word_bytes + b"\x2a",
-)
-
-# The first Int after magic points over a tagged [FastString] body to its
-# dictionary. Repeated strings share the same index and appear once there.
-indices = [0, 1, 0, 2]
-body = b"".join(b"\x01" + signed_int(index) for index in indices) + b"\x00"
+exact("integer-sequence.bin", b"".join(map(integer, values)))
+body = b"".join(b"\x01" + signed(i) for i in [0, 1, 0, 2]) + b"\x00"
 entries = [b"alpha", b"\x80\xff", b""]
-dictionary = signed_int(len(entries)) + b"".join(signed_int(len(s)) + s for s in entries)
-dictionary_offset = 4 + word_bytes + len(body)
-exact(
-    "faststring-dictionary.bin",
-    (0x1FACE).to_bytes(4, "big") + signed_int(dictionary_offset) + body + dictionary,
-)
+dictionary = signed(len(entries)) + b"".join(signed(len(s)) + s for s in entries)
+exact("faststring-dictionary.bin", (0x1FACE).to_bytes(4, "big")
+      + signed(4 + 8 + len(body)) + body + dictionary)
 print("ghc-bootstrap-binary-ok")

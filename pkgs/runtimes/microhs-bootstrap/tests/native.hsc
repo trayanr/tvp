@@ -2,7 +2,6 @@
 #include <sys/socket.h>
 #include <signal.h>
 #include <fcntl.h>
-#include <sys/time.h>
 #if TVP_ANSWER != 42
 #error declared CPP integration failed
 #endif
@@ -17,12 +16,10 @@ import BlockIOChecks (blockIOChecks, blockIOFdChecks, blockIOPipeChecks)
 import System.Environment (getArgs)
 import qualified System.Process as Process
 import System.Exit (exitWith)
-import Foreign.C.Types (CInt, CSize, CLong, CTime, CSUSeconds)
+import Foreign.C.Types (CInt, CSize)
 import Foreign.C.String (CString, peekCString)
 import Foreign.C.Error (Errno(..), eNOENT, eRANGE, errnoToIOError)
 import Foreign.Marshal.Alloc (allocaBytes)
-import Foreign.Storable (peekByteOff, pokeByteOff)
-import System.IO (hPutStrLn, stderr)
 import System.IO.Error (IOException(..), isDoesNotExistError)
 foreign import ccall "stdlib.h abs" c_abs :: CInt -> CInt
 foreign import ccall "string.h strerror_r"
@@ -34,7 +31,6 @@ storableFacts =
   [ (#const CHAR_MIN), (#const CHAR_MAX), (#const SCHAR_MIN), (#const SCHAR_MAX)
   , (#const UCHAR_MAX), (#const SHRT_MIN), (#const SHRT_MAX), (#const USHRT_MAX)
   , (#const sizeof(char)), (#const sizeof(short))
-  , (#const sizeof(suseconds_t)), (#const __alignof__(suseconds_t))
   ]
 seekFacts :: [Int]
 seekFacts = [(#const O_RDONLY), (#const O_RDWR), (#const (O_RDWR | O_APPEND))]
@@ -58,7 +54,6 @@ nativeChecks = do
   byteStringChecks
   processChecks (#const SIGTERM)
   storableChecks storableFacts
-  timevalStorableChecks
   allocationCleanupChecks
   seekChecks seekFacts
   blockIOChecks
@@ -75,21 +70,3 @@ nativeChecks = do
     && isDoesNotExistError ioErrorValue && ioe_description ioErrorValue == message
   then print (c_abs (-TVP_ANSWER))
   else error "installed native preprocessing/FFI/errno integration failed"
-
-timevalStorableChecks :: IO ()
-timevalStorableChecks = do
-  hPutStrLn stderr "microhs storable: actual timeval field offsets and independent C-long storage"
-  if (#const sizeof(suseconds_t)) == (#const sizeof(long))
-    && (#const __alignof__(suseconds_t)) == (#const __alignof__(long))
-    && (#const ((suseconds_t)-1 < 0)) == (1 :: Int)
-  then allocaBytes (#const sizeof(struct timeval)) $ \buffer -> do
-    (#poke struct timeval,tv_sec) buffer (17 :: CTime)
-    (#poke struct timeval,tv_usec) buffer (fromInteger (-4294967297) :: CSUSeconds)
-    raw <- peekByteOff buffer (#offset struct timeval,tv_usec) :: IO CLong
-    pokeByteOff buffer (#offset struct timeval,tv_usec) (fromInteger 4294967297 :: CLong)
-    usec <- (#peek struct timeval,tv_usec) buffer :: IO CSUSeconds
-    sec <- (#peek struct timeval,tv_sec) buffer :: IO CTime
-    if raw == fromInteger (-4294967297) && usec == fromInteger 4294967297 && sec == 17
-    then return ()
-    else error "CSUSeconds does not preserve the actual timeval field and adjacent time_t"
-  else error "timeval CSUSeconds check requires the qualified GNU signed-long layout"

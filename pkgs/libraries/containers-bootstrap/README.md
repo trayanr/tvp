@@ -1,95 +1,57 @@
-# Complete MicroHs containers source profiles
+# Construction containers source provider
 
-This construction family supplies the real containers library for Happy #501,
-the GHC source ladder #491 and primary ShellCheck source migration #473. Issue
-#510 tracks this prerequisite and broader containers releases/profiles. Both
-modern MicroHs-aware releases share the PR; historical 0.1–0.7 and the native
-GHC/Cabal profile remain outstanding, not falsely marked broken. A prerequisite
-subset can unlock the primary issue without closing that broader work.
+This family retains containers **0.8.1**, used by the MicroHs-hosted Happy and
+Alex construction tools. The unused 0.8 construction release has been removed.
+Broader containers releases and native GHC/Cabal profiles remain separate work
+on #510; this construction provider supports the source GHC ladder #491 and
+ShellCheck #473.
 
-| Release | Archive bytes | SHA256 | Public/internal modules |
-| --- | --- | --- | --- |
-| 0.8 | 222196 | b1c1127ff57b6f844d0b30cea54a62c01ca146a49ed4953485be1af389a94bd8 | 27/8 |
-| 0.8.1 | 247351 | 9bd0f5156306b04a799c32ff49a6129f7c8dd6ec96c6ddeb7885975ffffc9e99 | 31/7 |
+The official Hackage archive is 247,351 bytes, SHA256
+`9bd0f5156306b04a799c32ff49a6129f7c8dd6ec96c6ddeb7885975ffffc9e99`.
+Its hash and size agree with independent published package metadata. The
+reviewed manifest covers all 31 public and 7 internal modules. Every declared
+module, original source, header, Setup file, changelog, helper and BSD3 notice is
+installed. The family retains Hackage release discovery.
 
-Official Hackage downloads and independent published package hashes agree.
-Each source era has a complete builder and a literal reviewed module manifest.
-The newer source layout consolidates internal strict helpers and adds four
-Set/Map-with-Set merge modules. Every declared public and private module is
-installed; no generated parser/collection shim replaces upstream source.
+## Features and compatibility
 
-Select exact releases through `canonical.containers-bootstrap_0_8` and
-`canonical.containers-bootstrap_0_8_1`. The normal package selector
-`containers-bootstrap_0_8` follows the newest release in the 0.8 line.
+The complete library supplies lazy/strict Map and IntMap, Set and IntSet,
+merging tactics including all four set-merge modules, Sequence/sorting, Tree,
+Graph/SCC and internal/debug interfaces. It uses upstream's portable MicroHs
+graph backend and actual generated MachDeps.h.
 
-Cabal declares one library with base, array and deepseq dependencies; no flags,
-executables or upstream test suites. Template Haskell dependencies apply only
-under impl(ghc), so do not apply to the official MicroHs path. Preserve the BSD3
-license, copyright notices, original source, header, Setup, changelog and helper.
+Scoped `__MHS__` patches enable Data reflection for the collections, Seq strings
+and real NFData/NFData1/NFData2 interfaces through the shared MicroHs base
+classes. They retain GHC Generic, Template Haskell and optimizer branches for
+compatible providers. MicroHs's dummy Generic implementations and absence of
+Template Haskell/OverloadedLists remain compiler/profile work on #495/#510.
+Native GHC package registration is outside this construction profile.
 
-## Features and exact compatibility scope
+The upstream library has base, array and deepseq dependencies, with no optional
+flags, executables or upstream test suite. Its Template Haskell dependency
+applies only under impl(ghc). The selected complete array-mhs provider and
+MicroHs base interfaces are explicit dependencies; no Nixpkgs Haskell library
+or duplicate deepseq class is introduced.
 
-| Integration | This profile |
-| --- | --- |
-| Map/IntMap and Set/IntSet | All lazy/strict/default interfaces, merging tactics, internal and debug interfaces |
-| New set merging | All four 0.8.1 modules, separately exercised where that source API exists |
-| Sequence, sorting, Tree, Graph/SCC | Complete public interfaces, using upstream's portable MicroHs graph backend |
-| Deep evaluation | Actual NFData/rnf, NFData1/liftRnf and NFData2/liftRnf2 instances with the shared MicroHs base classes |
-| Data reflection | Enable Map, Set, IntMap, IntSet, Seq, SCC, Tree, PostOrder, ViewL and ViewR services through scoped __MHS__ guards |
-| Sequence strings | Enable upstream IsString(Seq Char), supplied by the existing Data.String class |
-| Pattern synonyms and word size | Official __MHS__ path with the actual declared provider's generated MachDeps.h |
-| Generic/Generic1 conversion | Pinned MicroHs has dummy conversion implementations that raise errors; broader compiler/profile work remains on #495/#510 |
-| Template Haskell | Unsupported by the selected compiler; remains GHC-profile work on #510 |
-| Overloaded lists | Pinned compiler has no OverloadedLists/IsList/fromListN support or GHC.Exts provider; remains compiler/profile work on #495/#510 |
-| GHC optimizer/primitive/ST graph branches | Keep upstream GHC guards; no fake GHC macro selects incompatible compiler implementations |
-| Native GHC library/Cabal registration | Separate future profile on #510; no GHC ABI or GHC trust claim |
+Upstream trie algorithms assume modular negation of the sign-bit prefix.
+The compatibility patch uses Word arithmetic for those bit patterns and
+terminal bitmap sentinels, preserving MicroHs's checked Int policy and the
+original signed-key assertions. Sequence sorting also uses the qualified
+MicroHs liftA repair, which implements the operation through pure and
+applicative application.
 
-The portable Data bodies use existing Data.Data/Typeable interfaces and preserve
-upstream abstraction through fromList-based reflection. All manual dataCast1/2
-methods already bind their ranked witnesses explicitly, matching the earlier
-MicroHs dictionary repair. The patches separate these compatible integrations
-from GHC Generic/TH/Exts imports instead of disabling an entire grouped guard.
+## Build and installed checks
 
-## Explicit providers and artifact split
+Inventory, original-source preservation, compatibility patches, preprocessing
+with declared source-built cpphs 1.20.9, and complete installation precede the
+artifact split. Finalization copies and checks the source artifact. The
+installed source-path manifest retains the actual array and MicroHs roots;
+these denote Haskell source interfaces rather than an ELF ABI or stock deepseq
+package version. The inspected base API predicate 4.19.1 describes interfaces,
+not a fabricated compiler identity.
 
-The declared array dependency is the full source-owned array-mhs provider,
-validated on master in PR507. The declared MicroHs 0.17 provider supplies both
-the actual MachDeps.h and Control.DeepSeq/Control.DeepSeq.Class interfaces.
-These are the exact active containers deepseq imports. Base ByteString and
-other modules already use this NFData class; a separately imported stock
-deepseq class would be incompatible. This does not claim that MicroHs provides
-the complete stock deepseq 1.5 package API or a registered Cabal dependency.
-
-Record both actual provider source roots in the installed source-path file,
-retaining them in the output closure. This runtime-library relationship denotes
-Haskell source interfaces, not an ELF ABI. The same declared compiler performs
-installed qualification. Explicit roots and -a/empty-i exclude ambient package
-lookup. The compatible base API predicate 4.19.1 describes inspected interfaces,
-not the MicroHs compiler version or a fabricated GHC package identity.
-
-Inventory, original-source preservation, portable patches, preprocessing with
-declared source-built cpphs 1.20.9, and complete installation precede the artifact
-split; finalization copies the source artifact. No Haskell compiler executes
-during production. Three automatic consumers per release exercise maps,
-sets/merging and graph/sequence/tree behavior, reflection, strings, strictness
-and actual deep-evaluation interfaces. Buildbot owns execution and publication;
-no ad hoc local build or broad upstream suite is part of this qualification.
-
-## Signed-key and sorting compatibility
-
-Catalogue340 compiled the 0.8.1 consumers but the IntMap and IntSet signed-key
-checks raised arithmetic overflow. MicroHs deliberately checks signed Int
-arithmetic; upstream trie algorithms assume modular negation of the sign-bit
-prefix. Use Word arithmetic for those bit patterns and for the lowest-bit mask
-in fromRange. Version 0.8 also needs a modular prefix predecessor in withoutKeys.
-Portable bitmap scans advance beyond maxBound only to construct an unused
-terminal sentinel; keep that increment modular as well. GHC's fast scan branch
-and MicroHs' checked Int policy stay intact. The original signed-key assertions
-remain, with additional withoutKeys, extreme-range and strict-fold coverage.
-
-Sequence sorting exposed an independent MicroHs Control.Applicative defect:
-the containers State instance defines fmap through liftA, while that provider's
-liftA called fmap again. The same PR repairs the owning provider to use pure
-and applicative application, with a direct language regression. Keep both
-containers sorting assertions. The new head requires automatic runtime checks
-and signed publication before either compatibility repair is qualified.
+Three focused automatic checks preserve maps/signed keys, sets/merging and
+graph/sequence/tree behavior, reflection, strings, strictness and deep
+evaluation. They compile actual installed modules through explicit roots.
+Buildbot owns compiler execution and signed publication; local source and
+no-build evaluation checks do not claim runtime success.

@@ -24,16 +24,21 @@ their package families. Porting coverage and validation belong to each package's
 recipe and CI evidence.
 
 The GHC 6.2.2 entry builder consumes the pinned archive through TVP's source
-factory, applies an explicit selection of upstream compiler patches, and then
-applies its target/provider adaptations. The full reference patch inventory and
-the selected order remain recorded. No upstream Nix expression or Nixpkgs package set
+factory, applies the complete pinned compiler patch series, and stages the
+reference's compatibility modules and small C support directly. The patch
+inventory and order remain recorded. No upstream Nix expression or Nixpkgs package set
 is imported. The installed source inventory records the archive identity, patch
 order and consumed file hashes. Later native bootstrap stages and compiler eras
 have their own procedure and qualification boundaries.
 
-The entry stage also consumes the reference's static boot interfaces and
-Haskell98 facades. Explicit patches bind those facades to TVP's real providers;
-the compiler's types and imports are not reconstructed by a Python adapter.
+The entry stage consumes the complete `hsboot`, `shims`, `common/shims`,
+`shims-ghc` and `shims-h98` trees. Its deliberately limited construction
+interfaces are kept separate from the complete native libraries built later.
+The old separate time, locale and Directory SDKs and TVP compiler adaptation
+layer are removed; the compiler's types and imports are not reconstructed by
+a Python adapter. Target configuration and grammar regeneration still use
+declared TVP tools. A narrow adaptation explicitly rejects unsupported host
+RTS flags rather than silently ignoring them.
 
 The [runtime construction recipe](../../pkgs/runtimes/ghc-rts-bootstrap/README.md)
 ports Bedini's `ghc622/nix/rts.nix` procedure and consumes his three RTS patches

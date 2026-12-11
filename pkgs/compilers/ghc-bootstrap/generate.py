@@ -30,7 +30,7 @@ for grammar, generator in manifest['grammarGenerators'].items():
     output = root / generator['output']
     assert not output.exists(), 'shipped generated parser reached build'
     tool = args.alex if generator['tool'] == 'alex' else args.happy
-    # Portable tables use the declared array SDK, not GHC's private primitives.
+    # Portable tables use the pinned reference array compatibility modules.
     execute([tool, '-o' + str(output), str(root / grammar)])
     assert output.stat().st_size > 0
 primops = root / 'ghc/compiler/prelude/primops.txt'
@@ -65,7 +65,7 @@ receipt['targetCppDefinitions'] = target_definitions
 receipt['generationTools'] = {name: getattr(args, name) for name in
                              ('cpphs', 'cpp', 'happy', 'alex', 'genprimopcode', 'unlit')}
 boot = {path.name.removesuffix('.hs-boot')
-        for path in (root / 'compiler-compatibility').glob('*.hs-boot')}
+        for path in (root / 'compiler-compatibility/hsboot').glob('*.hs-boot')}
 needed = {name for path in prepared.glob('*.hs') for name in
           re.findall(r'^[ \t]*import\s+\{-#\s*SOURCE\s*#-\}\s+(?:qualified\s+)?([A-Z]\w*)',
                      path.read_text(), re.M)}

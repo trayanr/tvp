@@ -10,13 +10,22 @@ let
           referenceHash = "1161ea13ec299d0e32e606fe0f07be30ad17d4934a0c3125f2b828951ea137aa";
           referencePatches = [
             "0001-unlit-trailing-space.patch"
+            "0002-slit-boxed-string-literals.patch"
+            "0004-binary-portable-serialisation.patch"
+            "0005-unique-portable-base62.patch"
+            "0006-uniqsupply-haskell-gensym.patch"
             "0008-ctype-latin1-to-utf8.patch"
+            "0009-drop-scc-annotations.patch"
             "0011-trailing-and-double-commas.patch"
             "0014-applicative-monad-instances.patch"
             "0015-space-around-composition-dot.patch"
             "0016-hide-semigroup-op.patch"
             "0017-foreign-import-syntax.patch"
+            "0018-pprabsc-float-bit-casts.patch"
+            "0019-simplmonad-portable-array-index.patch"
             "0020-bytecodeitbls-ptr-to-int.patch"
+            "0021-panic-drop-typeable-instance.patch"
+            "0023-systools-ghc-version-guard.patch"
             "0025-srcloc-strict-fields.patch"
             "0026-runtime-wraps-and-driver-exit.patch"
           ];
@@ -35,16 +44,12 @@ let
             reason = "Keep the original configure and measured target probes while admitting the declared MicroHs host explicitly, without a fabricated GHC identity or intermediate-C bootstrap claim.";
           }
           {
-            file = ./patches/tvp-reference-provider-integration.patch;
-            reason = "Integrate real TVP byte-array, string, filesystem, binary and exception providers directly after the selected reference patches, avoiding superseded partial-provider transformations while preserving native branches and existing assertions.";
-          }
-          {
             file = ./patches/reference-boot-interfaces.patch;
             reason = "Use the pinned static boot interfaces with the actual ModuleName newtype, replacing TVP's handwritten Python interface generator.";
           }
           {
-            file = ./patches/reference-io-providers.patch;
-            reason = "Use upstream Haskell98 source facades over real TVP IO/time/process providers instead of rewriting compiler imports; preserve seeking, EOF, typed errors and historical cleanup types.";
+            file = ./patches/host-runtime-flags.patch;
+            reason = "Reject target GHC RTS controls that the MicroHs construction host cannot implement rather than accepting the reference stubs as successful operations.";
           }
         ];
         deps = {
@@ -56,26 +61,6 @@ let
             category = "construction";
             reason = "Use the source-built cpphs host frontend already qualified with MicroHs 0.17 and the authored GHC grammars.";
           } tvp.packages.cpphs_1_20_9;
-          array = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Use the complete qualified MicroHs array source SDK, including IOUArray and ST arrays, before native GHC libraries exist.";
-          } tvp.packages.array-mhs_0_5_8_1;
-          containers = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Keep FastString interning and compiler graph structures on the qualified MicroHs containers source SDK.";
-          } tvp.packages.containers-bootstrap_0_8_1;
-          directory = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Use the complete source-hosted Directory module from the same GHC bundle and its checked native filesystem ABI.";
-          } tvp.packages.ghc-directory-bootstrap_6_2_2;
-          oldTime = tvp.lib.packages.withConstraint {
-            category = "compatibility";
-            reason = "Share the exact source ClockTime type and native time provider selected by the qualified GHC Directory SDK.";
-          } tvp.packages.old-time-bootstrap_1_1_1_0;
-          oldLocale = tvp.lib.packages.withConstraint {
-            category = "compatibility";
-            reason = "Share the qualified TimeLocale source provider used by the declared old-time SDK, avoiding mismatched module identities.";
-          } tvp.packages.old-locale-bootstrap_1_0_0_7;
           happy = tvp.lib.packages.withConstraint {
             category = "compatibility";
             reason = "Generate original GHC6.2.2 monadic grammars with portable Happy tables through the qualified 1.19 series.";

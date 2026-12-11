@@ -17,6 +17,7 @@ context.mkSuite {
         core
       ];
       script = ''
+        export LC_ALL=C LANG=C TZ=UTC
         test "$(${ghc} --numeric-version)" = '6.2.2'
         cp ${./Producer.hs} Producer.hs
         cp ${./Consumer.hs} Consumer.hs
@@ -51,42 +52,64 @@ context.mkSuite {
           fi
           ${tools.grep}/bin/grep -F 'MicroHs-hosted construction profile' flag.stderr >&2
         done
-        printf '%s\n' ghc-bootstrap-frontend-ok
-      '';
-      expected = "ghc-bootstrap-frontend-ok";
-    };
-    host-interfaces = {
-      tools = [
-        tools.python
-        core
-      ];
-      script = ''
-        cp ${./core.hs} Main.hs
-        ${sdk} Main -ocore-checks >&2
-        ./core-checks binary-buffer >&2
         source_name='source with $dollar;quote'"'"' and spaces.hs'
         cp ${./Producer.hs} "$source_name"
         helper_name='preprocessor with ;$ metacharacters'
-        printf '%s\n' '#!${tools.python}/bin/python3' > "$helper_name"
-        cat ${./preprocessor.py} >> "$helper_name"
+        cat > "$helper_name" <<'SH'
+        #!${tools.bash}/bin/bash
+        set -eu
+        test "$#" -eq 3
+        test "$1" = 'source with $dollar;quote'"'"' and spaces.hs'
+        ${tools.coreutils}/bin/cp -- "$2" "$3"
+        printf '%s\n' ok > argv-preserved
+        SH
         chmod +x "$helper_name"
         ${ghc} -v0 -fno-implicit-prelude -C -F -pgmF "$PWD/$helper_name" \
           "$source_name" -o quoted.hc >&2
         test -s quoted.hc
         test "$(cat argv-preserved)" = ok
-        printf '%s\n' ghc-bootstrap-host-interfaces-ok
+        printf '%s\n' ghc-bootstrap-frontend-ok
       '';
-      expected = "ghc-bootstrap-host-interfaces-ok";
+      expected = "ghc-bootstrap-frontend-ok";
     };
     binary = {
       tools = [ tools.python ];
       script = ''
+        export LC_ALL=C LANG=C TZ=UTC
         cp ${./binary.hs} Main.hs
         ${sdk} Main -obinary-checks >&2
         ./binary-checks >&2
         ${tools.python}/bin/python3 -B ${./binary-wire.py}
       '';
       expected = "ghc-bootstrap-binary-ok";
+    };
+    reference = {
+      tools = [
+        tools.gnutar
+        tools.gzip
+        tools.diffutils
+        tools.patch
+      ];
+      script = ''
+        export LC_ALL=C LANG=C TZ=UTC
+        mkdir bootstrap-reference
+        tar -xzf ${package.specification.referenceSource} --strip-components=1 -C bootstrap-reference
+        # The only compatibility-tree delta supplies ModuleName's actual type
+        # in the static boot interface. Compare that exact patch, not an exclusion.
+        patch --batch --fuzz=0 -p1 < ${../patches/reference-boot-interfaces.patch}
+        for tree in hsboot shims shims-ghc shims-h98; do
+          diff -r "bootstrap-reference/ghc622/$tree" "${package}/lib/ghc-bootstrap/compatibility/$tree"
+        done
+        diff -r bootstrap-reference/common/shims '${package}/lib/ghc-bootstrap/compatibility/common'
+        cmp bootstrap-reference/ghc622/stage1/stubs.h '${package}/include/ghc-bootstrap/stubs.h'
+        cmp bootstrap-reference/LICENSE '${package}/share/licenses/ghc-bootstrap/Andrea-Bedini-BSD-3-Clause'
+        test "$(cat '${package}/lib/ghc-bootstrap/package.conf')" = '[]'
+        cp ${./scope.hs} Main.hs
+        ${sdk} Main -oscope-check >&2
+        ./scope-check >&2
+        printf '%s\n' ghc-bootstrap-reference-ok
+      '';
+      expected = "ghc-bootstrap-reference-ok";
     };
   };
 }

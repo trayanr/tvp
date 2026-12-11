@@ -79,10 +79,6 @@ let
             reason = "Provide genuine hSeek/hTell/hIsSeekable through the actual FILE/descriptor/buffer/UTF8 stream layers, preserving logical positions and typed errors for GHC interface-file backpatching without a throwing IO shim.";
           }
           {
-            file = ./patches/0019-suseconds-storable.patch;
-            reason = "Supply the missing Storable instance for the declared Int-backed CSUSeconds type, checking its actual GNU LP64 suseconds_t layout and native/serialized behavior while preserving old-time's timeval consumer.";
-          }
-          {
             file = ./patches/0020-scoped-allocation-cleanup.patch;
             reason = "Release scoped native allocations and C strings on callback exceptions through the existing masked bracket implementation, preserving Directory stat errors and their original metadata without leaking its buffers.";
           }
@@ -101,10 +97,6 @@ let
           {
             file = ./patches/0024-checked-eof-probe.patch;
             reason = "Provide GHC Binary's missing hIsEOF host interface through a checked nonconsuming stream probe, preserving unread bytes, text lookahead, codec state and typed native errors in both native and serialized execution.";
-          }
-          {
-            file = ./patches/0025-process-temp-provider.patch;
-            reason = "Share MicroHs's unchanged temporary-directory implementation privately between Directory and Process so the latter can also use the complete older GHC Directory provider without requiring an API that source era never exported.";
           }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {

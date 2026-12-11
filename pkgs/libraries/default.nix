@@ -7,9 +7,6 @@ tvp.lib.packages.mergeNamespaces {
   containers-bootstrap = import ./containers-bootstrap { inherit tvp; };
   pretty-bootstrap = import ./pretty-bootstrap { inherit tvp; };
   parsec-bootstrap = import ./parsec-bootstrap { inherit tvp; };
-  old-locale-bootstrap = import ./old-locale-bootstrap { inherit tvp; };
-  old-time-bootstrap = import ./old-time-bootstrap { inherit pkgs tvp; };
-  ghc-directory-bootstrap = import ./ghc-directory-bootstrap { inherit tvp; };
   ghc-core-interfaces-bootstrap = import ./ghc-core-interfaces-bootstrap { inherit tvp; };
   ghc-base-bootstrap = import ./ghc-base-bootstrap { inherit tvp; };
   ghc-haskell98-bootstrap = import ./ghc-haskell98-bootstrap { inherit tvp; };
