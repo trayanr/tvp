@@ -25,7 +25,10 @@ inventory. GHC's own CPP-aware `-M` scan supplies the actual interface and boot
 dependencies to Make. The historical scan omits implicit Prelude imports;
 the recipe adds that edge unless the source disables it, following the pinned
 reference's `base_deps` rule. Make schedules independent modules with up to eight
-hosted compilers, bounded by `NIX_BUILD_CORES`. Each module has separate temporary
+hosted compilers, bounded by `NIX_BUILD_CORES`. Every other module also waits for
+`GHC.Base`: the compiler's `RnEnv.ubiquitousNames` loads its string helpers and
+types even when implicit Prelude imports are disabled. This implicit compiler
+dependency is absent from the explicit-import scan. Each module has separate temporary
 files and logs; dependants start only after compilation and `--show-iface` both
 succeed. Per-module elapsed times and the generated dependency Makefile are
 retained with the installed build evidence. Independent emitted-C, cbits and

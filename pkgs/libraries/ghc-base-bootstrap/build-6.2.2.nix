@@ -315,6 +315,11 @@ in
           if test "$module" != Prelude && ! ${tools.grep}/bin/grep -Fq -- '-fno-implicit-prelude' "$source"; then
             printf '%s.hi: Prelude.hi\n\n' "$stem" >> ../../base-modules.mk
           fi
+          # RnEnv.ubiquitousNames loads GHC.Base even with implicit Prelude
+          # disabled. The explicit-import scan cannot see this dependency.
+          if test "$module" != GHC.Base; then
+            printf '%s.hi: GHC/Base.hi\n\n' "$stem" >> ../../base-modules.mk
+          fi
         done < ../../base-order.txt
         export TMPDIR="$top/../compiler-tmp/dependencies"
         mkdir -p "$TMPDIR"
