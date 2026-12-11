@@ -183,7 +183,10 @@ in
       # Modern glibc owns execvpe with its actual const-qualified declaration.
       test "$(${tools.grep}/bin/grep -c -F 'extern int execvpe(char *name, char **argv, char **envp);' libraries/unix/include/HsUnix.h)" = 1
       ${tools.sed}/bin/sed -i '/^extern int execvpe(char \*name, char \*\*argv, char \*\*envp);$/d' libraries/unix/include/HsUnix.h
-      printf '%s\n' '/* execvpe is supplied by the declared glibc provider. */' > libraries/unix/cbits/execvpe.c
+      ${tools.patch}/bin/patch --batch --fuzz=0 -p1 < ${./patches/0003-ghc622-glibc-execvpe.patch} > patch.log 2>&1 || { cat patch.log >&2; exit 1; }
+      cat patch.log >&2
+      if ${tools.grep}/bin/grep -E 'fuzz|offset' patch.log; then exit 1; fi
+      ${tools.grep}/bin/grep -F -x 'void pPrPr_disableITimers (void)' libraries/unix/cbits/execvpe.c
       test "$(${tools.grep}/bin/grep -c -F 'extern int  execvpe(char *, char **, char **);' hslibs/posix/cbits/HsPosix.h)" = 1
       ${tools.sed}/bin/sed -i '/^extern int  execvpe(char \*, char \*\*, char \*\*);$/d' hslibs/posix/cbits/HsPosix.h
       if ${tools.grep}/bin/grep execvpe libraries/unix/include/HsUnix.h hslibs/posix/cbits/HsPosix.h; then exit 1; fi

@@ -23,7 +23,9 @@ system generates primitive metadata, apply code, configuration and C ABI headers
 The reference's measured HTYPE probe uses the declared C compiler. Its three RTS
 compatibility patches and GMP6.1.2 preserve the qualified allocator/Integer ABI.
 The original System.system C provider is bound to the declared Bash path before
-compilation; glibc's real execvpe replaces the conflicting bundled declaration.
+compilation; glibc's real execvpe replaces the conflicting bundled declaration
+and definition. The original Unix Cbits file's timer-reset helper is retained
+verbatim: executeFile needs it before replacing the process image.
 The original terminal probe uses the declared provider's actual library name
 (`ncursesw`), including its cache key and Readline link metadata. Configure
 validation checks the exported `GhcLibsWithReadline`, real link libraries and
@@ -84,4 +86,9 @@ inspects a real constructor in every mode.
 Profiling modes also request and inspect the actual cost-centre
 report. The new base's actual System.system shell path, POSIX argv0
 and nonzero exit status are checked in every consumer mode with an empty child
-search path. Locale/timezone are explicit, with neutral ASCII fixtures.
+search path. A real fork/execute/wait cycle exercises the Unix timer helper and
+glibc execvpe with an explicit child environment in every mode.
+Package-path checks inspect the original `$libdir/imports` metadata and the
+resolved final Prelude interface separately, matching the compiler's relocation
+contract. The Unix archive must export its timer-reset helper.
+Locale/timezone are explicit, with neutral ASCII fixtures.

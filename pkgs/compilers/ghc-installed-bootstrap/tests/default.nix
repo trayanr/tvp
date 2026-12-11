@@ -29,7 +29,11 @@ context.mkSuite {
           ${tools.grep}/bin/grep -w "$name" packages.txt >&2
         done
         ${ghcPkg} -s base --field import_dirs > imports.txt
-        ${tools.grep}/bin/grep -F '${top}/imports' imports.txt >&2
+        # ghc-pkg exposes the relocatable field; GHC resolves it through -B.
+        ${tools.grep}/bin/grep -F -x '$libdir/imports' imports.txt >&2
+        test "$(${ghc} --print-libdir)" = '${top}'
+        ${tools.binutils}/bin/nm -g --defined-only ${top}/libHSunix_cbits.a > unix-symbols.txt
+        ${tools.grep}/bin/grep -E '[[:space:]]T[[:space:]]pPrPr_disableITimers$' unix-symbols.txt >&2
         ${ghcPkg} -s readline --field extra_libraries > readline-libraries.txt
         ${tools.grep}/bin/grep -w readline readline-libraries.txt >&2
         ${tools.grep}/bin/grep -w '${spec.buildFeatures.terminalLibrary}' readline-libraries.txt >&2

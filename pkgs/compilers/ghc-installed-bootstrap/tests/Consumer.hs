@@ -10,7 +10,7 @@ import qualified System.Console.Readline as Readline
 import System.Cmd (system)
 import System.Environment (getEnv)
 import System.Exit (ExitCode(..))
-import System.Posix.Process (getProcessID)
+import System.Posix.Process (getProcessID, forkProcess, executeFile, getProcessStatus, ProcessStatus(..))
 import System.Random (mkStdGen)
 import Text.ParserCombinators.Parsec
 
@@ -41,6 +41,10 @@ main = do
   line <- Readline.getLineBuffer
   check "readline buffer" (line == "native-42")
   expectedShell <- getEnv "TVP_EXPECTED_SYSTEM_SHELL"
+  child <- forkProcess (executeFile expectedShell True ["-c", "exit 23"]
+             (Just [("LC_ALL", "C"), ("PATH", "")]))
+  childStatus <- getProcessStatus True False child
+  check "unix fork execute wait" (childStatus == Just (Exited (ExitFailure 23)))
   readlink <- getEnv "TVP_SYSTEM_READLINK"
   status <- system ("PATH=; '" ++ readlink ++ "' /proc/$$/exe > system-shell; "
                     ++ "printf '%s\\n' \"$0\" > system-argv0; exit 23")
