@@ -79,6 +79,7 @@ in
     ghci = false;
     templateHaskell = false;
     readline = true;
+    terminalLibrary = final.terminals.specification.installedInterface.libName;
     unix = true;
     network = true;
     haskellSourceParser = true;
@@ -180,6 +181,24 @@ in
       test "$(${tools.grep}/bin/grep -c -F 'extern int  execvpe(char *, char **, char **);' hslibs/posix/cbits/HsPosix.h)" = 1
       ${tools.sed}/bin/sed -i '/^extern int  execvpe(char \*, char \*\*, char \*\*);$/d' hslibs/posix/cbits/HsPosix.h
       if ${tools.grep}/bin/grep execvpe libraries/unix/include/HsUnix.h hslibs/posix/cbits/HsPosix.h; then exit 1; fi
+      # Use the terminal library this provider actually installs. Keep the
+      # authored probe and release configure in sync, including its cache key.
+      for input in configure.ac configure; do
+        test "$(${tools.grep}/bin/grep -o -F 'LibTermcap=ncurses' "$input" | wc -l)" = 1
+        ${tools.sed}/bin/sed -i \
+          -e 's/AC_CHECK_LIB(ncurses, tputs,/AC_CHECK_LIB(${final.buildFeatures.terminalLibrary}, tputs,/' \
+          -e 's/LibTermcap=ncurses/LibTermcap=${final.buildFeatures.terminalLibrary}/g' \
+          -e 's/ac_cv_lib_ncurses_tputs/ac_cv_lib_${final.buildFeatures.terminalLibrary}_tputs/g' \
+          -e 's/-lncurses\>/-l${final.buildFeatures.terminalLibrary}/g' "$input"
+        ${tools.grep}/bin/grep -F 'LibTermcap=${final.buildFeatures.terminalLibrary}' "$input"
+      done
+      # This custom probe omits CFLAGS. Give it a real ANSI C definition
+      # instead of letting GCC16 reject implicit int before ld is tested.
+      for input in aclocal.m4 configure; do
+        test "$(${tools.grep}/bin/grep -o -F "echo 'foo() {}' > conftest.c" "$input" | wc -l)" = 1
+        ${tools.sed}/bin/sed -i "s@echo 'foo() {}' > conftest.c@echo 'int foo(void) { return 0; }' > conftest.c@" "$input"
+        ${tools.grep}/bin/grep -F "echo 'int foo(void) { return 0; }' > conftest.c" "$input"
+      done
       cp ${final.gmp}/include/gmp.h ghc/rts/gmp/gmp.h
       cp ${final.gmp}/include/gmp.h ghc/includes/gmp.h
       # Native artifacts must come from this compiler, not archive contents.
@@ -196,7 +215,7 @@ in
           '#!'*perl*) ${tools.sed}/bin/sed -i '1c\#!${final.runtime.perl}/bin/perl' "$file" ;;
         esac
       done
-      sha256sum ghc/compiler/Makefile libraries/base/cbits/system.c libraries/unix/include/HsUnix.h \
+      sha256sum configure.ac configure aclocal.m4 ghc/compiler/Makefile libraries/base/cbits/system.c libraries/unix/include/HsUnix.h \
         libraries/unix/cbits/execvpe.c hslibs/posix/cbits/HsPosix.h ghc/rts/gmp/gmp.h > configured-inputs.sha256
     '')
     (command "ghc-installed-bootstrap.generator-interface" ''
@@ -289,7 +308,12 @@ in
       ${tools.grep}/bin/grep -E '^HostArch_CPP[[:space:]]*=[[:space:]]*x86_64$' mk/config.mk
       ${tools.grep}/bin/grep -E '^HaveLibGmp[[:space:]]*=[[:space:]]*YES$' mk/config.mk
       ${tools.grep}/bin/grep -E '^GhcLibsWithUnix[[:space:]]*=[[:space:]]*YES$' mk/config.mk
-      ${tools.grep}/bin/grep -E '^HaveReadlineHeaders[[:space:]]*=[[:space:]]*YES$' mk/config.mk
+      ${tools.grep}/bin/grep -E '^GhcLibsWithReadline[[:space:]]*=[[:space:]]*YES$' mk/config.mk
+      ${tools.grep}/bin/grep -E '^LibsReadline[[:space:]]*=[[:space:]]*readline ${final.buildFeatures.terminalLibrary}$' mk/config.mk
+      for macro in HAVE_READLINE_HEADERS HAVE_READLINE_LIBS HAVE_READLINE_4 HAVE_READLINE_4_2; do
+        ${tools.grep}/bin/grep -F -x "#define $macro 1" mk/config.h
+      done
+      ${tools.grep}/bin/grep -E '^LD_X[[:space:]]*=[[:space:]]*-x$' mk/config.mk
       test "$(${tools.grep}/bin/grep -c -F "$PWD/build-bin/happy" mk/config.mk)" -ge 1
       # Repeat the original type measurements with the declared C ABI provider.
       ${final.runtime.compiler}/bin/gcc -O ${cflags} bootstrap-reference/ghc622/tools/gen-htypes.c -o gen-htypes

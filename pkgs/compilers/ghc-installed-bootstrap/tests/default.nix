@@ -30,6 +30,11 @@ context.mkSuite {
         done
         ${ghcPkg} -s base --field import_dirs > imports.txt
         ${tools.grep}/bin/grep -F '${top}/imports' imports.txt >&2
+        ${ghcPkg} -s readline --field extra_libraries > readline-libraries.txt
+        ${tools.grep}/bin/grep -w readline readline-libraries.txt >&2
+        ${tools.grep}/bin/grep -w '${spec.buildFeatures.terminalLibrary}' readline-libraries.txt >&2
+        ${ghcPkg} -s readline --field include_dirs > readline-includes.txt
+        ${tools.grep}/bin/grep -F '${spec.readline}/include' readline-includes.txt >&2
         for way in p t mg thr thr_p debug debug_p thr_debug thr_debug_p; do
           test -s ${top}/libHSrts_$way.a
         done

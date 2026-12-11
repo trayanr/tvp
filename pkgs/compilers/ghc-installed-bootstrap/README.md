@@ -24,6 +24,12 @@ The reference's measured HTYPE probe uses the declared C compiler. Its three RTS
 compatibility patches and GMP6.1.2 preserve the qualified allocator/Integer ABI.
 The original System.system C provider is bound to the declared Bash path before
 compilation; glibc's real execvpe replaces the conflicting bundled declaration.
+The original terminal probe uses the declared provider's actual library name
+(`ncursesw`), including its cache key and Readline link metadata. Configure
+validation checks the exported `GhcLibsWithReadline`, real link libraries and
+versioned header/API macros. The custom linker probe uses an ANSI C function
+definition so GCC16 tests the linker instead of rejecting implicit int. Both
+authored configure inputs and the release script retain these adaptations.
 
 | Interface | Scope |
 | --- | --- |
