@@ -523,6 +523,36 @@ assert builtins.elem profile [
       libraries = final.runtime.libraries;
       elfKinds = [ "runtime" ];
     })
+    (steps.command
+      {
+        cwd = ".";
+        environment = {
+          tools = [
+            tools.coreutils
+            tools.sed
+            tools.grep
+          ];
+          libraries = final.runtime.libraries;
+        };
+      }
+      "ghc.runtime-package-database"
+      ''
+        db="$out/${final.sourceLayout.packageDatabase}"
+        pkg="$out/${final.sourceLayout.packageManager}"
+        "$pkg" --global --global-conf="$db" describe rts > rts.original
+        test "$(${tools.grep}/bin/grep -c '^library-dirs:' rts.original)" = 1
+        test "$(${tools.grep}/bin/grep -c '^ld-options:' rts.original)" = 1
+        # Preserve GHC's own library directory first: the driver also uses
+        # that entry to locate Main.dll_o. Bind the external GMP provider for
+        # both link-time lookup and execution of newly compiled consumers.
+        ${tools.sed}/bin/sed \
+          -e '/^library-dirs:/s|$|, "${final.gmp}/lib"|' \
+          -e 's|^ld-options:[[:space:]]*|ld-options: "-Wl,-rpath,${final.gmp}/lib" |' \
+          rts.original > rts.bound
+        "$pkg" --global --global-conf="$db" update rts.bound
+        rm -f "$db.old"
+      ''
+    )
     (outputs.checkPaths {
       paths = [
         "bin"

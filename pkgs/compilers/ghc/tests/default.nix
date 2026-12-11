@@ -48,6 +48,10 @@ context.mkSuite {
         ${ghcPkg} field X11 cc-options > x11-cc-options.txt
         ${tools.grep}/bin/grep -F '${spec.libx11}/include' x11-cc-options.txt >&2
         ${tools.grep}/bin/grep -F '${spec.xorgproto}/include' x11-cc-options.txt >&2
+        ${ghcPkg} field rts library-dirs > rts-library-dirs.txt
+        ${tools.grep}/bin/grep -F '${spec.gmp}/lib' rts-library-dirs.txt >&2
+        ${ghcPkg} field rts ld-options > rts-ld-options.txt
+        ${tools.grep}/bin/grep -F -- '-Wl,-rpath,${spec.gmp}/lib' rts-ld-options.txt >&2
         test -s "$top/include/HsTime.h"
         test -s "$top/include/HsTimeConfig.h"
         find "$top" -type f -name '*.a' > archives.txt
