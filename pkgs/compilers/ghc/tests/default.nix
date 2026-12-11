@@ -174,10 +174,11 @@ context.mkSuite {
         (
           cd via-c
           cp ${./Backend.hs} Main.hs
-          ${ghc} +RTS -K50M -RTS --make -v -O -fvia-C -split-objs Main.hs -o via-c >build.stdout 2>build.stderr || { cat build.stderr >&2; exit 1; }
+          ${ghc} +RTS -K50M -RTS --make -v -O2 -fvia-C -split-objs Main.hs -o via-c >build.stdout 2>build.stderr || { cat build.stderr >&2; exit 1; }
           cat build.stderr >&2
           ${tools.grep}/bin/grep -F '/ghc-asm' build.stderr >&2
           ${tools.grep}/bin/grep -F '/ghc-split' build.stderr >&2
+          ${tools.grep}/bin/grep -F -- '-fno-ipa-icf-functions' build.stderr >&2
           test "$(./via-c)" = '42'
         )
         ${
