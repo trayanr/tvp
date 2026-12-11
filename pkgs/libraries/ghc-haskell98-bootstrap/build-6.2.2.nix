@@ -202,7 +202,7 @@ in
         done < ../../module-order.txt
         printf 'libHShaskell98.a:' >> haskell98-build.mk
         while IFS= read -r module; do printf ' %s.o' "$module" >> haskell98-build.mk; done < ../../module-order.txt
-        printf '\n\t%s rcs $@ $^\n' '${tools.binutils}/bin/ar' >> haskell98-build.mk
+        printf '\n\t%s rcsD $@ $^\n' '${tools.binutils}/bin/ar' >> haskell98-build.mk
         ${tools.gnumake}/bin/make -f haskell98-build.mk -j"$NIX_BUILD_CORES" all
         test -s libHShaskell98.a
       )

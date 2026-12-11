@@ -28,7 +28,12 @@ reference's `base_deps` rule. Make schedules independent modules with up to eigh
 hosted compilers, bounded by `NIX_BUILD_CORES`. Every other module also waits for
 `GHC.Base`: the compiler's `RnEnv.ubiquitousNames` loads its string helpers and
 types even when implicit Prelude imports are disabled. This implicit compiler
-dependency is absent from the explicit-import scan. Each module has separate temporary
+dependency is absent from the explicit-import scan. Make first builds
+`GHC.Float` and its prerequisite closure, then the remaining modules. Both
+invocations use the same parallel budget. This core phase supplies `Integer`
+and `Double` before the renamer's implicit numeric-defaulting dependencies
+can request them; early core modules retain their original `default ()`
+declarations. Each module has separate temporary
 files and logs; dependants start only after compilation and `--show-iface` both
 succeed. Per-module elapsed times and the generated dependency Makefile are
 retained with the installed build evidence. Independent emitted-C, cbits and

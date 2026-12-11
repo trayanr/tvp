@@ -155,7 +155,7 @@ in
       test "$(sort -u objects.list | wc -l)" = 78
       printf 'libHSrts.a:' >> rts-build.mk
       while IFS= read -r object; do printf ' obj/%s' "$object" >> rts-build.mk; done < objects.list
-      printf '\n\t%s rcs $@ $^\n' '${tools.binutils}/bin/ar' >> rts-build.mk
+      printf '\n\t%s rcsD $@ $^\n' '${tools.binutils}/bin/ar' >> rts-build.mk
       ${tools.gnumake}/bin/make -f rts-build.mk -j"$NIX_BUILD_CORES" all
       test -s libHSrts.a
     '')

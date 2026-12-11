@@ -332,6 +332,9 @@ in
           jobs=${toString final.buildFeatures.hostedCompilerMaxJobs}
         fi
         printf 'base: dependency-aware compilation with %s workers\n' "$jobs"
+        # RnIfaces.implicitClassGates loads Integer/Double for numeric
+        # defaulting, without an explicit import. Finish their core first.
+        ${tools.gnumake}/bin/make -rR -f ../../base-modules.mk -j"$jobs" GHC/Float.hi
         ${tools.gnumake}/bin/make -rR -f ../../base-modules.mk -j"$jobs" all
         test -s Control/Concurrent_stub.c
       )
@@ -366,10 +369,10 @@ in
           '${final.runtime.compiler}/bin/gcc' '${cflags}' '${rtsHeaders}' >> base-build.mk
         printf 'libHSbase.a: objects/Control_Concurrent_stub.o' >> base-build.mk
         while IFS= read -r object; do printf ' %s' "$object" >> base-build.mk; done < module-objects.list
-        printf '\n\t%s rcs $@ $^\n\n' '${tools.binutils}/bin/ar' >> base-build.mk
+        printf '\n\t%s rcsD $@ $^\n\n' '${tools.binutils}/bin/ar' >> base-build.mk
         printf 'cbits/libHSbase_cbits.a:' >> base-build.mk
         while IFS= read -r object; do printf ' %s' "$object" >> base-build.mk; done < cbits-objects.list
-        printf '\n\t%s rcs $@ $^\n' '${tools.binutils}/bin/ar' >> base-build.mk
+        printf '\n\t%s rcsD $@ $^\n' '${tools.binutils}/bin/ar' >> base-build.mk
         ${tools.gnumake}/bin/make -f base-build.mk -j"$NIX_BUILD_CORES" all
         test "$(wc -l < module-objects.list)" = 147
         test -s libHSbase.a

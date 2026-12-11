@@ -164,7 +164,7 @@ in
     (command "ghc-bootstrap.native-host-helpers" ''
       ${tools.gcc}/bin/gcc -std=gnu89 -O2 \
         -c bootstrap-reference/ghc622/stage1/stubs.c -o compiler-native/stubs.o
-      ${tools.binutils}/bin/ar rcs compiler-native/libghchost.a compiler-native/stubs.o
+      ${tools.binutils}/bin/ar rcsD compiler-native/libghchost.a compiler-native/stubs.o
       ${tools.gcc}/bin/gcc -std=gnu89 -O2 ghc/utils/unlit/unlit.c -o compiler-native/unlit
     '')
     (command "ghc-bootstrap.regenerate-compiler" ''

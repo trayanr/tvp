@@ -221,7 +221,6 @@ def main():
         'targetFacts': observations, 'configFields': {field: values[var] for field, var in pairs},
         'generatedHeaderHashes': {name: sha(includes / name) for name in ('config.h', 'DerivedConstants.h', 'NativeDefs.h')},
         'configModuleSha256': sha(root / 'ghc/compiler/main/Config.hs'),
-        'configureLogSha256': sha(root / 'config.log'),
     }
     (root / 'source-inventory.json').write_text(json.dumps(inventory, indent=2) + '\n')
 

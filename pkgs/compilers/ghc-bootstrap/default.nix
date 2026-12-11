@@ -59,6 +59,10 @@ let
             file = ./patches/authored-lexer-host-classes.patch;
             reason = "Port the pinned reference's Lexer P class and array-lookup adaptations to the authored Alex grammar, retaining source regeneration and the native compiler branch.";
           }
+          {
+            file = ./patches/microhs-binary-flush.patch;
+            reason = "Preserve exact interface-file bytes with MicroHs handles by excluding the obsolete GHC hPutBuf flush workaround that appends a NUL byte.";
+          }
         ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {

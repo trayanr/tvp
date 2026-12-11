@@ -181,7 +181,7 @@ in
       test "$(wc -l < parsec-objects.txt)" = 10
       test "$(find "$library" -type f -name '*.hi' | wc -l)" = 10
       mapfile -t objects < parsec-objects.txt
-      ${tools.binutils}/bin/ar rcs "$out/${final.sourceLayout.parsecArchive}" "''${objects[@]}"
+      ${tools.binutils}/bin/ar rcsD "$out/${final.sourceLayout.parsecArchive}" "''${objects[@]}"
       test "$(${tools.binutils}/bin/ar t "$out/${final.sourceLayout.parsecArchive}" | wc -l)" = 10
       find "$library" -type f -name '*.o' -delete
       # Preserve the authored package fields and the non-INSTALLING layout,

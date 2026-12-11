@@ -1,0 +1,11 @@
+GHC 6.2.2: restrict the old hPutBuf flush workaround to its actual GHC host.
+
+The reference selects historical CPP branches for MicroHs, whose binary handles
+flush on close and must not append the old GHC workaround NUL to interface files.
+Keep the historical native-GHC branch and the exact binary wire checks.
+
+--- a/ghc/compiler/utils/Binary.hs
++++ b/ghc/compiler/utils/Binary.hs
+@@ -246 +246 @@
+-#if __GLASGOW_HASKELL__ <= 500
++#if __GLASGOW_HASKELL__ <= 500 && !defined(__MHS__)

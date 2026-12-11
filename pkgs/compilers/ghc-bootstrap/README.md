@@ -51,6 +51,13 @@ historical library compatibility branches. It does not identify the host
 executable as GHC: MicroHs remains the declared source-built host and the
 produced compiler reports GHC 6.2.2.
 
+MicroHs handles flush normally on close, so its branch excludes the obsolete
+GHC hPutBuf workaround that appends a NUL byte. The independent binary checks
+retain exact signed-width, Integer and FastString-dictionary byte comparisons.
+Construction archives use GNU ar's deterministic mode. Installed configuration
+provenance retains measured target facts and hashes of the generated headers and
+Config.hs, without hashing the diagnostic configure log's hostname/kernel data.
+
 `bin/ghc-bootstrap` runs the entry compiler; its package database is initially
 empty. Frontend tests select genuine target core interfaces explicitly.
 `bin/mhs-ghc-bootstrap` compiles small consumers of the installed upstream

@@ -95,8 +95,8 @@ context.mkSuite {
         mkdir bootstrap-reference
         tar -xzf ${package.specification.referenceSource} --strip-components=1 -C bootstrap-reference
         # Compare the exact static-type and provider-export adaptations.
-        patch --batch --fuzz=0 -p1 < ${../patches/reference-boot-interfaces.patch}
-        patch --batch --fuzz=0 -p1 < ${../patches/reference-io-provider-exports.patch}
+        patch --batch --fuzz=0 -p1 < ${../patches/reference-boot-interfaces.patch} >&2
+        patch --batch --fuzz=0 -p1 < ${../patches/reference-io-provider-exports.patch} >&2
         for tree in hsboot shims shims-ghc shims-h98; do
           diff -r "bootstrap-reference/ghc622/$tree" "${package}/lib/ghc-bootstrap/compatibility/$tree"
         done
