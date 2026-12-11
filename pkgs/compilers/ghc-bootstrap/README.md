@@ -28,7 +28,11 @@ The original configure probes and independent native observations supply
 target facts. Shipped compiler parsers and lexers are removed before the
 authored grammars regenerate through declared Happy/Alex providers; primitive
 tables likewise regenerate. This intentionally retains stronger source
-regeneration than the reference's converted shipped lexer. GHC's original
+regeneration than the reference's converted shipped lexer. The authored
+`Lexer.x` receives the same modern `P` class instances and array-lookup
+adaptation as the reference conversion script, before Alex runs. The parser
+state, sequencing and failure primitives remain unchanged; native branches
+retain the original class hierarchy. GHC's original
 `unlit` handles literate sources. MicroHs generates the actual native FFI,
 linked with the reference's small C support file. Wrapping host Int arithmetic
 matches the historical compiler's assumption.

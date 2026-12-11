@@ -55,6 +55,10 @@ let
             file = ./patches/reference-io-provider-exports.patch;
             reason = "Reexport the declared MicroHs EOF/seek/file-size entities instead of duplicate reference helpers and stubs, preserving unambiguous IO/System.IO imports.";
           }
+          {
+            file = ./patches/authored-lexer-host-classes.patch;
+            reason = "Port the pinned reference's Lexer P class and array-lookup adaptations to the authored Alex grammar, retaining source regeneration and the native compiler branch.";
+          }
         ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {

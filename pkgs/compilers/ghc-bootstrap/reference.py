@@ -33,6 +33,7 @@ consumed = patches + [reference / name for name in compatibility.values()]
 consumed += [reference / name for name in (
     'LICENSE', 'README.md', 'ghc622/README.md', 'ghc622/nix/stage1.nix',
     'ghc622/stage1/stubs.c', 'ghc622/stage1/stubs.h',
+    'ghc622/tools/convert-lexer.py',
 )]
 provenance = {
     'repository': 'https://github.com/andreabedini/ghc-bootstrap',

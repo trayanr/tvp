@@ -43,6 +43,9 @@ The reference IO facade also reexports the already implemented MicroHs EOF/seek/
 operations rather than defining duplicate names. Other compatibility sources
 remain upstream-owned and are checked against the pinned archive plus these
 explicit source adaptations.
+The lexer user-code adaptation in `ghc622/tools/convert-lexer.py` is applied
+as a source patch to GHC's authored `Lexer.x`, then regenerated with declared
+Alex. The shipped generated lexer is not compiled.
 
 The [runtime construction recipe](../../pkgs/runtimes/ghc-rts-bootstrap/README.md)
 ports Bedini's `ghc622/nix/rts.nix` procedure and consumes his three RTS patches
