@@ -1,0 +1,16 @@
+The authored GLR debug helper uses hPutStr and stderr, neither exported by
+the System or System.IO.Unsafe modules. Import the original base interface
+in the template so both portable and GHC debug consumers compile.
+
+--- a/templates/GLR_Lib.lhs
++++ b/templates/GLR_Lib.lhs
+@@ -56,8 +56,9 @@
+ >import List (insertBy, nub, maximumBy, partition, find, groupBy, delete)
+
+ #if defined(HAPPY_DEBUG)
+ >import System.IO.Unsafe
++>import System.IO (hPutStr, stderr)
+ >import Pretty
+ #endif
+
+ >{- these inserted by Happy -}

@@ -65,12 +65,15 @@ context.mkSuite {
             printf '%s\n' "happy: native ordinary $mode" >&2
             ${happy} $options -iOrdinary.info -mTVP_ -oMain.hs ${./native-ordinary.y} >&2
             test -s Ordinary.info
+            ${tools.grep}/bin/grep -q -F 'tvp_' Main.hs
+            ${tools.grep}/bin/grep -q -F 'Tvp_' Main.hs
             ${compile} Main.hs -o ordinary >&2
-            test "$(./ordinary 2>runtime.log)" = happy-ordinary-ok
+            ./ordinary >runtime.stdout 2>runtime.log || { cat runtime.log >&2; exit 1; }
+            cat runtime.log >&2
+            test "$(cat runtime.stdout)" = ordinary-ok || { cat runtime.stdout >&2; exit 1; }
             case "$mode" in
               *debug) ${tools.grep}/bin/grep -F 'shift, enter state ' runtime.log >&2 ;;
             esac
-            cat runtime.log >&2
           )
         done
         printf '%s\n' happy-native-ordinary-ok
@@ -107,11 +110,12 @@ context.mkSuite {
               -e 's/import qualified Data.Map as Map/import Data.FiniteMap (lookupFM)/' \
               -e 's/Map.lookup node forest/lookupFM forest node/' ${./glr-main.hs} > Main.hs
             ${compile} $compileFlags Main.hs -o glr >&2
-            test "$(./glr 2>runtime.log)" = happy-glr-ok
+            ./glr >runtime.stdout 2>runtime.log || { cat runtime.log >&2; exit 1; }
+            cat runtime.log >&2
+            test "$(cat runtime.stdout)" = happy-glr-ok || { cat runtime.stdout >&2; exit 1; }
             case "$mode" in
               *debug) ${tools.grep}/bin/grep -F 'Stacks after R*/S pass' runtime.log >&2 ;;
             esac
-            cat runtime.log >&2
           )
         done
         printf '%s\n' happy-native-glr-ok

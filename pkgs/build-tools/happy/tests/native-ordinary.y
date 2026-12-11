@@ -42,5 +42,5 @@ main = do
     (parseSingle "a" == Right 'a' && parseSingle "a,a" == Left ",a")
   check "partial entry point accepts a completed prefix"
     (parsePrefix "a,a" == Right 'a')
-  putStrLn "happy-ordinary-ok"
+  putStrLn "ordinary-ok"
 }

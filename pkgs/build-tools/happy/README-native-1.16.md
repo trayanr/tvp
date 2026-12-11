@@ -21,6 +21,8 @@ also generated from `GLR_Lib.lhs`. Ordinary, array, strict, monadic, multiple an
 partial parsers, attributes, GLR decoding/filtering/labels, GHC/coercion targets,
 parser debugging and developer diagnostics are enabled. A conditional `Show`
 instance adapts Happy's existing old-`Set` branch for developer diagnostics.
+The GLR debug template explicitly imports the `System.IO` functions used by
+its original trace helper, covering both portable and GHC debug targets.
 Happy 1.16 predates parameterized nonterminals.
 
 Three focused installed checks exercise native consumers, parser regeneration,
