@@ -16,9 +16,10 @@ provides its original Array/Map/Set interfaces; this selects Happy's non-split
 base dependency profile. No replacement Haskell library SDK is introduced.
 
 Narrow source patches restore developer-diagnostic Show instances, real GLR
-debug IO/pretty-printer imports, and the upstream EOF repair fixed in Happy
-1.18.7. The expected EOF difference is applied only to copies of shipped
-comparison files. Grammar tables and remaining generated text stay compared.
+debug/primitive imports, ordinary debug helper bindings, and the upstream EOF
+repair fixed in Happy 1.18.7. The expected EOF difference is applied only to
+copies of shipped comparison files. Grammar tables and remaining generated text
+stay compared.
 
 The manual and source XML/CSS are installed. Rendered HTML requires the DocBook
 XSL/DTD/catalog work tracked in #514/#515; PDF/DVI/PS additionally needs #516.

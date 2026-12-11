@@ -108,7 +108,7 @@ in
       # Retain them only as comparison data; no archived parser is compiled.
       cp dist/build/happy/happy-tmp/Parser.hs dist/build/happy/happy-tmp/AttrGrammarParser.hs shipped/
       rm -rf dist
-      for patch in ${./patches/0011-native-debug-1.18.4.patch} ${./patches/0012-eof-error-token-1.18.4.patch}; do
+      for patch in ${./patches/0011-native-debug-1.18.4.patch} ${./patches/0012-eof-error-token-1.18.4.patch} ${./patches/0013-runtime-template-imports-1.18.4.patch}; do
         ${tools.patch}/bin/patch --batch --fuzz=0 -p1 < "$patch" > patch.log 2>&1 || { cat patch.log >&2; exit 1; }
         cat patch.log >&2
         if ${tools.grep}/bin/grep -E 'fuzz|offset' patch.log; then exit 1; fi

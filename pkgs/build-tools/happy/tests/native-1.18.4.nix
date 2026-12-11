@@ -81,12 +81,12 @@ context.mkSuite {
             printf '%s\n' "happy: native parameterized ordinary $mode" >&2
             ${happy} $options -iOrdinary.info -mTVP_ -oMain.hs ${./native-parameterized-1.18.4.y} >&2
             test -s Ordinary.info
-            ${tools.grep}/bin/grep -q -F 'tvp_' Main.hs
-            ${tools.grep}/bin/grep -q -F 'Tvp_' Main.hs
+            ${tools.grep}/bin/grep -q -E '^tvp_[A-Za-z0-9_]+[[:space:]]' Main.hs
+            ${tools.grep}/bin/grep -q -E '^(data|newtype|type)[[:space:]]+Tvp_' Main.hs
             ${compile} Main.hs -o ordinary >&2
             ./ordinary >runtime.stdout 2>runtime.log || { cat runtime.log >&2; exit 1; }
             cat runtime.log >&2
-            test "$(cat runtime.stdout)" = happy-ordinary-ok || { cat runtime.stdout >&2; exit 1; }
+            test "$(cat runtime.stdout)" = ordinary-ok || { cat runtime.stdout >&2; exit 1; }
             case "$mode" in
               *debug) ${tools.grep}/bin/grep -F 'shift, enter state ' runtime.log >&2 ;;
             esac
