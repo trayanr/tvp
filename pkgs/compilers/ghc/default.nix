@@ -1,0 +1,109 @@
+{ tvp, pkgs, ... }:
+let
+  pname = "ghc";
+  versionTable = tvp.lib.packages.mkTable [
+    {
+      def = {
+        builder = ./build-6.6.nix;
+        deps = {
+          bootGhc = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Build stage1 with the qualified original installed GHC6.2.2 (CI432); the original6.6 stage2 procedure establishes its registered target ABI.";
+          } tvp.packages.ghc-installed-bootstrap_6_2_2;
+          happy = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Regenerate the authored6.6 compiler/library grammars with native Happy1.16, including its qualified upstream EOF repair and complete template interfaces (CI436).";
+          } tvp.packages.happy_1_16;
+          alex = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Regenerate the6.6 authored lexical specifications using the qualified source-built Alex2.1 GHC backend matching this upstream source era.";
+          } tvp.packages.alex_2_1_0;
+          gmp = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Pre-GHC8 Integer/GC ownership needs GMP6.1.2 before lazy-zero limb allocation; retain the independently checked native source ladder ABI.";
+          } tvp.packages.gmp_6_1_2;
+          readline = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Use the historical Readline4.3 API expected by this GHC source era's native binding and interpreter.";
+          } tvp.packages.readline_4_3;
+          ncurses = tvp.packages.readline_4_3.tvp.declaredDependencies.ncurses;
+          libx11 = tvp.packages.libx11_1;
+          libxext = tvp.packages.libxext_1;
+          libsm = tvp.packages.libsm_1;
+          libice = tvp.packages.libice_1;
+          xorgproto = tvp.packages.xorgproto;
+        };
+        opts = {
+          profile = "registered";
+          referenceRevision = "5ae701d7bc208637aee225dfd11d606718cf218c";
+          referenceSource =
+            (tvp.lib.sources.archive {
+              url = "https://codeload.github.com/andreabedini/ghc-bootstrap/tar.gz/5ae701d7bc208637aee225dfd11d606718cf218c";
+            })
+              {
+                version = "5ae701d7bc208637aee225dfd11d606718cf218c";
+                sha256 = "1161ea13ec299d0e32e606fe0f07be30ad17d4934a0c3125f2b828951ea137aa";
+              };
+          extralibsSource =
+            (tvp.lib.sources.archive {
+              url = "https://downloads.haskell.org/~ghc/6.6/ghc-6.6-src-extralibs.tar.bz2";
+            })
+              {
+                version = "6.6";
+                sha256 = "1c811695d074c7560ca9bd7773523f817ccb57390044392a1ad92cf0079bea29";
+              };
+          sourcePatches = [
+            ./patches/0001-configure-and-c-abi-6.6.patch
+            ./patches/0002-process-providers-6.6.patch
+            ./patches/0003-arrows-version-6.6.patch
+            ./patches/0004-bundled-package-versions-6.6.patch
+          ];
+        };
+      };
+      releases."6.6" = "79b2a29136d56c8120a526188297603304dc80d3093cda76fde939df7d4dcc7e";
+    }
+  ];
+  family = tvp.lib.packages.mkFamily {
+    inherit pname versionTable;
+    source = tvp.lib.sources.archive {
+      url = version: "https://downloads.haskell.org/~ghc/${version}/ghc-${version}-src.tar.bz2";
+      discovery = {
+        type = "directory-index";
+        url = "https://downloads.haskell.org/~ghc/";
+        pattern = ''href="[0-9]+\.[0-9]+(\.[0-9]+)*/"'';
+        normalise =
+          raw:
+          let
+            match = builtins.match ''href="([0-9]+\.[0-9]+(\.[0-9]+)*)/"'' raw;
+          in
+          if match == null then null else builtins.head match;
+        include =
+          version:
+          builtins.match "[0-9]+\\.[0-9]+(\\.[0-9]{1,7})?" version != null
+          && (
+            builtins.compareVersions version "5" < 0
+            || builtins.match "[0-9]+\\.[0-9]*[02468](\\.[0-9]{1,7})?" version != null
+          );
+        scope = "Stable official GHC source-bundle releases; each original configure/build/install procedure and bootstrap/compiler ABI requires qualification.";
+      };
+    };
+    tests = import ./tests/default.nix;
+  };
+  canonical = tvp.lib.packages.mkVersions family;
+  variants = tvp.lib.packages.mkVariants (
+    family
+    // {
+      inherit pkgs;
+      profiles.unregisterised = {
+        base = family.versionTable."6.6".def.base;
+        versions."6.6".opts.profile = "unregisterised";
+      };
+    }
+  );
+in
+{
+  recipes.${pname} = family;
+  inherit canonical variants;
+  inherit (family) instantiate;
+  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+}

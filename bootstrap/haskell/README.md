@@ -54,6 +54,16 @@ ports the separate 30-module `haskell98` stage from Bedini's
 and use TVP's complete base and RTS providers. The native compiler stage that
 consumes these libraries remains a separate procedure.
 
+The [GHC 6.6 family](../../pkgs/compilers/ghc/README.md) ports Bedini's
+`ghc66/ghc.nix` into a complete TVP era builder. It consumes both official
+core and extralibs archives, with a registered default and a separately
+selectable unregisterised ABI. TVP retains supported native code generation,
+interpreter/Template Haskell, SMP, profiling/debug interfaces and compatible
+bundled libraries rather than copying the reference's minimal profile.
+Provider and package-metadata repairs remain explicit source patches; the
+reference's generated-source comparison helper is consumed unchanged, with
+the qualified Happy EOF repair recorded as an exact comparison-data delta.
+
 The [native Happy 1.16 procedure](../../pkgs/build-tools/happy/README-native-1.16.md)
 ports Bedini's `ghc66/happy116.nix`, consuming his template preprocessor,
 generated-parser compatibility script and source comparison normalizer directly
