@@ -214,6 +214,7 @@ assert builtins.elem profile [
       ];
       X11 = [ final.libx11 ];
     };
+    packageLinkLibraries.X11 = final.libx11.specification.runtime.libraries;
   };
   environment = {
     tools = [
@@ -565,6 +566,10 @@ assert builtins.elem profile [
             ${tools.sed}/bin/sed \
               's|^ld-options:[[:space:]]*|ld-options: ${
                 lib.concatMapStrings (p: ''"-Wl,-rpath,${p}/lib" '') libraries
+              }${
+                lib.concatMapStrings (p: ''"-Wl,-rpath-link,${p}/lib" '') (
+                  final.installedInterface.packageLinkLibraries.${name} or [ ]
+                )
               }|' \
               ${name}.original > ${name}.bound
             "$pkg" --global --global-conf="$db" update ${name}.bound

@@ -54,6 +54,11 @@ context.mkSuite {
         ${tools.grep}/bin/grep -F '${spec.xorgproto}/include' x11-cc-options.txt >&2
         ${ghcPkg} field X11 ld-options > x11-ld-options.txt
         ${tools.grep}/bin/grep -F -- '-Wl,-rpath,${spec.libx11}/lib' x11-ld-options.txt >&2
+        for directory in ${
+          builtins.concatStringsSep " " (map (p: "'${p}/lib'") spec.libx11.specification.runtime.libraries)
+        }; do
+          ${tools.grep}/bin/grep -F -- "-Wl,-rpath-link,$directory" x11-ld-options.txt >&2
+        done
         ${ghcPkg} field rts library-dirs > rts-library-dirs.txt
         ${tools.grep}/bin/grep -F '${spec.gmp}/lib' rts-library-dirs.txt >&2
         ${ghcPkg} field rts ld-options > rts-ld-options.txt
@@ -133,9 +138,27 @@ context.mkSuite {
               -package unix -package readline -package mtl -package regex-compat -package regex-posix \
               -package Cabal -package fgl -package HUnit -package time -package html -package xhtml \
               -package cgi -package arrows -package stm Main.hs -o consumer >&2
-            ./consumer +RTS "''${rts[@]}" -RTS > runtime.stdout 2> runtime.stderr || { cat runtime.stderr >&2; exit 1; }
-            cat runtime.stderr >&2
-            test "$(cat runtime.stdout)" = ghc-consumer-ok || { cat runtime.stdout >&2; exit 1; }
+            run_consumer() {
+              printf '%s\n' "ghc: runtime $mode +RTS $*" >&2
+              ./consumer +RTS "$@" -RTS > runtime.stdout 2> runtime.stderr || { cat runtime.stderr >&2; exit 1; }
+              cat runtime.stderr >&2
+              test "$(cat runtime.stdout)" = ghc-consumer-ok || { cat runtime.stdout >&2; exit 1; }
+            }
+            # Original RTS forkProcess requires N1. Preserve that assertion
+            # in threaded ways as well as the separate N2 SMP execution.
+            case "$mode" in
+              threaded*) ${
+                if features.smp then
+                  ''
+                    export TVP_GHC_SMP=NO
+                    run_consumer -N1
+                    export TVP_GHC_SMP=YES
+                  ''
+                else
+                  ":"
+              } ;;
+            esac
+            run_consumer "''${rts[@]}"
             case "$mode" in
               *profiling)
                 test -s consumer.prof

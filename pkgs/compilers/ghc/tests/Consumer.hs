@@ -74,11 +74,15 @@ main = do
   Readline.setLineBuffer "native-42"
   line <- Readline.getLineBuffer
   check "Readline buffer" (line == "native-42")
+  smp <- getEnv "TVP_GHC_SMP"
   expectedShell <- getEnv "TVP_EXPECTED_SYSTEM_SHELL"
-  child <- forkProcess (executeFile expectedShell True ["-c", "exit 23"]
-             (Just [("LC_ALL", "C"), ("PATH", "")]))
-  childStatus <- getProcessStatus True False child
-  check "Unix fork execute wait" (childStatus == Just (Exited (ExitFailure 23)))
+  -- GHC6.6's RTS explicitly rejects forkProcess with multiple capabilities.
+  -- Every way exercises this block at N1; threaded ways also run at N2.
+  if smp == "YES" then return () else do
+    child <- forkProcess (executeFile expectedShell True ["-c", "exit 23"]
+               (Just [("LC_ALL", "C"), ("PATH", "")]))
+    childStatus <- getProcessStatus True False child
+    check "Unix fork execute wait" (childStatus == Just (Exited (ExitFailure 23)))
   readlink <- getEnv "TVP_SYSTEM_READLINK"
   status <- system ("PATH=; '" ++ readlink ++ "' /proc/$$/exe > system-shell; "
                     ++ "printf '%s\\n' \"$0\" > system-argv0; exit 23")
@@ -87,7 +91,6 @@ main = do
   check "system declared shell" (actualShell == expectedShell ++ "\n")
   argv0 <- readFile "system-argv0"
   check "system command argv0" (argv0 == expectedShell ++ "\n")
-  smp <- getEnv "TVP_GHC_SMP"
   left <- newEmptyMVar
   right <- newEmptyMVar
   if smp == "YES" then do
