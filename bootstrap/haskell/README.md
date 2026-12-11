@@ -84,6 +84,13 @@ developer diagnostics, and replaces the reference's small version shim with
 complete original GHC/Cabal compatibility modules. Both native generations and
 the upstream parser comparison remain installed checks.
 
+The [native Happy 1.18.4 procedure](../../pkgs/build-tools/happy/build-1.18.4.nix)
+extends that authored-grammar route with TVP's source-built GHC 6.6. This is the
+generator named by GHC 6.10.4's shipped parsers. Happy's original sources and
+template definitions supply the complete generator; archived generated parsers
+are comparison data only. Native self-regeneration and the scoped upstream EOF
+repair remain explicit, with the original Happy notices retained.
+
 The [native GHC construction stage](../../pkgs/compilers/ghc-native-bootstrap/README.md)
 ports the compiler portion of Bedini's `ghc622/nix/stage2.nix`. It uses original
 GHC sources, freshly generated parsers and primitive tables, the reference's

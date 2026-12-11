@@ -43,6 +43,26 @@ let
     }
     {
       def = {
+        builder = ./build-1.18.4.nix;
+        deps = {
+          ghc = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Build the generator named by GHC6.10.4's shipped parser headers with the source-built registered GHC6.6 qualified by CI453.";
+          } tvp.packages.ghc_6_6;
+          bootstrapHappy = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Regenerate both authored Happy1.18.4 grammars with the source-built Happy1.19.5 before native self-regeneration; archived generated parsers are comparison data only.";
+          } tvp.packages.happy_1_19_5;
+          gmp = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Match the declared GMP6.1.2 Integer/RTS provider of the native GHC6.6 construction compiler.";
+          } tvp.packages.gmp_6_1_2;
+        };
+      };
+      releases."1.18.4" = "909bec4541a92d3765e74756f752514d2d03ec7a5d3e74c18268a57fe7ffa832";
+    }
+    {
+      def = {
         builder = ./build-1.19.5.nix;
         patches = [
           {
