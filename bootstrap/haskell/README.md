@@ -39,6 +39,10 @@ layer are removed; the compiler's types and imports are not reconstructed by
 a Python adapter. Target configuration and grammar regeneration still use
 declared TVP tools. A narrow adaptation explicitly rejects unsupported host
 RTS flags rather than silently ignoring them.
+The reference IO facade also reexports the already implemented MicroHs EOF/seek/file-size
+operations rather than defining duplicate names. Other compatibility sources
+remain upstream-owned and are checked against the pinned archive plus these
+explicit source adaptations.
 
 The [runtime construction recipe](../../pkgs/runtimes/ghc-rts-bootstrap/README.md)
 ports Bedini's `ghc622/nix/rts.nix` procedure and consumes his three RTS patches

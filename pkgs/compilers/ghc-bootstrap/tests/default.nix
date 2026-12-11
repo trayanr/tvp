@@ -94,9 +94,9 @@ context.mkSuite {
         export LC_ALL=C LANG=C TZ=UTC
         mkdir bootstrap-reference
         tar -xzf ${package.specification.referenceSource} --strip-components=1 -C bootstrap-reference
-        # The only compatibility-tree delta supplies ModuleName's actual type
-        # in the static boot interface. Compare that exact patch, not an exclusion.
+        # Compare the exact static-type and provider-export adaptations.
         patch --batch --fuzz=0 -p1 < ${../patches/reference-boot-interfaces.patch}
+        patch --batch --fuzz=0 -p1 < ${../patches/reference-io-provider-exports.patch}
         for tree in hsboot shims shims-ghc shims-h98; do
           diff -r "bootstrap-reference/ghc622/$tree" "${package}/lib/ghc-bootstrap/compatibility/$tree"
         done

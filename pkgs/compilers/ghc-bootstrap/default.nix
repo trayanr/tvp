@@ -51,6 +51,10 @@ let
             file = ./patches/host-runtime-flags.patch;
             reason = "Reject target GHC RTS controls that the MicroHs construction host cannot implement rather than accepting the reference stubs as successful operations.";
           }
+          {
+            file = ./patches/reference-io-provider-exports.patch;
+            reason = "Reexport the declared MicroHs EOF/seek/file-size entities instead of duplicate reference helpers and stubs, preserving unambiguous IO/System.IO imports.";
+          }
         ];
         deps = {
           microhs = tvp.lib.packages.withConstraint {

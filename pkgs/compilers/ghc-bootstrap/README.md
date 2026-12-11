@@ -17,6 +17,9 @@ with the compiler.
 The upstream `hsboot`, `shims`, `common/shims`, `shims-ghc` and `shims-h98`
 directories precede the compiler modules on the MicroHs import path. They
 provide the entry-stage string, array, time and other compatibility interfaces.
+A narrow IO export patch removes the reference's duplicate EOF/seek/file-size helpers
+where the declared MicroHs provider already supplies those operations. Both
+legacy `IO` and `System.IO` then export the same underlying entities.
 There is no separate old-time, old-locale or GHC Directory SDK, nor an entry
 dependency on TVP's array/containers SDKs. Native GHC's later libraries are
 compiled from the original bundled sources rather than from these shims.
@@ -34,7 +37,7 @@ matches the historical compiler's assumption.
 | --- | --- |
 | Batch frontend, optimizer, via-C and interface files | Enabled for the bootstrap chain |
 | Filesystem modification times / `--make` | Reference shim reports unsupported; no general recompilation API is claimed |
-| Handle seeking and file sizing through the Haskell98 IO shim | Reference reports unsupported; construction uses its memory interface-file path |
+| EOF, handle seeking and file sizing through Haskell98 IO | Reexported from the declared MicroHs provider |
 | GHC RTS `-H` / `-Rghc-timing` | Explicitly rejected, rather than silently ignored |
 | x86_64 native code generator, GHCi, Template Haskell | Outside this first-stage profile |
 | Full target libraries and native compiler behavior | Owned by the later base/native/installed stages |
