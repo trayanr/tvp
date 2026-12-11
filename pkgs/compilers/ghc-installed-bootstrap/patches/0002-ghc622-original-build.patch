@@ -1,6 +1,7 @@
 The profiling definition must agree with Profiling.h's external declaration.
 The old dependency scanner sees only explicit imports: five base modules use
 implicit Prelude, and generated PrimopWrappers needs GHC.Base's wired-in names.
+Fractional defaulting also loads GHC.Float while compiling Text.Read.Lex.
 Keep these prerequisites in Make for every way, without serializing the build.
 
 --- a/ghc/rts/Profiling.c
@@ -16,7 +17,7 @@ Keep these prerequisites in Make for every way, without serializing the build.
   */
 --- a/libraries/base/Makefile
 +++ b/libraries/base/Makefile
-@@ -120,6 +120,13 @@
+@@ -120,6 +120,14 @@
 
  # -----------------------------------------------------------------------------
 
@@ -26,6 +27,7 @@ Keep these prerequisites in Make for every way, without serializing the build.
 +Data/STRef/Lazy.$(way_)o Data/Tree.$(way_)o \
 +System/Posix/Signals.$(way_)o: Prelude.$(way_)hi
 +GHC/PrimopWrappers.$(way_)o: GHC/Base.$(way_)hi
++Text/Read/Lex.$(way_)o: GHC/Float.$(way_)hi
 +
  include $(TOP)/mk/target.mk
 

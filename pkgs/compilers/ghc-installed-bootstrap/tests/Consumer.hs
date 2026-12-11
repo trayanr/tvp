@@ -17,6 +17,7 @@ check label value = unless value (error label)
 
 main = do
   check "array" (sum (elems (listArray (0, 2) [12, 14, 16] :: Array Int Int)) == 42)
+  check "read floating exponent" ((read "4.2e1" :: Double) == 42)
   case parse (many1 digit >>= \x -> eof >> return x) "number" "42" of
     Right "42" -> return ()
     _ -> error "parsec"

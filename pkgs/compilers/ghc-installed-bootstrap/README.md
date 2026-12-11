@@ -33,7 +33,9 @@ authored configure inputs and the release script retain these adaptations.
 The profiling counter definition keeps the external linkage declared by its RTS
 header. Explicit Make prerequisites cover the old dependency scanner's omissions:
 five base modules implicitly import Prelude, and generated primitive wrappers
-need GHC.Base's wired-in definitions. Each edge follows the selected library way;
+need GHC.Base's wired-in definitions. Fractional defaulting loads GHC.Float while
+compiling Text.Read.Lex, so its interface is another explicit prerequisite.
+Each edge follows the selected library way;
 parallel compilation and the original source implementations are retained.
 
 | Interface | Scope |
@@ -64,7 +66,8 @@ rewrites arbitrary binary strings. Three automatic installed checks cover the
 actual version/package/way interfaces, optimized programs using bundled parser,
 Unix, networking, Readline and deterministic QuickCheck behavior across supported
 modes plus the GMP/GC regression, and an actual installed hsc2hs generation and
-native consumer. Profiling modes also request and inspect the actual cost-centre
+native consumer. The bundled reader parses a floating exponent in every mode.
+Profiling modes also request and inspect the actual cost-centre
 report. The new base's actual System.system shell path, POSIX argv0
 and nonzero exit status are checked in every consumer mode with an empty child
 search path. Locale/timezone are explicit, with neutral ASCII fixtures.
