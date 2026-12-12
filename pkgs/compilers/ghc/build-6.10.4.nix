@@ -20,6 +20,8 @@
     ./patches/6.10.4/0001-modern-gnu-toolchain.patch
     ./patches/6.10.4/0002-declared-process-shell.patch
     ./patches/6.10.4/0003-complete-original-build.patch
+    ./patches/6.10.4/0004-debug-runtime-stack-register.patch
+    ./patches/6.10.4/0005-propagate-recursive-make-errors.patch
   ],
   profile ? "registered",
 }:
