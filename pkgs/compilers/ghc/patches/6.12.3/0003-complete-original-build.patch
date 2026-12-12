@@ -5,6 +5,8 @@ compiler keeps vanilla/profiling/shared GHC API libraries, instead of
 upstream's build-saving removal of vanilla and GHCi objects. Bind the
 bundled libffi archiver/indexer and let its original submake inherit GNU
 Make's jobserver; recursive Make failures retain their original status.
+Keep Make failures strict, but do not export its shell options into bundled
+Autoconf: its compiler feature probes intentionally return nonzero.
 The threaded RTS source copies must wait for the in-place directory helper,
 and generated ghc-pkg wrappers use the declared Make shell.
 
@@ -27,9 +29,11 @@ and generated ghc-pkg wrappers use the declared Make shell.
 -compiler_stage2_CONFIGURE_OPTS += --ghc-pkg-option=--force
 --- a/libffi/ghc.mk
 +++ b/libffi/ghc.mk
-@@ -130,0 +131 @@
+@@ -127,0 +128 @@
++	    env -u SHELLOPTS \
+@@ -130,0 +132 @@
 +	    RANLIB=$(RANLIB) \
-@@ -160 +161 @@
+@@ -160 +162 @@
 -	$(MAKE) -C libffi/build MAKEFLAGS=
 +	$(MAKE) -C libffi/build
 --- a/rts/ghc.mk
