@@ -556,10 +556,18 @@ assert builtins.elem profile [
     (steps.split "ghc.finalize")
     (outputs.copyArtifacts { })
     (outputs.relocateText {
+      # Select upstream's installed text wrappers and metadata explicitly.
+      # bin/lib/manuals also contain ELF, archives, interfaces and images.
       paths = [
-        "bin"
-        "lib"
-        "share/doc/ghc"
+        "bin/ghc-6.10.4"
+        "bin/ghci-6.10.4"
+        "bin/ghc-pkg-6.10.4"
+        "bin/hsc2hs"
+        "bin/runghc"
+        "bin/haddock"
+        "lib/ghc-6.10.4/package.conf"
+        "share/doc/ghc/config.mk"
+        "share/doc/ghc/build-logs"
       ];
     })
     (steps.command
