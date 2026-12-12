@@ -197,7 +197,13 @@ context.mkSuite {
               -package random -package extensible-exceptions -package unix -package mtl \
               -package Cabal -package time Main.hs -o consumer >&2
             run_consumer() {
-              ./consumer +RTS "$@" -RTS > runtime.stdout 2> runtime.stderr || { cat runtime.stderr >&2; exit 1; }
+              ${tools.coreutils}/bin/timeout --kill-after=5s 120s \
+                ./consumer +RTS "$@" -RTS > runtime.stdout 2> runtime.stderr || {
+                  status=$?
+                  cat runtime.stderr >&2
+                  printf 'ghc: consumer %s failed with status %s (120s runtime limit)\n' "$mode" "$status" >&2
+                  exit "$status"
+                }
               cat runtime.stderr >&2
               test "$(cat runtime.stdout)" = ghc-consumer-ok || { cat runtime.stdout >&2; exit 1; }
             }

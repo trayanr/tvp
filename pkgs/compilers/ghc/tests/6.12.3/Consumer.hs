@@ -20,6 +20,7 @@ import System.Directory (doesFileExist, removeFile)
 import System.Environment (getEnv)
 import System.Exit (ExitCode(..))
 import System.FilePath ((</>), takeFileName)
+import System.IO (hPutStrLn, stderr)
 import System.Locale (defaultTimeLocale)
 import System.Mem (performGC)
 import System.Posix.Process (getProcessID, forkProcess, executeFile, getProcessStatus, ProcessStatus(..))
@@ -68,10 +69,13 @@ main = do
   expectedShell <- getEnv "TVP_EXPECTED_SYSTEM_SHELL"
   -- Schedule.c rejects forkProcess at N>1. Each threaded mode also runs N1.
   if smp == "YES" then return () else do
+    hPutStrLn stderr "ghc: Unix fork/exec/wait starting"
     child <- forkProcess (executeFile expectedShell True ["-c", "exit 23"]
                (Just [("LC_ALL", "C"), ("PATH", "")]))
+    hPutStrLn stderr "ghc: fork returned; waiting for child"
     childStatus <- getProcessStatus True False child
     check "Unix fork execute wait" (childStatus == Just (Exited (ExitFailure 23)))
+    hPutStrLn stderr "ghc: Unix fork/exec/wait passed"
   (exitCode, output, errors) <- readProcessWithExitCode expectedShell
     ["-c", "read value; printf '%s' \"$value\"; exit 23"] "native-42\n"
   check "process stdin/stdout/exit" (exitCode == ExitFailure 23 && output == "native-42" && null errors)

@@ -164,6 +164,7 @@ let
             ./patches/6.12.3/0004-debug-runtime-stack-register.patch
             ./patches/6.12.3/0005-declared-bfd-debugging.patch
             ./patches/6.12.3/0006-shared-provider-linkage.patch
+            ./patches/6.12.3/0007-fork-child-task-synchronization.patch
           ];
         };
       };

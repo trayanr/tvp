@@ -3,6 +3,11 @@ are not the upstream testsuite. All scripts fix the C locale, UTC timezone,
 terminal database and home directory, and clear ambient GHC/runtime paths.
 Compilation and execution of these checks belongs to automatic catalogue CI.
 
+Each runtime-way consumer has a 120-second execution limit with a five-second
+termination grace period. Compilation keeps its normal Nix budget. The Unix
+fork/exec/wait assertion remains enabled at `-N1`, with diagnostic phase markers;
+a deadlock fails the check instead of leaving the catalogue running indefinitely.
+
 Source contracts checked in the official GHC 6.12.3 source archive:
 
 | Installed check | Source contract |
@@ -13,6 +18,7 @@ Source contracts checked in the official GHC 6.12.3 source archive:
 | Actual dynamic linking, without an ambient library path | `compiler/main/DriverPipeline.hs` dynamic package paths and RPATH; four supported dynamic RTS selections compile and run the same installed consumer. |
 | Eventlog framing, capability count, thread creation/run and forced GC | `includes/rts/EventLogFormat.h` and `rts/eventlog/EventLog.c`. `Eventlog.hs` handles this release's STARTUP quirk: the advertised size is zero but the writer emits a 16-bit capability count. It consumes the complete file through the end marker. |
 | Threaded profiling rejects `-N2`; Unix fork/execute/wait runs at `-N1` | `rts/RtsFlags.c` profiling restriction and `rts/Schedule.c` `forkProcess` restriction. Unprofiled threaded modes separately run the remaining assertions at `-N2`. |
+| Fork-child cleanup retains working threaded fork/exec | `rts/Task.c` `discardTasksExcept` resets inherited task synchronization before freeing vanished parent tasks, backporting upstream commit `39630ab15cc0607103dc4ef3d9089de44ef17c2d`. The installed consumer still checks the child executable's exact exit status. |
 | BFD debug-symbol provider | `rts/Printer.c` and `rts/Printer.h`: an installed debug executable loads its own unstripped symbols with `DEBUG_LoadSymbols`, then resolves the exact function address through `lookupGHCName`. An archive check confirms the real `bfd_openr` reference, rather than the no-BFD stub. |
 | Binary/package database serialization | `libraries/ghc-binary/src/Data/Binary.hs`, `Data/Binary/Get.hs`, and `libraries/bin-package-db/Distribution/InstalledPackageInfo/Binary.hs`. Package module names use `String`; this source has no `Binary ModuleName` instance. |
 | Cabal/old-time/time/Unix/process/mtl and normal bundled interfaces | The imports and APIs in `Consumer.hs` are present in the corresponding bundled libraries. Cabal uses `Distribution.Text.display`; date tests use explicit UTC and `defaultTimeLocale`. Libraries absent from the source bundle are not copied from the 6.10 consumer. |
