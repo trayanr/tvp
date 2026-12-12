@@ -359,6 +359,7 @@
     {
       "url": "https://inbox.sourceware.org/gcc-patches/20250717174911.1536129-1-git@JohnEricson.me/raw",
       "hash": "sha256-Cn7rvg1FI7H/26GzSe4pv5VW/gvwbwGqivAqEeawkwk=",
+      "vendoredPath": "recipes/gcc/regular-libdir-includedir.patch",
       "license": "GPL-3.0-or-later"
     },
     {

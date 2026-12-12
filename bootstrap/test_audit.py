@@ -1,5 +1,7 @@
 """Offline observer contracts. No Nix daemon or bootstrap build is needed."""
+import base64
 import copy
+import hashlib
 import importlib.util
 from pathlib import Path
 import sys
@@ -90,6 +92,33 @@ class AuditTests(unittest.TestCase):
         self.provenance["archives"] = [{"url": "https://example.invalid/source", "hash": self.provenance["seed"]["narHash"]}]
         self.graph[self.seed_drv]["env"]["url"] = "https://example.invalid/source"
         self.assertTrue(any("unexpected executable download" in f for f in self.failures()))
+
+    def test_vendored_download_requires_owned_bytes_pin_and_direct_input(self):
+        data = b"--- a/source.c\n+++ b/source.c\n"
+        digest = "sha256-" + base64.b64encode(hashlib.sha256(data).digest()).decode()
+        source = store("layout.patch")
+        self.provenance["archives"] = [{"url": "https://example.invalid/patch",
+                                       "hash": digest, "vendoredPath": "layout.patch"}]
+        node = self.graph[self.seed_drv]
+        node["env"].update(url="file://" + source, outputHash=digest, executable="")
+        node["inputSrcs"] = [source]
+        with patch.object(Path, "is_file", return_value=True):
+            with patch.object(Path, "read_bytes", return_value=data):
+                self.assertEqual(self.failures(), [])
+                node["inputSrcs"] = []
+                self.assertTrue(any("unrecognized download/hash" in f for f in self.failures()))
+                node["inputSrcs"] = [source]
+                node["env"]["outputHash"] = self.provenance["seed"]["narHash"]
+                self.assertTrue(any("unrecognized download/hash" in f for f in self.failures()))
+                node["env"]["outputHash"] = digest
+            with patch.object(Path, "read_bytes", return_value=data + b"changed"):
+                self.assertTrue(any("unrecognized download/hash" in f for f in self.failures()))
+            with patch.object(Path, "read_bytes", autospec=True,
+                              side_effect=lambda p: data if str(p) == source else b"unreviewed"):
+                self.assertTrue(any("unrecognized download/hash" in f for f in self.failures()))
+            with patch.object(Path, "read_bytes", return_value=data):
+                del self.provenance["archives"][0]["vendoredPath"]
+                self.assertTrue(any("unrecognized download/hash" in f for f in self.failures()))
 
     def test_native_executable_source_data_is_rejected(self):
         self.graph[self.stage_drv]["inputSrcs"] = [store("source.c")]
