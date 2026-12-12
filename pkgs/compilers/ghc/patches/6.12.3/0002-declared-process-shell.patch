@@ -1,0 +1,25 @@
+GHC6.12.3: bind process execution to the declared runtime shell.
+
+Process still owns ShellCommand. Use GNU libc execvpe on GNU libc, retaining
+unix's timer-disabling function and the declared-shell fallback elsewhere.
+
+--- a/libraries/process/System/Process/Internals.hs
++++ b/libraries/process/System/Process/Internals.hs
+@@ -503 +503 @@
+-commandToProcess (ShellCommand string) = ("/bin/sh", ["-c", string])
++commandToProcess (ShellCommand string) = ("@TVP_BASH@", ["-c", string])
+--- a/libraries/unix/include/execvpe.h
++++ b/libraries/unix/include/execvpe.h
+@@ -21,0 +22 @@
++#if !defined(__GLIBC__)
+@@ -22,0 +24 @@
++#endif
+--- a/libraries/unix/cbits/execvpe.c
++++ b/libraries/unix/cbits/execvpe.c
+@@ -59,0 +60 @@
++#if !defined(__GLIBC__)
+@@ -136 +137 @@
+-		    (void) execve("/bin/sh", ap, envp);
++		    (void) execve("@TVP_BASH@", ap, envp);
+@@ -159,0 +161 @@
++#endif /* !__GLIBC__ */

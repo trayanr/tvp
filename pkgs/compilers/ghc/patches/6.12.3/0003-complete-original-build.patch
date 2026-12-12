@@ -1,0 +1,32 @@
+GHC6.12.3: preserve the complete installed interface and recursive budget.
+
+Ship the ABI-matched libraries used by the compiler and helpers. A profiled
+compiler keeps vanilla/profiling/shared GHC API libraries, instead of
+upstream's build-saving removal of vanilla and GHCi objects. Bind the
+bundled libffi archiver/indexer and let its original submake inherit GNU
+Make's jobserver; recursive Make failures retain their original status.
+
+--- a/ghc.mk
++++ b/ghc.mk
+@@ -847 +847 @@
+-INSTALLED_PACKAGES = $(filter-out haskeline mtl terminfo utf8-string,$(PACKAGES))
++INSTALLED_PACKAGES = $(PACKAGES)
+--- a/compiler/ghc.mk
++++ b/compiler/ghc.mk
+@@ -353,4 +353 @@
+-# We also don't want to waste time building the non-profiling library,
+-# either normally or for ghci. Unfortunately this means that we have to
+-# tell ghc-pkg --force as it gets upset when libHSghc-6.9.a doesn't
+-# exist.
++# Keep all installed GHC API ways in both compiler profiles.
+@@ -359,3 +355,0 @@
+-compiler_stage2_CONFIGURE_OPTS += --disable-library-vanilla
+-compiler_stage2_CONFIGURE_OPTS += --disable-library-for-ghci
+-compiler_stage2_CONFIGURE_OPTS += --ghc-pkg-option=--force
+--- a/libffi/ghc.mk
++++ b/libffi/ghc.mk
+@@ -130,0 +131 @@
++	    RANLIB=$(RANLIB) \
+@@ -160 +161 @@
+-	$(MAKE) -C libffi/build MAKEFLAGS=
++	$(MAKE) -C libffi/build

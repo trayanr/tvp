@@ -44,6 +44,35 @@ let
       };
       releases."2.1.0" = "0b9c1246ca6ef27df4bfcb16d13cf7525d943ba2edc897d628605e1c9bd7d58b";
     }
+    {
+      def = {
+        builder = ./build-2.3.2.nix;
+        deps = {
+          ghc = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Build the exact Alex2.3.2 template/scanner era shipped by GHC6.12.3 with the source-built registered GHC6.10.4 qualified by CI461.";
+          } tvp.packages.ghc_6_10_4;
+          bootstrapAlex = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Regenerate the authored Scan.x with the qualified Alex2.1 authored-scanner route before native self-regeneration; no archived scanner is compiled.";
+          } tvp.packages.alex_2_1_0;
+          happy = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Regenerate the authored Parser.y with the qualified native Happy1.18.4 rather than compiling the archive's Happy1.17 output.";
+          } tvp.packages.happy_1_18_4;
+          gmp = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Match the native GHC6.10.4 Integer/RTS ABI used to construct this generator.";
+          } tvp.packages.gmp_6_1_2;
+        };
+        opts.ghcLexerSource = import <nix/fetchurl.nix> {
+          name = "ghc-6.12.3-lexer-source.tar.bz2";
+          url = "https://downloads.haskell.org/~ghc/6.12.3/ghc-6.12.3-src.tar.bz2";
+          sha256 = "6cbdbe415011f2c7d15e4d850758d8d393f70617b88cb3237d2c602bb60e5e68";
+        };
+      };
+      releases."2.3.2" = "6715a4c27b15a74d8f31cbb6a7d654b9cb6766d74980c75b65dee7c627049f43";
+    }
   ];
   family = tvp.lib.packages.mkFamily {
     inherit pname versionTable;

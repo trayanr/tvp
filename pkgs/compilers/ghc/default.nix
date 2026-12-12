@@ -122,6 +122,53 @@ let
       };
       releases."6.10.4" = "d66a8e52572f4ff819fe5c4e34c6dd1e84a7763e25c3fadcc222453c0bd8534d";
     }
+    {
+      def = {
+        builder = ./build-6.12.3.nix;
+        deps = {
+          bootGhc = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Build the first ghc.mk source era with registered GHC6.10.4, qualified with both compiler profiles and all six installed checks by signed CI461.";
+          } tvp.packages.ghc_6_10_4;
+          happy = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "All six shipped GHC6.12.3 parsers name Happy1.18.4; its qualified EOF repair is recorded only as an exact comparison-data delta, with strict regeneration comparisons retained.";
+          } tvp.packages.happy_1_18_4;
+          alex = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Use the native Alex source era matching all four GHC6.12.3 shipped lexers; Alex2.1 produces different template code and cannot discharge the strict comparison.";
+          } tvp.packages.alex_2_3_2;
+          gmp = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "The integer-gmp0.2 ABI requires the pre-lazy-zero limb allocation behavior of GMP6.1.2; integer-simple uses its own separately selectable ABI.";
+          } tvp.packages.gmp_6_1_2;
+          ncurses = tvp.packages.ncurses_6;
+          bfd = tvp.packages.binutils_2;
+        };
+        opts = {
+          profile = "registered";
+          integerLibrary = "integer-gmp";
+          referenceRevision = "5ae701d7bc208637aee225dfd11d606718cf218c";
+          referenceSource =
+            (tvp.lib.sources.archive {
+              url = "https://codeload.github.com/andreabedini/ghc-bootstrap/tar.gz/5ae701d7bc208637aee225dfd11d606718cf218c";
+            })
+              {
+                version = "5ae701d7bc208637aee225dfd11d606718cf218c";
+                sha256 = "1161ea13ec299d0e32e606fe0f07be30ad17d4934a0c3125f2b828951ea137aa";
+              };
+          sourcePatches = [
+            ./patches/6.12.3/0001-modern-gnu-toolchain.patch
+            ./patches/6.12.3/0002-declared-process-shell.patch
+            ./patches/6.12.3/0003-complete-original-build.patch
+            ./patches/6.12.3/0004-debug-runtime-stack-register.patch
+            ./patches/6.12.3/0005-declared-bfd-debugging.patch
+            ./patches/6.12.3/0006-shared-provider-linkage.patch
+          ];
+        };
+      };
+      releases."6.12.3" = "6cbdbe415011f2c7d15e4d850758d8d393f70617b88cb3237d2c602bb60e5e68";
+    }
   ];
   family = tvp.lib.packages.mkFamily {
     inherit pname versionTable;
@@ -157,6 +204,18 @@ let
       profiles.profiledCompiler = {
         base = family.versionTable."6.10.4".def.base;
         versions."6.10.4".opts.profile = "profiled-compiler";
+        versions."6.12.3".opts.profile = "profiled-compiler";
+      };
+      profiles.integerSimple = {
+        base = family.versionTable."6.12.3".def.base;
+        versions."6.12.3".opts.integerLibrary = "integer-simple";
+      };
+      profiles.profiledCompilerIntegerSimple = {
+        base = family.versionTable."6.12.3".def.base;
+        versions."6.12.3".opts = {
+          profile = "profiled-compiler";
+          integerLibrary = "integer-simple";
+        };
       };
     }
   );

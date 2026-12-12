@@ -1,0 +1,93 @@
+"""Write small installed consumers for every Alex2.3.2 wrapper interface."""
+from pathlib import Path
+import sys
+
+checks = []
+
+
+def grammar(module, wrapper, rules, footer):
+    Path(module + '.x').write_text(
+        '{\nmodule ' + module + ' where\n}\n%wrapper "' + wrapper
+        + '"\ntokens :-\n' + rules + '\n{\n' + footer + '\n}\n')
+    checks.append(module)
+
+
+for module, wrapper in [('Basic', 'basic'), ('BasicBytes', 'basic-bytestring'),
+                        ('StrictBytes', 'strict-bytestring')]:
+    byte = wrapper != 'basic'
+    unpack = 'ByteString.unpack' if byte else 'id'
+    input_ = 'ByteString.pack' if byte else 'id'
+    grammar(module, wrapper, r'''
+  $white+ ;
+  "if" / "!" { const "guarded-if" }
+  [a-z]+ { WORD }
+  "==" { const "equal-two" }
+  "=" { const "equal-one" }
+  "!" { const "bang" }
+'''.replace('WORD', unpack), '''check :: Bool
+check = alexScanTokens (INPUT "if! letter == =")
+  == ["guarded-if", "bang", "letter", "equal-two", "equal-one"]
+'''.replace('INPUT', input_))
+
+for module, wrapper in [('Posn', 'posn'), ('PosnBytes', 'posn-bytestring')]:
+    byte = wrapper.endswith('bytestring')
+    unpack = 'ByteString.unpack text' if byte else 'text'
+    input_ = 'ByteString.pack' if byte else 'id'
+    grammar(module, wrapper, r'''
+  $white+ ;
+  [a-z]+ { located }
+''', '''located (AlexPn offset line column) text = (TEXT, (offset, line, column))
+check :: Bool
+check = alexScanTokens (INPUT "a\\tbb\\nc")
+  == [("a", (0, 1, 1)), ("bb", (2, 1, 9)), ("c", (5, 2, 1))]
+'''.replace('TEXT', unpack).replace('INPUT', input_))
+
+for module, wrapper in [('MonadLexer', 'monad'), ('MonadBytes', 'monad-bytestring'),
+                        ('UserState', 'monadUserState'),
+                        ('UserStateBytes', 'monadUserState-bytestring')]:
+    byte = wrapper.endswith('bytestring')
+    user = wrapper.startswith('monadUserState')
+    input_ = 'ByteString.pack' if byte else 'id'
+    text = 'ByteString.unpack (ByteString.take (fromIntegral len) input)' if byte else 'take len input'
+    action = ('Alex $ \\s -> Right (s { alex_ust = alex_ust s + 1 }, TEXT)' if user
+              else 'return (TEXT)').replace('TEXT', text)
+    footer = '''alexEOF :: Alex String
+alexEOF = return ""
+word (_, _, input) len = ACTION
+loop = do
+  next <- alexMonadScan
+  if null next then return [] else do rest <- loop; return (next : rest)
+'''.replace('ACTION', action)
+    if user:
+        footer += '''type AlexUserState = Int
+alexInitUserState = 40
+check :: Bool
+check = runAlex (INPUT "alpha /* hidden */ beta") (do
+  words <- loop
+  count <- Alex $ \\s -> Right (s, alex_ust s)
+  return (words, count)) == Right (["alpha", "beta"], 42)
+'''.replace('INPUT', input_)
+    else:
+        footer += '''check :: Bool
+check = runAlex (INPUT "alpha /* hidden */ beta") loop == Right ["alpha", "beta"]
+  && (case runAlex (INPUT "alpha @") loop of Left _ -> True; Right _ -> False)
+  && runAlex (INPUT "") (alexSetStartCode 7 >> alexGetStartCode) == Right 7
+'''.replace('INPUT', input_)
+    grammar(module, wrapper, r'''
+  <0> $white+ { skip }
+  <0> "/*" { begin comment }
+  <comment> "*/" { begin 0 }
+  <comment> [^\*]+ { skip }
+  <comment> \* { skip }
+  <0> [a-z]+ { word }
+''', footer)
+
+gscan = Path(sys.argv[1]).read_text().replace('gscanCheck', 'check')
+Path('Gscan.x').write_text(gscan)
+checks.append('Gscan')
+Path('Main.hs').write_text('module Main where\n'
+    + '\n'.join('import qualified ' + module for module in checks)
+    + '\nmain :: IO ()\nmain = if and ['
+    + ', '.join(module + '.check' for module in checks)
+    + '] then putStrLn "alex-wrappers-ok" else error "wrapper assertion failed"\n')
+Path('modules.txt').write_text('\n'.join(checks) + '\n')

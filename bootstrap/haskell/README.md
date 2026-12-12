@@ -83,6 +83,13 @@ and declared Alex providers, preserving authored-source comparisons and the
 original staged Cabal/Make installation. Supported features and the independent
 threaded/profiled compiler selections are recorded for that source era.
 
+The [GHC 6.12.3 procedure](../../pkgs/compilers/ghc/README-6.12.3.md)
+adapts Bedini's `ghc612/default.nix` into the first nonrecursive `ghc.mk`
+builder. It retains supported shared libraries, eventlogs and both selectable
+integer ABIs, restores the moved Haddock grammars, and uses the exact matching
+native Happy/Alex source eras. Modern-tool repairs target the active build
+rules rather than copying obsolete recursive Makefile patches.
+
 The [native Happy 1.16 procedure](../../pkgs/build-tools/happy/README-native-1.16.md)
 ports Bedini's `ghc66/happy116.nix`, consuming his template preprocessor,
 generated-parser compatibility script and source comparison normalizer directly

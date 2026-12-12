@@ -1,0 +1,87 @@
+Expected comparison-data delta from the upstream EOF repair backported to
+Happy1.18.4. Apply only to copies of GHC6.12.3 pristine shipped parser
+data, never compiler inputs. All six headers identify Happy1.18.4.
+Each numeric opcode is the actual EOF branch in that parser. The saved
+error-token expansion already occurs verbatim in its happyShift block.
+List-lexer parsers drop the undefined EOF token from the error input.
+No Alex lexer, parser table, grammar action or unrelated source is changed
+or exempted from comparison. The original Happy/GHC source licenses apply.
+
+--- a/compiler/cmm/CmmParse.hs
++++ b/compiler/cmm/CmmParse.hs
+@@ -2118 +2118,2 @@
+-happyError_ tk = happyError' tk
++happyError_ 68# tk = happyError' tk
++happyError_ _ tk = happyError' tk
+@@ -2887 +2888,2 @@
+-happyFail  0# tk old_st _ stk =
++happyFail  0# tk old_st _ stk@(x `HappyStk` _) =
++     let i = (case Happy_GHC_Exts.unsafeCoerce# x of { (Happy_GHC_Exts.I# (i)) -> i }) in
+@@ -2889 +2891 @@
+-    	happyError_ tk
++    	happyError_ i tk
+--- a/compiler/parser/Parser.hs
++++ b/compiler/parser/Parser.hs
+@@ -7380 +7380,2 @@
+-happyError_ tk = happyError' tk
++happyError_ 132# tk = happyError' tk
++happyError_ _ tk = happyError' tk
+@@ -7674 +7675,2 @@
+-happyFail  0# tk old_st _ stk =
++happyFail  0# tk old_st _ stk@(x `HappyStk` _) =
++     let i = (case Happy_GHC_Exts.unsafeCoerce# x of { (Happy_GHC_Exts.I# (i)) -> i }) in
+@@ -7676 +7678 @@
+-    	happyError_ tk
++    	happyError_ i tk
+--- a/compiler/parser/ParserCore.hs
++++ b/compiler/parser/ParserCore.hs
+@@ -1229 +1229,2 @@
+-happyError_ tk = happyError' tk
++happyError_ 37# tk = happyError' tk
++happyError_ _ tk = happyError' tk
+@@ -1518 +1519,2 @@
+-happyFail  0# tk old_st _ stk =
++happyFail  0# tk old_st _ stk@(x `HappyStk` _) =
++     let i = (case Happy_GHC_Exts.unsafeCoerce# x of { (Happy_GHC_Exts.I# (i)) -> i }) in
+@@ -1520 +1522 @@
+-    	happyError_ tk
++    	happyError_ i tk
+--- a/utils/genprimopcode/Parser.hs
++++ b/utils/genprimopcode/Parser.hs
+@@ -652 +652,2 @@
+-happyError_ tk = happyError' tk
++happyError_ 27# tk = happyError' tk
++happyError_ _ tk = happyError' tk
+@@ -868 +869,2 @@
+-happyFail  0# tk old_st _ stk =
++happyFail  0# tk old_st _ stk@(x `HappyStk` _) =
++     let i = (case Happy_GHC_Exts.unsafeCoerce# x of { (Happy_GHC_Exts.I# (i)) -> i }) in
+@@ -870 +872 @@
+-    	happyError_ tk
++    	happyError_ i tk
+--- a/utils/haddock/src/Haddock/Interface/Parse.hs
++++ b/utils/haddock/src/Haddock/Interface/Parse.hs
+@@ -434 +434,2 @@
+-happyError_ tk tks = happyError' (tk:tks)
++happyError_ 16# tk tks = happyError' tks
++happyError_ _ tk tks = happyError' (tk:tks)
+@@ -653 +654,2 @@
+-happyFail  0# tk old_st _ stk =
++happyFail  0# tk old_st _ stk@(x `HappyStk` _) =
++     let i = (case Happy_GHC_Exts.unsafeCoerce# x of { (Happy_GHC_Exts.I# (i)) -> i }) in
+@@ -655 +657 @@
+-    	happyError_ tk
++    	happyError_ i tk
+--- a/utils/hpc/HpcParser.hs
++++ b/utils/hpc/HpcParser.hs
+@@ -336 +336,2 @@
+-happyError_ tk tks = happyError' (tk:tks)
++happyError_ 18# tk tks = happyError' tks
++happyError_ _ tk tks = happyError' (tk:tks)
+@@ -589 +590,2 @@
+-happyFail  0# tk old_st _ stk =
++happyFail  0# tk old_st _ stk@(x `HappyStk` _) =
++     let i = (case Happy_GHC_Exts.unsafeCoerce# x of { (Happy_GHC_Exts.I# (i)) -> i }) in
+@@ -591 +593 @@
+-    	happyError_ tk
++    	happyError_ i tk

@@ -264,6 +264,16 @@ context.mkSuite {
         EOF
         "$CC" interfaces.c -lctf -lbfd -lsframe ${package}/lib/libiberty.a -lz -lzstd -o interfaces
         ./interfaces
+        # GHC's shared debug RTS embeds BFD's installed support archives.
+        # An executable alone cannot detect non-PIC TLS relocations in BFD.
+        "$CC" interfaces.c -Dmain=binutils_probe -fPIC -shared -Wl,-z,defs \
+          -lctf -lbfd -lsframe ${package}/lib/libiberty.a -lz -lzstd -o libinterfaces.so
+        cat > shared-consumer.c <<'EOF'
+        extern int binutils_probe(void);
+        int main(void) { return binutils_probe(); }
+        EOF
+        "$CC" shared-consumer.c -L. -linterfaces -Wl,-rpath,"$PWD" -o shared-consumer
+        test "$(./shared-consumer)" = interfaces-ok
       '';
       expected = "interfaces-ok";
     };

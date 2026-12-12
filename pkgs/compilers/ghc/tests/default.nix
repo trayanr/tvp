@@ -1,5 +1,7 @@
 args@{ package, context, ... }:
-if package.version == "6.10.4" then
+if package.version == "6.12.3" then
+  import ./6.12.3/default.nix args
+else if package.version == "6.10.4" then
   import ./6.10.4/default.nix args
 else
   let
