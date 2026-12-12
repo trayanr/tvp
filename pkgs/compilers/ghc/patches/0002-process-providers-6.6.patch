@@ -1,0 +1,27 @@
+Bind original base process behavior to actual declared providers.
+On glibc, use libc's execvpe interface instead of declaring/defining the
+conflicting old bundled copy. Preserve the original pPrPr_disableITimers
+implementation and declaration: process execution still needs it.
+The builder replaces @TVP_BASH@ with its declared runtime Bash path before
+compiling. Retain the original command arguments and fallback argv0 "sh".
+
+--- a/libraries/base/include/HsBase.h
++++ b/libraries/base/include/HsBase.h
+@@ -153,0 +154 @@
++#if !defined(__GLIBC__)
+@@ -154,0 +156 @@
++#endif
+--- a/libraries/base/cbits/execvpe.c
++++ b/libraries/base/cbits/execvpe.c
+@@ -55,0 +56 @@
++#if !defined(__GLIBC__)
+@@ -132 +133 @@
+-		    (void) execve("/bin/sh", ap, envp);
++		    (void) execve("@TVP_BASH@", ap, envp);
+@@ -156,0 +158 @@
++#endif /* !__GLIBC__: use libc execvpe when provided */
+--- a/libraries/base/System/Process/Internals.hs
++++ b/libraries/base/System/Process/Internals.hs
+@@ -354 +354 @@
+-commandToProcess string = return ("/bin/sh", ["-c", string])
++commandToProcess string = return ("@TVP_BASH@", ["-c", string])

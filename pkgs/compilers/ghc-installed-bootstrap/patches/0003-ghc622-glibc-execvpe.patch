@@ -1,0 +1,22 @@
+The selected glibc supplies execvpe. Preserve the rest of this Unix Cbits
+file, including the original timer-reset helper used by executeFile.
+
+--- a/libraries/unix/cbits/execvpe.c
++++ b/libraries/unix/cbits/execvpe.c
+@@ -52,6 +52,8 @@
+  * SUCH DAMAGE.
+  */
+
++/* execvpe is supplied by the declared glibc provider. */
++#if 0
+ int
+ execvpe(char *name, char **argv, char **envp)
+ {
+@@ -153,6 +155,7 @@
+     return (-1);
+ }
+
++#endif
+
+ /* Copied verbatim from ghc/lib/std/cbits/system.c. */
+ void pPrPr_disableITimers (void)

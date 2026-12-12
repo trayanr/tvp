@@ -1,0 +1,19 @@
+-- A small authored primitive table, not a pre-generated include file.
+defaults
+  has_side_effects = False
+  out_of_line = False
+  commutable = False
+  needs_wrapper = False
+  can_fail = False
+  strictness = {defaultStrict}
+  usage = {defaultUse}
+section "TVP_#&" {Nested {section braces} and \texttt{verbatim}.}
+primop AddOp "+#" Dyadic Int# -> Int# -> Int# {Add {nested} values.}
+  with commutable = True strictness = {strictAdd} usage = {singleUse}
+primop NegOp "negateInt#" Monadic Int# -> Int# {Negate.}
+  with can_fail = True
+primop EqOp "==#" Compare Int# -> Int# -> Bool {Compare.}
+primop PairOp "pair#" GenPrimOp a -> State# s -> (# State# s,a #) {State and tuple.}
+  with has_side_effects = True out_of_line = True needs_wrapper = True
+primop SeqOp "seq#" GenPrimOp a -> a {Keep upstream wrapper exclusion.}
+thats_all_folks

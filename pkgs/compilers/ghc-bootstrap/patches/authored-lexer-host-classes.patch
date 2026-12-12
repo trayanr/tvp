@@ -1,0 +1,26 @@
+GHC6.2.2 authored lexer: apply the pinned reference host-class adaptation.
+
+Andrea Bedini ghc622/tools/convert-lexer.py at revision
+5ae701d7bc208637aee225dfd11d606718cf218c modernizes P and drops
+the redundant unsafeAt in a converted shipped Lexer.hs. Port those user-code
+changes to Lexer.x so the declared Alex regenerates the lexer from source.
+Retain native compiler branches and the original parser-state/error primitives.
+
+--- a/ghc/compiler/parser/Lexer.x
++++ b/ghc/compiler/parser/Lexer.x
+@@ -299 +299 @@
+-#if __GLASGOW_HASKELL__ < 503
++#if __GLASGOW_HASKELL__ < 503 && !defined(__MHS__)
+@@ -1115,0 +1116,8 @@
++#if defined(__MHS__)
++-- Port the user-code adaptation from the pinned convert-lexer.py to the grammar.
++instance Functor P where
++  fmap f m = m `thenP` \ a -> returnP (f a)
++instance Applicative P where
++  pure = returnP
++  mf <*> ma = mf `thenP` \ f -> ma `thenP` \ a -> returnP (f a)
++#endif
+@@ -1118,0 +1127,3 @@
++#if defined(__MHS__)
++instance MonadFail P where
++#endif

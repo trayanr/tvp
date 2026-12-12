@@ -1,0 +1,5 @@
+--- lib/Mhs/Builtin.hs
++++ lib/Mhs/Builtin.hs
+@@ -68 +68 @@
+-import Data.Records(HasField(..), SetField(..), composeSet)
++import Data.Records(HasField(..), SetField(..), hasField, composeSet)

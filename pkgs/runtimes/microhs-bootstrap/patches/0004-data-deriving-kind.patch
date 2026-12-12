@@ -1,0 +1,62 @@
+--- src/MicroHs/Deriving.hs.orig
++++ src/MicroHs/Deriving.hs
+@@ -15,0 +16 @@
++import MicroHs.SymTab(entryType, stLookupOriginal)
+@@ -554 +555 @@
+-derData mctx _ lhs@(utyname, vks) cs edata = do
++derData mctx _ lhs@(utyname, _) cs edata = do
+@@ -563 +563,0 @@
+-  hdr <- mkHdrWithTyVarConstraint mctx lhs cs edata (Just etyp)
+@@ -564,0 +565,24 @@
++  tys <- gets typeTable
++  let tyident = case mctx of
++                  Just (_, ident) -> ident
++                  Nothing -> qualIdent mn utyname
++  tykind <- case stLookupOriginal tyident tys of
++              Just ent -> return (entryType ent)
++              Nothing -> tcError loc $ "Unknown type while deriving Data: " ++ showIdent utyname
++  let
++    -- Like GHC, cast only constructors of exactly Type -> Type or
++    -- Type -> Type -> Type. Arity alone also matches poly/higher kinds.
++    castArity
++      | tykind `eqEType` (kType `tArrow` kType) = Just "1"
++      | tykind `eqEType` (kType `tArrow` (kType `tArrow` kType)) = Just "2"
++      -- MicroHs unifies value and constraint tuples in one polykinded
++      -- primitive; a Data instance necessarily specializes it to Type.
++      | tyident == tupleConstr loc 2 = Just "2"
++      | otherwise = Nothing
++    -- Instantiating the rank-polymorphic cast argument needs Data for
++    -- every parameter, including phantom parameters. Other kinds only
++    -- need Typeable in addition to the actual constructor-field contexts.
++    tyVarConstraint = case castArity of
++                        Just _ -> edata
++                        Nothing -> etyp
++  hdr <- mkHdrWithTyVarConstraint mctx lhs cs edata (Just tyVarConstraint)
+@@ -574,0 +599 @@
++    eF = EVar $ mkI "f$"
+@@ -584,5 +609,6 @@
+-    dataCastDef = case length vks of
+-                    1 -> mk "1"
+-                    2 -> mk "2"
+-                    _ -> []
+-                    where mk s = [Fcn (mkI $ "dataCast" ++ s) [eEqn [] $ EVar $ mkB $ "gcast" ++ s]]
++    -- Bind the ranked argument explicitly so application instantiates its
++    -- Data dictionaries; point-free higher-rank subsumption does not.
++    dataCastDef = case castArity of
++                    Just s -> mk s
++                    Nothing -> []
++                    where mk s = [Fcn (mkI $ "dataCast" ++ s) [eEqn [eF] $ EApp (EVar $ mkB $ "gcast" ++ s) eF]]
+--- src/MicroHs/SymTab.hs.orig
++++ src/MicroHs/SymTab.hs
+@@ -6 +6 @@
+-  stLookup,
++  stLookup, stLookupOriginal,
+@@ -105,0 +106,8 @@
++-- Find a resolved declaration even when imported through an alias/reexport.
++-- Import namespace keys can differ from the canonical name in the entry.
++stLookupOriginal :: Ident -> SymTab -> Maybe Entry
++stLookupOriginal i (SymTab l ug qg) =
++  case [ e | e@(Entry (EVar qi) _) <- map snd l ++ concat (M.elems ug) ++ concat (M.elems qg), qi == i ] of
++    e:_ -> Just e
++    [] -> Nothing
++

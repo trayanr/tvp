@@ -63,6 +63,7 @@ let
     {
       url ? null,
       discovery ? null,
+      discoveryException ? null,
       fetch ? null,
     }:
     assert
@@ -71,6 +72,16 @@ let
       || builtins.isFunction url
       || fail "download URL must be a string or version function";
     assert fetch == null || builtins.isFunction fetch || fail "fetch must be a source factory";
+    assert
+      discoveryException == null
+      || (
+        builtins.isString discoveryException && builtins.match "[[:space:]]*" discoveryException == null
+      )
+      || fail "discoveryException must be a nonblank explanation";
+    assert
+      discovery == null
+      || discoveryException == null
+      || fail "choose release discovery or a discoveryException, not both";
     assert url != null || fetch != null || fail "a download URL or fetch factory is required";
     let
       selectedURL =
@@ -90,6 +101,7 @@ let
     builtins.seq configuredDiscovery {
       __tvpSource = true;
       discovery = configuredDiscovery;
+      inherit discoveryException;
       describe =
         { version, ... }:
         let
@@ -115,6 +127,7 @@ let
       url,
       archive,
       discovery ? { },
+      discoveryException ? null,
       fetch ? null,
     }:
     assert nonemptyString url && lib.hasSuffix "/" url || fail "directory URL must end in /";
@@ -161,7 +174,7 @@ let
     # Null deliberately disables discovery while retaining a usable download.
     archiveSource {
       url = version: url + lib.replaceStrings [ "{version}" ] [ version ] archive;
-      inherit fetch;
+      inherit fetch discoveryException;
       discovery =
         if discovery == null then
           null

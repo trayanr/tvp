@@ -1,0 +1,35 @@
+{
+  "version": "2.1.0.1",
+  "root": ".",
+  "files": [
+    "Text/ParserCombinators/Parsec.hs",
+    "Text/ParserCombinators/Parsec/Char.hs",
+    "Text/ParserCombinators/Parsec/Combinator.hs",
+    "Text/ParserCombinators/Parsec/Error.hs",
+    "Text/ParserCombinators/Parsec/Expr.hs",
+    "Text/ParserCombinators/Parsec/Language.hs",
+    "Text/ParserCombinators/Parsec/Perm.hs",
+    "Text/ParserCombinators/Parsec/Pos.hs",
+    "Text/ParserCombinators/Parsec/Prim.hs",
+    "Text/ParserCombinators/Parsec/Token.hs"
+  ],
+  "public": [
+    "Text.ParserCombinators.Parsec",
+    "Text.ParserCombinators.Parsec.Char",
+    "Text.ParserCombinators.Parsec.Combinator",
+    "Text.ParserCombinators.Parsec.Error",
+    "Text.ParserCombinators.Parsec.Expr",
+    "Text.ParserCombinators.Parsec.Language",
+    "Text.ParserCombinators.Parsec.Perm",
+    "Text.ParserCombinators.Parsec.Pos",
+    "Text.ParserCombinators.Parsec.Prim",
+    "Text.ParserCombinators.Parsec.Token"
+  ],
+  "sourceReplacements": [
+    {
+      "file": "Text/ParserCombinators/Parsec/Error.hs",
+      "before": "not.null",
+      "after": "not . null"
+    }
+  ]
+}

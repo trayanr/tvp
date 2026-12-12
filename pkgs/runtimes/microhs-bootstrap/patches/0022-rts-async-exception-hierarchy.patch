@@ -1,0 +1,11 @@
+--- lib/Control/Exception/Internal.hs.orig
++++ lib/Control/Exception/Internal.hs
+@@ -70,4 +70,4 @@
+-  in       if primIntEQ n (0::Int) then SomeException StackOverflow
+-      else if primIntEQ n (1::Int) then SomeException HeapOverflow
+-      else if primIntEQ n (2::Int) then SomeException ThreadKilled
+-      else if primIntEQ n (3::Int) then SomeException UserInterrupt
++  in       if primIntEQ n (0::Int) then toException StackOverflow
++      else if primIntEQ n (1::Int) then toException HeapOverflow
++      else if primIntEQ n (2::Int) then toException ThreadKilled
++      else if primIntEQ n (3::Int) then toException UserInterrupt

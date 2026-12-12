@@ -1,0 +1,19 @@
+--- Text/ParserCombinators/Parsec/Prim.hs
++++ Text/ParserCombinators/Parsec/Prim.hs
+@@ -45,0 +46,2 @@
++import qualified Control.Applicative as Applicative
++import qualified Control.Monad.Fail as Fail
+@@ -199,0 +202,11 @@
++instance Applicative.Applicative (GenParser tok st) where
++  pure = parsecReturn
++  (<*>) = ap
++
++instance Applicative.Alternative (GenParser tok st) where
++  empty = parsecZero
++  (<|>) = parsecPlus
++
++instance Fail.MonadFail (GenParser tok st) where
++  fail = parsecFail
++
+@@ -203 +215,0 @@
+-  fail msg   = parsecFail msg

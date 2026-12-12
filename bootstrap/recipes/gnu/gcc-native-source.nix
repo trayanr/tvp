@@ -17,7 +17,8 @@ let
   patches = [
     (fetchurl {
       name = "regular-libdir-includedir.patch";
-      url = "https://inbox.sourceware.org/gcc-patches/20250717174911.1536129-1-git@JohnEricson.me/raw";
+      # Verified normalized diff; the provenance URL returns an mbox email.
+      url = "file://${../gcc/regular-libdir-includedir.patch}";
       hash = "sha256-Cn7rvg1FI7H/26GzSe4pv5VW/gvwbwGqivAqEeawkwk=";
     })
     ../gcc/configure-skip-target-libs-hooks.patch

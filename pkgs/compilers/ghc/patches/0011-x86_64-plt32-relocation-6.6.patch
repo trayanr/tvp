@@ -1,0 +1,15 @@
+GHC6.6: accept modern assembler PC-relative function branches in GHCi.
+
+Binutils emits PLT32 for external x86_64 branches since commit
+bd7ab16b4537788ad53521c45469a1bdae84ad4a (2018). The runtime linker
+already resolves functions, including its low-address bounce stubs, before
+this switch. Relocate the bound target using the existing PC32 displacement
+and range check. Later GHC also supports PLT32 (rts/linker/Elf.c).
+References:
+https://sourceware.org/pipermail/binutils-cvs/2018-February/047522.html
+https://github.com/ghc/ghc/blob/ghc-8.6.1-release/rts/linker/Elf.c
+
+--- a/rts/Linker.c
++++ b/rts/Linker.c
+@@ -3521,0 +3522 @@
++      case R_X86_64_PLT32:

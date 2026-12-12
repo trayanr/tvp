@@ -14,9 +14,15 @@ let
     ;
   profile = import ./gnu-target-profile.nix { inherit bootstrap; };
   consumers = import ./source-consumers.nix { inherit bootstrap; };
-  sources = builtins.mapAttrs (_: import <nix/fetchurl.nix>) (
-    builtins.fromJSON (builtins.readFile ./source-native-compiler-sources.json)
-  );
+  sourcePins = builtins.fromJSON (builtins.readFile ./source-native-compiler-sources.json);
+  sources = {
+    gcc = import <nix/fetchurl.nix> sourcePins.gcc;
+    # Keep the original URL/hash as provenance; fetch the verified normalized
+    # bytes locally because the mailing-list /raw endpoint returns an mbox.
+    layout = import <nix/fetchurl.nix> (
+      sourcePins.layout // { url = "file://${./recipes/gcc/regular-libdir-includedir.patch}"; }
+    );
+  };
   make =
     recipe: args:
     builder {

@@ -1,0 +1,19 @@
+Expected comparison-data delta for the upstream EOF repair backported to
+Happy1.16. Apply only to a copy of the pristine shipped Parser.hs, never
+to a compiler seed. EOF opcode24# is declared by its TokenEOF branch; the
+saved-token macro expansion is already present in its happyShift block.
+All parser tables, actions and other source bytes remain compared.
+
+--- a/Parser.hs
++++ b/Parser.hs
+@@ -555 +555,2 @@
+-happyError_ tk = happyError' tk
++happyError_ 24# tk = happyError' tk
++happyError_ _ tk = happyError' tk
+@@ -770 +771,2 @@
+-happyFail  0# tk old_st _ stk =
++happyFail  0# tk old_st _ stk@(x `HappyStk` _) =
++     let i = (case unsafeCoerce# x of { (I# (i)) -> i }) in
+@@ -772 +774 @@
+-    	happyError_ tk
++    	happyError_ i tk

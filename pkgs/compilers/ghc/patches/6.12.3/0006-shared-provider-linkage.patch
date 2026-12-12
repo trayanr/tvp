@@ -1,0 +1,41 @@
+GHC6.12.3: forward declared native providers into the shared link rules.
+
+The original custom RTS and Haskell-library shared links omit the normal
+per-package linker configuration. Carry source-wide/component search paths
+and RPATH, each package own native libraries, and per-way RTS libraries.
+The bundled ffi library lives in its build output, not its header directory.
+Keep executable policy and shared-library PIC semantics separate.
+
+--- a/rts/ghc.mk
++++ b/rts/ghc.mk
+@@ -116,7 +116,8 @@
+ $$(rts_$1_LIB) : $$(rts_$1_OBJS) rts/libs.depend
+ 	"$$(RM)" $$(RM_OPTS) $$@
+ 	"$$(rts_dist_HC)" -shared -dynamic -dynload deploy \
+-	  -no-auto-link-packages `cat rts/libs.depend` $$(rts_$1_OBJS) -o $$@
++	  -no-auto-link-packages $$(addprefix -optl,$$(rts_dist_DIST_LD_OPTS) $$(rts_dist_$1_LD_OPTS)) \
++	  `cat rts/libs.depend` $$(rts_$1_OBJS) -o $$@
+ else
+ $$(rts_$1_LIB) : $$(rts_$1_OBJS)
+ 	"$$(RM)" $$(RM_OPTS) $$@
+@@ -344,7 +345,7 @@
+ rts_CC_OPTS     += -Ilibffi/build/include
+ rts_HC_OPTS     += -Ilibffi/build/include
+ rts_HSC2HS_OPTS += -Ilibffi/build/include
+-rts_LD_OPTS     += -Llibffi/build/include
++rts_LD_OPTS     += -Llibffi/dist-install/build
+ 
+ # -----------------------------------------------------------------------------
+ # compile generic patchable dyn-wrapper
+--- a/rules/build-package-way.mk
++++ b/rules/build-package-way.mk
+@@ -48,6 +48,9 @@
+          `$$($1_$2_$3_MKSTUBOBJS)` \
+          -shared -dynamic -dynload deploy \
+          -no-auto-link-packages $$(addprefix -package,$$($1_$2_DEPS)) \
++         $$(addprefix -optl,$$($1_$2_DIST_LD_OPTS) \
++           $$(addprefix -L,$$($1_$2_EXTRA_LIBDIRS)) \
++           $$(addprefix -l,$$($1_$2_EXTRA_LIBRARIES))) \
+          -o $$@
+ else
+ # Build the ordinary .a library

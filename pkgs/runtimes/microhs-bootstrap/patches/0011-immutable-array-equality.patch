@@ -1,0 +1,5 @@
+--- lib/Mhs/Array.hs
++++ lib/Mhs/Array.hs
+@@ -60 +60 @@
+-  (==) (Array b1 _ a1) (Array b2 _ a2) = b1 == b2 && primArrEQ a1 a2
++  (==) a1@(Array b1 _ _) a2@(Array b2 _ _) = b1 == b2 && elems a1 == elems a2

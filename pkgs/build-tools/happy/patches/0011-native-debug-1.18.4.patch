@@ -1,0 +1,24 @@
+Happy1.18.4: retain developer and GLR debug interfaces under native GHC6.6.
+
+Backport the later Happy LR-item Show instances and remove the unused IOExts
+import; retain all five diagnostic modes. The GLR debug helper uses hPutStr,
+stderr and pretty-printer combinators, so import their real installed base
+modules. Its portable debug template is built as well as the GHC variants.
+
+--- a/src/Grammar.lhs
++++ b/src/Grammar.lhs
+@@ -37 +36,0 @@
+-> import IOExts
+--- a/src/LALR.lhs
++++ b/src/LALR.lhs
+@@ -35 +35 @@
+->       deriving (Eq,Ord)
++>       deriving (Eq,Ord,Show)
+@@ -37,0 +38 @@
++>       deriving Show
+--- a/templates/GLR_Lib.lhs
++++ b/templates/GLR_Lib.lhs
+@@ -60 +60,2 @@
+->import Pretty
++>import System.IO (hPutStr, stderr)
++>import Text.PrettyPrint

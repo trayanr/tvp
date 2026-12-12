@@ -1,0 +1,73 @@
+GHC6.6 provider compatibility for TVP's declared GNU toolchain.
+Accept any Perl5 in the authored/release probe; use an ANSI C function so
+GCC16 actually tests ld -x; probe the installed ncursesw interface and keep
+Readline's cache key/link metadata consistent. Original RTS metadata carries
+the established GNU89/wrapping/non-PIE C ABI, with selective legacy-C diagnostic
+exceptions. Original library roots and all real feature tests remain.
+The Perl/C-ABI adaptations follow Andrea Bedini's pinned ghc66 source recipe;
+TVP's complete provider choices replace the reference's minimal build options.
+
+--- a/aclocal.m4
++++ b/aclocal.m4
+@@ -320 +320 @@
+-[echo 'foo() {}' > conftest.c
++[echo 'int foo(void) { return 0; }' > conftest.c
+@@ -541 +541 @@
+-   if grep "v5.6" conftest.out >/dev/null 2>&1; then
++   if grep "v5\." conftest.out >/dev/null 2>&1; then
+--- a/configure
++++ b/configure
+@@ -2511 +2511 @@
+-   if grep "v5.6" conftest.out >/dev/null 2>&1; then
++   if grep "v5\." conftest.out >/dev/null 2>&1; then
+@@ -18190 +18190 @@
+-  echo 'foo() {}' > conftest.c
++  echo 'int foo(void) { return 0; }' > conftest.c
+--- a/libraries/readline/configure.ac
++++ b/libraries/readline/configure.ac
+@@ -32 +32 @@
+-dnl ncurses supersedes termcap and curses, but for compatibility,
++dnl ncursesw supersedes termcap and curses, but for compatibility,
+@@ -34 +34 @@
+-AC_CHECK_LIB(ncurses, tputs, HaveLibTermcap=YES; LibTermcap=ncurses,
++AC_CHECK_LIB(ncursesw, tputs, HaveLibTermcap=YES; LibTermcap=ncursesw,
+--- a/libraries/readline/configure
++++ b/libraries/readline/configure
+@@ -2163,3 +2163,3 @@
+-echo "$as_me:$LINENO: checking for tputs in -lncurses" >&5
+-echo $ECHO_N "checking for tputs in -lncurses... $ECHO_C" >&6
+-if test "${ac_cv_lib_ncurses_tputs+set}" = set; then
++echo "$as_me:$LINENO: checking for tputs in -lncursesw" >&5
++echo $ECHO_N "checking for tputs in -lncursesw... $ECHO_C" >&6
++if test "${ac_cv_lib_ncursesw_tputs+set}" = set; then
+@@ -2169 +2169 @@
+-LIBS="-lncurses  $LIBS"
++LIBS="-lncursesw  $LIBS"
+@@ -2205 +2205 @@
+-  ac_cv_lib_ncurses_tputs=yes
++  ac_cv_lib_ncursesw_tputs=yes
+@@ -2210 +2210 @@
+-ac_cv_lib_ncurses_tputs=no
++ac_cv_lib_ncursesw_tputs=no
+@@ -2215,4 +2215,4 @@
+-echo "$as_me:$LINENO: result: $ac_cv_lib_ncurses_tputs" >&5
+-echo "${ECHO_T}$ac_cv_lib_ncurses_tputs" >&6
+-if test $ac_cv_lib_ncurses_tputs = yes; then
+-  HaveLibTermcap=YES; LibTermcap=ncurses
++echo "$as_me:$LINENO: result: $ac_cv_lib_ncursesw_tputs" >&5
++echo "${ECHO_T}$ac_cv_lib_ncursesw_tputs" >&6
++if test $ac_cv_lib_ncursesw_tputs = yes; then
++  HaveLibTermcap=YES; LibTermcap=ncursesw
+--- a/rts/package.conf.in
++++ b/rts/package.conf.in
+@@ -69 +69 @@
+-cc-options:
++cc-options:		"-std=gnu89", "-fwrapv", "-fno-strict-aliasing", "-fno-pie", "-D_GNU_SOURCE", "-Wno-error=implicit-function-declaration", "-Wno-error=implicit-int", "-Wno-error=int-conversion", "-Wno-error=incompatible-pointer-types"
+@@ -71 +71 @@
+-ld-options:
++ld-options:		"-no-pie",
+--- a/libraries/readline/Makefile
++++ b/libraries/readline/Makefile
+@@ -39 +39 @@
+-    SRC_LD_OPTS += -I$(READLINE_LIB_DIRS)
++    SRC_LD_OPTS += $(addprefix -L,$(READLINE_LIB_DIRS))

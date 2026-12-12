@@ -1,0 +1,12 @@
+GHC6.12.3: keep the x86_64 global stack register in the debug C bridge.
+
+Debug ways replace GhcRtsCcOpts with -g -O0. StgCRun still reserves rbp
+for Sp, so this one C translation unit must omit its C frame pointer.
+Keep debug information and all other source/way policies unchanged.
+
+--- a/rts/ghc.mk
++++ b/rts/ghc.mk
+@@ -265,0 +266,3 @@
++ifeq "$(HostArch_CPP)" "x86_64"
++rts/StgCRun_CC_OPTS += -fomit-frame-pointer
++endif

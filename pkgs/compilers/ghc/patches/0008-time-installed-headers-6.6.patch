@@ -1,0 +1,15 @@
+The bundled time.cabal declares these two Install-Includes, and its package
+configuration adds HsTime.h to consumers' generated C. The original Makefile
+omits their installation. Install the authored header and this build's generated
+HsTimeConfig.h using the existing Make header installation rule.
+
+--- a/libraries/time/Makefile
++++ b/libraries/time/Makefile
+@@ -25,4 +25,7 @@
+
+ UseGhcForCc = YES
+
++includedir = $(libdir)/include
++INSTALL_INCLUDES = include/HsTime.h include/HsTimeConfig.h
++
+ include $(TOP)/mk/target.mk

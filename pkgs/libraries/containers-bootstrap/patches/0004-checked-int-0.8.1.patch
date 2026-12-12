@@ -1,0 +1,55 @@
+--- src/Data/IntSet/Internal/IntTreeCommons.hs
++++ src/Data/IntSet/Internal/IntTreeCommons.hs
+@@ -84 +84,3 @@
+-    prefixMask = px `xor` (-px)
++    -- Prefixes are word-sized bit patterns. MicroHs checks signed Int
++    -- negation, so negate the Word representation at the sign boundary.
++    prefixMask = px `xor` fromIntegral (negate (i2w px))
+@@ -154 +156 @@
+-mask i m = Prefix ((i .&. negate m) .|. m)
++mask i m = Prefix ((i .&. fromIntegral (negate (i2w m))) .|. m)
+--- src/Data/IntSet/Internal.hs
++++ src/Data/IntSet/Internal.hs
+@@ -1546 +1546 @@
+-    lbm p = p .&. negate p -- lowest bit mask
++    lbm p = fromIntegral (i2w p .&. negate (i2w p)) -- lowest bit mask
+@@ -2201,0 +2202,6 @@
++-- A terminal scan step may move beyond maxBound before seeing an empty
++-- bitmap. Keep this unused sentinel in word arithmetic on checked-Int hosts.
++nextBit :: Int -> Int
++nextBit bi = fromIntegral (i2w bi + 1)
++{-# INLINE nextBit #-}
++
+@@ -2205,2 +2211,2 @@
+-        go bi acc n | n `testBit` 0 = go (bi + 1) (f acc bi) (n `shiftRL` 1)
+-                    | otherwise     = go (bi + 1)    acc     (n `shiftRL` 1)
++        go bi acc n | n `testBit` 0 = go (nextBit bi) (f acc bi) (n `shiftRL` 1)
++                    | otherwise     = go (nextBit bi)    acc     (n `shiftRL` 1)
+@@ -2211,2 +2217,2 @@
+-        go bi acc n | n `testBit` 0 = go (bi + 1) (f acc bi) (n `shiftRL` 1)
+-                    | otherwise     = go (bi + 1)    acc     (n `shiftRL` 1)
++        go bi acc n | n `testBit` 0 = go (nextBit bi) (f acc bi) (n `shiftRL` 1)
++                    | otherwise     = go (nextBit bi)    acc     (n `shiftRL` 1)
+@@ -2217,2 +2223,2 @@
+-        go bi n | n `testBit` 0 = f bi (go (bi + 1) (n `shiftRL` 1))
+-                | otherwise     =       go (bi + 1) (n `shiftRL` 1)
++        go bi n | n `testBit` 0 = f bi (go (nextBit bi) (n `shiftRL` 1))
++                | otherwise     =       go (nextBit bi) (n `shiftRL` 1)
+@@ -2224,4 +2230,4 @@
+-        go bi n | n `testBit` 0 = f bi $! go (bi + 1) (n `shiftRL` 1)
+-                | otherwise     =         go (bi + 1) (n `shiftRL` 1)
+-
+-foldMapBits prefix f bm = go x0 (x0 + 1) ((bm `shiftRL` lb) `shiftRL` 1)
++        go bi n | n `testBit` 0 = f bi $! go (nextBit bi) (n `shiftRL` 1)
++                | otherwise     =         go (nextBit bi) (n `shiftRL` 1)
++
++foldMapBits prefix f bm = go x0 (nextBit x0) ((bm `shiftRL` lb) `shiftRL` 1)
+@@ -2234 +2240 @@
+-      | n `testBit` 0 = f x <> go bi (bi + 1) (n `shiftRL` 1)
++      | n `testBit` 0 = f x <> go bi (nextBit bi) (n `shiftRL` 1)
+@@ -2236 +2242 @@
+-      | n `testBit` 0 = f x `mappend` go bi (bi + 1) (n `shiftRL` 1)
++      | n `testBit` 0 = f x `mappend` go bi (nextBit bi) (n `shiftRL` 1)
+@@ -2238 +2244 @@
+-      | otherwise = go x (bi + 1) (n `shiftRL` 1)
++      | otherwise = go x (nextBit bi) (n `shiftRL` 1)

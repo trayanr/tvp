@@ -1,0 +1,26 @@
+Happy1.18.4: bind generated runtimes to their provided imports.
+
+Backport Happy1.19.5 templates/GLR_Lib.hs's HAPPY_GHC import block:
+https://github.com/haskell/happy/blob/1.19.5/templates/GLR_Lib.hs
+The optimized GLR driver uses unqualified primitives while Main.lhs
+injects a qualified GHC.Exts alias for ordinary parsers.
+
+The ordinary debug helper also needs the qualified System.IO/Unsafe
+aliases already injected by Main.lhs. Preserve tracing and all portable,
+optimized and debug runtime assertions; no fixture imports are added.
+
+--- a/templates/GLR_Lib.lhs
++++ b/templates/GLR_Lib.lhs
+@@ -56,0 +57,5 @@
++
++#if defined(HAPPY_GHC)
++>import GHC.Prim
++>import GHC.Exts
++#endif
+--- a/templates/GenericTemplate.hs
++++ b/templates/GenericTemplate.hs
+@@ -62,2 +62,2 @@
+-happyTrace string expr = unsafePerformIO $ do
+-    hPutStr stderr string
++happyTrace string expr = Happy_System_IO_Unsafe.unsafePerformIO $ do
++    Happy_System_IO.hPutStr Happy_System_IO.stderr string

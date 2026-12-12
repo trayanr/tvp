@@ -1,0 +1,27 @@
+GHC 6.6: preserve assembly-driver regexp modes on modern Perl.
+
+Replace removed dynamic $* with lexical multiline defaults for the whole
+driver, including its helper routines. Preserve single-line anchoring inside
+the splitter constant-continuation blocks with local no re.
+
+--- a/driver/mangler/ghc-asm.lprl
++++ b/driver/mangler/ghc-asm.lprl
+@@ -61,0 +62 @@
++use re '/m';
+@@ -512,2 +512,0 @@
+-    # multi-line regexp matching:
+-    local($*) = 1;
+--- a/driver/split/ghc-split.lprl
++++ b/driver/split/ghc-split.lprl
+@@ -7,0 +8 @@
++use re '/m';
+@@ -36 +36,0 @@
+-    $* = 1; 	# multi-line matches are OK
+@@ -371 +371,2 @@
+-	local($prefix, $suffix, $*) = ($`, $', 0);
++	local($prefix, $suffix) = ($`, $');
++	no re '/m';
+@@ -409 +410,2 @@
+-	local($prefix, $suffix, $*) = ($`, $', 0);
++	local($prefix, $suffix) = ($`, $');
++	no re '/m';
