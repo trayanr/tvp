@@ -445,8 +445,8 @@ assert builtins.elem profile [
       export CC=${final.runtime.compiler}/bin/gcc
       export HappyCmd=${final.happy}/bin/happy AlexCmd=${final.alex}/bin/alex
       export CFLAGS='-O ${cflags}'
-      export CPPFLAGS="${includeFlags} ''${CPPFLAGS:-}"
-      export LDFLAGS="-no-pie ${libraryFlags} ''${LDFLAGS:-}"
+      export CPPFLAGS="${includeFlags}''${CPPFLAGS:+ $CPPFLAGS}"
+      export LDFLAGS="-no-pie ${libraryFlags}''${LDFLAGS:+ $LDFLAGS}"
       ${final.runtime.shell}/bin/bash ./configure --prefix="$out" \
         --with-ghc=${final.bootGhc}/bin/ghc --with-gcc=${final.runtime.compiler}/bin/gcc \
         --host=x86_64-unknown-linux --build=x86_64-unknown-linux --target=x86_64-unknown-linux \
@@ -464,8 +464,8 @@ assert builtins.elem profile [
       export LC_ALL=C LANG=C TZ=UTC0 TMPDIR="$PWD/compiler-tmp"
       export CONFIG_SHELL=${final.runtime.shell}/bin/bash SHELL=${final.runtime.shell}/bin/bash
       export CFLAGS='-O ${cflags}'
-      export CPPFLAGS="${includeFlags} ''${CPPFLAGS:-}"
-      export LDFLAGS="-no-pie ${libraryFlags} ''${LDFLAGS:-}"
+      export CPPFLAGS="${includeFlags}''${CPPFLAGS:+ $CPPFLAGS}"
+      export LDFLAGS="-no-pie ${libraryFlags}''${LDFLAGS:+ $LDFLAGS}"
       checked() {
         name=$1; shift
         set +e
