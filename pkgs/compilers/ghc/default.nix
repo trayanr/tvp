@@ -116,6 +116,7 @@ let
             ./patches/6.10.4/0003-complete-original-build.patch
             ./patches/6.10.4/0004-debug-runtime-stack-register.patch
             ./patches/6.10.4/0005-propagate-recursive-make-errors.patch
+            ./patches/6.10.4/0006-selector-evacuation-6.12.3-backport.patch
           ];
         };
       };

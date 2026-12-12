@@ -31,7 +31,8 @@ context.mkSuite {
         test "$(${ghcPkg} --version)" = 'GHC package manager version 6.10.4'
         test -x ${package}/${layout.nativeExecutable}
         test -x ${package}/${layout.nativePackageManager}
-        top="$(${ghc} --print-libdir)"
+        # Upstream Cabal preserves a trailing /. in this wrapper's libdir.
+        top="$(${tools.coreutils}/bin/readlink -f -- "$(${ghc} --print-libdir)")"
         test "$top" = '${package}/${layout.topDirectory}'
         for name in ${builtins.concatStringsSep " " features.enabledPackages}; do
           ${ghcPkg} --simple-output list "$name" > package.txt
@@ -136,6 +137,23 @@ context.mkSuite {
       script = environment + ''
         export TVP_EXPECTED_SYSTEM_SHELL=${spec.runtime.shell}/bin/bash
         export TVP_SYSTEM_READLINK=${tools.coreutils}/bin/readlink
+        # Keep both the parallel collector and threaded profiling invariants.
+        for selectorMode in parallel profiled; do
+          mkdir "selector-gc-$selectorMode"
+          (
+            cd "selector-gc-$selectorMode"
+            cp ${./SelectorGC.hs} Main.hs
+            selectorFlags=()
+            selectorRts=(-N2)
+            if test "$selectorMode" = profiled; then
+              selectorFlags=(-prof -auto-all)
+              selectorRts=(-N1 -p)
+            fi
+            ${ghc} +RTS -K50M -RTS --make -O -threaded -debug "''${selectorFlags[@]}" \
+              -hide-all-packages -package base-4.1.0.0 Main.hs -o selector-gc >&2
+            test "$(./selector-gc +RTS "''${selectorRts[@]}" -RTS)" = ghc-selector-gc-ok
+          )
+        done
         for mode in vanilla profiling debug debug-profiling ${
           if features.ticky then "ticky debug-ticky" else ""
         } threaded threaded-debug ${
@@ -179,11 +197,26 @@ context.mkSuite {
               threaded*) ${
                 if features.smp then
                   ''
-                    # forkProcess's original RTS implementation requires N1;
-                    # retain that check as well as a separate N2 SMP execution.
-                    run_consumer "''${rts[@]}" -N1
-                    export TVP_GHC_SMP=YES
-                    rts+=(-N2)
+                    case "$mode" in
+                      *profiling)
+                        # RtsFlags.c explicitly rejects N>1 with PROFILING.
+                        # Keep the working threaded profile and its rejection
+                        # boundary, rather than claim parallel profiling works.
+                        if ./consumer +RTS "''${rts[@]}" -N2 -RTS > unsupported.stdout 2> unsupported.stderr; then
+                          printf '%s\n' 'Profiling unexpectedly accepted multiple capabilities.' >&2
+                          exit 1
+                        fi
+                        ${tools.grep}/bin/grep -F 'only -N1 is supported with profiling' unsupported.stderr >&2
+                        rts+=(-N1)
+                        ;;
+                      *)
+                        # forkProcess requires N1; retain that check alongside
+                        # a separate N2 execution of the other SMP assertions.
+                        run_consumer "''${rts[@]}" -N1
+                        export TVP_GHC_SMP=YES
+                        rts+=(-N2)
+                        ;;
+                    esac
                   ''
                 else
                   ":"
@@ -363,7 +396,9 @@ context.mkSuite {
           cp ${./Documented.hs} Documented.hs
           ${package}/${layout.haddock} --version > version.txt
           ${tools.grep}/bin/grep -F 'Haddock version 2.4.2' version.txt >&2
-          # Exercise the installed tool's compiler, libdir and HTML assets.
+          # Haddock2.4 writes into an existing directory; Cabal creates it
+          # before calling --odir too. Keep installed compiler/data defaults.
+          mkdir html
           ${package}/${layout.haddock} --html -o html Documented.hs >&2
           test -s html/Documented.html
           test -s html/haddock.css

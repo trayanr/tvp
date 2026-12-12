@@ -31,7 +31,11 @@ qualified Happy EOF repair; no generator-version difference is silently waived.
 Upstream rejects a compiler executable that is both threaded and profiled
 (`compiler/Makefile:27–28`). Both selections retain compatible target libraries
 and RTS ways. Unlike GHC 6.6, this era supports threaded profiling for compiled
-programs. The default builder enables native/via-C code generation, GHCi, Template
+programs, limited to one capability: `rts/RtsFlags.c:1146–1150` explicitly
+rejects profiling with `-N2` or higher. Installed checks retain threaded
+profiling at `-N1`, assert that rejection, and keep `-N2` concurrency for
+unprofiled threaded programs. Multi-capability profiling remains a source
+compatibility limitation on #491. The default builder enables native/via-C code generation, GHCi, Template
 Haskell, debugger support, SMP, profiling/debug and split objects. Ticky entry
 counters remain available while the exact upstream allocation-counter stubs
 remain documented limitations on #491.
@@ -57,8 +61,12 @@ Bundled Haddock 2.4.2 and ordinary library HTML generation are enabled. Small
 installed interfaces, consumer and tooling checks exercise the actual target
 APIs, runtime ways, FFI callbacks, compiler API, interpreter/debugger, HPC,
 Haddock and source regeneration. Fork/execute/wait runs at one capability;
-other threaded consumer and shell assertions also run at two capabilities,
-preserving the upstream `forkProcess` restriction in `rts/Schedule.c`.
+unprofiled threaded consumers also run at two capabilities, while threaded
+profiling remains at one. This preserves the upstream `forkProcess`
+restriction in `rts/Schedule.c` and the profiling limit in `rts/RtsFlags.c`.
+Selector evacuation uses the two narrow fixes from official GHC 6.12.3;
+debug assertions remain enabled, with a forced-GC regression for both
+supported parallel and threaded-profiling configurations.
 
 Compilation and original installation precede the artifact split. Finalization
 binds installed command/data defaults, relocates package metadata and repairs
@@ -74,6 +82,7 @@ production commands take their concurrency budget from `NIX_BUILD_CORES`.
 | Hyperlinked source colouring | Missing HsColour provider: #582 |
 | DocBook HTML/PDF/PS manuals | DTD/XSL/dblatex/TeX prerequisites: #515/#514/#516 |
 | Profiled-compiler interpreter/TH/debugger | Normal/profiling closure ABI mismatch above; default registered interpreter remains enabled, #491 |
+| Threaded profiling with multiple capabilities | Explicitly rejected under `PROFILING` in `rts/RtsFlags.c:1146–1150`; `-N1` remains enabled, #491 |
 | Shared Haskell libraries | Explicitly labelled nonworking in `configure.ac:723–735`; source/runtime port remains #491 |
 | Ticky allocation counters | Unimplemented source routines in `CgTicky.hs`; compatible entry counters remain enabled, #491 |
 | Legacy GPH/PVM/GranSim | Separately distributed/obsolete driver and collector interfaces; exact source evidence on #491 |

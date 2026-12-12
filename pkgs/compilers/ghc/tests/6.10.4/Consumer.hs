@@ -16,6 +16,7 @@ import qualified Data.Map as Map
 import qualified Data.PackedString as Packed
 import qualified Data.Sequence as Sequence
 import Data.Time.Calendar (fromGregorian, toGregorian, addDays)
+import qualified Distribution.Text as CabalText
 import qualified Distribution.Version as Cabal
 import GHC.Conc (forkOnIO, numCapabilities)
 import Language.Haskell.Parser
@@ -65,7 +66,7 @@ main = do
   check "mtl state" (State.evalState (State.modify (+ 1) >> State.get) (41 :: Int) == 42)
   check "regex compatibility" (matchRegex (mkRegex "([0-9]+)") "answer=42" == Just ["42"])
   check "POSIX regex" (("answer=42" =~ "[0-9]+") :: Bool)
-  check "Cabal version" (Cabal.showVersion (Cabal.Version [6, 10, 4] []) == "6.10.4")
+  check "Cabal version" (CabalText.display (Cabal.Version [6, 10, 4] []) == "6.10.4")
   check "Gregorian leap date" (toGregorian (addDays 1 (fromGregorian 2000 2 28)) == (2000, 2, 29))
   check "old-time explicit UTC/locale" (formatCalendarTime defaultTimeLocale "%Y-%m-%d" (toUTCTime (TOD 946684800 0)) == "2000-01-01")
   check "HTML escaping" ("&lt;42&gt;" `isInfixOf` Html.renderHtml (Html.toHtml "<42>"))

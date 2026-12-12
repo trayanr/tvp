@@ -22,6 +22,7 @@
     ./patches/6.10.4/0003-complete-original-build.patch
     ./patches/6.10.4/0004-debug-runtime-stack-register.patch
     ./patches/6.10.4/0005-propagate-recursive-make-errors.patch
+    ./patches/6.10.4/0006-selector-evacuation-6.12.3-backport.patch
   ],
   profile ? "registered",
 }:
@@ -160,6 +161,8 @@ assert builtins.elem profile [
     helperLibraryScope = "All four dist-install libraries use GHC_STAGE1 (6.10 target ABI), separate from the GHC6.6 dist-bootstrapping Cabal/filepath/hpc dependencies. ghc-mtl duplicates public mtl module names and remains hidden unless explicitly selected.";
     profiling = true;
     threadedProfiling = true;
+    threadedProfilingSmp = false;
+    threadedProfilingRestriction = "GHC6.10.4 RtsFlags.c:1146-1150 explicitly rejects more than one capability under PROFILING. Both compiler selections retain threaded profiling at -N1; ordinary threaded programs retain -N2 support. Multi-capability profiling needs an upstream RTS port; exact scope remains on #491.";
     debug = true;
     ticky = true;
     tickyRestriction = "GHC6.10 supports entry/call counters and t/debug_t RTS ways. CgTicky's allocation-specific routines remain upstream no-op/ToDo stubs; allocation counter implementation is not claimed.";
