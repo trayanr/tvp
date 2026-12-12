@@ -34,8 +34,8 @@ is retained; historical resource-driven optimizer retries, seeded fallback
 flags, timeouts and unsupported MicroHs RTS switches are not copied.
 The original hosted driver's `-M` mode generates CPP-aware Make prerequisites,
 including imports hidden in HsVersions.h and the authored SOURCE boot
-interfaces. Make compiles independent Haskell modules with at most eight jobs,
-capped by `NIX_BUILD_CORES` when its budget is smaller. Each module has its own
+interfaces. Make compiles independent Haskell modules using the full
+`NIX_BUILD_CORES` budget. Each module has its own
 temporary directory and log; dependent modules wait for both compilation and
 interface decoding to succeed. No custom dependency scanner or scheduler is
 maintained. Independent C objects use Make with `NIX_BUILD_CORES`.

@@ -15,12 +15,12 @@ remain in the repository and every installed output. No Nixpkgs recipe is import
 
 The named stages use the same verified official source bundle, fresh authored
 parser/lexer/primitive generation, original compiler flags, genuine CPP-aware
-Make dependencies and at most eight compiler jobs. They retain the matching
+Make dependencies and the `NIX_BUILD_CORES` compiler-job budget. They retain the matching
 complete147-module base and30-module Haskell98 libraries, vanilla unregisterised
 RTS and GMP6.1.2. Native GHC's `-K50M` means50000000 bytes in this source era.
 The [preserved stage3 documentation](stage3/README.md) records the complete
-source/build/feature inventory; retaining its exact installed contents lets
-the previously qualified stage3 artifact and checks be reused.
+source/build/feature inventory. Each stage retains its own artifact and installed
+checks; a changed build procedure requires fresh CI qualification.
 
 Stage5 deliberately retains the full native executable, C/link procedure and
 three native interface checks as stage4 does. The reference's emitted-C-only

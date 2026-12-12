@@ -30,8 +30,8 @@ compiler's220-module source set. Generated Config is prepended and Constants
 follows FastString to account for the import hidden in HsVersions.h. Original
 per-module compiler flags remain explicit, including Parser's `-Onot`.
 The compiler's CPP-aware `-M` mode generates the Make dependencies, retaining
-the authored SOURCE boot interfaces. Independent modules run with at most
-eight compiler processes, capped by a smaller positive `NIX_BUILD_CORES`.
+the authored SOURCE boot interfaces. Independent modules use the full
+`NIX_BUILD_CORES` compiler-job budget.
 Each module has its own temporary directory and log, and its dependents wait
 for compilation and actual `--show-iface` decoding to succeed. Emitted C and
 the two original compiler C helpers are compiled through Make and linked

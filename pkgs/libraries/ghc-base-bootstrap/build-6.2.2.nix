@@ -62,7 +62,6 @@ in
     target = "x86_64-linux-lp64";
     bootstrapProcedure = "andreabedini/ghc-bootstrap:ghc622/base";
     compiledModules = 147;
-    hostedCompilerMaxJobs = 8;
     moduleScheduling = "GHC-M-interface-dependencies-and-Make";
     regeneratedHscModules = 4;
     primitiveWrappers = true;
@@ -327,15 +326,11 @@ in
           -fglasgow-exts -cpp -i. -Iinclude '-#include' HsBase.h \
           -funbox-strict-fields -package-name base -O \
           -optdep-f -optdep../../base-modules.mk "''${sources[@]}"
-        jobs=$NIX_BUILD_CORES
-        if (( jobs == 0 || jobs > ${toString final.buildFeatures.hostedCompilerMaxJobs} )); then
-          jobs=${toString final.buildFeatures.hostedCompilerMaxJobs}
-        fi
-        printf 'base: dependency-aware compilation with %s workers\n' "$jobs"
+        printf 'base: dependency-aware compilation with %s workers\n' "$NIX_BUILD_CORES"
         # RnIfaces.implicitClassGates loads Integer/Double for numeric
         # defaulting, without an explicit import. Finish their core first.
-        ${tools.gnumake}/bin/make -rR -f ../../base-modules.mk -j"$jobs" GHC/Float.hi
-        ${tools.gnumake}/bin/make -rR -f ../../base-modules.mk -j"$jobs" all
+        ${tools.gnumake}/bin/make -rR -f ../../base-modules.mk -j"$NIX_BUILD_CORES" GHC/Float.hi
+        ${tools.gnumake}/bin/make -rR -f ../../base-modules.mk -j"$NIX_BUILD_CORES" all
         test -s Control/Concurrent_stub.c
       )
     '')

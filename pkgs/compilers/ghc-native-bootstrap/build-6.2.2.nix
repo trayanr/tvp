@@ -74,7 +74,6 @@ in
     viaCBackend = true;
     nativeRuntimeAndLibraries = true;
     hostedCompilerStackEntries = 50000000;
-    hostedCompilerMaxJobs = 8;
     gmpCompatibility = "6.1.2-pre-lazy-zero-limbs";
     nativeGhcFixedPoint = false;
     originalConfigureInstallation = false;
@@ -304,11 +303,7 @@ in
         ${final.ghc}/bin/ghc-bootstrap +RTS -K50M -RTS -B${h98Top} -M -osuf hi -cpp -fglasgow-exts \
           -I. -IcodeGen -InativeGen -Iparser -DOMIT_NATIVE_CODEGEN "''${idirs[@]}" \
           -optdep-f -optdep../../compiler-modules.mk "''${sources[@]}"
-        jobs=$NIX_BUILD_CORES
-        if (( jobs == 0 || jobs > ${toString final.buildFeatures.hostedCompilerMaxJobs} )); then
-          jobs=${toString final.buildFeatures.hostedCompilerMaxJobs}
-        fi
-        ${tools.gnumake}/bin/make -rR -f ../../compiler-modules.mk -j"$jobs" all
+        ${tools.gnumake}/bin/make -rR -f ../../compiler-modules.mk -j"$NIX_BUILD_CORES" all
       )
     '')
     (command "ghc-native-bootstrap.native-compiler" ''
