@@ -5,10 +5,10 @@ RTS C consumers to the same GNU89/wrapping/non-PIE ABI as the build. Generated
 via-C entry points must remain separate, and tentative closure declarations
 must keep the common-symbol layout understood by this era's mangler. Match
 assembly directives on physical lines, moving only numeric .size metadata;
-calculated sizes belong to their original entry/info-symbol chunk. Accept
-the modern ELF PLT32 call relocation through the existing PC32 range and
-jump-island handling. The Perl5 probe and regexp syntax are already modern
-in this source era and need no GHC6.6 compatibility patch.
+calculated sizes belong to their original entry/info-symbol chunk. This era
+already handles ELF PLT32 calls in its own range/jump-island case. Preserve
+that implementation unchanged. The Perl5 probe and regexp syntax are also
+already modern in this era and need no GHC6.6 compatibility patch.
 
 --- a/aclocal.m4
 +++ b/aclocal.m4
@@ -38,7 +38,3 @@ in this source era and need no GHC6.6 compatibility patch.
 @@ -227 +227 @@
 -    $T_MOVE_DIRVS   = '^(\s*\.(globl|text|data|section|align|size|type|ident|local)([ \t].*)?\n)';
 +    $T_MOVE_DIRVS   = '^([ \t]*(\.(globl|section|align|type|ident|local)[ \t]+[^\n]*|\.(text|data)([ \t]+[^\n]*)?|\.size[ \t]+\S+[ \t]*,[ \t]*\d+[ \t]*)\n)';
---- a/rts/Linker.c
-+++ b/rts/Linker.c
-@@ -3617,0 +3618 @@
-+      case R_X86_64_PLT32:
