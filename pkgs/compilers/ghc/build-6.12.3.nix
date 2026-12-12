@@ -327,8 +327,11 @@ assert builtins.elem integerLibrary [
       find compiler libraries utils rts includes -type f \
         \( -name '*.o' -o -name '*.hi' -o -name '*.p_o' -o -name '*.p_hi' -o -name '*.dyn_o' -o -name '*.dyn_hi' -o -name '*.a' -o -name '*.hc' \) -delete
       find . -type f \( -name config.cache -o -name config.status -o -name package-data.mk -o -name inplace-pkg-config -o -name setup-config \) -delete
+      # integer-gmp's Cabal configure must rediscover the declared GMP provider.
+      # The source release also carries a pre-generated gmp/config.mk.
       rm -f compiler/main/Config.hs compiler/primop-*.hs-incl includes/DerivedConstants.h \
-        includes/GHCConstants.h includes/ghcautoconf.h includes/ghcplatform.h rts/AutoApply*.cmm
+        includes/GHCConstants.h includes/ghcautoconf.h includes/ghcplatform.h rts/AutoApply*.cmm \
+        libraries/integer-gmp/gmp/config.mk
       find compiler libraries utils -type f -name '*.hsc' | sort > hsc-inputs.txt
       while IFS= read -r hsc; do
         stem=''${hsc%.hsc}
@@ -408,15 +411,18 @@ assert builtins.elem integerLibrary [
         --with-ghc=${final.bootGhc}/bin/ghc --with-gcc=${final.runtime.compiler}/bin/gcc \
         --host=x86_64-unknown-linux --build=x86_64-unknown-linux --target=x86_64-unknown-linux \
         --with-gmp-includes=${final.gmp}/include --with-gmp-libraries=${final.gmp}/lib
-      ${tools.grep}/bin/grep -E '^HostArch_CPP[[:space:]]*=[[:space:]]*x86_64$' mk/config.mk
-      ${tools.grep}/bin/grep -E '^HaveLibGmp[[:space:]]*=[[:space:]]*YES$' mk/config.mk
+      # Platform assignments moved to project.mk in the ghc.mk source era.
+      # GMP discovery belongs to integer-gmp's later Cabal configure phase.
+      ${tools.grep}/bin/grep -E '^HostArch_CPP[[:space:]]*=[[:space:]]*x86_64$' mk/project.mk
+      ${tools.grep}/bin/grep -F -x 'GMP_INCLUDE_DIRS = ${final.gmp}/include' mk/config.mk
+      ${tools.grep}/bin/grep -F -x 'GMP_LIB_DIRS = ${final.gmp}/lib' mk/config.mk
       ${tools.grep}/bin/grep -E '^LD_X[[:space:]]*=[[:space:]]*-x$' mk/config.mk
       ${tools.grep}/bin/grep -E '^#define HAVE_LIBBFD 1$' mk/config.h
       ${tools.grep}/bin/grep -E '^#define HAVE_LIBIBERTY 1$' mk/config.h
       ${tools.grep}/bin/grep -E '^#define HAVE_BFD_H 1$' mk/config.h
       ${tools.grep}/bin/grep -E '^HAPPY[[:space:]]*=[[:space:]]*${final.happy}/bin/happy$' mk/config.mk
       ${tools.grep}/bin/grep -E '^ALEX[[:space:]]*=[[:space:]]*${final.alex}/bin/alex$' mk/config.mk
-      sha256sum mk/config.mk mk/config.h mk/build.mk >> configured-inputs.sha256
+      sha256sum mk/config.mk mk/config.h mk/project.mk mk/build.mk >> configured-inputs.sha256
     '')
     (command "ghc.original-build" ''
       export LC_ALL=C LANG=C TZ=UTC0 TMPDIR="$PWD/compiler-tmp"
@@ -434,6 +440,12 @@ assert builtins.elem integerLibrary [
       # Original top-level phases own ordering; recursive ghc.mk/module rules
       # and bundled libffi inherit GNU Make's Nix-sized jobserver budget.
       checked build ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" all
+      ${lib.optionalString usesGmp ''
+        ${tools.grep}/bin/grep -E '^[[:space:]]*HaveLibGmp[[:space:]]*=[[:space:]]*YES$' libraries/integer-gmp/gmp/config.mk
+        ${tools.grep}/bin/grep -F -x 'GMP_INCLUDE_DIRS = ${final.gmp}/include' libraries/integer-gmp/gmp/config.mk
+        ${tools.grep}/bin/grep -F -x 'GMP_LIB_DIRS = ${final.gmp}/lib' libraries/integer-gmp/gmp/config.mk
+        sha256sum libraries/integer-gmp/gmp/config.mk >> configured-inputs.sha256
+      ''}
       checked install ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" install
       test -x "$out/${final.sourceLayout.nativeExecutable}"
       test -x "$out/${final.sourceLayout.nativePackageManager}"
