@@ -309,8 +309,10 @@ assert builtins.elem integerLibrary [
         if ${tools.grep}/bin/grep -E 'fuzz|offset' patch.log; then exit 1; fi
       done
       ${tools.sed}/bin/sed -i 's|@TVP_BASH@|${final.runtime.shell}/bin/bash|g' \
-        libraries/process/System/Process/Internals.hs libraries/unix/cbits/execvpe.c
-      if ${tools.grep}/bin/grep -F '@TVP_BASH@' libraries/process/System/Process/Internals.hs libraries/unix/cbits/execvpe.c; then exit 1; fi
+        libraries/process/System/Process/Internals.hs libraries/unix/cbits/execvpe.c \
+        libraries/Cabal/Distribution/Simple/Program/Script.hs
+      if ${tools.grep}/bin/grep -F '@TVP_BASH@' libraries/process/System/Process/Internals.hs \
+        libraries/unix/cbits/execvpe.c libraries/Cabal/Distribution/Simple/Program/Script.hs; then exit 1; fi
       SHIPPED="$PWD/shipped" ${final.runtime.shell}/bin/bash bootstrap-reference/common/regen-parsers.sh
       # The reference helper does not scan Haddock; restore its grammars too.
       for grammar in utils/haddock/src/Haddock/Interface/Parse.y utils/haddock/src/Haddock/Interface/Lex.x; do

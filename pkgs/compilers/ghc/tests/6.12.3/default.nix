@@ -298,7 +298,17 @@ context.mkSuite {
     tooling = {
       tools = [ tools.grep ];
       script = environment + ''
-        mkdir hsc2hs api via-c native callback debugger template-haskell coverage documentation
+        mkdir hsc2hs api via-c native callback debugger template-haskell coverage documentation cabal-script
+        (
+          cd cabal-script
+          cp ${./CabalScript.hs} Main.hs
+          ${ghc} +RTS -K50M -RTS --make -package base-4.2.0.2 -package Cabal Main.hs -o generator >&2
+          mkdir "work ' directory"
+          ./generator ${spec.runtime.shell}/bin/bash "$PWD/work ' directory"
+          test "$(head -n1 cabal-generated.sh)" = '#!${spec.runtime.shell}/bin/bash'
+          chmod +x cabal-generated.sh
+          test "$(PATH=/no-tools ./cabal-generated.sh)" = ghc-cabal-script-ok
+        )
         (
           cd hsc2hs
           cp ${../Constants.hsc} Constants.hsc

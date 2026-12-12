@@ -5,6 +5,8 @@ compiler keeps vanilla/profiling/shared GHC API libraries, instead of
 upstream's build-saving removal of vanilla and GHCi objects. Bind the
 bundled libffi archiver/indexer and let its original submake inherit GNU
 Make's jobserver; recursive Make failures retain their original status.
+The threaded RTS source copies must wait for the in-place directory helper,
+and generated ghc-pkg wrappers use the declared Make shell.
 
 --- a/ghc.mk
 +++ b/ghc.mk
@@ -30,3 +32,19 @@ Make's jobserver; recursive Make failures retain their original status.
 @@ -160 +161 @@
 -	$(MAKE) -C libffi/build MAKEFLAGS=
 +	$(MAKE) -C libffi/build
+--- a/rts/ghc.mk
++++ b/rts/ghc.mk
+@@ -65 +65 @@
+-rts/dist/build/sm/Evac_thr.c : rts/sm/Evac.c
++rts/dist/build/sm/Evac_thr.c : rts/sm/Evac.c | $(MKDIRHIER)
+@@ -68 +68 @@
+-rts/dist/build/sm/Scav_thr.c : rts/sm/Scav.c
++rts/dist/build/sm/Scav_thr.c : rts/sm/Scav.c | $(MKDIRHIER)
+--- a/utils/ghc-pkg/ghc.mk
++++ b/utils/ghc-pkg/ghc.mk
+@@ -25 +25 @@
+-	echo "#!/bin/sh" >>$@
++	echo "#!$(SHELL)" >>$@
+@@ -40 +40 @@
+-	echo "#!/bin/sh" >>$@
++	echo "#!$(SHELL)" >>$@
