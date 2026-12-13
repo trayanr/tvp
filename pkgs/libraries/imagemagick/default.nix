@@ -1061,9 +1061,9 @@ let
         "7.1.2.10" = "sha256-EiyWEzEESEQUGu9Z8FDiuzoMiYM8YTlQdw02csTy5Og=";
         "7.1.2.11" = "sha256-loBHNjljv4SRdUOst3qGmrwvcujZpOX2I4CHnE/ZJaQ=";
         "7.1.2.12" = "sha256-Uh+nqMD2ZKP1z3Q3y8whnxK9bV/gwfsBTyEvoUUHbmA=";
-        "7.1.2.13" = "sha256-Nhe//kl2kP/ltzEifQJtsRUOE43bEpSBoeICRC5VhRI=";
-        "7.1.2.14" = "sha256-IcaD6cMVyFeAWNHJWIy9CwqIUuItKeYPabHyoQ5PCMQ=";
-        "7.1.2.15" = "sha256-v2Ruf//fULfYhu7Gu+UcPO0cTWj7q/zFNOAUV1NZ/n8=";
+        "7.1.2.13" = perlModuleRepair def "7.1.2.13" "sha256-Nhe//kl2kP/ltzEifQJtsRUOE43bEpSBoeICRC5VhRI=";
+        "7.1.2.14" = perlModuleRepair def "7.1.2.14" "sha256-IcaD6cMVyFeAWNHJWIy9CwqIUuItKeYPabHyoQ5PCMQ=";
+        "7.1.2.15" = perlModuleRepair def "7.1.2.15" "sha256-v2Ruf//fULfYhu7Gu+UcPO0cTWj7q/zFNOAUV1NZ/n8=";
         "7.1.2.16" = "sha256-qt+mehBNFKNTOd4PLMKGyXOg9DMpdwxp6WZ6IiCHUPs=";
         "7.1.2.17" = "sha256-T/Zec8NkJIHp49sNgKZGKIpb534zcrot3EnYaWV8oMY=";
         "7.1.2.18" = "sha256-Lbih+brBmDHHZXTk/VFOy4CnGkmRHuXcjB8/ttnVUN8=";
