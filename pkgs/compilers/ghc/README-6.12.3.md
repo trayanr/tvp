@@ -108,6 +108,13 @@ small installed suites per selection cover interfaces/source regeneration,
 actual consumers/runtime ways and bundled tooling. New outputs require normal
 automatic CI and signed publication; source review is not a runtime pass.
 
+CI471 qualified all four selections and their twelve installed suites at
+`d8e2d597df38bbf932ef08ff5dc91b58a0905806`. The exact artifact, installed
+compiler and check outputs, signed NAS receipt and coverage are recorded in
+[PR #548](https://github.com/trayanr/tvp/pull/548). Later candidates can reuse
+that evidence only where those output identities match; the overall catalogue
+must still complete its required check.
+
 | Outstanding integration | Scope and tracking |
 |---|---|
 | PAPI | Missing compatible native provider #581; qualify active PapiLibDir link wiring when it lands |
