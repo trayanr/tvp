@@ -26,6 +26,7 @@
     ./patches/6.12.3/0008-profiled-compiler-prerequisites.patch
     ./patches/6.12.3/0009-integer-simple-shared-symbols.patch
     ./patches/6.12.3/0010-eventlog-thread-id-and-gc-start.patch
+    ./patches/6.12.3/0011-cmm-way-suffixes.patch
   ],
   profile ? "registered",
   integerLibrary ? "integer-gmp",

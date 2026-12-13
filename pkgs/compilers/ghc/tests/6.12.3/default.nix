@@ -73,6 +73,14 @@ context.mkSuite {
               ${tools.grep}/bin/grep -w gmp integer-libraries.txt >&2
               ${ghcPkg} field integer-gmp library-dirs > integer-dirs.txt
               ${tools.grep}/bin/grep -F '${spec.gmp}/lib' integer-dirs.txt >&2
+              integerArchive="$top/integer-gmp-0.2.0.1/libHSinteger-gmp-0.2.0.1"
+              ${tools.binutils}/bin/nm --undefined-only "$integerArchive.a" > integer-vanilla-imports.txt
+              if ${tools.grep}/bin/grep -E '[[:space:]]U[[:space:]]CCCS$' integer-vanilla-imports.txt; then
+                printf '%s\n' 'GHC vanilla Integer archive contains profiling-only RTS references' >&2
+                exit 1
+              fi
+              ${tools.binutils}/bin/nm --undefined-only "''${integerArchive}_p.a" > integer-profiling-imports.txt
+              ${tools.grep}/bin/grep -E '[[:space:]]U[[:space:]]CCCS$' integer-profiling-imports.txt >&2
             ''
           else
             ''

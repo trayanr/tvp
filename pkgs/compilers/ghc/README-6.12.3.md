@@ -70,6 +70,12 @@ the existing name/instance metadata query with the interpreter disabled, and
 uses the global-name API for exported declarations. These queries load type
 information, not bytecode, so they preserve the profiled-host restriction above.
 
+The Cmm Make rules forward each way's object/interface/C suffixes explicitly.
+Without the object suffix, parallel vanilla and profiling Cmm compilation can
+share a split-object directory even when their final object names differ,
+contaminating the vanilla Integer archive with profiling-only runtime imports.
+Each way keeps its own fragments; split objects and parallel Make remain enabled.
+
 Modern GNU adaptations apply to the owning active source paths: C configure
 probes, via-C common/ICF flags, mangler physical lines, declared process shell,
 glibc execvpe, full helper-package installation, libffi tool/jobserver forwarding
