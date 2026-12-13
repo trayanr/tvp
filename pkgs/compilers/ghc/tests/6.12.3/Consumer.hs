@@ -39,6 +39,16 @@ main = do
   check "floating exponent" ((read "4.2e1" :: Double) == 42)
   let huge = 2 ^ (150 :: Int) :: Integer
   check "Integer ABI arithmetic" (read (show huge) == huge && quotRem (-huge - 1) huge == (-1, -1))
+  -- Read the mantissas at runtime so optimization cannot replace the Integer
+  -- conversions. integer-simple imports both word encoders from the shared RTS.
+  writeFile "integer-mantissa" "1267650600228229401496703205376"
+  mantissaText <- readFile "integer-mantissa"
+  let mantissa = read mantissaText :: Integer
+  check "Integer mantissa to Double" ((encodeFloat mantissa (-90) :: Double) == 1024)
+  check "negative Integer mantissa to Double" ((encodeFloat (-mantissa) (-90) :: Double) == -1024)
+  check "Integer mantissa to Float" ((encodeFloat mantissa (-90) :: Float) == 1024)
+  check "negative Integer mantissa to Float" ((encodeFloat (-mantissa) (-90) :: Float) == -1024)
+  removeFile "integer-mantissa"
   check "generic constructor" (Generic.showConstr (Generic.toConstr (Just (42 :: Int))) == "Just")
   check "mtl state" (State.evalState (State.modify (+ 1) >> State.get) (41 :: Int) == 42)
   check "Cabal Text version" (CabalText.display (Cabal.Version [6, 12, 3] []) == "6.12.3")

@@ -1,0 +1,51 @@
+GHC6.12.3: retain profiling link prerequisites and non-interpreting Haddock queries.
+
+The stage2 -prof compiler link must wait for the p-way compiler and bundled
+library archives, including Cabal; the upstream shared prerequisite set contains
+only vanilla and dynamic libraries.
+
+Haddock must query names and class instances when GhcWithInterpreter=NO.
+Expose the existing typechecker metadata query independently of bytecode
+execution, and use the existing global-name API for exported declarations.
+The profiled host keeps its interpreter, bytecode and debugger disabled.
+
+--- a/ghc.mk
++++ b/ghc.mk
+@@ -366,0 +367 @@
++ALL_STAGE1_P_LIBS = $(foreach lib,$(PACKAGES),$(libraries/$(lib)_dist-install_p_LIB))
+--- a/ghc/ghc.mk
++++ b/ghc/ghc.mk
+@@ -119,0 +120,4 @@
++ifeq "$(GhcProfiled)" "YES"
++# The -prof link needs the profiling archives, not just v/dyn prerequisites.
++ghc/stage2/build/tmp/$(ghc_stage2_PROG) : $(compiler_stage2_p_LIB) $(ALL_STAGE1_P_LIBS)
++endif
+--- a/compiler/typecheck/TcRnDriver.lhs
++++ b/compiler/typecheck/TcRnDriver.lhs
+@@ -13 +12,0 @@
+-	tcRnGetInfo,
+@@ -15,0 +15 @@
++	tcRnGetInfo, -- Pure metadata lookup also used by Haddock without GHCi
+@@ -84 +83,0 @@
+-import BasicTypes
+@@ -86 +85 @@
+-import TcType    ( isUnitTy, isTauTy, tyClsNamesOfDFunHead )
++import TcType    ( isUnitTy, isTauTy )
+@@ -89,0 +89,2 @@
++import BasicTypes
++import TcType ( tyClsNamesOfDFunHead )
+@@ -1018 +1018,0 @@
+-#ifdef GHCI
+@@ -1048,0 +1049 @@
++#ifdef GHCI
+@@ -1414,0 +1416,3 @@
++#endif /* GHCI */
++
++-- Name and instance inspection needs no bytecode interpreter.
+@@ -1485 +1488,0 @@
+-#endif /* GHCI */
+--- a/utils/haddock/src/Haddock/Interface/Create.hs
++++ b/utils/haddock/src/Haddock/Interface/Create.hs
+@@ -498 +498 @@
+-          mbTyThing <- liftGhcToErrMsgGhc $ lookupName t
++          mbTyThing <- liftGhcToErrMsgGhc $ lookupGlobalName t

@@ -63,6 +63,13 @@ ordinary registered selections retain them. `forkProcess` still rejects
 multiple capabilities (`rts/Schedule.c:1578–1583`), so process checks run at
 `-N1` and independent unprofiled concurrency checks run at `-N2`.
 
+The profiled stage2 compiler link waits for its profiling GHC API and bundled
+library archives, including Cabal, before linking; vanilla/shared prerequisites
+alone do not order the profiling archives under parallel Make. Haddock retains
+the existing name/instance metadata query with the interpreter disabled, and
+uses the global-name API for exported declarations. These queries load type
+information, not bytecode, so they preserve the profiled-host restriction above.
+
 Modern GNU adaptations apply to the owning active source paths: C configure
 probes, via-C common/ICF flags, mangler physical lines, declared process shell,
 glibc execvpe, full helper-package installation, libffi tool/jobserver forwarding
@@ -74,6 +81,19 @@ The declared Binutils provider builds PIC support archives: its prior BFD
 archive failed a shared consumer with `R_X86_64_TPOFF32` against `bfd_error`.
 The owning Binutils recipe and installed development check repair that defect;
 debug shared RTS ways remain enabled.
+
+The integer-simple shared ABI needs public declarations for the RTS word-based
+Float/Double encoders. Upstream repair
+`e20dfbcdaaa4c735d5adc235442716fc9597e4fd` supplies those declarations without
+changing the arithmetic. Audit this boundary again when porting GHC 7.4, whose
+source still has the old private declarations.
+
+Event logging requests scheduling explicitly with `+RTS -ls`. Upstream repair
+`1106d27996b3961b7666d289a50290b1fcc15947` makes the advertised thread-ID width
+match the existing 32-bit wire writer. The nonthreaded collector also emits the
+same GC-start event as the threaded collector, matching its existing GC-end
+event. Installed checks retain complete framing, capability, scheduling and
+forced-GC assertions in both runtime ways.
 
 Compilation and original installation precede the artifact split. Finalization
 relocates only known text, rebuilds the relocated package database cache, binds

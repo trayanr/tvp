@@ -165,6 +165,9 @@ let
             ./patches/6.12.3/0005-declared-bfd-debugging.patch
             ./patches/6.12.3/0006-shared-provider-linkage.patch
             ./patches/6.12.3/0007-fork-child-task-synchronization.patch
+            ./patches/6.12.3/0008-profiled-compiler-prerequisites.patch
+            ./patches/6.12.3/0009-integer-simple-shared-symbols.patch
+            ./patches/6.12.3/0010-eventlog-thread-id-and-gc-start.patch
           ];
         };
       };

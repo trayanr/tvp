@@ -186,8 +186,9 @@ context.mkSuite {
               threaded-dynamic) flags=(-threaded -dynamic) ;;
               debug-dynamic) flags=(-debug -dynamic) ;;
               threaded-debug-dynamic) flags=(-threaded -debug -dynamic) ;;
-              eventlog) flags=(-eventlog); rts=(-l) ;;
-              threaded-eventlog) flags=(-threaded -eventlog); rts=(-l) ;;
+              # 6.12 leaves TraceFlags.scheduler off unless explicitly requested.
+              eventlog) flags=(-eventlog); rts=(-ls) ;;
+              threaded-eventlog) flags=(-threaded -eventlog); rts=(-ls) ;;
             esac
             printf 'ghc: installed %s/%s consumer %s\n' '${features.profile}' '${integerLibrary}' "$mode" >&2
             ${ghc} +RTS -K50M -RTS --make -O "''${flags[@]}" \
@@ -408,7 +409,7 @@ context.mkSuite {
         )
         (
           cd documentation
-          cp ${../6.10.4/Documented.hs} Documented.hs
+          cp ${./Documented.hs} Documented.hs
           ${package}/${layout.haddock} --version > version.txt
           ${tools.grep}/bin/grep -F 'Haddock version 2.6.1' version.txt >&2
           mkdir html
@@ -416,6 +417,9 @@ context.mkSuite {
           test -s html/Documented.html
           test -s html/haddock.css
           ${tools.grep}/bin/grep -F 'A documented answer' html/Documented.html >&2
+          ${tools.grep}/bin/grep -F 'ID="i:DocumentedClass"' html/Documented.html >&2
+          ${tools.grep}/bin/grep -F 'ID="i:DocumentedValue"' html/Documented.html >&2
+          ${tools.grep}/bin/grep -F 'NAME="v:isJust"' html/Documented.html >&2
         )
         ${
           if features.compilerProfiling then
