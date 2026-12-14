@@ -1,8 +1,10 @@
 # GHC 6.6 source-era installation
 
 The later Cabal/Make source era has its own complete
-[GHC 6.10.4 procedure](README-6.10.4.md) and installed profiles. The constraints
-below apply specifically to GHC 6.6.
+[GHC 6.10.4 procedure](README-6.10.4.md) and
+[GHC 6.12.3 procedure](README-6.12.3.md). The independent
+[GHC 7.4.2 procedure](README-7.4.2.md) describes its twelve candidate profiles
+and pending qualification. The constraints below apply specifically to GHC 6.6.
 
 This complete era procedure ports Andrea Bedini's `ghc66/ghc.nix` from
 `andreabedini/ghc-bootstrap`, pinned at

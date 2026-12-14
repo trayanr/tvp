@@ -174,6 +174,116 @@ let
       };
       releases."6.12.3" = "6cbdbe415011f2c7d15e4d850758d8d393f70617b88cb3237d2c602bb60e5e68";
     }
+    {
+      def = {
+        builder = ./build-7.4.2.nix;
+        deps = {
+          bootGhc = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Build the original GHC7.4.2 stage1/stage2 procedure with the source-built GHC6.12.3 qualified across both integer ABIs and compiler host profiles by signed CI471.";
+          } tvp.packages.ghc_6_12_3;
+          happy = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Strictly regenerate all six authored GHC7.4.2 parsers with Happy1.18.6, qualified by signed CI475 against the unchanged shipped comparison products.";
+          } tvp.packages.happy_1_18_6;
+          alex = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Strictly regenerate all four authored GHC7.4.2 lexers with Alex2.3.5, qualified by signed CI475.";
+          } tvp.packages.alex_2_3_5;
+          gmp = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Retain the pre-GHC8 integer-gmp limb ownership ABI of GMP6.1.2; integer-simple is a separately selectable compiler ABI.";
+          } tvp.packages.gmp_6_1_2;
+          ncurses = tvp.packages.ncurses_6;
+          bfd = tvp.packages.binutils_2;
+          llvm = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "GHC7.4 requires the original LLVM3.0 IR and calling convention10; SDK, GHC IR and installed tools are qualified by signed CI487.";
+          } tvp.packages.llvm_3_0_0;
+        };
+        opts = {
+          profile = "registered";
+          integerLibrary = "integer-gmp";
+          unregisterised = false;
+          debuggedCompiler = true;
+          compilerAssertions = true;
+          referenceRevision = "5ae701d7bc208637aee225dfd11d606718cf218c";
+          referenceSource =
+            (tvp.lib.sources.archive {
+              url = "https://codeload.github.com/andreabedini/ghc-bootstrap/tar.gz/5ae701d7bc208637aee225dfd11d606718cf218c";
+            })
+              {
+                version = "5ae701d7bc208637aee225dfd11d606718cf218c";
+                sha256 = "1161ea13ec299d0e32e606fe0f07be30ad17d4934a0c3125f2b828951ea137aa";
+              };
+          # Original optional repository names from the release's packages file.
+          # Each immutable snapshot predates7.4.2 and fits its bundled Cabal bounds.
+          extraSources = [
+            {
+              name = "dph";
+              revision = "f6d5bc05241da9b12b97b7b457fb157693225b14";
+              src = (tvp.lib.sources.archive { url = "https://codeload.github.com/ghc/packages-dph/tar.gz/f6d5bc05241da9b12b97b7b457fb157693225b14"; }) {
+                version = "f6d5bc05241da9b12b97b7b457fb157693225b14";
+                sha256 = "fc5855a6569dff7d2dfd2604ba648dcc12171a32fc404c811f8fdd9cfbb348d6";
+              };
+            }
+            {
+              name = "random";
+              revision = "2d9439e81640bb0b0eab933354c8f961f34cffa3";
+              src = (tvp.lib.sources.archive { url = "https://codeload.github.com/ghc/packages-random/tar.gz/2d9439e81640bb0b0eab933354c8f961f34cffa3"; }) {
+                version = "2d9439e81640bb0b0eab933354c8f961f34cffa3";
+                sha256 = "9fc26b5f8f61347f5d81730bc7af5c6b039928819f0588230b1dcc2a3d0196ee";
+              };
+            }
+            {
+              name = "primitive";
+              revision = "75c3379b6d76e914cc3c7ffd290b6b1cad7ea3e6";
+              src = (tvp.lib.sources.archive { url = "https://codeload.github.com/ghc/packages-primitive/tar.gz/75c3379b6d76e914cc3c7ffd290b6b1cad7ea3e6"; }) {
+                version = "75c3379b6d76e914cc3c7ffd290b6b1cad7ea3e6";
+                sha256 = "73f3e4426eb73f1d1a5221d2f4df9535f2aab71670b7f5fe77e98c73b36af07c";
+              };
+            }
+            {
+              name = "vector";
+              revision = "e809bf548d6eb03d02e68ec274b74099e933e7d5";
+              src = (tvp.lib.sources.archive { url = "https://codeload.github.com/ghc/packages-vector/tar.gz/e809bf548d6eb03d02e68ec274b74099e933e7d5"; }) {
+                version = "e809bf548d6eb03d02e68ec274b74099e933e7d5";
+                sha256 = "8fc518fb738545dc3633ac66c601e3bf30871cbbd1839db14d54b5c7c1acf74f";
+              };
+            }
+            {
+              name = "parallel";
+              revision = "78b53f40f875cf1e5b8850111df9f6e63a8cb537";
+              src = (tvp.lib.sources.archive { url = "https://codeload.github.com/ghc/packages-parallel/tar.gz/78b53f40f875cf1e5b8850111df9f6e63a8cb537"; }) {
+                version = "78b53f40f875cf1e5b8850111df9f6e63a8cb537";
+                sha256 = "666e3746a198757a124848a3f017fb87e593642221677c5d129d660a2f1c1888";
+              };
+            }
+            {
+              name = "stm";
+              revision = "f3a4ab56195f943e149ccc14fbfe18c00d2fea70";
+              src = (tvp.lib.sources.archive { url = "https://codeload.github.com/ghc/packages-stm/tar.gz/f3a4ab56195f943e149ccc14fbfe18c00d2fea70"; }) {
+                version = "f3a4ab56195f943e149ccc14fbfe18c00d2fea70";
+                sha256 = "3ea09c8c11a7e0ab3d6159ddecceb5a15eb11918b15c2246da0e16c386c96bff";
+              };
+            }
+          ];
+          sourcePatches = [
+            ./patches/7.4.2/0001-modern-gnu-toolchain.patch
+            ./patches/7.4.2/0002-declared-process-shell.patch
+            ./patches/7.4.2/0003-complete-original-build.patch
+            ./patches/7.4.2/0004-declared-bfd-debugging.patch
+            ./patches/7.4.2/0005-shared-provider-linkage.patch
+            ./patches/7.4.2/0006-fork-child-task-synchronization.patch
+            ./patches/7.4.2/0007-integer-simple-shared-symbols.patch
+            ./patches/7.4.2/0008-cmm-way-suffixes.patch
+            ./patches/7.4.2/0009-declared-llvm-tools.patch
+            ./patches/7.4.2/0010-optional-dph-profile-and-link-order.patch
+          ];
+        };
+      };
+      releases."7.4.2" = "f2ee1289a33cc70539287129841acc7eaf16112bb60c59b5a6ee91887bfd836d";
+    }
   ];
   family = tvp.lib.packages.mkFamily {
     inherit pname versionTable;
@@ -210,15 +320,85 @@ let
         base = family.versionTable."6.10.4".def.base;
         versions."6.10.4".opts.profile = "profiled-compiler";
         versions."6.12.3".opts.profile = "profiled-compiler";
+        versions."7.4.2".opts.profile = "profiled-compiler";
       };
       profiles.integerSimple = {
         base = family.versionTable."6.12.3".def.base;
         versions."6.12.3".opts.integerLibrary = "integer-simple";
+        versions."7.4.2".opts.integerLibrary = "integer-simple";
       };
       profiles.profiledCompilerIntegerSimple = {
         base = family.versionTable."6.12.3".def.base;
         versions."6.12.3".opts = {
           profile = "profiled-compiler";
+          integerLibrary = "integer-simple";
+        };
+        versions."7.4.2".opts = {
+          profile = "profiled-compiler";
+          integerLibrary = "integer-simple";
+        };
+      };
+      profiles.dynamicCompiler = {
+        base = family.versionTable."7.4.2".def.base;
+        versions."7.4.2".opts = {
+          profile = "dynamic-compiler";
+          unregisterised = false;
+          integerLibrary = "integer-gmp";
+        };
+      };
+      profiles.dynamicCompilerIntegerSimple = {
+        base = family.versionTable."7.4.2".def.base;
+        versions."7.4.2".opts = {
+          profile = "dynamic-compiler";
+          unregisterised = false;
+          integerLibrary = "integer-simple";
+        };
+      };
+      profiles.unregisterised = {
+        base = family.versionTable."7.4.2".def.base;
+        versions."7.4.2".opts = {
+          profile = "registered";
+          unregisterised = true;
+          integerLibrary = "integer-gmp";
+        };
+      };
+      profiles.unregisterisedIntegerSimple = {
+        base = family.versionTable."7.4.2".def.base;
+        versions."7.4.2".opts = {
+          profile = "registered";
+          unregisterised = true;
+          integerLibrary = "integer-simple";
+        };
+      };
+      profiles.unregisterisedProfiledCompiler = {
+        base = family.versionTable."7.4.2".def.base;
+        versions."7.4.2".opts = {
+          profile = "profiled-compiler";
+          unregisterised = true;
+          integerLibrary = "integer-gmp";
+        };
+      };
+      profiles.unregisterisedProfiledCompilerIntegerSimple = {
+        base = family.versionTable."7.4.2".def.base;
+        versions."7.4.2".opts = {
+          profile = "profiled-compiler";
+          unregisterised = true;
+          integerLibrary = "integer-simple";
+        };
+      };
+      profiles.unregisterisedDynamicCompiler = {
+        base = family.versionTable."7.4.2".def.base;
+        versions."7.4.2".opts = {
+          profile = "dynamic-compiler";
+          unregisterised = true;
+          integerLibrary = "integer-gmp";
+        };
+      };
+      profiles.unregisterisedDynamicCompilerIntegerSimple = {
+        base = family.versionTable."7.4.2".def.base;
+        versions."7.4.2".opts = {
+          profile = "dynamic-compiler";
+          unregisterised = true;
           integerLibrary = "integer-simple";
         };
       };

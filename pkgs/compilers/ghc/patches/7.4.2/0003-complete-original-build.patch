@@ -1,0 +1,45 @@
+GHC7.4.2: install the complete helper interface and preserve recursive Make.
+
+Install built ABI-matched haskeline/mtl/terminfo/utf8-string/xhtml libraries
+and their supported Haddock interfaces.
+Bundled libffi3.0.10 owns a static-and-shared install procedure: bind its
+archiver/indexer, retain the inherited GNU Make jobserver in both phases,
+and keep strict Make shell options out of its Autoconf probes. Bind
+generated ghc-pkg wrappers to the declared Make shell. Vanilla compiler
+libraries and profiled prerequisites are already retained upstream, so
+remove the obsolete force-registration workaround.
+
+--- a/ghc.mk
++++ b/ghc.mk
+@@ -662,2 +662 @@
+-# Don't run Haddock for the package that will not be installed
+-$(foreach p,$(PKGS_THAT_ARE_INTREE_ONLY),$(eval libraries/$p_dist-install_DO_HADDOCK = NO))
++# Helper libraries are installed, so retain their Haddock interfaces too.
+@@ -870,2 +869 @@
+-INSTALLED_PKG_DIRS := $(filter-out $(addprefix libraries/,$(PKGS_THAT_ARE_INTREE_ONLY)),\
+-                                   $(INSTALLED_PKG_DIRS))
++# Install the ABI-matched libraries used by the compiler and helpers.
+--- a/libffi/ghc.mk
++++ b/libffi/ghc.mk
+@@ -74,0 +75 @@
++	    env -u SHELLOPTS \
+@@ -77,0 +79 @@
++	    RANLIB=$(RANLIB) \
+@@ -95 +97 @@
+-	$(MAKE) -C libffi/build MAKEFLAGS=
++	$(MAKE) -C libffi/build
+@@ -99 +101 @@
+-	$(MAKE) -C libffi/build MAKEFLAGS= install
++	$(MAKE) -C libffi/build install
+--- a/utils/ghc-pkg/ghc.mk
++++ b/utils/ghc-pkg/ghc.mk
+@@ -25 +25 @@
+-	echo "#!/bin/sh" >>$@
++	echo "#!$(SHELL)" >>$@
+@@ -39 +39 @@
+-	echo "#!/bin/sh" >>$@
++	echo "#!$(SHELL)" >>$@
+--- a/compiler/ghc.mk
++++ b/compiler/ghc.mk
+@@ -367 +366,0 @@
+-compiler_stage2_CONFIGURE_OPTS += --ghc-pkg-option=--force

@@ -1,0 +1,31 @@
+GHC7.4.2: use the declared shell for process commands and Cabal scripts.
+
+Use GNU libc execvpe on GNU libc, preserving unix timer cleanup and the
+declared-shell fallback on other libc implementations. Cabal1.14 now
+lives under libraries/Cabal/Cabal.
+
+--- a/libraries/process/System/Process/Internals.hs
++++ b/libraries/process/System/Process/Internals.hs
+@@ -453 +453 @@
+-commandToProcess (ShellCommand string) = ("/bin/sh", ["-c", string])
++commandToProcess (ShellCommand string) = ("@TVP_BASH@", ["-c", string])
+--- a/libraries/unix/include/execvpe.h
++++ b/libraries/unix/include/execvpe.h
+@@ -21,0 +22 @@
++#if !defined(__GLIBC__)
+@@ -22,0 +24 @@
++#endif
+--- a/libraries/unix/cbits/execvpe.c
++++ b/libraries/unix/cbits/execvpe.c
+@@ -59,0 +60 @@
++#if !defined(__GLIBC__)
+@@ -136 +137 @@
+-		    (void) execve("/bin/sh", ap, envp);
++		    (void) execve("@TVP_BASH@", ap, envp);
+@@ -160,0 +162 @@
++#endif /* !__GLIBC__ */
+--- a/libraries/Cabal/Cabal/Distribution/Simple/Program/Script.hs
++++ b/libraries/Cabal/Cabal/Distribution/Simple/Program/Script.hs
+@@ -46 +46 @@
+-          [ "#!/bin/sh" ]
++          [ "#!@TVP_BASH@" ]

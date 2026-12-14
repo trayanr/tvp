@@ -1,0 +1,77 @@
+GHC7.4.2: retain independent optional libraries and order DPH TH providers.
+
+The DPH aggregate class includes random, primitive and vector, but these
+three ordinary libraries use no Template Haskell or ANN evaluation. Keep
+them available with profiled compiler hosts; only the eight actual DPH
+packages require the interpreter. Guard their owning parent Make rules
+with the same compatibility gate, avoiding references to excluded package
+outputs. Dynamic compiler hosts load Haskell .so providers for TH and ANN;
+wait for those exact outputs before compiling the dependent DPH modules.
+Static hosts retain the original GHCi aggregate object prerequisites.
+
+Pinned optional source: ghc/packages-dph at
+f6d5bc05241da9b12b97b7b457fb157693225b14 (upstream ghc-7.4 branch).
+
+--- a/ghc.mk
++++ b/ghc.mk
+@@ -329 +329 @@
+-PKGS_THAT_USE_TH := $(PKGS_THAT_ARE_DPH)
++PKGS_THAT_USE_TH := $(filter dph/%,$(PKGS_THAT_ARE_DPH))
+--- a/libraries/dph/ghc.mk
++++ b/libraries/dph/ghc.mk
+@@ -0,0 +1,4 @@
++# Profiled compiler hosts cannot execute the DPH Template Haskell/annotations.
++# The independent random/primitive/vector libraries still build and install.
++ifneq "$(GhcProfiled)" "YES"
++
+@@ -2,0 +7,4 @@
++
++# Dynamic compiler hosts load Haskell shared libraries for TH/annotations.
++# Their prerequisites must wait for those .so outputs, not only vanilla .o.
++DPH_GHCI_LIB_WAY = $(if $(filter YES,$(GhcDynamic)),dyn,GHCI)
+@@ -90,4 +98,4 @@
+-	$$(libraries/dph/dph-base_dist-install_GHCI_LIB) \
+-	$$(libraries/dph/dph-prim-par_dist-install_GHCI_LIB) \
+-	$$(libraries/dph/dph-prim-seq_dist-install_GHCI_LIB) \
+-	$$(libraries/dph/dph-prim-interface_dist-install_GHCI_LIB)
++	$$(libraries/dph/dph-base_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB) \
++	$$(libraries/dph/dph-prim-par_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB) \
++	$$(libraries/dph/dph-prim-seq_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB) \
++	$$(libraries/dph/dph-prim-interface_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB)
+@@ -96,4 +104,4 @@
+-	$$(libraries/dph/dph-base_dist-install_GHCI_LIB) \
+-	$$(libraries/dph/dph-prim-par_dist-install_GHCI_LIB) \
+-	$$(libraries/dph/dph-prim-seq_dist-install_GHCI_LIB) \
+-	$$(libraries/dph/dph-prim-interface_dist-install_GHCI_LIB)
++	$$(libraries/dph/dph-base_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB) \
++	$$(libraries/dph/dph-prim-par_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB) \
++	$$(libraries/dph/dph-prim-seq_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB) \
++	$$(libraries/dph/dph-prim-interface_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB)
+@@ -102,4 +110,4 @@
+-	$$(libraries/dph/dph-base_dist-install_GHCI_LIB) \
+-	$$(libraries/dph/dph-prim-par_dist-install_GHCI_LIB) \
+-	$$(libraries/dph/dph-prim-seq_dist-install_GHCI_LIB) \
+-	$$(libraries/dph/dph-prim-interface_dist-install_GHCI_LIB)
++	$$(libraries/dph/dph-base_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB) \
++	$$(libraries/dph/dph-prim-par_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB) \
++	$$(libraries/dph/dph-prim-seq_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB) \
++	$$(libraries/dph/dph-prim-interface_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB)
+@@ -109,5 +117,5 @@
+-	$$(libraries/dph/dph-base_dist-install_GHCI_LIB) \
+-	$$(libraries/dph/dph-prim-par_dist-install_GHCI_LIB) \
+-	$$(libraries/dph/dph-prim-seq_dist-install_GHCI_LIB) \
+-	$$(libraries/dph/dph-prim-interface_dist-install_GHCI_LIB) \
+-	$$(libraries/dph/dph-lifted-base_dist-install_GHCI_LIB)
++	$$(libraries/dph/dph-base_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB) \
++	$$(libraries/dph/dph-prim-par_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB) \
++	$$(libraries/dph/dph-prim-seq_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB) \
++	$$(libraries/dph/dph-prim-interface_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB) \
++	$$(libraries/dph/dph-lifted-base_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB)
+@@ -115,2 +123,2 @@
+-ifeq "$$(libraries/dph/dph-base_dist-install_GHCI_LIB)" ""
+-$$(error dph_th_deps($1): libraries/dph/dph-base_dist-install_GHCI_LIB not defined!)
++ifeq "$$(libraries/dph/dph-base_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB)" ""
++$$(error dph_th_deps($1): libraries/dph/dph-base_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB not defined!)
+@@ -124,0 +133,2 @@
++
++endif # GhcProfiled != YES

@@ -1,0 +1,25 @@
+GHC7.4.2: link the BFD debugger to all declared native providers.
+
+Binutils2.42 BFD needs libsframe/libiberty and zlib/zstd. Give the BFD
+translation unit its own package identity after RTS configuration removes
+the generic PACKAGE macros. Keep static debug executable linkage explicit.
+
+--- a/compiler/main/DriverPipeline.hs
++++ b/compiler/main/DriverPipeline.hs
+@@ -1718 +1718 @@
+-                        "-lbfd", "-liberty"
++                        "-lbfd", "-lsframe", "-liberty", "-lz", "-lzstd"
+--- a/rts/package.conf.in
++++ b/rts/package.conf.in
+@@ -40 +40 @@
+-			      ,"bfd", "iberty"	/* for debugging */
++			      ,"bfd", "sframe", "iberty", "z", "zstd"	/* for debugging */
+--- a/rts/Printer.c
++++ b/rts/Printer.c
+@@ -793,0 +794,6 @@
++#ifndef PACKAGE
++#define PACKAGE "ghc"
++#endif
++#ifndef PACKAGE_VERSION
++#define PACKAGE_VERSION "7.4.2"
++#endif
