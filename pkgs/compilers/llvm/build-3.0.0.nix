@@ -264,6 +264,13 @@ in
                                'my $' + variable + ' = q{' + value + '};', text, flags=re.M)
           if count != 1:
               raise ValueError(('changed llvm-config source layout', variable, count))
+      # Upstream deliberately leaves SUB_LDFLAGS blank, but SYSTEM_LIBS adds
+      # -lffi. Export its declared non-system provider for real SDK consumers.
+      text, count = re.subn(r'^my \$LDFLAGS\s*=\s*q\{\};$',
+                           'my $LDFLAGS = q{-L${final.libffi}/lib -Wl,-rpath,${final.libffi}/lib};',
+                           text, flags=re.M)
+      if count != 1:
+          raise ValueError(('changed llvm-config linker flag layout', count))
       text = re.sub(r'^#!.*\n', '#!${final.runtime.perl}/bin/perl\n', text, count=1)
       planned.append((path, text, info))
       for path, text, info in planned:

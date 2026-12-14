@@ -5,6 +5,8 @@ let
   llvm = "${package}/bin";
   cfg = "${llvm}/llvm-config";
   pure = ''
+    set -Ex
+    trap 'status=$?; printf "LLVM 3.0 smoke failure: %s (status %s; captured output=%q)\n" "$BASH_COMMAND" "$status" "''${actual-}" >&2; exit "$status"' ERR
     export LC_ALL=C LANG=C TZ=UTC0
     export HOME="$PWD/home"
     mkdir -p "$HOME"
@@ -26,6 +28,9 @@ context.mkSuite {
         case " $cxxflags " in *" -std=${spec.cxxStandard} "*) ;; *) exit 1 ;; esac
         cflags=$(${cfg} --cflags)
         case " $cflags " in *" -std=${spec.cxxStandard} "*) exit 1 ;; esac
+        ldflags=$(${cfg} --ldflags)
+        case " $ldflags " in *" -L${spec.libffi}/lib "*) ;; *) exit 1 ;; esac
+        case " $ldflags " in *" -Wl,-rpath,${spec.libffi}/lib "*) ;; *) exit 1 ;; esac
         case "$(${cfg} --host-target)" in x86_64-*-linux-gnu) ;; *) exit 1 ;; esac
         targets="$(${cfg} --targets-built)"
         for target in ${builtins.concatStringsSep " " spec.installedInterface.targetNames}; do
@@ -42,7 +47,13 @@ context.mkSuite {
         test -s '${package}/lib/LLVMgold.so'
         test -s '${package}/lib/libLTO.so'
         for program in llvm-as llvm-dis opt llc lli; do
-          ${tools.coreutils}/bin/timeout 30 '${llvm}/'"$program" --version > version.txt
+          # LLVM 3.0's original VersionPrinter deliberately exits 1.
+          if ${tools.coreutils}/bin/timeout 30 '${llvm}/'"$program" --version > version.txt; then
+            status=0
+          else
+            status=$?
+          fi
+          test "$status" = 1
           ${tools.grep}/bin/grep -F 'LLVM version 3.0' version.txt >&2
         done
         test -s '${package}/share/man/man1/llvm-config.1'
