@@ -133,6 +133,14 @@ APIs live in libc; empty compatibility archives do not imply unversioned
 shared libraries for the interpreter to load. Authored and shipped configure
 logic agree. The installed Template Haskell check imports Unix and executes
 `getProcessID` during compilation, alongside the existing DPH annotation checks.
+The interface check also rejects stale `rt`/`dl` metadata against the declared
+glibc provider. The release's explicit `sourcePatches` selection includes both
+the Unix probe and RTS link-path patches; setting builder defaults alone does
+not replace an explicit recipe selection.
+
+Haddock 2.11 puts instance tables under `section.i:Class` and `section.i:Type`
+anchors. Its installed tooling check verifies those actual instance sections,
+the documented answer and the re-exported value anchor with bounded execution.
 
 The Integer archive interface check uses GHC7.4's profiling-only LDV `era`
 reference: `CCCS` is now a capability register field, not a required global

@@ -279,6 +279,8 @@ let
             ./patches/7.4.2/0008-cmm-way-suffixes.patch
             ./patches/7.4.2/0009-declared-llvm-tools.patch
             ./patches/7.4.2/0010-optional-dph-profile-and-link-order.patch
+            ./patches/7.4.2/0011-unix-libc-first-dlopen-shm.patch
+            ./patches/7.4.2/0012-rts-bundled-libffi-link-path.patch
           ];
         };
       };

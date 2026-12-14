@@ -85,6 +85,13 @@ context.mkSuite {
         ${tools.grep}/bin/grep -E 'NEEDED.*libffi[.]so[.]5' rts-shared-needed.txt >&2
         ${ghcPkg} field rts ld-options > rts-ld-options.txt
         ${tools.grep}/bin/grep -F -- "-Wl,-rpath-link,$top" rts-ld-options.txt >&2
+        # This procedure's declared glibc provides these APIs in libc. Stale
+        # compatibility-library names make GHCi/TH search for absent rt/dl DSOs.
+        ${ghcPkg} field unix extra-libraries > unix-libraries.txt
+        if ${tools.grep}/bin/grep -E '(^|[[:space:]])(rt|dl)([[:space:]]|$)' unix-libraries.txt; then
+          printf '%s\n' 'Unix metadata requests obsolete rt/dl compatibility libraries.' >&2
+          exit 1
+        fi
         ${ghcPkg} field '${integerLibrary}' extra-libraries > integer-libraries.txt
         ${
           if integerLibrary == "integer-gmp" then
@@ -490,7 +497,7 @@ context.mkSuite {
         (
           cd documentation
           cp ${./Documented.hs} Documented.hs
-          ${package}/${layout.haddock} --version > version.txt
+          bounded ${package}/${layout.haddock} --version > version.txt
           ${tools.grep}/bin/grep -F 'Haddock version 2.11.0' version.txt >&2
           mkdir html
           GHCRTS=-K50M bounded ${package}/${layout.haddock} --html \
@@ -499,8 +506,10 @@ context.mkSuite {
           test -s html/ocean.css
           test -s html/haddock-util.js
           ${tools.grep}/bin/grep -F 'A documented answer' html/Documented.html >&2
-          ${tools.grep}/bin/grep -F 'id="i:DocumentedClass"' html/Documented.html >&2
-          ${tools.grep}/bin/grep -F 'id="i:DocumentedValue"' html/Documented.html >&2
+          # Haddock2.11 prefixes each nonempty instance table's id with
+          # "section."; its separate collapse control uses "control.".
+          ${tools.grep}/bin/grep -F 'id="section.i:DocumentedClass"' html/Documented.html >&2
+          ${tools.grep}/bin/grep -F 'id="section.i:DocumentedValue"' html/Documented.html >&2
           ${tools.grep}/bin/grep -F 'name="v:isJust"' html/Documented.html >&2
         )
         ${
