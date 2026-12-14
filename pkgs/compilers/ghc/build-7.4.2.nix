@@ -28,6 +28,8 @@
     ./patches/7.4.2/0008-cmm-way-suffixes.patch
     ./patches/7.4.2/0009-declared-llvm-tools.patch
     ./patches/7.4.2/0010-optional-dph-profile-and-link-order.patch
+    ./patches/7.4.2/0011-unix-libc-first-dlopen-shm.patch
+    ./patches/7.4.2/0012-rts-bundled-libffi-link-path.patch
   ],
   profile ? "registered",
   integerLibrary ? "integer-gmp",
@@ -405,7 +407,8 @@ assert builtins.elem integerLibrary [
         libffi/ghc.mk rts/ghc.mk driver/split/ghc-split.lprl \
         compiler/main/DynFlags.hs compiler/main/DriverPipeline.hs includes/Rts.h \
         libraries/process/System/Process/Internals.hs libraries/unix/include/execvpe.h \
-        libraries/unix/cbits/execvpe.c rts/package.conf.in rules/build-package-way.mk > configured-inputs.sha256
+        libraries/unix/cbits/execvpe.c libraries/unix/configure.ac libraries/unix/configure \
+        rts/package.conf.in rules/build-package-way.mk > configured-inputs.sha256
     '')
     (command "ghc.build-configuration" ''
       cat > mk/build.mk <<'BUILD'

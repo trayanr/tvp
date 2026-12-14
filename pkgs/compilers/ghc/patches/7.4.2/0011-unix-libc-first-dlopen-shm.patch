@@ -1,0 +1,140 @@
+GHC7.4.2 unix: probe libc before compatibility rt/dl libraries.
+
+Modern glibc provides shm_open/shm_unlink and dlopen in libc. Its empty
+librt.a/libdl.a compatibility archives make AC_CHECK_LIB succeed, but it
+intentionally supplies no unversioned librt.so/libdl.so for GHCi to load.
+Search the active provider first and record rt/dl only when actually required,
+preserving older-libc fallback and both shared-memory feature checks.
+Keep the authored and shipped Autoconf2.65 configure logic in agreement.
+
+--- a/libraries/unix/configure.ac
++++ b/libraries/unix/configure.ac
+@@ -38,3 +38,5 @@
+-AC_CHECK_LIB(rt, shm_open, [EXTRA_LIBS="$EXTRA_LIBS rt" CFLAGS="$CFLAGS -lrt"])
+-
+-# needs -lrt on linux
++AC_SEARCH_LIBS(shm_open, rt,
++    [AS_IF([test "$ac_cv_search_shm_open" != "none required"],
++        [EXTRA_LIBS="$EXTRA_LIBS rt" CFLAGS="$CFLAGS -lrt"])])
++
++# Check both shared-memory functions with the selected provider.
+@@ -204 +206,3 @@
+-AC_CHECK_LIB(dl, dlopen, [EXTRA_LIBS="$EXTRA_LIBS dl"])
++AC_SEARCH_LIBS(dlopen, dl,
++    [AS_IF([test "$ac_cv_search_dlopen" != "none required"],
++        [EXTRA_LIBS="$EXTRA_LIBS dl"])])
+--- a/libraries/unix/configure
++++ b/libraries/unix/configure
+@@ -3921,3 +3921,3 @@
+-{ $as_echo "$as_me:${as_lineno-$LINENO}: checking for shm_open in -lrt" >&5
+-$as_echo_n "checking for shm_open in -lrt... " >&6; }
+-if test "${ac_cv_lib_rt_shm_open+set}" = set; then :
++{ $as_echo "$as_me:${as_lineno-$LINENO}: checking for library containing shm_open" >&5
++$as_echo_n "checking for library containing shm_open... " >&6; }
++if test "${ac_cv_search_shm_open+set}" = set; then :
+@@ -3926,2 +3926 @@
+-  ac_check_lib_save_LIBS=$LIBS
+-LIBS="-lrt  $LIBS"
++  ac_func_search_save_LIBS=$LIBS
+@@ -3946,4 +3945,9 @@
+-if ac_fn_c_try_link "$LINENO"; then :
+-  ac_cv_lib_rt_shm_open=yes
+-else
+-  ac_cv_lib_rt_shm_open=no
++for ac_lib in '' rt; do
++  if test -z "$ac_lib"; then
++    ac_res="none required"
++  else
++    ac_res=-l$ac_lib
++    LIBS="-l$ac_lib  $ac_func_search_save_LIBS"
++  fi
++  if ac_fn_c_try_link "$LINENO"; then :
++  ac_cv_search_shm_open=$ac_res
+@@ -3952,6 +3956,19 @@
+-    conftest$ac_exeext conftest.$ac_ext
+-LIBS=$ac_check_lib_save_LIBS
+-fi
+-{ $as_echo "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_rt_shm_open" >&5
+-$as_echo "$ac_cv_lib_rt_shm_open" >&6; }
+-if test "x$ac_cv_lib_rt_shm_open" = x""yes; then :
++    conftest$ac_exeext
++  if test "${ac_cv_search_shm_open+set}" = set; then :
++  break
++fi
++done
++if test "${ac_cv_search_shm_open+set}" = set; then :
++
++else
++  ac_cv_search_shm_open=no
++fi
++rm conftest.$ac_ext
++LIBS=$ac_func_search_save_LIBS
++fi
++{ $as_echo "$as_me:${as_lineno-$LINENO}: result: $ac_cv_search_shm_open" >&5
++$as_echo "$ac_cv_search_shm_open" >&6; }
++ac_res=$ac_cv_search_shm_open
++if test "$ac_res" != no; then :
++  test "$ac_res" = "none required" || LIBS="$ac_res $LIBS"
++  if test "$ac_cv_search_shm_open" != "none required"; then :
+@@ -3960,3 +3977,4 @@
+-
+-
+-# needs -lrt on linux
++fi
++
++
++# Check both shared-memory functions with the selected provider.
+@@ -4393,3 +4411,3 @@
+-{ $as_echo "$as_me:${as_lineno-$LINENO}: checking for dlopen in -ldl" >&5
+-$as_echo_n "checking for dlopen in -ldl... " >&6; }
+-if test "${ac_cv_lib_dl_dlopen+set}" = set; then :
++{ $as_echo "$as_me:${as_lineno-$LINENO}: checking for library containing dlopen" >&5
++$as_echo_n "checking for library containing dlopen... " >&6; }
++if test "${ac_cv_search_dlopen+set}" = set; then :
+@@ -4398,2 +4416 @@
+-  ac_check_lib_save_LIBS=$LIBS
+-LIBS="-ldl  $LIBS"
++  ac_func_search_save_LIBS=$LIBS
+@@ -4418,4 +4435,9 @@
+-if ac_fn_c_try_link "$LINENO"; then :
+-  ac_cv_lib_dl_dlopen=yes
+-else
+-  ac_cv_lib_dl_dlopen=no
++for ac_lib in '' dl; do
++  if test -z "$ac_lib"; then
++    ac_res="none required"
++  else
++    ac_res=-l$ac_lib
++    LIBS="-l$ac_lib  $ac_func_search_save_LIBS"
++  fi
++  if ac_fn_c_try_link "$LINENO"; then :
++  ac_cv_search_dlopen=$ac_res
+@@ -4424,6 +4446,19 @@
+-    conftest$ac_exeext conftest.$ac_ext
+-LIBS=$ac_check_lib_save_LIBS
+-fi
+-{ $as_echo "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_dl_dlopen" >&5
+-$as_echo "$ac_cv_lib_dl_dlopen" >&6; }
+-if test "x$ac_cv_lib_dl_dlopen" = x""yes; then :
++    conftest$ac_exeext
++  if test "${ac_cv_search_dlopen+set}" = set; then :
++  break
++fi
++done
++if test "${ac_cv_search_dlopen+set}" = set; then :
++
++else
++  ac_cv_search_dlopen=no
++fi
++rm conftest.$ac_ext
++LIBS=$ac_func_search_save_LIBS
++fi
++{ $as_echo "$as_me:${as_lineno-$LINENO}: result: $ac_cv_search_dlopen" >&5
++$as_echo "$ac_cv_search_dlopen" >&6; }
++ac_res=$ac_cv_search_dlopen
++if test "$ac_res" != no; then :
++  test "$ac_res" = "none required" || LIBS="$ac_res $LIBS"
++  if test "$ac_cv_search_dlopen" != "none required"; then :
+@@ -4432 +4467 @@
+-
++fi

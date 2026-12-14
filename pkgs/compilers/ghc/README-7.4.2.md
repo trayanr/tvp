@@ -119,6 +119,28 @@ compiler and new tools support this runtime environment; library HTML stays
 enabled. The installed Haddock check combines that runtime budget with valid
 `--optghc` flags and retains its generated-document assertions.
 
+Bundled libffi3.0.10 is installed with SONAME `libffi.so.5`, and the shared
+RTS records that dependency. Its package metadata supplies the GNU/Linux
+linker's `-rpath-link` directory for both the in-place RTS and installed RTS.
+This resolves indirect libffi references under the declared driver's explicit
+sysroot without adding an unavailable installed static libffi archive.
+Installed checks retain dynamic consumer linking and assert the RTS metadata,
+SONAME dependency and bundled provider.
+
+Unix2.5.1.1 probes `shm_open` and `dlopen` in libc first, retaining separate
+`rt`/`dl` fallback libraries when required. On the declared glibc2.39 those
+APIs live in libc; empty compatibility archives do not imply unversioned
+shared libraries for the interpreter to load. Authored and shipped configure
+logic agree. The installed Template Haskell check imports Unix and executes
+`getProcessID` during compilation, alongside the existing DPH annotation checks.
+
+The Integer archive interface check uses GHC7.4's profiling-only LDV `era`
+reference: `CCCS` is now a capability register field, not a required global
+symbol. Runtime profiling checks remain enabled. The LLVM3.0 version check
+requires its original exit1 and lowercase output, matching the independently
+qualified LLVM suite; real LLVM compilation, retained IR and execution remain
+mandatory.
+
 ## Optional library source ownership
 
 The main release archive omits

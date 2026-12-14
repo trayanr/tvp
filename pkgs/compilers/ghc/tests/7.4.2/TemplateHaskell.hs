@@ -1,8 +1,13 @@
 module Main where
 
-import Language.Haskell.TH (integerL, litE)
+import Language.Haskell.TH (integerL, litE, runIO)
+import System.Posix.Process (getProcessID)
 
 answer :: Integer
-answer = $(litE (integerL 42))
+-- Loading Unix during annotation/TH evaluation must use its actual native
+-- providers, including when shm_open/dlopen live in the declared libc.
+answer = $(do process <- runIO getProcessID
+              if process > 0 then litE (integerL 42)
+                else fail "Unix getProcessID during Template Haskell")
 
 main = print answer

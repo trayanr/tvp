@@ -78,6 +78,13 @@ context.mkSuite {
         ${tools.grep}/bin/grep -F '${spec.ncurses}/lib' terminal-dirs.txt >&2
         ${ghcPkg} field terminfo ld-options > terminal-ld-options.txt
         ${tools.grep}/bin/grep -F -- '-Wl,-rpath,${spec.ncurses}/lib' terminal-ld-options.txt >&2
+        # Bundled libffi is a transitive ELF dependency of the shared RTS.
+        # GNU ld's explicit-sysroot lookup needs its owned package directory.
+        test -s "$top/libffi.so.5"
+        ${tools.binutils}/bin/readelf -d "$top/libHSrts-ghc7.4.2.so" > rts-shared-needed.txt
+        ${tools.grep}/bin/grep -E 'NEEDED.*libffi[.]so[.]5' rts-shared-needed.txt >&2
+        ${ghcPkg} field rts ld-options > rts-ld-options.txt
+        ${tools.grep}/bin/grep -F -- "-Wl,-rpath-link,$top" rts-ld-options.txt >&2
         ${ghcPkg} field '${integerLibrary}' extra-libraries > integer-libraries.txt
         ${
           if integerLibrary == "integer-gmp" then
@@ -87,12 +94,14 @@ context.mkSuite {
               ${tools.grep}/bin/grep -F '${spec.gmp}/lib' integer-dirs.txt >&2
               integerArchive="$top/integer-gmp-0.4.0.0/libHSinteger-gmp-0.4.0.0"
               ${tools.binutils}/bin/nm --undefined-only "$integerArchive.a" > integer-vanilla-imports.txt
-              if ${tools.grep}/bin/grep -E '[[:space:]]U[[:space:]]CCCS$' integer-vanilla-imports.txt; then
+              # GHC7.4's CCCS is a capability register field. Profiling
+              # headers instead expose the LDV era reference in this archive.
+              if ${tools.grep}/bin/grep -E '[[:space:]]U[[:space:]]era$' integer-vanilla-imports.txt; then
                 printf '%s\n' 'GHC vanilla Integer archive contains profiling-only RTS references' >&2
                 exit 1
               fi
               ${tools.binutils}/bin/nm --undefined-only "''${integerArchive}_p.a" > integer-profiling-imports.txt
-              ${tools.grep}/bin/grep -E '[[:space:]]U[[:space:]]CCCS$' integer-profiling-imports.txt >&2
+              ${tools.grep}/bin/grep -E '[[:space:]]U[[:space:]]era$' integer-profiling-imports.txt >&2
             ''
           else
             ''
@@ -392,8 +401,15 @@ context.mkSuite {
           cp ${./Backend.hs} Main.hs
           test -x ${spec.llvm}/bin/opt
           test -x ${spec.llvm}/bin/llc
-          ${spec.llvm}/bin/opt --version > llvm-version.txt
-          ${tools.grep}/bin/grep -F 'LLVM version 3.0' llvm-version.txt >&2
+          # LLVM3.0's original VersionPrinter deliberately exits1, as the
+          # qualified LLVM interface check also requires.
+          if ${tools.coreutils}/bin/timeout 30 ${spec.llvm}/bin/opt --version > llvm-version.txt; then
+            status=0
+          else
+            status=$?
+          fi
+          test "$status" = 1
+          ${tools.grep}/bin/grep -F 'llvm version 3.0' llvm-version.txt >&2
           # Compile an actual Haskell module through the selected LLVM 3.0
           # optimizer and code generator; inspect the retained IR as well.
           ${tools.coreutils}/bin/timeout --kill-after=5s 300s \
@@ -453,8 +469,8 @@ context.mkSuite {
               (
                 cd template-haskell
                 cp ${./TemplateHaskell.hs} Main.hs
-                ${ghc} +RTS -K50M -RTS --make -XTemplateHaskell \
-                  -package base-4.5.1.0 -package template-haskell Main.hs -o th >&2
+                bounded ${ghc} +RTS -K50M -RTS --make -XTemplateHaskell \
+                  -package base-4.5.1.0 -package template-haskell -package unix Main.hs -o th >&2
                 test "$(bounded ./th)" = 42
               )
             ''
