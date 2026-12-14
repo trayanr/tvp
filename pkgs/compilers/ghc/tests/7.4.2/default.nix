@@ -56,11 +56,16 @@ context.mkSuite {
           Cabal-1.14.0 hpc-0.5.1.1 extensible-exceptions-0.1.1.4 \
           binary-0.5.1.0 bin-package-db-0.0.0.0 mtl-1.1.1.1 \
           utf8-string-0.3.8 terminfo-0.3.2.3 haskeline-0.6.4.0 time-1.4 xhtml-3000.2.0.4 \
-          vector-0.9.1 primitive-0.4.0.1 random-1.0.1.1 parallel-3.2.0.2 stm-2.3 \
+          ${if features.vector then "vector-0.9.1" else ""} primitive-0.4.0.1 random-1.0.1.1 parallel-3.2.0.2 stm-2.3 \
           ${builtins.concatStringsSep " " (if features.dataParallel then dphPackageIds else [ ])}; do
           ${ghcPkg} --simple-output list "$packageId" > package-version.txt
           ${tools.grep}/bin/grep -E "(^| )$packageId( |$)" package-version.txt >&2
         done
+        ${if features.vector then "" else ''
+          # A profiled compiler cannot evaluate vector's upstream annotation.
+          ${ghcPkg} --simple-output list vector > excluded-vector.txt
+          test -z "$(cat excluded-vector.txt)"
+        ''}
         ${ghcPkg} --simple-output list '${
           if integerLibrary == "integer-simple" then "integer-gmp" else "integer-simple"
         }' > other-integer.txt
@@ -205,7 +210,7 @@ context.mkSuite {
             printf 'ghc: installed %s/%s consumer %s\n' '${features.profile}' '${integerLibrary}' "$mode" >&2
             ${ghc} +RTS -K50M -RTS --make -O -rtsopts "''${flags[@]}" \
               -hide-all-packages -package base-4.5.1.0 -package array -package bytestring \
-              -package random -package primitive -package vector -package parallel -package stm \
+              -package random -package primitive ${if features.vector then "-DTVP_GHC_VECTOR -package vector" else ""} -package parallel -package stm \
               -package containers -package deepseq -package filepath -package directory \
               -package process -package old-locale -package old-time -package pretty \
               -package extensible-exceptions -package unix -package mtl \
@@ -472,7 +477,8 @@ context.mkSuite {
           ${package}/${layout.haddock} --version > version.txt
           ${tools.grep}/bin/grep -F 'Haddock version 2.11.0' version.txt >&2
           mkdir html
-          bounded ${package}/${layout.haddock} --html -o html Documented.hs >&2
+          GHCRTS=-K50M bounded ${package}/${layout.haddock} --html \
+            --optghc=-H32m --optghc=-optc-std=gnu89 -o html Documented.hs >&2
           test -s html/Documented.html
           test -s html/ocean.css
           test -s html/haddock-util.js

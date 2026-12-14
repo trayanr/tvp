@@ -177,9 +177,11 @@ assert builtins.elem integerLibrary [
     parallelArrays = true;
     dataParallel = !profiledCompiler;
     dataParallelHaskell = !profiledCompiler;
-    dataParallelRestriction = "The eight actual DPH packages require stage2 Template Haskell and cannot run in the profiled compiler host ABI. Independent random/primitive/vector libraries remain available in all profiles.";
+    dataParallelRestriction = "The eight DPH packages require stage2 Template Haskell and cannot run in the profiled compiler host ABI. Independent random/primitive libraries remain available in all profiles.";
     dphBackends = lib.optionals (!profiledCompiler) [ "sequential" "parallel" "lifted-boxed" "lifted-copy" "lifted-vseg" ];
-    vectorChecks = { bounds = true; unsafe = true; internal = true; };
+    vector = !profiledCompiler;
+    vectorRestriction = "Pinned vector 0.9.1 evaluates ANN type SPEC ForceSpecConstr (Monadic.hs:104). TcAnnotations requires GHCi, which the profiled compiler host ABI cannot provide. Its source annotation is preserved; ordinary/dynamic hosts retain vector in every library way.";
+    vectorChecks = lib.optionalAttrs (!profiledCompiler) { bounds = true; unsafe = true; internal = true; };
     dphDTrace = false;
     dphDTraceRestriction = "Pinned upstream DPH DTrace Cabal flag is unwired; its tracing Makefile builds only a Darwin dylib with install_name_tool, and Linux trace callbacks are not supplied. Ordinary vectorised/parallel interfaces remain enabled.";
     bundledLibffi = "3.0.10";
@@ -228,7 +230,8 @@ assert builtins.elem integerLibrary [
       "haskeline"
       "ghc"
       "rts"
-    ] ++ [ "parallel" "stm" "random" "primitive" "vector" ] ++ lib.optionals (!profiledCompiler) [
+    ] ++ [ "parallel" "stm" "random" "primitive" ] ++ lib.optionals (!profiledCompiler) [
+      "vector"
       "dph-base" "dph-prim-interface" "dph-prim-seq" "dph-prim-par"
       "dph-lifted-base" "dph-lifted-boxed" "dph-lifted-copy" "dph-lifted-vseg"
     ];
@@ -433,7 +436,7 @@ assert builtins.elem integerLibrary [
       SRC_CC_OPTS += ${cflags}
       # Each package owns its language extensions. In particular, XHTML's
       # infix attribute operator must retain its Haskell98 parsing rules.
-      SRC_HC_OPTS += ${hcflags} +RTS -K50M -RTS
+      SRC_HC_OPTS += ${hcflags}
       SRC_LD_OPTS += ${libraryFlags}
       rts_dist_debug_dyn_LD_OPTS += -lbfd -lsframe -liberty -lz -lzstd
       rts_dist_thr_debug_dyn_LD_OPTS += -lbfd -lsframe -liberty -lz -lzstd
@@ -493,6 +496,11 @@ assert builtins.elem integerLibrary [
     (command "ghc.original-build" ''
       export LC_ALL=C LANG=C TZ=UTC0 TMPDIR="$PWD/compiler-tmp"
       export CONFIG_SHELL=${final.runtime.shell}/bin/bash SHELL=${final.runtime.shell}/bin/bash
+      # Runtime stack limits belong to the invoked tools, not HC options:
+      # rules/haddock.mk forwards HC options to Haddock's GHC API parser.
+      # The boot compiler supports GHCRTS; package-config.mk enables RTS
+      # options for the new stage1/stage2 tools, including Haddock.
+      export GHCRTS=-K50M
       checked() {
         name=$1; shift
         set +e

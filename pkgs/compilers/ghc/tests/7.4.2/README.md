@@ -14,9 +14,12 @@ normal/profiled/dynamic compiler hosts, and the two separate Integer ABIs.
 The builder's source-derived feature metadata selects supported operations:
 unregisterised outputs use actual C code generation, without NCG, SMP or split
 objects; profiled compiler hosts omit the incompatible interpreter/TH/DPH
-execution, while retaining profiled libraries and programs. Independent random,
-primitive, vector, parallel and STM libraries are installed and exercised in
-every profile, including profiled compiler hosts. Dynamic compiler
+execution, while retaining profiled libraries and programs. vector's upstream
+`ANN type SPEC ForceSpecConstr` also requires the interpreter: its boxed,
+unboxed, primitive and storable checks remain enabled in every runtime mode
+on the eight ordinary/dynamic hosts, with absence asserted on the four
+profiled hosts. random, primitive, parallel and STM remain installed and
+exercised in every profile. Dynamic compiler
 hosts exercise their shared GHC API and ordinary interpreted modules, rather
 than claiming unrestricted loading of user `-dynamic` object files.
 
@@ -34,11 +37,11 @@ Source contracts audited in the official
 | Cabal, process, Unix, mtl, dates and generic data | The corresponding bundled interfaces. `Data.Data` supplies the generic constructor API; the separately distributed `syb` package is no longer in this source manifest. UTC dates and locale are explicit. Source-era base 4.5 replaces the discontinued bundled base-3 compatibility layer. |
 | Binary/package database serialization | `libraries/binary`, `libraries/bin-package-db`. The installed serializer's parameter remains `InstalledPackageInfo_ String`; the bundled Cabal module-name wrapper does not supply a Binary instance. |
 | Hoopl and language compatibility packages | Hoopl's exposed unique supply and unique-map operations are exercised together. Separate invocations expose only Haskell98 or Haskell2010 to avoid ambiguous Prelude wrappers. |
-| Independent optional libraries in every runtime mode | random 1.0.1.1 uses a deterministic fixed-range generator; primitive 0.4.0.1 writes, reads, freezes and indexes real byte arrays; vector 0.9.1 exercises boxed, unboxed, primitive and storable vectors. parallel 3.2.0.2 evaluates an actual strategy; STM 2.3 checks transactional reads/writes, retry/orElse rollback and a concurrent handoff. These sources contain no TH, so the builder narrows the upstream coarse DPH gate to the eight actual DPH libraries. |
+| Optional libraries in every compatible runtime mode | random 1.0.1.1 uses a deterministic fixed-range generator; primitive 0.4.0.1 writes, reads, freezes and indexes real byte arrays; both remain in every host profile. vector 0.9.1 exercises boxed, unboxed, primitive and storable vectors on ordinary/dynamic hosts; its upstream ANN pragma requires GHCi and is incompatible with profiled hosts. parallel 3.2.0.2 evaluates an actual strategy; STM 2.3 checks transactional reads/writes, retry/orElse rollback and a concurrent handoff on all profiles. |
 | Real code generation | `compiler/main/DynFlags.hs`, `DriverPipeline.hs`, `docs/users_guide/codegens.xml`. Registered builds use NCG/split objects; `-fvia-C` is a no-op in this source era. Unregisterised builds retain and inspect their actual C output. Every output compiles and runs a real `-fllvm` consumer using explicitly declared LLVM 3.0 `opt` and `llc`, and retains its generated LLVM IR. |
 | Cabal registration scripts | Cabal 1.14.0 `Distribution.Simple.Program.Run` and `.Script`. The generated script must use the declared runtime shell and preserve quoted arguments, environment, cwd and piped input when executed with an empty tool path. |
 | Installed tools and interpreter | GHC API target/module lookup, hsc2hs C ABI constants, real foreign callback, BFD symbol identity where enabled, runghc, GHCi breakpoint/continue, TH evaluation, HPC coverage, and profiled compiler execution. |
-| Haddock 2.11.0 | `utils/haddock/src/Haddock/Backends/Xhtml`. The installed default Ocean theme and JavaScript are required. Generated XHTML must contain documentation, the local class/type instance sections, and the globally re-exported function anchor, including when host interpretation is disabled. |
+| Haddock 2.11.0 | `utils/haddock/src/Haddock/Backends/Xhtml`. The installed default Ocean theme and JavaScript are required. The invocation keeps the runtime stack budget in `GHCRTS` while passing valid compiler flags through `--optghc`. Generated XHTML must contain documentation, the local class/type instance sections, and the globally re-exported function anchor, including when host interpretation is disabled. |
 | Strict generated-source agreement | Six Happy 1.18.6 parsers and four Alex 2.3.5 lexers, including the new `Haddock/{Lex,Parse}` paths. Comparison removes blank/location lines only and requires all ten products to agree. No older-era EOF comparison patch is applied without evidence of an actual source delta. |
 
 DPH's eight-library group and random/primitive/vector sources are optional
@@ -59,9 +62,10 @@ Installed checks exercise both sequential/parallel primitive arrays, the boxed
 reference implementation's supported unvectorised API, and real vectorisation
 against both copy/vseg lifted implementations. This release removed the old
 `-fdph-seq/-fdph-par` switches; explicit package selection follows its upstream
-examples. The profiled-host TH restriction applies to the actual DPH packages
-through `PKGS_THAT_USE_TH`, rather than the independent libraries or a
-build-volume exception.
+examples. The profiled-host interpreter restriction applies to the eight DPH
+packages and vector through `PKGS_THAT_USE_TH`. vector's original annotation
+is retained; its absence is a verified host-ABI constraint, not a build-volume
+exception. random and primitive remain outside that gate.
 
 Source review and rendering do not establish that the outputs pass. Only the
 exact candidate's automatic CI results provide that evidence.

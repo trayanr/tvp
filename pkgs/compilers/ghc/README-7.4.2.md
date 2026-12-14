@@ -63,6 +63,8 @@ replace user-program profiling, debug or eventlog libraries.
 | Compatible debug, profiling and dynamic RTS ways | Enabled | Enabled without threaded ways |
 | Eventlog and ticky instrumentation | Enabled through compatible RTS selections | Enabled through compatible RTS selections |
 | DPH libraries and vectoriser | Enabled with ordinary/dynamic hosts | Enabled with ordinary/dynamic hosts |
+| vector library and all three check flags | Enabled with ordinary/dynamic hosts | Enabled with ordinary/dynamic hosts |
+| random and primitive libraries | Enabled with all three host choices | Enabled with all three host choices |
 | parallel and STM libraries | Enabled with all three host choices | Enabled with all three host choices |
 | FFI/callbacks, hsc2hs, runghc, HPC, GHC API and package manager | Enabled | Enabled |
 | Haddock and compatible library HTML | Enabled | Enabled |
@@ -74,9 +76,15 @@ debugger needs its explicit `GhciWithDebugger=YES` switch. A registered
 `-fvia-C` is deprecated and ignored in this era; it is not evidence that the
 registered output has a working C backend (`DynFlags.hs:1680–1681,2378–2385`).
 
-Profiled compiler hosts exclude GHCi, TH execution, the interpreter debugger
-and DPH. Upstream `ghc.mk:326–329,380–387` explicitly omits TH-dependent DPH
-packages for `GhcProfiled=YES`. Its profiled RTS adds `StgProfInfo` to the info
+Profiled compiler hosts exclude GHCi, TH execution, the interpreter debugger,
+DPH and vector. Upstream `ghc.mk:326–329,380–387` omits interpreter-dependent
+packages for `GhcProfiled=YES`. vector 0.9.1 evaluates
+`ANN type SPEC ForceSpecConstr` in `Data/Vector/Fusion/Stream/Monadic.hs:104`;
+`compiler/typecheck/TcAnnotations.lhs:29–32` requires GHCi for that evaluation.
+The upstream annotation remains intact. random and primitive have no such
+dependency and remain enabled in every profile. This restriction applies
+to all four profiled-host selections, not profiled user programs built with
+ordinary/dynamic hosts. The profiled RTS adds `StgProfInfo` to the info
 table, while `ByteCodeItbls.lhs:315–395` constructs the normal layout. Ordinary
 profiled user programs remain supported. Dynamic hosts retain the interpreter:
 `compiler/ghc.mk:312–320` enables shared GHC libraries and keeps their CAFs;
@@ -103,6 +111,13 @@ The compiler and regenerated grammars enable `BangPatterns` in their own
 scope. Enabling it globally changes XHTML's `!` attribute operator parsing;
 the installed consumer suite checks that operator and rendered attributes
 across the enabled library/RTS ways.
+
+The build's `-K50M` runtime stack budget is passed through `GHCRTS`, not
+`SRC_HC_OPTS`. `rules/haddock.mk:57` forwards HC options to Haddock's GHC API
+parser, where executable-startup `+RTS` arguments are invalid. The boot
+compiler and new tools support this runtime environment; library HTML stays
+enabled. The installed Haddock check combines that runtime budget with valid
+`--optghc` flags and retains its generated-document assertions.
 
 ## Optional library source ownership
 
@@ -144,7 +159,9 @@ SMP execution is excluded there.
 manifest; there is no `BUILD_DPH` toggle. Each added package receives the
 original `boot` script's package Make stanzas. DPH's own `ghc.mk` retains its
 TH/annotation dependencies and way-specific object ordering. vector's
-compatible `BoundsChecks`, `UnsafeChecks` and `InternalChecks` are all enabled.
+compatible `BoundsChecks`, `UnsafeChecks` and `InternalChecks` are all enabled
+on the eight ordinary/dynamic-host selections. The four profiled hosts omit
+vector under the verified annotation/GHCi ABI restriction above.
 The lifted implementations remain separately selectable packages. GHC 7.4
 removed the `-fdph-{seq,par,this,none}` flags; consumers select
 `-package dph-lifted-{boxed,copy,vseg}` and use `-fvectorise` where appropriate.
@@ -153,6 +170,7 @@ removed the `-fdph-{seq,par,this,none}` flags; consumers select
 
 | Integration | Exact scope / tracking |
 |---|---|
+| vector and DPH on profiled compiler hosts | All four registered/unregisterised and Integer-ABI profiled-host selections cannot execute their annotations/TH without GHCi. Ordinary/dynamic hosts retain the original sources and all supported library ways; random/primitive remain available on every profile. |
 | DPH DTrace | The declared Cabal flag is unwired. The supplied native provider builds a Darwin `.dylib` using `-dynamiclib` and `install_name_tool`; the Linux procedure is absent. Its enabled Haskell branch also lacks the required `unsafePerformIO` import. This exact upstream/platform integration remains outstanding on #491. |
 | PAPI | Compatible native provider and active link qualification remain on #581. |
 | GTK2 runtime front panel | Provider #579 and actual nonrecursive RTS build wiring remain outstanding on #491. |

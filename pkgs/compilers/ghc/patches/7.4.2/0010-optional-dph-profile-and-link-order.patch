@@ -1,9 +1,10 @@
-GHC7.4.2: retain independent optional libraries and order DPH TH providers.
+GHC7.4.2: gate interpreter-dependent libraries and order DPH TH providers.
 
-The DPH aggregate class includes random, primitive and vector, but these
-three ordinary libraries use no Template Haskell or ANN evaluation. Keep
-them available with profiled compiler hosts; only the eight actual DPH
-packages require the interpreter. Guard their owning parent Make rules
+The DPH aggregate class includes random, primitive and vector. random and
+primitive use no Template Haskell or ANN evaluation; retain them with
+profiled compiler hosts. vector 0.9.1 evaluates ANN type SPEC ForceSpecConstr,
+so it and the eight actual DPH packages require the interpreter. Preserve
+that annotation and the profiled-host ABI restriction. Guard DPH's parent rules
 with the same compatibility gate, avoiding references to excluded package
 outputs. Dynamic compiler hosts load Haskell .so providers for TH and ANN;
 wait for those exact outputs before compiling the dependent DPH modules.
@@ -16,12 +17,12 @@ f6d5bc05241da9b12b97b7b457fb157693225b14 (upstream ghc-7.4 branch).
 +++ b/ghc.mk
 @@ -329 +329 @@
 -PKGS_THAT_USE_TH := $(PKGS_THAT_ARE_DPH)
-+PKGS_THAT_USE_TH := $(filter dph/%,$(PKGS_THAT_ARE_DPH))
++PKGS_THAT_USE_TH := $(filter dph/%,$(PKGS_THAT_ARE_DPH)) vector
 --- a/libraries/dph/ghc.mk
 +++ b/libraries/dph/ghc.mk
 @@ -0,0 +1,4 @@
 +# Profiled compiler hosts cannot execute the DPH Template Haskell/annotations.
-+# The independent random/primitive/vector libraries still build and install.
++# The independent random/primitive libraries still build and install.
 +ifneq "$(GhcProfiled)" "YES"
 +
 @@ -2,0 +7,4 @@

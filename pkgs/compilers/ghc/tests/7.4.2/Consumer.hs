@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 module Main where
 
 import Control.Concurrent (forkIO, newEmptyMVar, putMVar, takeMVar)
@@ -16,10 +17,12 @@ import Data.List (isInfixOf)
 import qualified Data.Map as Map
 import qualified Data.Sequence as Sequence
 import qualified Data.Primitive.ByteArray as Primitive
+#ifdef TVP_GHC_VECTOR
 import qualified Data.Vector as Boxed
 import qualified Data.Vector.Primitive as PrimitiveVector
 import qualified Data.Vector.Storable as Storable
 import qualified Data.Vector.Unboxed as Unboxed
+#endif
 import Data.Word (Word64)
 import Data.Time.Calendar (fromGregorian, toGregorian, addDays)
 import qualified Distribution.Text as CabalText
@@ -46,10 +49,12 @@ main = do
   check "map" (Map.lookup 6 (Map.fromList [(6 :: Int, 42 :: Int)]) == Just 42)
   check "sequence" (Foldable.toList (Sequence.fromList [20 :: Int, 22]) == [20, 22])
   check "deepseq" ([20 :: Int, 22] `deepseq` True)
+#ifdef TVP_GHC_VECTOR
   check "boxed vectors" (Boxed.sum (Boxed.map (+ 1) (Boxed.fromList [19 :: Int, 21])) == 42)
   check "unboxed vectors" (Unboxed.sum (Unboxed.map (\value -> value * value) (Unboxed.fromList [1 :: Int, 4, 5])) == 42)
   check "primitive vectors" (PrimitiveVector.sum (PrimitiveVector.fromList [20 :: Int, 22]) == 42)
   check "storable vectors" (Storable.sum (Storable.fromList [20 :: Int, 22]) == 42)
+#endif
   mutable <- Primitive.newByteArray 16
   Primitive.writeByteArray mutable 0 (20 :: Word64)
   Primitive.writeByteArray mutable 1 (22 :: Word64)
