@@ -54,7 +54,7 @@ context.mkSuite {
             status=$?
           fi
           test "$status" = 1
-          ${tools.grep}/bin/grep -F 'LLVM version 3.0' version.txt >&2
+          ${tools.grep}/bin/grep -F 'llvm version 3.0' version.txt >&2
         done
         test -s '${package}/share/man/man1/llvm-config.1'
         test -s '${package}/docs/llvm/html/doxygen/index.html'
@@ -95,6 +95,7 @@ context.mkSuite {
     };
     development = {
       tools = [ tools.gcc tools.binutils tools.grep spec.binutils ];
+      libraries = [ package ];
       script = pure + ''
         # llvm-config's real component dependency graph selects static archives.
         "$CXX" $(${cfg} --cxxflags) ${./api.cpp} \
@@ -119,7 +120,7 @@ context.mkSuite {
         #include <string.h>
         int main(void) {
           const char *version = lto_get_version();
-          if (!version || strncmp(version, "LLVM version 3.0", 16) != 0) return 1;
+          if (!version || strncmp(version, "llvm version 3.0", 16) != 0) return 1;
           puts("llvm30-lto-api-ok");
           return 0;
         }
