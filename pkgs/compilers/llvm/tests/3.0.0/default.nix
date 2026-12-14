@@ -15,7 +15,7 @@ context.mkSuite {
   inherit package;
   tests = {
     interfaces = {
-      tools = [ tools.grep ];
+      tools = [ tools.grep tools.gnutar tools.gzip ];
       script = pure + ''
         test "$(${cfg} --version)" = '${spec.installedInterface.upstreamVersion}'
         test "$(${cfg} --prefix)" = '${package}'
@@ -48,6 +48,10 @@ context.mkSuite {
         test -s '${package}/share/man/man1/llvm-config.1'
         test -s '${package}/docs/llvm/html/doxygen/index.html'
         test -s '${package}/docs/llvm/html/doxygen/doxygen.css'
+        ${tools.coreutils}/bin/timeout 120 ${tools.gzip}/bin/gzip -dc '${package}/docs/llvm/html.tar.gz' | ${tools.coreutils}/bin/timeout 120 ${tools.gnutar}/bin/tar -tf - > html-members.txt
+        ${tools.grep}/bin/grep -Fx 'GettingStarted.html' html-members.txt >&2
+        ${tools.coreutils}/bin/timeout 120 ${tools.gzip}/bin/gzip -dc '${package}/docs/llvm/doxygen.tar.gz' | ${tools.coreutils}/bin/timeout 120 ${tools.gnutar}/bin/tar -tf - > doxygen-members.txt
+        ${tools.grep}/bin/grep -Fx 'doxygen/html/index.html' doxygen-members.txt >&2
         printf '%s\n' llvm30-interfaces-ok
       '';
       expected = "llvm30-interfaces-ok";

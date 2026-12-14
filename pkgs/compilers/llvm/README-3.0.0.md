@@ -77,6 +77,10 @@ and RTTI throughout this build. The LLVM flags do not silently override that
 selection with `-fno-exceptions` or `-fno-rtti`. Compilation and installation use
 `NIX_BUILD_CORES`. The Doxygen tarball target now directly depends on generation;
 parallel Make cannot archive an unfinished documentation directory.
+GNU tar and gzip are declared for configure, build and installation, with their
+absolute paths bound to `TAR` and `GZIPBIN`. LLVM's configure otherwise silently
+falls back to `gtar` when tar is absent. Installed checks decompress both HTML
+and Doxygen archives and verify their real contents alongside the installed pages.
 Installation preserves nested Doxygen HTML, search and asset directories under
 `docs/llvm/html/doxygen`, including `index.html` and `doxygen.css`, while retaining
 the generated tarball separately. Bounded Make fixtures exercise generation

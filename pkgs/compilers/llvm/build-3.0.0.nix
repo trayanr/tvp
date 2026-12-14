@@ -150,6 +150,7 @@ in
     tools = [
       tools.gnumake tools.grep tools.sed tools.findutils tools.diffutils
       tools.patch tools.python final.python final.perl final.doxygen
+      tools.gnutar tools.gzip
     ]
     ++ lib.optional (final.graphviz != null) final.graphviz
     ++ lib.optional (final.groff != null) final.groff
@@ -186,6 +187,7 @@ in
       export PERL=${final.perl}/bin/perl
       export POD2HTML=${final.perl}/bin/pod2html POD2MAN=${final.perl}/bin/pod2man
       export DOXYGEN=${final.doxygen}/bin/doxygen
+      export TAR=${tools.gnutar}/bin/tar GZIPBIN=${tools.gzip}/bin/gzip
       export CXXFLAGS="''${CXXFLAGS:-} -std=${final.cxxStandard}"
       export LDFLAGS="''${LDFLAGS:-} -Wl,-rpath,$out/lib"
       (
