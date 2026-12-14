@@ -27,7 +27,9 @@
 final:
 let
   inherit (tvp.builder.forBase final.base) steps outputs tools;
-  command = steps.command { environment = final.environment; };
+  # This procedure owns sibling source/ and build/ directories under the
+  # prepared root; the generic command helper otherwise enters source/.
+  command = steps.command { environment = final.environment; cwd = "."; };
   enabled = value: if value then "yes" else "no";
   makeOptions = [
     "REQUIRES_EH=1"
@@ -168,7 +170,7 @@ in
       test -f source/tools/llvm-config/llvm-config.in.in
       test -f ${final.binutils}/include/plugin-api.h
       find source -type f -print0 | sort -z | xargs -0 sha256sum > source-inputs.sha256
-      for patch in ${lib.escapeShellArgs (map toString final.sourcePatches)}; do
+      for patch in ${lib.escapeShellArgs (map (patch: "${patch}") final.sourcePatches)}; do
         ${tools.patch}/bin/patch --batch --fuzz=0 -d source -p1 < "$patch"
       done
       mkdir build
@@ -221,6 +223,7 @@ in
     (steps.split "llvm.finalize")
     (outputs.copyArtifacts { })
     (steps.command {
+      cwd = ".";
       environment.tools = [ tools.python tools.binutils tools.patchelf ];
     } "llvm.installed-layout" ''
       # Raw configure evidence stays immutable in the artifact. The final tree
