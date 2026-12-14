@@ -209,7 +209,7 @@ context.mkSuite {
               -package containers -package deepseq -package filepath -package directory \
               -package process -package old-locale -package old-time -package pretty \
               -package extensible-exceptions -package unix -package mtl \
-              -package Cabal -package time Main.hs -o consumer >&2
+              -package Cabal -package time -package xhtml Main.hs -o consumer >&2
             run_consumer() {
               ${tools.coreutils}/bin/timeout --kill-after=5s 120s \
                 ./consumer +RTS "$@" -RTS > runtime.stdout 2> runtime.stderr || {

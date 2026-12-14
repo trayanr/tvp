@@ -98,6 +98,12 @@ RTS debugger, in both authored and generated configure logic. BFD, libiberty
 and header assertions remain mandatory; the installed debugger checks remain
 enabled in every profile.
 
+Language extensions follow each package's authored Cabal/module declarations.
+The compiler and regenerated grammars enable `BangPatterns` in their own
+scope. Enabling it globally changes XHTML's `!` attribute operator parsing;
+the installed consumer suite checks that operator and rendered attributes
+across the enabled library/RTS ways.
+
 ## Optional library source ownership
 
 The main release archive omits

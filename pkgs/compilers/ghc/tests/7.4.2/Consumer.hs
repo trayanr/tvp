@@ -37,6 +37,7 @@ import System.Process (readProcessWithExitCode, system)
 import System.Random (mkStdGen, randomR)
 import System.Time (ClockTime(..), toUTCTime, formatCalendarTime)
 import Text.PrettyPrint (render, text, (<+>))
+import qualified Text.XHtml as XHtml
 
 check label value = unless value (error label)
 
@@ -97,6 +98,13 @@ main = do
   check "Gregorian leap date" (toGregorian (addDays 1 (fromGregorian 2000 2 28)) == (2000, 2, 29))
   check "old-time explicit UTC/locale" (formatCalendarTime defaultTimeLocale "%Y-%m-%d" (toUTCTime (TOD 946684800 0)) == "2000-01-01")
   check "pretty printer" (render (text "native" <+> text "42") == "native 42")
+  -- Apply attributes after constructing Html, exercising the concrete Html
+  -- instance of (!), whose infix definition must retain XHTML's own syntax.
+  let html = XHtml.paragraph (XHtml.toHtml ("native-42" :: String)) :: XHtml.Html
+      attributedHtml = html XHtml.! [XHtml.identifier "native-answer", XHtml.title "forty & two"]
+      renderedHtml = XHtml.showHtmlFragment attributedHtml
+  check "XHTML concrete Html attributes, escaping and rendering"
+    (renderedHtml == "<p id=\"native-answer\" title=\"forty &amp; two\">native-42</p>")
   check "filepath" (takeFileName ("native" </> "answer") == "answer")
   writeFile "native-file" "native-42"
   exists <- doesFileExist "native-file"

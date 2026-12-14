@@ -431,7 +431,9 @@ assert builtins.elem integerLibrary [
       GhcStage1HcOpts = -O ${hcflags} ${lib.optionalString final.compilerAssertions "-DDEBUG"}
       GhcStage2HcOpts = -O2 ${hcflags} ${lib.optionalString final.compilerAssertions "-DDEBUG"}
       SRC_CC_OPTS += ${cflags}
-      SRC_HC_OPTS += -XBangPatterns ${hcflags} +RTS -K50M -RTS
+      # Each package owns its language extensions. In particular, XHTML's
+      # infix attribute operator must retain its Haskell98 parsing rules.
+      SRC_HC_OPTS += ${hcflags} +RTS -K50M -RTS
       SRC_LD_OPTS += ${libraryFlags}
       rts_dist_debug_dyn_LD_OPTS += -lbfd -lsframe -liberty -lz -lzstd
       rts_dist_thr_debug_dyn_LD_OPTS += -lbfd -lsframe -liberty -lz -lzstd
