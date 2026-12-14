@@ -25,7 +25,10 @@ move this construction to GCC 4.9.
 The dependent `newNode<NodeT>` call in `IntervalMap.h` needs the standard
 `template` disambiguator, as in the
 [upstream LLVM 3.1 source](https://github.com/llvm/llvm-project/blob/llvmorg-3.1.0/llvm/include/llvm/ADT/IntervalMap.h).
-The narrow compatibility patch keeps that operation unchanged. The original
+The type-selected `PointerUnion3::is<T>` and `get<T>` calls need the same
+disambiguator, also present in
+[upstream LLVM 3.1](https://github.com/llvm/llvm-project/blob/llvmorg-3.1.0/llvm/include/llvm/ADT/PointerUnion.h).
+The narrow compatibility patches keep those operations unchanged. The original
 Autoconf template also omits configured `CXXFLAGS` from later Make invocations;
 the recipe preserves those C++ flags in `Makefile.config` and the original
 `llvm-config --cxxflags` export. This retains the computed optimization, debug,

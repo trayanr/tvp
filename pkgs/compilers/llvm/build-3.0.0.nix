@@ -25,6 +25,7 @@
   sourcePatches ? [
     ./patches/3.0.0/0001-complete-doc-prerequisites.patch
     ./patches/3.0.0/0002-cxx98-build-interface.patch
+    ./patches/3.0.0/0003-dependent-template-accessors.patch
   ],
 }:
 final:

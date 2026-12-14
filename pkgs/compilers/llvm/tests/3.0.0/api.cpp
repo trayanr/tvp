@@ -4,10 +4,35 @@
 #include <llvm-c/Core.h>
 #include <llvm-c/ExecutionEngine.h>
 #include <llvm-c/Target.h>
+#include <llvm/ADT/PointerUnion.h>
 
 #include <cstdio>
 
 namespace {
+
+struct First { int value; };
+struct Second { int value; };
+struct Third { int value; };
+
+bool check_pointer_union() {
+  First first = {1};
+  Second second = {2};
+  Third third = {3};
+  llvm::PointerUnion3<First *, Second *, Third *> pointer(&first);
+  if (!pointer.is<First *>() || pointer.is<Second *>() ||
+      pointer.is<Third *>() || pointer.get<First *>() != &first ||
+      pointer.dyn_cast<Second *>() != 0)
+    return false;
+  pointer = &second;
+  if (!pointer.is<Second *>() || pointer.is<First *>() ||
+      pointer.is<Third *>() || pointer.get<Second *>() != &second ||
+      pointer.dyn_cast<First *>() != 0)
+    return false;
+  pointer = &third;
+  return pointer.is<Third *>() && !pointer.is<First *>() &&
+         !pointer.is<Second *>() && pointer.get<Third *>() == &third &&
+         pointer.dyn_cast<First *>() == 0;
+}
 
 class Program {
 public:
@@ -99,6 +124,10 @@ bool check_engine(bool use_jit) {
 } // namespace
 
 int main() {
+  if (!check_pointer_union()) {
+    std::fprintf(stderr, "LLVM 3.0 PointerUnion3 accessors failed\n");
+    return 1;
+  }
   LLVMLinkInJIT();
   LLVMLinkInInterpreter();
   if (LLVMInitializeNativeTarget()) {

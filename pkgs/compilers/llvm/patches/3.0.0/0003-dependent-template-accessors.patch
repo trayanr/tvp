@@ -1,0 +1,8 @@
+--- a/include/llvm/ADT/PointerUnion.h
++++ b/include/llvm/ADT/PointerUnion.h
+@@ -266 +266 @@
+-      return Ty(Val).is<T>();
++      return Ty(Val).template is<T>();
+@@ -279 +279 @@
+-      return Ty(Val).get<T>();
++      return Ty(Val).template get<T>();
