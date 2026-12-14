@@ -73,6 +73,38 @@ let
       };
       releases."2.3.2" = "6715a4c27b15a74d8f31cbb6a7d654b9cb6766d74980c75b65dee7c627049f43";
     }
+    {
+      def = {
+        builder = ./build-2.3.5.nix;
+        deps = {
+          ghc = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Build the exact Alex2.3.5 template/scanner era shipped by GHC7.4.2 with source-built GHC6.12.3, qualified by signed CI474.";
+          } tvp.packages.ghc_6_12_3;
+          bootstrapAlex = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Regenerate the authored Alex2.3.5 scanner with the qualified native Alex2.3.2 before native self-regeneration; archived generated code is comparison data only.";
+          } tvp.packages.alex_2_3_2;
+          happy = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Regenerate the authored Alex2.3.5 Parser.y with the source-built Happy1.18.6 generator being qualified for the same GHC7.4.2 source era.";
+          } tvp.packages.happy_1_18_6;
+          gmp = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Match the declared GMP6.1.2 Integer/RTS provider of the source-built GHC6.12.3 construction compiler.";
+          } tvp.packages.gmp_6_1_2;
+        };
+        opts.ghcLexerSource =
+          (tvp.lib.sources.archive {
+            url = "https://downloads.haskell.org/~ghc/7.4.2/ghc-7.4.2-src.tar.bz2";
+          })
+            {
+              version = "7.4.2";
+              sha256 = "f2ee1289a33cc70539287129841acc7eaf16112bb60c59b5a6ee91887bfd836d";
+            };
+      };
+      releases."2.3.5" = "2ea6d30b98881c0fd57bfafae024050cd98dc5b0140d64a6d722c64a098ed253";
+    }
   ];
   family = tvp.lib.packages.mkFamily {
     inherit pname versionTable;

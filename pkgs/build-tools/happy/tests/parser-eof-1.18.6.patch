@@ -1,0 +1,29 @@
+Exact comparison-data delta for the upstream EOF repair backported to Happy1.18.6.
+Apply only to copies of shipped comparison files, never compiler inputs.
+
+--- a/Parser.hs
++++ b/Parser.hs
+@@ -708 +708,2 @@
+-happyError_ tk = happyError' tk
++happyError_ 27# tk = happyError' tk
++happyError_ _ tk = happyError' tk
+@@ -915 +916,2 @@
+-happyFail  0# tk old_st _ stk =
++happyFail  0# tk old_st _ stk@(x `HappyStk` _) =
++     let i = (case Happy_GHC_Exts.unsafeCoerce# x of { (Happy_GHC_Exts.I# (i)) -> i }) in
+@@ -917 +919 @@
+-    	happyError_ tk
++    	happyError_ i tk
+--- a/AttrGrammarParser.hs
++++ b/AttrGrammarParser.hs
+@@ -321 +321,2 @@
+-happyError_ tk = happyError' tk
++happyError_ 10# tk = happyError' tk
++happyError_ _ tk = happyError' tk
+@@ -528 +529,2 @@
+-happyFail  0# tk old_st _ stk =
++happyFail  0# tk old_st _ stk@(x `HappyStk` _) =
++     let i = (case Happy_GHC_Exts.unsafeCoerce# x of { (Happy_GHC_Exts.I# (i)) -> i }) in
+@@ -530 +532 @@
+-    	happyError_ tk
++    	happyError_ i tk

@@ -63,6 +63,34 @@ let
     }
     {
       def = {
+        builder = ./build-1.18.6.nix;
+        deps = {
+          ghc = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Build the exact Happy1.18.6 generator named by all six GHC7.4.2 shipped parsers with source-built GHC6.12.3, qualified by signed CI474.";
+          } tvp.packages.ghc_6_12_3;
+          bootstrapHappy = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Regenerate both authored Happy1.18.6 grammars with the qualified source-built Happy1.19.5 route used by the earlier native generators before two native self-generations; archived parsers are comparison data only.";
+          } tvp.packages.happy_1_19_5;
+          gmp = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Match the declared GMP6.1.2 Integer/RTS provider of the source-built GHC6.12.3 construction compiler.";
+          } tvp.packages.gmp_6_1_2;
+        };
+        opts.ghcParserSource =
+          (tvp.lib.sources.archive {
+            url = "https://downloads.haskell.org/~ghc/7.4.2/ghc-7.4.2-src.tar.bz2";
+          })
+            {
+              version = "7.4.2";
+              sha256 = "f2ee1289a33cc70539287129841acc7eaf16112bb60c59b5a6ee91887bfd836d";
+            };
+      };
+      releases."1.18.6" = "840c8fb6b9795faa4fae3c3bf3fb28ad403bc6891002dc703007870823b7cd60";
+    }
+    {
+      def = {
         builder = ./build-1.19.5.nix;
         patches = [
           {

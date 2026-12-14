@@ -1,4 +1,11 @@
-{ package, context, ... }:
+{
+  package,
+  context,
+  comparisonPatch ? ./parser-eof-1.18.4.patch,
+  additionalOrdinary ? "",
+  additionalTools ? [ ],
+  ...
+}:
 let
   spec = package.specification;
   tools = spec.base.tools;
@@ -18,7 +25,7 @@ context.mkSuite {
         tools.diffutils
         tools.grep
         tools.patch
-      ];
+      ] ++ additionalTools;
       script = environment + ''
         case "$(${happy} --version)" in
           *'Happy Version ${package.version}'*) ;;
@@ -33,7 +40,7 @@ context.mkSuite {
         cp ${generated}/shipped/*.hs regen/expected/
         (
           cd regen/expected
-          ${tools.patch}/bin/patch --batch --fuzz=0 -p1 < ${./parser-eof-1.18.4.patch} > comparison-patch.log 2>&1 || { cat comparison-patch.log >&2; exit 1; }
+          ${tools.patch}/bin/patch --batch --fuzz=0 -p1 < ${comparisonPatch} > comparison-patch.log 2>&1 || { cat comparison-patch.log >&2; exit 1; }
           cat comparison-patch.log >&2
           if ${tools.grep}/bin/grep -E 'fuzz|offset' comparison-patch.log; then exit 1; fi
         )
@@ -93,7 +100,7 @@ context.mkSuite {
           )
         done
         printf '%s\n' happy-native-ordinary-ok
-      '';
+      '' + additionalOrdinary;
       expected = "happy-native-ordinary-ok";
     };
     glr = {

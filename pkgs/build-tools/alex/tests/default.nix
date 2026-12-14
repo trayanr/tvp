@@ -1,6 +1,9 @@
 args@{ package, context, ... }:
 if package.specification.buildFeatures.nativeGhc or false then
-  import ./2.3.2/default.nix args
+  if package.version == "2.3.5" then
+    import ./2.3.5/default.nix args
+  else
+    import ./2.3.2/default.nix args
 else
   let
     dependencies = package.tvp.declaredDependencies;
