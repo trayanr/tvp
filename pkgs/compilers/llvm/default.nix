@@ -4,6 +4,29 @@ let
   versionTable = tvp.lib.packages.mkTable [
     {
       def = {
+        builder = ./build-3.0.0.nix;
+        base = tvp.bases.gcc_9.full;
+        deps = {
+          python = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "LLVM3.0's installed helper scripts use the Python2 source syntax; retain the declared native Python2.7 provider rather than rewriting the installed interface to Python3.";
+          } tvp.packages.python_2_7_18;
+          perl = tvp.packages.perl_5;
+          libffi = tvp.packages.libffi_3;
+          doxygen = tvp.packages.doxygen;
+          binutils = tvp.packages.binutils_2;
+          gccRuntime = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Use the actual C++/libgcc runtime of the source-owned GCC9 construction base selected for this C++98 LLVM source era.";
+          } tvp.bases.gcc_9.full.tools.gcc.cc;
+        };
+      };
+      # Upstream's tag/discovery version is 3.0.0; the official archive and
+      # llvm-config identify that same release as 3.0. Preserve both identities.
+      releases."3.0.0" = "519eb11d3499ce99c6ffdb8718651fc91425ed7690eac91c8d6853474f7c0477";
+    }
+    {
+      def = {
         builder = ./build-11.1.0.nix;
         # Older sources assume transitive standard-library includes that fail
         # on GCC 13 and newer. Use the retained source-owned construction base.
@@ -52,7 +75,10 @@ let
     source = tvp.lib.sources.archive {
       url =
         version:
-        "https://github.com/llvm/llvm-project/releases/download/llvmorg-${version}/llvm-project-${version}.src.tar.xz";
+        if version == "3.0.0" then
+          "https://releases.llvm.org/3.0/llvm-3.0.tar.gz"
+        else
+          "https://github.com/llvm/llvm-project/releases/download/llvmorg-${version}/llvm-project-${version}.src.tar.xz";
       discovery = {
         type = "git-tags";
         url = "https://github.com/llvm/llvm-project";
@@ -62,13 +88,16 @@ let
     };
     tests =
       args:
-      (import ./tests/installed.nix args)
-      // (
-        if (args.package.specification.installedInterface.orcV1 or null) != null then
-          import ./tests/jit.nix args
-        else
-          { }
-      );
+      if args.package.version == "3.0.0" then
+        import ./tests/3.0.0/default.nix args
+      else
+        (import ./tests/installed.nix args)
+        // (
+          if (args.package.specification.installedInterface.orcV1 or null) != null then
+            import ./tests/jit.nix args
+          else
+            { }
+        );
   };
   canonical = tvp.lib.packages.mkVersions family;
 in
