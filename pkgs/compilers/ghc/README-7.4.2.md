@@ -91,6 +91,13 @@ on multi-capability profiling is removed in `rts/RtsFlags.c:1143–1168`.
 `forkProcess` acquires all capabilities in `Schedule.c:1611–1643`; these newer
 paths need their own installed checks rather than the old `-N1` exemption.
 
+GHC 7.4's original BFD configure probe names
+`bfd_uncompress_section_contents`, which Binutils 2.42 no longer exports.
+The source patch probes `bfd_init`, the entry point actually called by the
+RTS debugger, in both authored and generated configure logic. BFD, libiberty
+and header assertions remain mandatory; the installed debugger checks remain
+enabled in every profile.
+
 ## Optional library source ownership
 
 The main release archive omits
