@@ -98,6 +98,27 @@ context.mkSuite {
         test "$actual" = llvm30-development-ok
         ${tools.binutils}/bin/readelf -d api-shared > dynamic.txt
         ${tools.grep}/bin/grep -F '${spec.installedInterface.sharedLibrary}' dynamic.txt >&2
+        ${tools.binutils}/bin/readelf -d ${package}/lib/libLTO.so > lto-dynamic.txt
+        ${tools.grep}/bin/grep -F '(SONAME)' lto-dynamic.txt | ${tools.grep}/bin/grep -F '[libLTO.so]' >&2
+        ${tools.binutils}/bin/readelf -d ${package}/lib/LLVMgold.so > plugin-dynamic.txt
+        ${tools.grep}/bin/grep -F '(NEEDED)' plugin-dynamic.txt | ${tools.grep}/bin/grep -F '[libLTO.so]' >&2
+        cat > lto-api.c <<'EOF'
+        #include <llvm-c/lto.h>
+        #include <stdio.h>
+        #include <string.h>
+        int main(void) {
+          const char *version = lto_get_version();
+          if (!version || strncmp(version, "LLVM version 3.0", 16) != 0) return 1;
+          puts("llvm30-lto-api-ok");
+          return 0;
+        }
+        EOF
+        "$CC" -I${package}/include lto-api.c ${package}/lib/libLTO.so \
+          -Wl,-rpath,${package}/lib -o lto-api
+        ${tools.binutils}/bin/readelf -d lto-api > lto-api-dynamic.txt
+        ${tools.grep}/bin/grep -F '(NEEDED)' lto-api-dynamic.txt | ${tools.grep}/bin/grep -F '[libLTO.so]' >&2
+        actual=$(${tools.coreutils}/bin/timeout 120 ./lto-api)
+        test "$actual" = llvm30-lto-api-ok
         cat > lto.ll <<'EOF'
         define i32 @llvm30_lto_answer() { ret i32 42 }
         EOF

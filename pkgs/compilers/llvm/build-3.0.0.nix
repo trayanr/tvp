@@ -272,6 +272,11 @@ in
           path.chmod(stat.S_IMODE(info.st_mode))
           os.utime(path, ns=(info.st_atime_ns, info.st_mtime_ns))
       PY
+      # The original shared-library rule omits libLTO's ELF SONAME, and gold
+      # links its full build path. Repair these installed names before RPATH
+      # selection; retain the compiled artifact and the strict path audit.
+      ${tools.python}/bin/python3 -B ${./native/lto-3.0.0.py} \
+        "$out" ${tools.patchelf}/bin/patchelf ${final.perl}/bin/perl
       # Authored cross-target test data includes foreign object-file fixtures.
       # It never contains an installed artifact prefix and is not host ELF.
       # Keep it out of the host-SDK relocation operation, then restore it intact.
