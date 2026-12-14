@@ -4,6 +4,7 @@
 -  const char *objPath;
 -  if (lto_codegen_compile_to_file(code_gen, &objPath)) {
 -    (*message)(LDPL_ERROR, "Could not produce a combined object file\n");
+-  }
 +  std::string ObjPath;
 +  {
 +    const char *Temp;
@@ -12,7 +13,7 @@
 +      return LDPS_ERR;
 +    }
 +    ObjPath = Temp;
-   }
++  }
 @@ -448 +453 @@
 -  if ((*add_input_file)(objPath) != LDPS_OK) {
 +  if ((*add_input_file)(ObjPath.c_str()) != LDPS_OK) {
