@@ -72,6 +72,8 @@ context.mkSuite {
         ${tools.coreutils}/bin/timeout 120 ${llvm}/FileCheck ${./ghc-cc64.ll} < ghc.s
         ${tools.coreutils}/bin/timeout 120 ${llvm}/opt -jump-threading -verify -S ${./jump-threading.ll} -o threaded.ll
         ${tools.coreutils}/bin/timeout 120 ${llvm}/FileCheck ${./jump-threading.ll} < threaded.ll
+        ${tools.coreutils}/bin/timeout 120 ${llvm}/opt -analyze -loops ${./loop-nesting.ll} > loops.txt
+        ${tools.grep}/bin/grep -E '^            Loop at depth 4 containing: %loopentry\.7<header><latch><exiting>' loops.txt >&2
         printf '%s\n' llvm30-ghc-ir-ok
       '';
       expected = "llvm30-ghc-ir-ok";

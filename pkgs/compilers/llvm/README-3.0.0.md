@@ -39,11 +39,13 @@ CFG predecessor/successor iterators return block pointers by value. Their
 [`24d7f8c` (svn178240)](https://github.com/llvm/llvm-project/commit/24d7f8c342833f99535d6f53729ac52b9d06b349),
 without changing iterator categories, value types or object storage. GCC 9.5
 and 4.9.4 both assume addressable range elements in the C++98 debug-vector
-range-insertion check. LazyValueInfo therefore appends CFG successors with
-individual `push_back` calls, preserving order and duplicates while keeping
+range-insertion check. LazyValueInfo and LoopInfo therefore append CFG
+successors/predecessors with individual `push_back` calls, preserving order and
+duplicates while keeping
 all debug/expensive checks enabled. The installed SDK checks the iterator
 traits and traversal, and the installed optimizer runs a pinned upstream
-jump-threading case with its original FileCheck assertions.
+jump-threading case with its original FileCheck assertions and a nested-loop
+analysis case retaining the original depth/header/latch/exiting assertion.
 
 The LLVM 3.0 IR dialect is the source-era prerequisite for GHC 7.4.2's LLVM
 backend: old typed-pointer loads and GHC calling convention 10 need the
