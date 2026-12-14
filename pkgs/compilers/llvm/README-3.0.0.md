@@ -72,6 +72,14 @@ The original `llvm-config` is Perl, intrinsically relocatable through its
 executable directory, and exports component flags using its original 3.0 CLI.
 It has no later `--system-libs` or `--link-shared` option.
 
+The original linker plugin uses a generated filename after disposing the code
+generator that owns its string. It now copies that name before disposal, as in
+[upstream LLVM 3.4](https://github.com/llvm/llvm-project/blob/llvmorg-3.4.0/llvm/tools/gold/gold-plugin.cpp).
+The declared Binutils 2.42 callback copies its filename argument synchronously;
+the plugin's cleanup list also owns a copy. Code-generation failure returns
+before using an uninitialized name. The installed linker-plugin check retains
+real bitcode-to-native execution and checks temporary-object cleanup.
+
 The original Makefile's `REQUIRES_EH=1` and `REQUIRES_RTTI=1` select exceptions
 and RTTI throughout this build. The LLVM flags do not silently override that
 selection with `-fno-exceptions` or `-fno-rtti`. Compilation and installation use

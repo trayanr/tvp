@@ -94,7 +94,7 @@ context.mkSuite {
       expected = "llvm30-ghc-ir-ok";
     };
     development = {
-      tools = [ tools.gcc tools.binutils tools.grep spec.binutils ];
+      tools = [ tools.gcc tools.binutils tools.grep tools.findutils spec.binutils ];
       libraries = [ package ];
       script = pure + ''
         # llvm-config's real component dependency graph selects static archives.
@@ -135,7 +135,12 @@ context.mkSuite {
         define i32 @llvm30_lto_answer() { ret i32 42 }
         EOF
         ${llvm}/llvm-as lto.ll -o lto.bc
+        leftovers=$(${tools.coreutils}/bin/timeout 30 ${tools.findutils}/bin/find . -maxdepth 1 -name 'lto-llvm.o*' -print)
+        test -z "$leftovers"
         ${tools.coreutils}/bin/timeout 120 ${spec.binutils}/bin/ld --plugin ${package}/lib/LLVMgold.so -r lto.bc -o lto.o
+        test -s lto.o
+        leftovers=$(${tools.coreutils}/bin/timeout 30 ${tools.findutils}/bin/find . -maxdepth 1 -name 'lto-llvm.o*' -print)
+        test -z "$leftovers"
         cat > main.c <<'EOF'
         #include <stdio.h>
         extern int llvm30_lto_answer(void);
