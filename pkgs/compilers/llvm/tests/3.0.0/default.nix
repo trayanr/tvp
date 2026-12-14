@@ -70,6 +70,8 @@ context.mkSuite {
         test "$actual" = 42
         ${tools.coreutils}/bin/timeout 120 ${llvm}/llc -tailcallopt -mtriple=x86_64-linux-gnu ${./ghc-cc64.ll} -o ghc.s
         ${tools.coreutils}/bin/timeout 120 ${llvm}/FileCheck ${./ghc-cc64.ll} < ghc.s
+        ${tools.coreutils}/bin/timeout 120 ${llvm}/opt -jump-threading -verify -S ${./jump-threading.ll} -o threaded.ll
+        ${tools.coreutils}/bin/timeout 120 ${llvm}/FileCheck ${./jump-threading.ll} < threaded.ll
         printf '%s\n' llvm30-ghc-ir-ok
       '';
       expected = "llvm30-ghc-ir-ok";

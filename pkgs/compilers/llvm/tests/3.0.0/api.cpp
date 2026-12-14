@@ -5,10 +5,57 @@
 #include <llvm-c/ExecutionEngine.h>
 #include <llvm-c/Target.h>
 #include <llvm/ADT/PointerUnion.h>
+#include <llvm/BasicBlock.h>
+#include <llvm/Constants.h>
+#include <llvm/Instructions.h>
+#include <llvm/LLVMContext.h>
+#include <llvm/Module.h>
+#include <llvm/Support/CFG.h>
 
+#include <algorithm>
 #include <cstdio>
+#include <iterator>
+#include <vector>
 
 namespace {
+
+template <typename A, typename B> struct SameType { enum { value = 0 }; };
+template <typename A> struct SameType<A, A> { enum { value = 1 }; };
+
+bool check_cfg_iterators() {
+  if (!SameType<std::iterator_traits<llvm::succ_iterator>::reference,
+                llvm::BasicBlock *>::value ||
+      !SameType<std::iterator_traits<llvm::pred_iterator>::reference,
+                llvm::BasicBlock *>::value ||
+      !SameType<std::iterator_traits<llvm::succ_const_iterator>::reference,
+                const llvm::BasicBlock *>::value ||
+      !SameType<std::iterator_traits<llvm::const_pred_iterator>::reference,
+                const llvm::BasicBlock *>::value)
+    return false;
+  llvm::LLVMContext context;
+  llvm::Module module("cfg-iterators", context);
+  llvm::FunctionType *type =
+      llvm::FunctionType::get(llvm::Type::getInt32Ty(context), false);
+  llvm::Function *function = llvm::Function::Create(
+      type, llvm::GlobalValue::ExternalLinkage, "cfg", &module);
+  llvm::BasicBlock *entry = llvm::BasicBlock::Create(context, "entry", function);
+  llvm::BasicBlock *left = llvm::BasicBlock::Create(context, "left", function);
+  llvm::BasicBlock *right = llvm::BasicBlock::Create(context, "right", function);
+  llvm::BranchInst::Create(left, right, llvm::ConstantInt::getTrue(context), entry);
+  llvm::ReturnInst::Create(context,
+      llvm::ConstantInt::get(llvm::Type::getInt32Ty(context), 42), left);
+  llvm::ReturnInst::Create(context,
+      llvm::ConstantInt::get(llvm::Type::getInt32Ty(context), 42), right);
+  std::vector<llvm::BasicBlock *> blocks(1, entry);
+  std::copy(llvm::succ_begin(entry), llvm::succ_end(entry),
+            std::back_inserter(blocks));
+  llvm::succ_iterator last = llvm::succ_end(entry);
+  --last;
+  return blocks.size() == 3 && blocks[0] == entry && blocks[1] == left &&
+         blocks[2] == right && *last == right &&
+         llvm::pred_begin(left) != llvm::pred_end(left) &&
+         *llvm::pred_begin(left) == entry;
+}
 
 struct First { int value; };
 struct Second { int value; };
@@ -124,6 +171,10 @@ bool check_engine(bool use_jit) {
 } // namespace
 
 int main() {
+  if (!check_cfg_iterators()) {
+    std::fprintf(stderr, "LLVM 3.0 CFG iterator contract failed\n");
+    return 1;
+  }
   if (!check_pointer_union()) {
     std::fprintf(stderr, "LLVM 3.0 PointerUnion3 accessors failed\n");
     return 1;

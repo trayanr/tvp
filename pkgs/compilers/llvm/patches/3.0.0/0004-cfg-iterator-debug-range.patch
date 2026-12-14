@@ -1,0 +1,34 @@
+--- a/include/llvm/Support/CFG.h
++++ b/include/llvm/Support/CFG.h
+@@ -30,2 +30,3 @@
+-                                          Ptr, ptrdiff_t> {
+-  typedef std::iterator<std::forward_iterator_tag, Ptr, ptrdiff_t> super;
++                                          Ptr, ptrdiff_t, Ptr*, Ptr*> {
++  typedef std::iterator<std::forward_iterator_tag, Ptr, ptrdiff_t, Ptr*,
++                                                                    Ptr*> super;
+@@ -42,0 +44 @@
++  typedef typename super::reference reference;
+@@ -53 +55 @@
+-  inline pointer operator*() const {
++  inline reference operator*() const {
+@@ -97 +99 @@
+-                                          BB_, ptrdiff_t> {
++                                          BB_, ptrdiff_t, BB_*, BB_*> {
+@@ -100 +102,2 @@
+-  typedef std::iterator<std::bidirectional_iterator_tag, BB_, ptrdiff_t> super;
++  typedef std::iterator<std::bidirectional_iterator_tag, BB_, ptrdiff_t, BB_*,
++                                                                    BB_*> super;
+@@ -108,0 +112 @@
++  typedef typename super::reference reference;
+@@ -139 +143 @@
+-  inline pointer operator*() const { return Term->getSuccessor(idx); }
++  inline reference operator*() const { return Term->getSuccessor(idx); }
+--- a/lib/Analysis/LazyValueInfo.cpp
++++ b/lib/Analysis/LazyValueInfo.cpp
+@@ -992 +992,5 @@
+-    worklist.insert(worklist.end(), succ_begin(ToUpdate), succ_end(ToUpdate));
++    // C++98 libstdc++ debug range insertion takes element addresses, but CFG
++    // iterators return successor pointers by value.
++    for (succ_iterator I = succ_begin(ToUpdate), E = succ_end(ToUpdate);
++         I != E; ++I)
++      worklist.push_back(*I);

@@ -34,6 +34,17 @@ the recipe preserves those C++ flags in `Makefile.config` and the original
 `llvm-config --cxxflags` export. This retains the computed optimization, debug,
 PIC, exception and RTTI flags without sending a C++ dialect flag to C consumers.
 
+CFG predecessor/successor iterators return block pointers by value. Their
+`reference` traits are corrected with upstream LLVM change
+[`24d7f8c` (svn178240)](https://github.com/llvm/llvm-project/commit/24d7f8c342833f99535d6f53729ac52b9d06b349),
+without changing iterator categories, value types or object storage. GCC 9.5
+and 4.9.4 both assume addressable range elements in the C++98 debug-vector
+range-insertion check. LazyValueInfo therefore appends CFG successors with
+individual `push_back` calls, preserving order and duplicates while keeping
+all debug/expensive checks enabled. The installed SDK checks the iterator
+traits and traversal, and the installed optimizer runs a pinned upstream
+jump-threading case with its original FileCheck assertions.
+
 The LLVM 3.0 IR dialect is the source-era prerequisite for GHC 7.4.2's LLVM
 backend: old typed-pointer loads and GHC calling convention 10 need the
 matching optimizer/code generator. Core LLVM is independently useful and its
