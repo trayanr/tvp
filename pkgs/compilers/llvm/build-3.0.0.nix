@@ -22,7 +22,10 @@
   profiling ? false,
   debugSymbols ? true,
   cxxStandard ? "gnu++98",
-  sourcePatches ? [ ./patches/3.0.0/0001-complete-doc-prerequisites.patch ],
+  sourcePatches ? [
+    ./patches/3.0.0/0001-complete-doc-prerequisites.patch
+    ./patches/3.0.0/0002-cxx98-build-interface.patch
+  ],
 }:
 final:
 let

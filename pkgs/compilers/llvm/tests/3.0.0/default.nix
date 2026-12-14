@@ -22,6 +22,10 @@ context.mkSuite {
         test "$(${cfg} --bindir)" = '${package}/bin'
         test "$(${cfg} --includedir)" = '${package}/include'
         test "$(${cfg} --libdir)" = '${package}/lib'
+        cxxflags=$(${cfg} --cxxflags)
+        case " $cxxflags " in *" -std=${spec.cxxStandard} "*) ;; *) exit 1 ;; esac
+        cflags=$(${cfg} --cflags)
+        case " $cflags " in *" -std=${spec.cxxStandard} "*) exit 1 ;; esac
         case "$(${cfg} --host-target)" in x86_64-*-linux-gnu) ;; *) exit 1 ;; esac
         targets="$(${cfg} --targets-built)"
         for target in ${builtins.concatStringsSep " " spec.installedInterface.targetNames}; do

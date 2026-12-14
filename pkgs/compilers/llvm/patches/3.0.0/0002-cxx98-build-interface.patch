@@ -1,0 +1,16 @@
+--- a/include/llvm/ADT/IntervalMap.h
++++ b/include/llvm/ADT/IntervalMap.h
+@@ -1980 +1980 @@
+-    Node[NewNode] = this->map->newNode<NodeT>();
++    Node[NewNode] = this->map->template newNode<NodeT>();
+--- a/Makefile.config.in
++++ b/Makefile.config.in
+@@ -134,0 +135,3 @@
++
++# Preserve the configured C++ dialect across separate Make invocations.
++CXXFLAGS += @CXXFLAGS@
+--- a/tools/llvm-config/Makefile
++++ b/tools/llvm-config/Makefile
+@@ -24 +24 @@
+-SUB_CXXFLAGS = ${CPP.BaseFlags} ${CXX.Flags}
++SUB_CXXFLAGS = ${CPP.BaseFlags} ${CXX.Flags} ${CXXFLAGS}
