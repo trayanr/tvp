@@ -43,7 +43,7 @@ Source contracts audited in the official
 | Installed tools and interpreter | GHC API target/module lookup, hsc2hs C ABI constants, real foreign callback, BFD symbol identity where enabled, runghc, GHCi breakpoint/continue, TH evaluation, HPC coverage, and profiled compiler execution. Bounded TH compilation imports Unix and runs `getProcessID` in `runIO`, requiring the real native provider load used by DPH annotations. |
 | Bundled shared libffi | Shared RTS `DT_NEEDED` names `libffi.so.5`, which must exist in the installed RTS directory. RTS `ld-options` must include its relocated GNU `-rpath-link` directory. Existing dynamic consumer modes compile and execute through that transitive provider with no ambient library path. |
 | Haddock 2.11.0 | `utils/haddock/src/Haddock/Backends/Xhtml`. The installed default Ocean theme and JavaScript are required. The invocation keeps the runtime stack budget in `GHCRTS` while passing valid compiler flags through `--optghc`. Generated XHTML must contain documentation, the local class/type instance sections, and the globally re-exported function anchor, including when host interpretation is disabled. |
-| Strict generated-source agreement | Six Happy 1.18.6 parsers and four Alex 2.3.5 lexers, including the new `Haddock/{Lex,Parse}` paths. Comparison removes blank/location lines only and requires all ten products to agree. No older-era EOF comparison patch is applied without evidence of an actual source delta. |
+| Strict generated-source agreement | Six Happy 1.18.6 parsers and four Alex 2.3.5 lexers, including the new `Haddock/{Lex,Parse}` paths. Writable shipped comparison copies receive the exact GHC7.4.2 EOF template delta already qualified in Happy's generator check; patching forbids fuzz and offsets. Comparison removes blank/location lines only and still requires all ten products to agree. |
 
 DPH's eight-library group and random/primitive/vector sources are optional
 repositories named by the official `packages` manifest, absent from the main
@@ -61,7 +61,10 @@ packages:
 
 Installed checks exercise both sequential/parallel primitive arrays, the boxed
 reference implementation's supported unvectorised API, and real vectorisation
-against both copy/vseg lifted implementations. This release removed the old
+against both copy/vseg lifted implementations.
+The vectorised fixture checks arithmetic and the exported `min` operation,
+including the vseg library's `Ord`/`Eq` superclass support.
+This release removed the old
 `-fdph-seq/-fdph-par` switches; explicit package selection follows its upstream
 examples. The profiled-host interpreter restriction applies to the eight DPH
 packages and vector through `PKGS_THAT_USE_TH`. vector's original annotation

@@ -29,6 +29,10 @@ All ten authored grammars are restored, including Haddock's moved
 comparison data only. Strict comparisons retain location/blank-line
 normalization and explicitly verified comparison-data deltas; no generated
 source mismatch is waived as a compiler-version difference.
+The installed comparison uses writable copies of the six shipped parsers and
+the exact EOF-error-path delta already qualified by Happy 1.18.6's GHC7.4.2
+generator check. The released parser products predate that backport from 1.18.7.
+This changes comparison data only; all ten strict comparisons remain required.
 
 ## Installed profiles
 
@@ -195,6 +199,18 @@ vector under the verified annotation/GHCi ABI restriction above.
 The lifted implementations remain separately selectable packages. GHC 7.4
 removed the `-fdph-{seq,par,this,none}` flags; consumers select
 `-package dph-lifted-{boxed,copy,vseg}` and use `-fvectorise` where appropriate.
+
+Assertion-enabled vectorisation retains the scalar-function argument invariant
+while admitting constant superclass dictionaries. `Ord`'s `Eq` superclass
+selector has no value arguments and uses the existing dictionary branch rather
+than a scalar closure. The DPH consumer checks vectorised arithmetic and `min`
+through both copy and vseg implementations; compiler assertions remain enabled.
+
+Dynamic-host annotation and Template Haskell compilation waits for the actual
+shared provider libraries and completed objects in the pinned DPH home-module
+closure. Interface files alone can exist before those objects are finished.
+These prerequisites preserve parallel builds while preventing the interpreter
+from loading a provider that is still being written.
 
 ## Verified exclusions and remaining qualification
 

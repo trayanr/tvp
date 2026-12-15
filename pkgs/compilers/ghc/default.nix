@@ -281,6 +281,8 @@ let
             ./patches/7.4.2/0010-optional-dph-profile-and-link-order.patch
             ./patches/7.4.2/0011-unix-libc-first-dlopen-shm.patch
             ./patches/7.4.2/0012-rts-bundled-libffi-link-path.patch
+            ./patches/7.4.2/0013-dph-vectoriser-compatibility.patch
+            ./patches/7.4.2/0014-dynamic-th-provider-ordering.patch
           ];
         };
       };

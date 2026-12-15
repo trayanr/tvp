@@ -32,6 +32,7 @@ context.mkSuite {
         tools.findutils
         tools.binutils
         tools.diffutils
+        tools.patch
       ];
       script = environment + ''
         test "$(${ghc} --numeric-version)" = 7.4.2
@@ -161,6 +162,16 @@ context.mkSuite {
             ""
         }
         cp -r ${comparison}/shipped comparison
+        chmod -R u+w comparison
+        # Happy1.18.6's qualified EOF repair changes these six template
+        # fragments. Only pristine comparison copies receive this exact delta;
+        # parser tables, grammar actions and all ten strict diffs remain.
+        (
+          cd comparison
+          ${tools.patch}/bin/patch --batch --fuzz=0 -p1 < ${./generated-eof-backport.patch} > patch.log 2>&1 || { cat patch.log >&2; exit 1; }
+          cat patch.log >&2
+          if ${tools.grep}/bin/grep -E 'fuzz|offset' patch.log; then exit 1; fi
+        )
         normalize() {
           ${tools.grep}/bin/grep -v -E \
             -e '^[[:space:]]*$' \
