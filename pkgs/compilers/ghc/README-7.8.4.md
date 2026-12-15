@@ -40,6 +40,11 @@ Make retains the Nix jobserver/core budget. Production finishes before the
 artifact split. Finalization relocates text metadata, binds drivers/provider
 paths and reconstructs the installed package cache.
 
+Configure validation follows this era's `LdIsGNULd` capability in
+`mk/config.mk.in`; the earlier `LD_X` setting no longer exists in GHC7.8.
+The GNU linker capability, declared GMP/generator paths and BFD headers/libraries
+remain required before compilation starts.
+
 ## Features and profiles
 
 The default compiler host is dynamically linked, matching upstream's native

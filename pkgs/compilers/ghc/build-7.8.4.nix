@@ -521,7 +521,8 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
       ${tools.grep}/bin/grep -E '^HostArch_CPP[[:space:]]*=[[:space:]]*x86_64$' mk/project.mk
       ${tools.grep}/bin/grep -F -x 'GMP_INCLUDE_DIRS = ${final.gmp}/include' mk/config.mk
       ${tools.grep}/bin/grep -F -x 'GMP_LIB_DIRS = ${final.gmp}/lib' mk/config.mk
-      ${tools.grep}/bin/grep -E '^LD_X[[:space:]]*=[[:space:]]*-x$' mk/config.mk
+      # This era records GNU linker capability, not the retired LD_X flag.
+      ${tools.grep}/bin/grep -E '^LdIsGNULd[[:space:]]*=[[:space:]]*YES$' mk/config.mk
       ${tools.grep}/bin/grep -E '^#define HAVE_LIBBFD 1$' mk/config.h
       ${tools.grep}/bin/grep -E '^#define HAVE_LIBIBERTY 1$' mk/config.h
       ${tools.grep}/bin/grep -E '^#define HAVE_BFD_H 1$' mk/config.h
