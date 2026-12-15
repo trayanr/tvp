@@ -85,6 +85,10 @@ or `thr_debug_p_dyn`. Other host profiles retain debug RTS. No defined RTS way
 is omitted.
 
 Bundled libffi supplies the supported FFI interface from its exact source.
+The compiler's package linker keeps dynamic C-library names independent of
+Haskell profiling tags: `Cffi` becomes `ffi`, including `p_dyn`, while static
+`Cffi_p` archives and all profiled Haskell/RTS names remain way-specific.
+The bundled provider builds real `libffi.so.6`, not a separate `libffi_p` DSO.
 `UseSystemLibFFI` is an alternative construction-provider choice; this procedure
 selects the owned bundled provider and does not claim a newer system ABI was
 qualified. Haskeline uses GHC's actual encoding implementation; legacy-encoding
@@ -111,6 +115,12 @@ installed through the original declared-shell wrapper machinery.
 Its version-owned wrapper supplies the GHC API's `--topdir` default after user
 arguments, preserving explicit overrides. Finalization relocates the wrapper's
 binary and compiler-directory paths; installed checks cover both selection modes.
+Text relocation selects the actual versioned `runghc-7.8.4` regular wrapper;
+its public `runghc`/`runhaskell` symlinks remain intact. The `ghci-7.8.4` wrapper
+is selected only for non-profiled hosts, matching upstream installation.
+The existing FFI callback check also builds and runs a separate combined
+profiling/dynamic executable, checking profiled base/RTS linkage and the real
+libffi SONAME through the shared RTS.
 
 The new `p_dyn` declarations need coherent build/install rules: shared-link and
 ELF RPATH branches recognize every dynamic way, program dependencies wait for

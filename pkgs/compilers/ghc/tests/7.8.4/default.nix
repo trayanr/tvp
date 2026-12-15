@@ -427,7 +427,10 @@ context.mkSuite {
       expected = "ghc-consumers-ok";
     };
     tooling = {
-      tools = [ tools.grep ];
+      tools = [
+        tools.grep
+        tools.binutils
+      ];
       script = environment + ''
         mkdir hsc2hs api backend llvm callback debugger template-haskell coverage documentation cabal-script
         (
@@ -534,6 +537,21 @@ context.mkSuite {
           cp ${./Callback.hs} Main.hs
           bounded ${ghc} +RTS -K50M -RTS --make -O -package base-4.7.0.2 Main.hs -o callback >&2
           test "$(bounded ./callback)" = ghc-callback-ok
+          # Profiling tags belong to Haskell/RTS libraries, not the bundled
+          # C libffi DSO. Separate objects exercise the combined way itself.
+          mkdir profiled-dynamic
+          (
+            cd profiled-dynamic
+            cp ${./Callback.hs} Main.hs
+            bounded ${ghc} +RTS -K50M -RTS --make -O -prof -dynamic \
+              -package base-4.7.0.2 Main.hs -o callback >&2
+            test "$(bounded ./callback)" = ghc-callback-ok
+            ${tools.binutils}/bin/readelf -d callback > callback-needed.txt
+            ${tools.grep}/bin/grep -E 'NEEDED.*libHSbase-4[.]7[.]0[.]2_p-ghc7[.]8[.]4[.]so' callback-needed.txt >&2
+            ${tools.grep}/bin/grep -E 'NEEDED.*libHSrts_p-ghc7[.]8[.]4[.]so' callback-needed.txt >&2
+            ${tools.binutils}/bin/readelf -d '${package}/${layout.topDirectory}/rts-1.0/libHSrts_p-ghc7.8.4.so' > rts-needed.txt
+            ${tools.grep}/bin/grep -E 'NEEDED.*libffi[.]so[.]6' rts-needed.txt >&2
+          )
         )
         ${
           if features.bfdDebugging then

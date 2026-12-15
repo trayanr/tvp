@@ -8,6 +8,9 @@ Defer per-way shared-library prerequisites until all package aliases exist;
 GHC includes optional stage2 rules before their stage1 providers.
 Retain Cabal1.18's LibraryName constructor while adding the profiling
 suffix to its contained name; shared-library naming takes the typed value.
+Keep nonstatic C-library names independent of Haskell profiling tags:
+bundled Cffi maps to the real libffi.so, while static Cffi_p.a and
+profiled Haskell/RTS libraries retain their upstream way-specific names.
 
 --- a/rules/build-package-way.mk
 +++ b/rules/build-package-way.mk
@@ -65,6 +68,14 @@ suffix to its contained name; shared-library naming takes the typed value.
  $$($1_PACKAGE)-$$($1_$2_VERSION)_$2_PROGRAM_DEP_LIB = $$($1_$2_PROGRAM_DEP_LIB)
  
  # C and S files are possibly built the "dyn" way.
+--- a/compiler/main/Packages.lhs
++++ b/compiler/main/Packages.lhs
+@@ -913,2 +913,5 @@
+         addSuffix rts@"HSrts"    = rts       ++ (expandTag rts_tag)
++        addSuffix c_lib
++          | "C" `isPrefixOf` c_lib
++          , not (gopt Opt_Static dflags) = c_lib
+         addSuffix other_lib      = other_lib ++ (expandTag tag)
 --- a/libraries/Cabal/Cabal/Distribution/Simple/GHC.hs
 +++ b/libraries/Cabal/Cabal/Distribution/Simple/GHC.hs
 @@ -1281,6 +1281,13 @@
