@@ -88,6 +88,18 @@ context.mkSuite {
             esac
           )
         done
+        # A non-monadic grammar owns HappyIdentity. Force its Applicative
+        # result: the original 1.19.4 method typechecks but recurses forever.
+        for mode in default arrays-coerce; do
+          mkdir "identity-$mode"
+          (
+            cd "identity-$mode"
+            case "$mode" in default) options= ;; arrays-coerce) options=-agc ;; esac
+            bounded ${happy} $options -oMain.hs ${./native-identity-1.19.4.y} >&2
+            ${compile} Main.hs -o identity >&2
+            test "$(bounded ./identity)" = happy-identity-applicative-ok
+          )
+        done
         # These are source-generation checks, not a GHC build. All five
         # GHC7.8.4 release parsers name exactly Happy1.19.4 and must agree.
         mkdir -p ghc-parsers/source

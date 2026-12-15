@@ -1,0 +1,43 @@
+From ff565fa7f2730b76a9ab00429501d91a7780862d Mon Sep 17 00:00:00 2001
+From: Austin Seipp <aseipp@pobox.com>
+Date: Mon, 4 Aug 2014 03:52:17 -0500
+Subject: [PATCH] Fix Applicative instance for HappyIdentity
+
+Because apparently having it typecheck doesn't mean it will actually
+work - who knew?
+
+Signed-off-by: Austin Seipp <aseipp@pobox.com>
+---
+ src/Main.lhs        | 3 ++-
+ src/ProduceCode.lhs | 4 ++--
+ 2 files changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/src/Main.lhs b/src/Main.lhs
+index 85783199..1607cf4e 100644
+--- a/src/Main.lhs
++++ b/src/Main.lhs
+@@ -518,7 +518,8 @@ CPP is turned on for -fglasgow-exts, so we can use conditional compilation:
+ >                "import qualified Debug.Trace as Happy_Debug_Trace\n"
+ 
+ > import_applicative :: String
+-> import_applicative = "import Control.Applicative(Applicative(..))\n"
++> import_applicative = "import Control.Applicative(Applicative(..))\n" ++
++>                      "import Control.Monad (ap)\n"
+ 
+ ------------------------------------------------------------------------------
+ Extract various command-line options.
+diff --git a/src/ProduceCode.lhs b/src/ProduceCode.lhs
+index 98d89455..e695bf19 100644
+--- a/src/ProduceCode.lhs
++++ b/src/ProduceCode.lhs
+@@ -685,8 +685,8 @@ outlaw them inside { }
+ >          . str "instance Functor HappyIdentity where\n"
+ >          . str "    fmap f (HappyIdentity a) = HappyIdentity (f a)\n\n"
+ >          . str "instance Applicative HappyIdentity where\n"
+->          . str "    pure    = return\n"
+->          . str "    a <*> b = (fmap id a) <*> b\n"
++>          . str "    pure  = return\n"
++>          . str "    (<*>) = ap\n"
+ >          . str "instance Monad HappyIdentity where\n"
+ >          . str "    return = HappyIdentity\n"
+ >          . str "    (HappyIdentity p) >>= q = q p\n\n"

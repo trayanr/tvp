@@ -117,12 +117,12 @@ in
         ${tools.grep}/bin/grep -F -- '-- parser produced by Happy Version 1.19.0' "shipped/$parser.hs"
       done
       rm -rf dist
-      for patch in ${./patches/0016-native-debug-1.19.4.patch}; do
+      for patch in ${./patches/0016-native-debug-1.19.4.patch} ${./patches/0017-identity-applicative-1.19.4.patch}; do
         ${tools.patch}/bin/patch --batch --fuzz=0 -p1 < "$patch" > patch.log 2>&1 || { cat patch.log >&2; exit 1; }
         cat patch.log >&2
         if ${tools.grep}/bin/grep -E 'fuzz|offset' patch.log; then exit 1; fi
       done
-      sha256sum src/Grammar.lhs src/LALR.lhs templates/GLR_Lib.hs > configured-inputs.sha256
+      sha256sum src/Grammar.lhs src/LALR.lhs templates/GLR_Lib.hs src/Main.lhs src/ProduceCode.lhs > configured-inputs.sha256
       test -s src/Parser.ly
       test -s src/AttrGrammarParser.ly
       rm -f src/Parser.hs src/AttrGrammarParser.hs

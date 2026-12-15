@@ -51,6 +51,15 @@ LR-item `Show` instances, removes unused obsolete `System`/`System.IOExts` impor
 and binds GLR debug to the real `System.IO` and `Text.PrettyPrint` interfaces.
 It does not alter ordinary parser tables or templates.
 
+The release's generated `HappyIdentity` Applicative method calls itself
+recursively. Backport upstream commit
+[`ff565fa7f2730b76a9ab00429501d91a7780862d`](https://github.com/haskell/happy/commit/ff565fa7f2730b76a9ab00429501d91a7780862d)
+verbatim: emit `(<*>) = ap` and its `Control.Monad (ap)` import. GHC 7.8.4's
+five archived products already contain this correction despite retaining
+the 1.19.4 version header. A bounded non-monadic consumer forces generated
+Applicative application in portable and optimized array/coercion modes;
+the existing strict source comparisons retain every executable line.
+
 The focused ordinary check extracts the five pristine GHC 7.8.4 parser
 products and their authored `.source` grammars from the official archive
 (SHA256 `c319cd94adb284177ed0e6d21546ed0b900ad84b86b87c06a99eac35152982c4`).
