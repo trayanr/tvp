@@ -112,8 +112,8 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
     executable = "bin/ghc";
     packageManager = "bin/ghc-pkg";
     topDirectory = "lib/ghc-7.8.4";
-    nativeExecutable = "lib/ghc-7.8.4/ghc";
-    nativePackageManager = "lib/ghc-7.8.4/ghc-pkg";
+    nativeExecutable = "lib/ghc-7.8.4/bin/ghc";
+    nativePackageManager = "lib/ghc-7.8.4/bin/ghc-pkg";
     packageDatabase = "lib/ghc-7.8.4/package.conf.d";
     headerDirectory = "lib/ghc-7.8.4/include";
     hsc2hs = "bin/hsc2hs";
@@ -370,8 +370,9 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
         {
           printf '%s_PACKAGE = %s\n' "$directory" "$name"
           printf '%s_dist-install_GROUP = libraries\n' "$directory"
-          printf '$(if $(filter %s,$(PKGS_THAT_BUILD_WITH_STAGE0)),$(eval $(call build-package,%s,dist-boot,0)))\n' "$relative" "$directory"
-          printf '$(eval $(call build-package,%s,dist-install,$(if $(filter %s,$(PKGS_THAT_BUILD_WITH_STAGE2)),2,1)))\n' "$directory" "$relative"
+          printf '$(if $(filter %s,$(PACKAGES_STAGE0)),$(eval $(call build-package,%s,dist-boot,0)))\n' "$relative" "$directory"
+          printf '$(if $(filter %s,$(PACKAGES_STAGE1)),$(eval $(call build-package,%s,dist-install,1)))\n' "$relative" "$directory"
+          printf '$(if $(filter %s,$(PACKAGES_STAGE2)),$(eval $(call build-package,%s,dist-install,2)))\n' "$relative" "$directory"
         } > "$directory/ghc.mk"
         top=../..
         case "$relative" in */*) top=../../.. ;; esac

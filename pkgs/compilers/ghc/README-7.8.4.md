@@ -128,6 +128,12 @@ launcher clears `GHCRTS` before executing the exact Happy provider, so the
 compiler's stack budget does not reach parser generation. The original Make and
 Cabal rules use that configured launcher; generator flags and source comparisons
 remain unchanged.
+Optional package Makefiles follow the original `boot` stage0/stage1/stage2
+conditionals over `PACKAGES_STAGE0/1/2`; Template Haskell packages therefore use
+the interpreter-capable stage2 compiler. Shared-library dependencies use Make's
+second expansion so stage2 packages wait for later-defined stage1 providers in
+the same way, including `p_dyn`. Native installed programs live below the era's
+`lib/ghc-7.8.4/bin`, as specified by original installation rules.
 
 The earlier fork-child synchronization, public word-float encoders and
 vectoriser dictionary fixes are already upstream and are not reapplied. DPH's

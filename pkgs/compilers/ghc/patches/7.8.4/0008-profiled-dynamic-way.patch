@@ -4,20 +4,25 @@ Both compiler and RTS support p_dyn. The library rule must link all dyn
 ways as shared ELF libraries, rather than ar archives with a .so name.
 Profiled dynamic compiler hosting names that same p_dyn object/interface
 way; ordinary/static/profiled/dynamic hosts keep their selections.
+Defer per-way shared-library prerequisites until all package aliases exist;
+GHC includes optional stage2 rules before their stage1 providers.
 Retain Cabal1.18's LibraryName constructor while adding the profiling
 suffix to its contained name; shared-library naming takes the typed value.
 
 --- a/rules/build-package-way.mk
 +++ b/rules/build-package-way.mk
-@@ -54,7 +54,7 @@
- $1_$2_$3_NON_HS_OBJS = $$($1_$2_$3_CMM_OBJS) $$($1_$2_$3_C_OBJS)  $$($1_$2_$3_S_OBJS) $$($1_$2_EXTRA_OBJS)
- $1_$2_$3_ALL_OBJS = $$($1_$2_$3_HS_OBJS) $$($1_$2_$3_NON_HS_OBJS)
- 
+@@ -57 +57 @@
 -ifeq "$3" "dyn"
 +ifneq "$(findstring dyn,$3)" ""
- 
- ifneq "$$($1_$2_dll0_MODULES)" ""
- $$($1_$2_$3_LIB)  : $1/$2/dll-split.stamp
+@@ -73 +73 @@
+-$$($1_$2_$3_LIB) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$($1_$2_$3_DEPS_LIBS)
++$$($1_$2_$3_LIB) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$$$($1_$2_$3_DEPS_LIBS)
+@@ -82 +82 @@
+-$$($1_$2_$3_LIB0) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$($1_$2_$3_DEPS_LIBS)
++$$($1_$2_$3_LIB0) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$$$($1_$2_$3_DEPS_LIBS)
+@@ -88 +88 @@
+-$$($1_$2_$3_LIB) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$($1_$2_$3_DEPS_LIBS)
++$$($1_$2_$3_LIB) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$$$($1_$2_$3_DEPS_LIBS)
 --- a/ghc/ghc.mk
 +++ b/ghc/ghc.mk
 @@ -69,7 +69,7 @@
