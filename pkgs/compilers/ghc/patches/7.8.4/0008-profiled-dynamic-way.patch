@@ -4,6 +4,8 @@ Both compiler and RTS support p_dyn. The library rule must link all dyn
 ways as shared ELF libraries, rather than ar archives with a .so name.
 Profiled dynamic compiler hosting names that same p_dyn object/interface
 way; ordinary/static/profiled/dynamic hosts keep their selections.
+Retain Cabal1.18's LibraryName constructor while adding the profiling
+suffix to its contained name; shared-library naming takes the typed value.
 
 --- a/rules/build-package-way.mk
 +++ b/rules/build-package-way.mk
@@ -78,7 +80,7 @@ way; ordinary/static/profiled/dynamic hosts keep their selections.
      profileLibNames = map mkProfLibName         libNames
      ghciLibNames    = map mkGHCiLibName         libNames
      sharedLibNames  = map (mkSharedLibName cid) libNames
-+    profiledSharedLibNames = map (mkSharedLibName cid . (++ "_p")) libNames
++    profiledSharedLibNames = [mkSharedLibName cid (LibraryName (name ++ "_p")) | LibraryName name <- libNames]
  
      hasLib    = not $ null (libModules lib)
                     && null (cSources (libBuildInfo lib))

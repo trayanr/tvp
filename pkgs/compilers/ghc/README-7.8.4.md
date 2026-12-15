@@ -115,6 +115,8 @@ profiling/combined libraries, and original Cabal installation copies produced
 combined interfaces/DSOs. Production requires installed base/Integer/compiler
 API combined interfaces and DSOs; consumers exercise the actual ways. An ar
 archive is not accepted merely because its filename ends in `.so`.
+The Cabal1.18 adapter preserves `LibraryName` values: only the contained name
+receives `_p` before `mkSharedLibName` supplies the compiler tag and extension.
 
 The earlier fork-child synchronization, public word-float encoders and
 vectoriser dictionary fixes are already upstream and are not reapplied. DPH's
