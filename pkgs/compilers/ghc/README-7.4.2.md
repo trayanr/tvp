@@ -1,11 +1,17 @@
 # GHC 7.4.2 source-era installation
 
-All twelve GHC 7.4.2 selections below are pending automatic CI qualification.
-Source inspection, successful evaluation and prerequisite results do not prove
-that these compiler outputs or their installed checks pass. The earlier GHC
-6.12.3 qualification in CI471 remains specific to its recorded outputs. CI487
-qualified the LLVM 3.0 prerequisite at
-`b6c10faa0a43c305afe783cdacb84f4e499d1578`; it did not build GHC 7.4.2.
+All twelve GHC 7.4.2 selections below passed their three installed checks in
+[CI495](http://192.168.0.10:8010/#/builders/3/builds/495), exact head
+`2daf560fac09bdf97bc128714a839663f68998ec` against the frozen review base
+`81ac60fc60706aa4578437225c85b4012d6a3693`. All sixty artifact, final and check
+outputs match the frozen plan and passed NAR-content and trusted-signature
+verification; all 157 reference-closure signatures and all thirty-six fresh
+check completions were verified. The signed publication receipt has SHA256
+`93e2d55b4464c1ca0320ac94eba0fef6b94a4c2261b3bdbf5a8bd73538073cd8`.
+This qualifies these compiler outputs and installed interfaces. The documented
+feature prerequisites and later Haskell/ShellCheck stages remain outstanding;
+PR548 retains its whole-route draft hold. GHC6.12.3's CI471 and LLVM3.0's CI487
+qualification remain specific to their recorded outputs.
 
 This independent procedure adapts Andrea Bedini's `ghc74/ghc.nix` at revision
 `5ae701d7bc208637aee225dfd11d606718cf218c`. Attribution and the reference BSD
@@ -152,8 +158,9 @@ Object/interface way names stay normal, preserving the loader's module-init
 contract. The native code generator retains direct local-data accesses and
 the existing rules for other architectures. The RTS accepts the assembler's
 GOTPCRELX variants through its existing unrelaxed GOTPCREL calculation.
-Runtime closure assertions remain enabled. This source repair requires fresh
-automatic CI; the earlier production outputs do not validate the repaired compiler.
+Runtime closure assertions remain enabled. CI495 qualified this repair in all
+four dynamic compiler profiles, including native home-module TH loading and
+the retained DPH consumers; earlier production outputs did not validate it.
 
 Haddock 2.11 puts instance tables under `section.i:Class` and `section.i:Type`
 anchors. Its installed tooling check verifies those actual instance sections,

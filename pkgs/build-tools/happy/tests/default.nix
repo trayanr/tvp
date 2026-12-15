@@ -1,6 +1,8 @@
 args@{ package, ... }:
 if package.specification.buildFeatures.nativeGhc or false then
-  if package.version == "1.18.6" then
+  if package.version == "1.19.4" then
+    import ./native-1.19.4.nix args
+  else if package.version == "1.18.6" then
     import ./native-1.18.6.nix args
   else if package.version == "1.18.4" then
     import ./native-1.18.4.nix args

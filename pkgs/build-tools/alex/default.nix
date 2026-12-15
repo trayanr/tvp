@@ -105,6 +105,42 @@ let
       };
       releases."2.3.5" = "2ea6d30b98881c0fd57bfafae024050cd98dc5b0140d64a6d722c64a098ed253";
     }
+    {
+      def = {
+        builder = ./build-3.1.3.nix;
+        deps = {
+          ghc = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Build the verified GHC7.8.4 scanner-template era with the source-built GHC7.4.2 qualified in signed CI495.";
+          } tvp.packages.ghc_7_4_2;
+          bootstrapAlex = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Regenerate the authored Scan.x with qualified native Alex2.3.5 before two fresh native generations; all archived generated scanners remain comparison data only.";
+          } tvp.packages.alex_2_3_5;
+          happy = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Regenerate the authored Parser.y using the qualified source-built Happy1.19.5 bootstrap route without introducing a generator/compiler cycle.";
+          } tvp.packages.happy_1_19_5;
+          quickcheck = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Alex3.1.3 Data.Ranged modules import real QuickCheck Arbitrary/CoArbitrary and property interfaces; preserve those native GHC7.4.2 interfaces.";
+          } tvp.packages.quickcheck_2_6;
+          gmp = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Match the GMP6.1.2 Integer/RTS provider of the source-built GHC7.4.2 construction compiler.";
+          } tvp.packages.gmp_6_1_2;
+        };
+        opts.ghcLexerSource =
+          (tvp.lib.sources.archive {
+            url = "https://downloads.haskell.org/~ghc/7.8.4/ghc-7.8.4-src.tar.xz";
+          })
+            {
+              version = "7.8.4";
+              sha256 = "c319cd94adb284177ed0e6d21546ed0b900ad84b86b87c06a99eac35152982c4";
+            };
+      };
+      releases."3.1.3" = "8d41a6e72a016155f00c846f7146ab4b27fe9640668a4b592d6a9b856f970a92";
+    }
   ];
   family = tvp.lib.packages.mkFamily {
     inherit pname versionTable;
