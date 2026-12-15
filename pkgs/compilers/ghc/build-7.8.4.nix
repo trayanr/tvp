@@ -470,6 +470,8 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
       # Each package owns its language extensions. In particular, XHTML's
       # infix attribute operator must retain its Haskell98 parsing rules.
       SRC_HC_OPTS += ${hcflags}
+      # Bootstrap ghc-cabal bypasses package-config.mk's RTS option policy.
+      utils/ghc-cabal_dist_EXTRA_HC_OPTS += -rtsopts
       SRC_LD_OPTS += ${libraryFlags}
       compiler_ALEX_OPTS += --latin1
       rts_dist_debug_dyn_LD_OPTS += -lbfd -lsframe -liberty -lz -lzstd
@@ -536,7 +538,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
       # Runtime stack limits belong to the invoked tools, not HC options:
       # rules/haddock.mk forwards HC options to Haddock's GHC API parser.
       # The boot compiler supports GHCRTS; package-config.mk enables RTS
-      # options for the new stage1/stage2 tools, including Haddock.
+      # options for ordinary tools, and mk/build.mk covers bootstrap ghc-cabal.
       export GHCRTS=-K50M
       checked() {
         name=$1; shift

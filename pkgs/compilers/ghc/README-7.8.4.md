@@ -117,6 +117,9 @@ API combined interfaces and DSOs; consumers exercise the actual ways. An ar
 archive is not accepted merely because its filename ends in `.so`.
 The Cabal1.18 adapter preserves `LibraryName` values: only the contained name
 receives `_p` before `mkSharedLibName` supplies the compiler tag and extension.
+Bootstrap `ghc-cabal` uses its original per-tool HC-options hook to enable
+`-rtsopts`, accepting the build's `GHCRTS=-K50M` like the ordinary tools covered
+by `package-config.mk`. Runtime options are not passed to Haddock's GHC API parser.
 
 The earlier fork-child synchronization, public word-float encoders and
 vectoriser dictionary fixes are already upstream and are not reapplied. DPH's
