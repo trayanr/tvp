@@ -1,0 +1,76 @@
+GHC7.8.4: keep independent extras and order executed TH providers.
+
+Profiled compiler hosts cannot execute vector ANN or DPH TH; retain
+independent random/primitive packages while preserving those source ABI
+constraints. DPH already selects package libraries through GHCI_LIB;
+order its actual ScalarInstances/PDataInstances home-object closure in
+the actual GHCI_WAY, and select dynamic primitive libraries for vector ANN.
+
+--- a/ghc.mk
++++ b/ghc.mk
+@@ -453,8 +453,11 @@
+ ifeq "$2" "-"
+ # Do nothing; this package is already handled above
+ else ifeq "$2 $$(GhcProfiled)" "dph YES"
+-# Ignore the package: These packages need TH, which is incompatible
+-# with a profiled GHC
++ifneq "$$(filter-out random primitive,$1)" ""
++# vector annotations and DPH need the non-profiled interpreter ABI.
++else
++PACKAGES_STAGE2 += $1
++endif
+ else
+ PACKAGES_STAGE2 += $1
+ endif
+@@ -736,7 +739,9 @@
+ ghc/stage2/build/tmp/$(ghc_stage2_PROG) : $(GHCI_LIBS)
+ endif
+ 
+-ifeq "$(UseArchivesForGhci)" "YES"
++ifeq "$(DYNAMIC_GHC_PROGRAMS)" "YES"
++GHCI_lib_way = dyn
++else ifeq "$(UseArchivesForGhci)" "YES"
+ GHCI_lib_way = v
+ else
+ GHCI_lib_way = GHCI
+--- a/libraries/dph/ghc.mk
++++ b/libraries/dph/ghc.mk
+@@ -1,3 +1,4 @@
++ifneq "$(GhcProfiled)" "YES"
+ 
+ ifneq "$(libraries/dph_NOT_NEEDED)" "YES"
+ 
+@@ -54,8 +55,27 @@
+ # building in the vanilla way then we need to be sure that the vanilla
+ # object files exist. These deps take care of that for us.
+ #
++# GHC7.8 loads the GHCI_WAY home-object closure for TH evaluation.
++# Interfaces can finish before their corresponding objects: depend on
++# every object executed by ScalarInstances/PDataInstances explicitly.
++DPH_COPY_TH_PROVIDER_OBJS = $(addprefix libraries/dph/dph-lifted-copy/dist-install/build/,$(addsuffix .$($(GHCI_WAY)_osuf),\
++    Data/Array/Parallel/Lifted/TH/Repr \
++    Data/Array/Parallel/Lifted/PArray \
++    Data/Array/Parallel/Lifted/Unboxed \
++    Data/Array/Parallel/PArray/Base \
++    Data/Array/Parallel/PArray/PData \
++    Data/Array/Parallel/PArray/PRepr \
++    Data/Array/Parallel/PArray/Scalar))
++
+ define dph_th_deps
+ # $1 = way
++libraries/dph/dph-lifted-copy/dist-install/build/Data/Array/Parallel/PArray/ScalarInstances.$$($1_osuf) \
++libraries/dph/dph-lifted-copy/dist-install/build/Data/Array/Parallel/PArray/PDataInstances.$$($1_osuf): \
++    $$(DPH_COPY_TH_PROVIDER_OBJS) \
++    $$(libraries/dph/dph-base_dist-install_GHCI_LIB) \
++    $$(libraries/dph/dph-prim-par_dist-install_GHCI_LIB) \
++    $$(libraries/dph/dph-prim-seq_dist-install_GHCI_LIB) \
++    $$(libraries/dph/dph-prim-interface_dist-install_GHCI_LIB)
+ ifeq "$1" "$${GHCI_WAY}"
+ # Do nothing: This way is the GHCi way
+ else ifeq "$1 $${GHCI_WAY} $${DYNAMIC_TOO}" "v dyn YES"
+@@ -136,3 +156,5 @@
+ 
+ endif
+ 
++
++endif # non-profiled compiler host

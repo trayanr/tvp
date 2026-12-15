@@ -1,0 +1,64 @@
+GHC7.8.4: declare the shell owned by process and Cabal helpers.
+
+GNU libc owns execvpe; retain the compatibility implementation only for
+other libc providers, with its fallback bound to the declared shell.
+
+--- a/libraries/process/System/Process/Internals.hs
++++ b/libraries/process/System/Process/Internals.hs
+@@ -503,7 +503,7 @@
+ #if !defined(mingw32_HOST_OS) && !defined(__MINGW32__)
+ 
+ commandToProcess :: CmdSpec -> (FilePath, [String])
+-commandToProcess (ShellCommand string) = ("/bin/sh", ["-c", string])
++commandToProcess (ShellCommand string) = ("@TVP_BASH@", ["-c", string])
+ commandToProcess (RawCommand cmd args) = (cmd, args)
+ 
+ #else
+--- a/libraries/unix/include/execvpe.h
++++ b/libraries/unix/include/execvpe.h
+@@ -20,7 +20,9 @@
+ 
+ #if !defined(_MSC_VER) && !defined(__MINGW32__) && !defined(_WIN32)
+ #ifndef __QNXNTO__
++#if !defined(__GLIBC__)
+ extern int execvpe(char *name, char *const argv[], char **envp);
++#endif
+ #endif
+ extern void pPrPr_disableITimers (void);
+ #endif
+--- a/libraries/unix/cbits/execvpe.c
++++ b/libraries/unix/cbits/execvpe.c
+@@ -58,6 +58,7 @@
+  * SUCH DAMAGE.
+  */
+ 
++#if !defined(__GLIBC__)
+ int
+ execvpe(char *name, char *const argv[], char **envp)
+ {
+@@ -134,7 +135,7 @@
+ 
+ 		    ap[0] = "sh";
+ 		    ap[1] = bp;
+-		    (void) execve("/bin/sh", ap, envp);
++		    (void) execve("@TVP_BASH@", ap, envp);
+ 		    free(ap);
+ 		}
+ 		goto done;
+@@ -170,3 +171,5 @@
+ }
+ 
+ #endif
++
++#endif /* !__GLIBC__ */
+--- a/libraries/Cabal/Cabal/Distribution/Simple/Program/Script.hs
++++ b/libraries/Cabal/Cabal/Distribution/Simple/Program/Script.hs
+@@ -43,7 +43,7 @@
+     progInvokeCwd   = mcwd,
+     progInvokeInput = minput
+   } = unlines $
+-          [ "#!/bin/sh" ]
++          [ "#!@TVP_BASH@" ]
+        ++ concatMap setEnv envExtra
+        ++ [ "cd " ++ quote cwd | cwd <- maybeToList mcwd ]
+        ++ [ (case minput of

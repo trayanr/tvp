@@ -222,50 +222,74 @@ let
             {
               name = "dph";
               revision = "f6d5bc05241da9b12b97b7b457fb157693225b14";
-              src = (tvp.lib.sources.archive { url = "https://codeload.github.com/ghc/packages-dph/tar.gz/f6d5bc05241da9b12b97b7b457fb157693225b14"; }) {
-                version = "f6d5bc05241da9b12b97b7b457fb157693225b14";
-                sha256 = "fc5855a6569dff7d2dfd2604ba648dcc12171a32fc404c811f8fdd9cfbb348d6";
-              };
+              src =
+                (tvp.lib.sources.archive {
+                  url = "https://codeload.github.com/ghc/packages-dph/tar.gz/f6d5bc05241da9b12b97b7b457fb157693225b14";
+                })
+                  {
+                    version = "f6d5bc05241da9b12b97b7b457fb157693225b14";
+                    sha256 = "fc5855a6569dff7d2dfd2604ba648dcc12171a32fc404c811f8fdd9cfbb348d6";
+                  };
             }
             {
               name = "random";
               revision = "2d9439e81640bb0b0eab933354c8f961f34cffa3";
-              src = (tvp.lib.sources.archive { url = "https://codeload.github.com/ghc/packages-random/tar.gz/2d9439e81640bb0b0eab933354c8f961f34cffa3"; }) {
-                version = "2d9439e81640bb0b0eab933354c8f961f34cffa3";
-                sha256 = "9fc26b5f8f61347f5d81730bc7af5c6b039928819f0588230b1dcc2a3d0196ee";
-              };
+              src =
+                (tvp.lib.sources.archive {
+                  url = "https://codeload.github.com/ghc/packages-random/tar.gz/2d9439e81640bb0b0eab933354c8f961f34cffa3";
+                })
+                  {
+                    version = "2d9439e81640bb0b0eab933354c8f961f34cffa3";
+                    sha256 = "9fc26b5f8f61347f5d81730bc7af5c6b039928819f0588230b1dcc2a3d0196ee";
+                  };
             }
             {
               name = "primitive";
               revision = "75c3379b6d76e914cc3c7ffd290b6b1cad7ea3e6";
-              src = (tvp.lib.sources.archive { url = "https://codeload.github.com/ghc/packages-primitive/tar.gz/75c3379b6d76e914cc3c7ffd290b6b1cad7ea3e6"; }) {
-                version = "75c3379b6d76e914cc3c7ffd290b6b1cad7ea3e6";
-                sha256 = "73f3e4426eb73f1d1a5221d2f4df9535f2aab71670b7f5fe77e98c73b36af07c";
-              };
+              src =
+                (tvp.lib.sources.archive {
+                  url = "https://codeload.github.com/ghc/packages-primitive/tar.gz/75c3379b6d76e914cc3c7ffd290b6b1cad7ea3e6";
+                })
+                  {
+                    version = "75c3379b6d76e914cc3c7ffd290b6b1cad7ea3e6";
+                    sha256 = "73f3e4426eb73f1d1a5221d2f4df9535f2aab71670b7f5fe77e98c73b36af07c";
+                  };
             }
             {
               name = "vector";
               revision = "e809bf548d6eb03d02e68ec274b74099e933e7d5";
-              src = (tvp.lib.sources.archive { url = "https://codeload.github.com/ghc/packages-vector/tar.gz/e809bf548d6eb03d02e68ec274b74099e933e7d5"; }) {
-                version = "e809bf548d6eb03d02e68ec274b74099e933e7d5";
-                sha256 = "8fc518fb738545dc3633ac66c601e3bf30871cbbd1839db14d54b5c7c1acf74f";
-              };
+              src =
+                (tvp.lib.sources.archive {
+                  url = "https://codeload.github.com/ghc/packages-vector/tar.gz/e809bf548d6eb03d02e68ec274b74099e933e7d5";
+                })
+                  {
+                    version = "e809bf548d6eb03d02e68ec274b74099e933e7d5";
+                    sha256 = "8fc518fb738545dc3633ac66c601e3bf30871cbbd1839db14d54b5c7c1acf74f";
+                  };
             }
             {
               name = "parallel";
               revision = "78b53f40f875cf1e5b8850111df9f6e63a8cb537";
-              src = (tvp.lib.sources.archive { url = "https://codeload.github.com/ghc/packages-parallel/tar.gz/78b53f40f875cf1e5b8850111df9f6e63a8cb537"; }) {
-                version = "78b53f40f875cf1e5b8850111df9f6e63a8cb537";
-                sha256 = "666e3746a198757a124848a3f017fb87e593642221677c5d129d660a2f1c1888";
-              };
+              src =
+                (tvp.lib.sources.archive {
+                  url = "https://codeload.github.com/ghc/packages-parallel/tar.gz/78b53f40f875cf1e5b8850111df9f6e63a8cb537";
+                })
+                  {
+                    version = "78b53f40f875cf1e5b8850111df9f6e63a8cb537";
+                    sha256 = "666e3746a198757a124848a3f017fb87e593642221677c5d129d660a2f1c1888";
+                  };
             }
             {
               name = "stm";
               revision = "f3a4ab56195f943e149ccc14fbfe18c00d2fea70";
-              src = (tvp.lib.sources.archive { url = "https://codeload.github.com/ghc/packages-stm/tar.gz/f3a4ab56195f943e149ccc14fbfe18c00d2fea70"; }) {
-                version = "f3a4ab56195f943e149ccc14fbfe18c00d2fea70";
-                sha256 = "3ea09c8c11a7e0ab3d6159ddecceb5a15eb11918b15c2246da0e16c386c96bff";
-              };
+              src =
+                (tvp.lib.sources.archive {
+                  url = "https://codeload.github.com/ghc/packages-stm/tar.gz/f3a4ab56195f943e149ccc14fbfe18c00d2fea70";
+                })
+                  {
+                    version = "f3a4ab56195f943e149ccc14fbfe18c00d2fea70";
+                    sha256 = "3ea09c8c11a7e0ab3d6159ddecceb5a15eb11918b15c2246da0e16c386c96bff";
+                  };
             }
           ];
           sourcePatches = [
@@ -289,11 +313,137 @@ let
       };
       releases."7.4.2" = "f2ee1289a33cc70539287129841acc7eaf16112bb60c59b5a6ee91887bfd836d";
     }
+    {
+      def = {
+        builder = ./build-7.8.4.nix;
+        deps = {
+          bootGhc = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Build GHC7.8.4 with the full source-built GHC7.4.2, qualified across twelve host/registration/Integer profiles by signed CI495.";
+          } tvp.packages.ghc_7_4_2;
+          happy = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "All five GHC7.8.4 parser products require Happy1.19.4 with its upstream Applicative repair; exact pristine regeneration and native consumers are qualified by signed CI500.";
+          } tvp.packages.happy_1_19_4;
+          alex = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Native Alex3.1.3 reproduces all three pristine GHC7.8.4 lexers with upstream per-target encoding flags, qualified by signed CI498.";
+          } tvp.packages.alex_3_1_3;
+          gmp = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Retain the historical Integer/RTS ownership ABI of GMP6.1.2; integer-simple remains a separately selectable compiler ABI.";
+          } tvp.packages.gmp_6_1_2;
+          ncurses = tvp.packages.ncurses_6;
+          bfd = tvp.packages.binutils_2;
+          llvm = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "GHC7.8 supports LLVM2.8-3.4 and defaults to3.0; use the complete LLVM3.0 SDK/tools qualified by signed CI487.";
+          } tvp.packages.llvm_3_0_0;
+        };
+        opts = {
+          profile = "dynamic-compiler";
+          integerLibrary = "integer-gmp";
+          unregisterised = false;
+          debuggedCompiler = true;
+          compilerAssertions = true;
+          referenceRevision = "5ae701d7bc208637aee225dfd11d606718cf218c";
+          referenceSource =
+            (tvp.lib.sources.archive {
+              url = "https://codeload.github.com/andreabedini/ghc-bootstrap/tar.gz/5ae701d7bc208637aee225dfd11d606718cf218c";
+            })
+              {
+                version = "5ae701d7bc208637aee225dfd11d606718cf218c";
+                sha256 = "1161ea13ec299d0e32e606fe0f07be30ad17d4934a0c3125f2b828951ea137aa";
+              };
+          # Exact release gitlinks where present, otherwise the release-era
+          # optional-repository tags named by upstream's packages manifest.
+          extraSources = [
+            {
+              name = "parallel";
+              revision = "c4863d925c446ba5416aeed6a11012f2e978686e";
+              src =
+                (tvp.lib.sources.archive {
+                  url = "https://codeload.github.com/ghc/packages-parallel/tar.gz/c4863d925c446ba5416aeed6a11012f2e978686e";
+                })
+                  {
+                    version = "c4863d925c446ba5416aeed6a11012f2e978686e";
+                    sha256 = "8703b728dfb854ceb01426508b5e281f4689acfdcdf5c395c2f4f1be9c235e62";
+                  };
+            }
+            {
+              name = "stm";
+              revision = "b5cb4c462e008c666631c14435df0dd90fb20517";
+              src =
+                (tvp.lib.sources.archive {
+                  url = "https://codeload.github.com/ghc/packages-stm/tar.gz/b5cb4c462e008c666631c14435df0dd90fb20517";
+                })
+                  {
+                    version = "b5cb4c462e008c666631c14435df0dd90fb20517";
+                    sha256 = "7dc329a560d79412884a6b784ebaab35fdc1332002f0109a61ef1262a5b8e1e7";
+                  };
+            }
+            {
+              name = "random";
+              revision = "180aa65507d5b7c63d9f438ff908774bafc88d0d";
+              src =
+                (tvp.lib.sources.archive {
+                  url = "https://codeload.github.com/haskell/random/tar.gz/180aa65507d5b7c63d9f438ff908774bafc88d0d";
+                })
+                  {
+                    version = "180aa65507d5b7c63d9f438ff908774bafc88d0d";
+                    sha256 = "73fe99d568b2202b3812ce137092c72a5ad9c80c3501a3fe9af19a6716239e83";
+                  };
+            }
+            {
+              name = "primitive";
+              revision = "be63ee15d961dc1b08bc8853b9ff97708551ef36";
+              src =
+                (tvp.lib.sources.archive {
+                  url = "https://codeload.github.com/haskell/primitive/tar.gz/be63ee15d961dc1b08bc8853b9ff97708551ef36";
+                })
+                  {
+                    version = "be63ee15d961dc1b08bc8853b9ff97708551ef36";
+                    sha256 = "e1f263a2d503e2da777d6bca085bb9798d89ec4a4ce872a76cb50cc88b5d8738";
+                  };
+            }
+            {
+              name = "vector";
+              revision = "9baab444a57c4a225ee247fea27187d1892d90bf";
+              src =
+                (tvp.lib.sources.archive {
+                  url = "https://codeload.github.com/haskell/vector/tar.gz/9baab444a57c4a225ee247fea27187d1892d90bf";
+                })
+                  {
+                    version = "9baab444a57c4a225ee247fea27187d1892d90bf";
+                    sha256 = "8b5adf930304098dc6a1efaa6828ddd1c06210c77924615a93ebd78a497814f1";
+                  };
+            }
+            {
+              name = "dph";
+              revision = "556e09cdc9f8e1cc22dd10b703c97d0e228b483d";
+              src =
+                (tvp.lib.sources.archive {
+                  url = "https://codeload.github.com/ghc/packages-dph/tar.gz/556e09cdc9f8e1cc22dd10b703c97d0e228b483d";
+                })
+                  {
+                    version = "556e09cdc9f8e1cc22dd10b703c97d0e228b483d";
+                    sha256 = "c17620844810c893bbadc3cf354f68659d48d6c47b4f5b5b7c3233ec2849cf4c";
+                  };
+            }
+          ];
+        };
+      };
+      releases."7.8.4" = "c319cd94adb284177ed0e6d21546ed0b900ad84b86b87c06a99eac35152982c4";
+    }
   ];
   family = tvp.lib.packages.mkFamily {
     inherit pname versionTable;
     source = tvp.lib.sources.archive {
-      url = version: "https://downloads.haskell.org/~ghc/${version}/ghc-${version}-src.tar.bz2";
+      url =
+        version:
+        "https://downloads.haskell.org/~ghc/${version}/ghc-${version}-src.tar.${
+          if version == "7.8.4" then "xz" else "bz2"
+        }";
       discovery = {
         type = "directory-index";
         url = "https://downloads.haskell.org/~ghc/";
@@ -326,11 +476,13 @@ let
         versions."6.10.4".opts.profile = "profiled-compiler";
         versions."6.12.3".opts.profile = "profiled-compiler";
         versions."7.4.2".opts.profile = "profiled-compiler";
+        versions."7.8.4".opts.profile = "profiled-compiler";
       };
       profiles.integerSimple = {
         base = family.versionTable."6.12.3".def.base;
         versions."6.12.3".opts.integerLibrary = "integer-simple";
         versions."7.4.2".opts.integerLibrary = "integer-simple";
+        versions."7.8.4".opts.integerLibrary = "integer-simple";
       };
       profiles.profiledCompilerIntegerSimple = {
         base = family.versionTable."6.12.3".def.base;
@@ -342,10 +494,19 @@ let
           profile = "profiled-compiler";
           integerLibrary = "integer-simple";
         };
+        versions."7.8.4".opts = {
+          profile = "profiled-compiler";
+          integerLibrary = "integer-simple";
+        };
       };
       profiles.dynamicCompiler = {
         base = family.versionTable."7.4.2".def.base;
         versions."7.4.2".opts = {
+          profile = "dynamic-compiler";
+          unregisterised = false;
+          integerLibrary = "integer-gmp";
+        };
+        versions."7.8.4".opts = {
           profile = "dynamic-compiler";
           unregisterised = false;
           integerLibrary = "integer-gmp";
@@ -358,11 +519,21 @@ let
           unregisterised = false;
           integerLibrary = "integer-simple";
         };
+        versions."7.8.4".opts = {
+          profile = "dynamic-compiler";
+          unregisterised = false;
+          integerLibrary = "integer-simple";
+        };
       };
       profiles.unregisterised = {
         base = family.versionTable."7.4.2".def.base;
         versions."7.4.2".opts = {
           profile = "registered";
+          unregisterised = true;
+          integerLibrary = "integer-gmp";
+        };
+        versions."7.8.4".opts = {
+          profile = "dynamic-compiler";
           unregisterised = true;
           integerLibrary = "integer-gmp";
         };
@@ -374,10 +545,20 @@ let
           unregisterised = true;
           integerLibrary = "integer-simple";
         };
+        versions."7.8.4".opts = {
+          profile = "dynamic-compiler";
+          unregisterised = true;
+          integerLibrary = "integer-simple";
+        };
       };
       profiles.unregisterisedProfiledCompiler = {
         base = family.versionTable."7.4.2".def.base;
         versions."7.4.2".opts = {
+          profile = "profiled-compiler";
+          unregisterised = true;
+          integerLibrary = "integer-gmp";
+        };
+        versions."7.8.4".opts = {
           profile = "profiled-compiler";
           unregisterised = true;
           integerLibrary = "integer-gmp";
@@ -390,10 +571,20 @@ let
           unregisterised = true;
           integerLibrary = "integer-simple";
         };
+        versions."7.8.4".opts = {
+          profile = "profiled-compiler";
+          unregisterised = true;
+          integerLibrary = "integer-simple";
+        };
       };
       profiles.unregisterisedDynamicCompiler = {
         base = family.versionTable."7.4.2".def.base;
         versions."7.4.2".opts = {
+          profile = "dynamic-compiler";
+          unregisterised = true;
+          integerLibrary = "integer-gmp";
+        };
+        versions."7.8.4".opts = {
           profile = "dynamic-compiler";
           unregisterised = true;
           integerLibrary = "integer-gmp";
@@ -403,6 +594,83 @@ let
         base = family.versionTable."7.4.2".def.base;
         versions."7.4.2".opts = {
           profile = "dynamic-compiler";
+          unregisterised = true;
+          integerLibrary = "integer-simple";
+        };
+        versions."7.8.4".opts = {
+          profile = "dynamic-compiler";
+          unregisterised = true;
+          integerLibrary = "integer-simple";
+        };
+      };
+      profiles.staticCompiler = {
+        base = family.versionTable."7.8.4".def.base;
+        versions."7.8.4".opts = {
+          profile = "registered";
+          unregisterised = false;
+          integerLibrary = "integer-gmp";
+        };
+      };
+      profiles.staticCompilerIntegerSimple = {
+        base = family.versionTable."7.8.4".def.base;
+        versions."7.8.4".opts = {
+          profile = "registered";
+          unregisterised = false;
+          integerLibrary = "integer-simple";
+        };
+      };
+      profiles.unregisterisedStaticCompiler = {
+        base = family.versionTable."7.8.4".def.base;
+        versions."7.8.4".opts = {
+          profile = "registered";
+          unregisterised = true;
+          integerLibrary = "integer-gmp";
+        };
+      };
+      profiles.unregisterisedStaticCompilerIntegerSimple = {
+        base = family.versionTable."7.8.4".def.base;
+        versions."7.8.4".opts = {
+          profile = "registered";
+          unregisterised = true;
+          integerLibrary = "integer-simple";
+        };
+      };
+      profiles.profiledDynamicCompiler = {
+        base = family.versionTable."7.8.4".def.base;
+        versions."7.8.4".opts = {
+          profile = "profiled-dynamic-compiler";
+          # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
+          debuggedCompiler = false;
+          unregisterised = false;
+          integerLibrary = "integer-gmp";
+        };
+      };
+      profiles.profiledDynamicCompilerIntegerSimple = {
+        base = family.versionTable."7.8.4".def.base;
+        versions."7.8.4".opts = {
+          profile = "profiled-dynamic-compiler";
+          # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
+          debuggedCompiler = false;
+          unregisterised = false;
+          integerLibrary = "integer-simple";
+        };
+      };
+      profiles.unregisterisedProfiledDynamicCompiler = {
+        base = family.versionTable."7.8.4".def.base;
+        versions."7.8.4".opts = {
+          profile = "profiled-dynamic-compiler";
+          # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
+          debuggedCompiler = false;
+          unregisterised = true;
+          integerLibrary = "integer-gmp";
+        };
+      };
+      profiles.unregisterisedProfiledDynamicCompilerIntegerSimple = {
+        base = family.versionTable."7.8.4".def.base;
+        versions."7.8.4".opts = {
+          profile = "profiled-dynamic-compiler";
+          # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
+          debuggedCompiler = false;
           unregisterised = true;
           integerLibrary = "integer-simple";
         };

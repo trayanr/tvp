@@ -1,0 +1,21 @@
+GHC7.8.4: accept modern assembler relaxable GOT relocations.
+
+Static-host GHCi can load ordinary objects assembled by current Binutils.
+Keep the existing GOT indirection calculation for the relaxable variants;
+performing their optional optimization is unnecessary for correctness.
+
+--- a/rts/Linker.c
++++ b/rts/Linker.c
+@@ -5713,6 +5713,12 @@
+           break;
+ 
+       case R_X86_64_GOTPCREL:
++#if defined(R_X86_64_GOTPCRELX)
++      case R_X86_64_GOTPCRELX:
++#endif
++#if defined(R_X86_64_REX_GOTPCRELX)
++      case R_X86_64_REX_GOTPCRELX:
++#endif
+       {
+           StgInt64 gotAddress = (StgInt64) &makeSymbolExtra(oc, ELF_R_SYM(info), S)->addr;
+           StgInt64 off = gotAddress + A - P;

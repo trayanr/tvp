@@ -1,0 +1,46 @@
+GHC7.8.4: forward declared providers into custom shared links.
+
+Preserve upstream package/component link flags in shared RTS/Haskell
+libraries. The bundled libffi3.0.11 SONAME is installed inside rts-1.0;
+its GNU link-time search directory belongs to RTS package metadata. Static
+RTS consumers retain the upstream embedded Cffi archives.
+
+--- a/rts/package.conf.in
++++ b/rts/package.conf.in
+@@ -67,6 +67,13 @@
+ cc-options: "-std=gnu89", "-fwrapv", "-fno-strict-aliasing", "-fcommon", "-fno-ipa-icf-functions", "-D_GNU_SOURCE", "-Wno-error=implicit-function-declaration", "-Wno-error=implicit-int", "-Wno-error=int-conversion", "-Wno-error=incompatible-pointer-types"
+ 
+ ld-options:
++#if defined(linux_HOST_OS)
++#ifdef INSTALLING
++           "-Wl,-rpath-link,"LIB_DIR"/rts-1.0",
++#else
++           "-Wl,-rpath-link,"TOP"/rts/dist/build",
++#endif
++#endif
+ #ifdef LEADING_UNDERSCORE
+            "-Wl,-u,_ghczmprim_GHCziTypes_Izh_static_info"
+          , "-Wl,-u,_ghczmprim_GHCziTypes_Czh_static_info"
+--- a/rts/ghc.mk
++++ b/rts/ghc.mk
+@@ -210,7 +210,9 @@
+ $$(rts_$1_LIB) : $$(rts_$1_OBJS) $$(rts_$1_DTRACE_OBJS) rts/dist/libs.depend $$(rts_dist_FFI_SO)
+ 	"$$(RM)" $$(RM_OPTS) $$@
+ 	"$$(rts_dist_HC)" -package-name rts -shared -dynamic -dynload deploy \
+-	  -no-auto-link-packages $$(LIBFFI_LIBS) `cat rts/dist/libs.depend` $$(rts_$1_OBJS) \
++	  -no-auto-link-packages $$(LIBFFI_LIBS) \
++	  $$(addprefix -optl,$$(rts_dist_DIST_LD_OPTS) $$(rts_dist_$1_LD_OPTS)) \
++	  `cat rts/dist/libs.depend` $$(rts_$1_OBJS) \
+           $$(rts_dist_$1_GHC_LD_OPTS) \
+ 	  $$(rts_$1_DTRACE_OBJS) -o $$@
+ endif
+--- a/rules/build-package-way.mk
++++ b/rules/build-package-way.mk
+@@ -90,6 +90,7 @@
+          -shared -dynamic -dynload deploy \
+ 	 $$(addprefix -l,$$($1_$2_EXTRA_LIBRARIES)) $$(addprefix -L,$$($1_$2_EXTRA_LIBDIRS)) \
+          -no-auto-link-packages \
++         $$(addprefix -optl,$$($1_$2_DIST_LD_OPTS)) \
+          -o $$@
+ endif
+ else
