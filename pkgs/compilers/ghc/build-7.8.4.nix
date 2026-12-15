@@ -658,6 +658,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
       paths = [
         "bin/ghc-7.8.4"
         "bin/ghc-pkg-7.8.4"
+        "bin/hpc"
         "bin/hsc2hs"
         "bin/runghc-7.8.4"
         "bin/ghctags"
