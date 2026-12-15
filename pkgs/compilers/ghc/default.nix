@@ -283,6 +283,7 @@ let
             ./patches/7.4.2/0012-rts-bundled-libffi-link-path.patch
             ./patches/7.4.2/0013-dph-vectoriser-compatibility.patch
             ./patches/7.4.2/0014-dynamic-th-provider-ordering.patch
+            ./patches/7.4.2/0015-dynamic-th-pic-default.patch
           ];
         };
       };

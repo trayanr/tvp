@@ -32,6 +32,7 @@
     ./patches/7.4.2/0012-rts-bundled-libffi-link-path.patch
     ./patches/7.4.2/0013-dph-vectoriser-compatibility.patch
     ./patches/7.4.2/0014-dynamic-th-provider-ordering.patch
+    ./patches/7.4.2/0015-dynamic-th-pic-default.patch
   ],
   profile ? "registered",
   integerLibrary ? "integer-gmp",
@@ -411,7 +412,8 @@ assert builtins.elem integerLibrary [
         libraries/process/System/Process/Internals.hs libraries/unix/include/execvpe.h \
         libraries/unix/cbits/execvpe.c libraries/unix/configure.ac libraries/unix/configure \
         rts/package.conf.in rules/build-package-way.mk libraries/dph/ghc.mk \
-        compiler/vectorise/Vectorise/Exp.hs > configured-inputs.sha256
+        compiler/vectorise/Vectorise/Exp.hs compiler/main/StaticFlags.hs \
+        compiler/nativeGen/PIC.hs rts/Linker.c > configured-inputs.sha256
     '')
     (command "ghc.build-configuration" ''
       cat > mk/build.mk <<'BUILD'

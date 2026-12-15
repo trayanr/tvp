@@ -487,6 +487,7 @@ context.mkSuite {
               (
                 cd template-haskell
                 cp ${./TemplateHaskell.hs} Main.hs
+                cp ${./TemplateHaskellProvider.hs} TemplateHaskellProvider.hs
                 bounded ${ghc} +RTS -K50M -RTS --make -XTemplateHaskell \
                   -package base-4.5.1.0 -package template-haskell -package unix Main.hs -o th >&2
                 test "$(bounded ./th)" = 42

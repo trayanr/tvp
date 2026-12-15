@@ -2,6 +2,9 @@ module Main where
 
 import Language.Haskell.TH (integerL, litE, runIO)
 import System.Posix.Process (getProcessID)
+import TemplateHaskellProvider (makeHomeAnswer)
+
+$(makeHomeAnswer)
 
 answer :: Integer
 -- Loading Unix during annotation/TH evaluation must use its actual native
@@ -10,4 +13,5 @@ answer = $(do process <- runIO getProcessID
               if process > 0 then litE (integerL 42)
                 else fail "Unix getProcessID during Template Haskell")
 
-main = print answer
+main = if answer == homeAnswer then print answer
+         else error "Template Haskell native home provider"

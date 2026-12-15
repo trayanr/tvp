@@ -1,0 +1,61 @@
+GHC7.4.2: preserve PIC data references in dynamic-host home objects.
+
+Template Haskell loads normal-way home .o files. A dynamic compiler resolves
+external Haskell data against shared libraries, outside the small-address
+range assumed by non-PIC references. The RTS's documented non-PIC fallback
+uses code stubs and cannot safely relocate data references.
+
+Default native Linux/x86_64 dynamic hosts to PIC without changing object or
+interface way names. In x86_64 ELF PIC code, use the global offset table for
+externally visible data even in the normal/static way. Keep local data and
+other architectures' rules intact. Recognize modern assembler GOTPCRELX
+variants through the existing unrelaxed GOTPCREL relocation calculation.
+All runtime closure checks remain enabled.
+
+--- a/compiler/main/StaticFlags.hs
++++ b/compiler/main/StaticFlags.hs
+@@ -377,6 +377,10 @@
+ opt_PIC                         = True
+ #elif darwin_TARGET_OS
+ opt_PIC                         = lookUp (fsLit "-fPIC") || not opt_Static
++#elif defined(DYNAMIC) && linux_TARGET_OS && x86_64_TARGET_ARCH
++-- This compiler loads normal-way home objects against shared Haskell data.
++-- Those objects need PIC even though their object/interface way is vanilla.
++opt_PIC                         = True
+ #else
+ opt_PIC                         = lookUp (fsLit "-fPIC")
+ #endif
+--- a/compiler/nativeGen/PIC.hs
++++ b/compiler/nativeGen/PIC.hs
+@@ -317,6 +317,13 @@
+ 	    -- A dynamic label needs to be accessed via a symbol pointer.
+           _ | labelDynamic dflags (thisPackage dflags) lbl 
+ 	    -> AccessViaSymbolPtr
++
++            -- A normal-way PIC home object can be loaded by a dynamic GHC.
++            -- Its external Haskell data may then live in a distant DSO even
++            -- with -static, so direct data references are not relocatable.
++            | arch == ArchX86_64
++            , opt_PIC && externallyVisibleCLabel lbl
++            -> AccessViaSymbolPtr
+ 
+  	    -- For PowerPC32 -fPIC, we have to access even static data
+ 	    -- via a symbol pointer (see below for an explanation why
+--- a/rts/Linker.c
++++ b/rts/Linker.c
+@@ -4825,6 +4825,15 @@
+           break;
+ 
+       case R_X86_64_GOTPCREL:
++      /* Modern assemblers mark these GOT references as relaxable. Keep the
++         original GOT indirection; applying the optional relaxation is not
++         necessary for a correct relocation. */
++#if defined(R_X86_64_GOTPCRELX)
++      case R_X86_64_GOTPCRELX:
++#endif
++#if defined(R_X86_64_REX_GOTPCRELX)
++      case R_X86_64_REX_GOTPCRELX:
++#endif
+       {
+           StgInt64 gotAddress = (StgInt64) &makeSymbolExtra(oc, ELF_R_SYM(info), S)->addr;
+           StgInt64 off = gotAddress + A - P;

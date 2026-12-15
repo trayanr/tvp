@@ -137,10 +137,23 @@ APIs live in libc; empty compatibility archives do not imply unversioned
 shared libraries for the interpreter to load. Authored and shipped configure
 logic agree. The installed Template Haskell check imports Unix and executes
 `getProcessID` during compilation, alongside the existing DPH annotation checks.
+It also imports a native home-module splice provider, requiring the compiler's
+object loader to resolve an ordinary home object against its installed libraries.
 The interface check also rejects stale `rt`/`dl` metadata against the declared
 glibc provider. The release's explicit `sourcePatches` selection includes both
 the Unix probe and RTS link-path patches; setting builder defaults alone does
 not replace an explicit recipe selection.
+
+Dynamic Linux/x86_64 compiler hosts default to PIC for these normal-way home
+objects. Their external Haskell data references use the global offset table
+even with the normal/static object way; direct references can exceed the old
+RTS loader's address range, and its code-stub fallback cannot relocate data.
+Object/interface way names stay normal, preserving the loader's module-init
+contract. The native code generator retains direct local-data accesses and
+the existing rules for other architectures. The RTS accepts the assembler's
+GOTPCRELX variants through its existing unrelaxed GOTPCREL calculation.
+Runtime closure assertions remain enabled. This source repair requires fresh
+automatic CI; the earlier production outputs do not validate the repaired compiler.
 
 Haddock 2.11 puts instance tables under `section.i:Class` and `section.i:Type`
 anchors. Its installed tooling check verifies those actual instance sections,
