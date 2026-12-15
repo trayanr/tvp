@@ -460,6 +460,16 @@ context.mkSuite {
           ${tools.grep}/bin/grep -F -x "$(printf 'answer\tTags.hs\t3')" tags >&2
           ${tools.grep}/bin/grep -F -x "$(printf 'Tags.answer\tTags.hs\t3')" tags >&2
           ${tools.grep}/bin/grep -a -F 'Tags.answer' TAGS >&2
+          # The installed wrapper must discover its own compiler directory.
+          # Retain the explicit --topdir check above as a separate interface.
+          mkdir automatic-topdir
+          (
+            cd automatic-topdir
+            bounded ${package}/${layout.ghctags} --both ../Tags.hs > ghctags.stdout 2> ghctags.stderr || { cat ghctags.stderr >&2; exit 1; }
+            test -s tags
+            test -s TAGS
+            ${tools.grep}/bin/grep -a -F 'Tags.answer' TAGS >&2
+          )
         )
         (
           cd api

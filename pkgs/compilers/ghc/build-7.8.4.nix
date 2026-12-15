@@ -429,7 +429,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
       done
       ${tools.sed}/bin/sed -i 's|`/bin/sh $srcdir/config.sub|`${final.runtime.shell}/bin/bash $srcdir/config.sub|g' configure.ac configure
       sha256sum configure.ac configure aclocal.m4 Makefile ghc.mk compiler/ghc.mk ghc/ghc.mk \
-        libffi/ghc.mk rts/ghc.mk driver/split/ghc-split.lprl \
+        libffi/ghc.mk rts/ghc.mk driver/split/ghc-split.lprl utils/ghctags/ghctags.wrapper \
         compiler/main/DynFlags.hs compiler/main/DriverPipeline.hs includes/Rts.h \
         libraries/process/System/Process/Internals.hs libraries/unix/include/execvpe.h \
         libraries/unix/cbits/execvpe.c libraries/unix/configure.ac libraries/unix/configure \
@@ -660,6 +660,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
         "bin/ghc-pkg-7.8.4"
         "bin/hsc2hs"
         "bin/runghc"
+        "bin/ghctags"
         "bin/haddock-ghc-7.8.4"
         "lib/ghc-7.8.4/settings"
         "lib/ghc-7.8.4/package.conf.d"

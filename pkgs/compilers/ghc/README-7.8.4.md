@@ -108,6 +108,9 @@ jobserver; probe/link actual BFD providers; carry shared-link provider flags;
 preserve Cmm way suffixes; recognize modern assembler GOT relocations; and
 search libc before an optional libdl archive. The built ghctags tool is
 installed through the original declared-shell wrapper machinery.
+Its version-owned wrapper supplies the GHC API's `--topdir` default after user
+arguments, preserving explicit overrides. Finalization relocates the wrapper's
+binary and compiler-directory paths; installed checks cover both selection modes.
 
 The new `p_dyn` declarations need coherent build/install rules: shared-link and
 ELF RPATH branches recognize every dynamic way, program dependencies wait for

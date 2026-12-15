@@ -4,6 +4,8 @@ libffi3.0.11 already declares its archiver/indexer. Keep strict Bash
 SHELLOPTS out of its Autoconf probes, retain the inherited Nix jobserver,
 and remove the obsolete forced compiler registration: vanilla libraries
 are already built and installed by the active upstream procedure.
+Supply the missing ghctags wrapper body for original inplace/install rules;
+its default topdir follows user arguments so an explicit --topdir takes priority.
 
 --- a/libffi/ghc.mk
 +++ b/libffi/ghc.mk
@@ -51,3 +53,8 @@ are already built and installed by the active upstream procedure.
 +utils/ghctags_dist-install_INSTALL_SHELL_WRAPPER_NAME = ghctags
  utils/ghctags_dist-install_INSTALL_INPLACE = YES
  $(eval $(call build-prog,utils/ghctags,dist-install,2))
+--- /dev/null
++++ b/utils/ghctags/ghctags.wrapper
+@@ -0,0 +1,2 @@
++# Main.hs selects the first --topdir; retain explicit caller overrides.
++exec "$executablename" ${1+"$@"} --topdir "$topdir"
