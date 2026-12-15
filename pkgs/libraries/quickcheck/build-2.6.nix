@@ -137,10 +137,9 @@ in
     (steps.split "quickcheck.finalize")
     (outputs.copyArtifacts { })
     (outputs.relocateText {
-      paths = [
-        final.sourceLayout.packageDatabase
-        final.sourceLayout.documentationDirectory
-      ];
+      # Only Cabal registration contains the artifact prefix. Haddock's binary
+      # interface and image assets must remain outside a text transformation.
+      paths = [ final.sourceLayout.packageDatabase ];
     })
     (outputs.rpaths {
       paths = [ "lib" ];

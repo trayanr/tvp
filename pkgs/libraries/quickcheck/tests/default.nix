@@ -62,6 +62,11 @@ context.mkSuite {
         test -s '${package}/${spec.sourceLayout.htmlDirectory}/QuickCheck.txt'
         test -s '${package}/${spec.sourceLayout.htmlDirectory}/Test-QuickCheck-All.html'
         ${tools.grep}/bin/grep -F 'quickCheckAll' '${package}/${spec.sourceLayout.htmlDirectory}/Test-QuickCheck-All.html' >&2
+        # Consume the installed binary interface through Haddock itself.
+        bounded ${ghc}/bin/haddock --gen-index --gen-contents -o documentation \
+          --read-interface='${package}/${spec.sourceLayout.htmlDirectory},${package}/${spec.sourceLayout.htmlDirectory}/QuickCheck.haddock' >&2
+        test -s documentation/index.html
+        ${tools.grep}/bin/grep -F '${package}/${spec.sourceLayout.htmlDirectory}/Test-QuickCheck-All.html' documentation/index.html >&2
         printf '%s\n' quickcheck-interfaces-ok
       '';
       expected = "quickcheck-interfaces-ok";
