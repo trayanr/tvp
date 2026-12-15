@@ -178,7 +178,7 @@ in
         (
           cd src
           ${final.ghc}/bin/ghc +RTS -K50M -RTS --make -v0 -cpp -DDEBUG -fglasgow-exts -XMagicHash -XFlexibleContexts -O \
-            -package haskell98 -package array -package containers -package mtl -i. \
+            -hide-all-packages -package base -package array -package containers -package mtl -i. \
             -odir "../obj-$generation" -hidir "../obj-$generation" Main.lhs -o "../happy-$generation"
         )
       }

@@ -22,6 +22,14 @@ produce those same outputs. GHC 7.4 predates parallel module compilation;
 these dependent generations use its supported `--make` interface without a
 fixed Make worker budget.
 
+Native compilation explicitly hides unrelated packages and exposes the
+upstream `small_base` dependencies: base, array, containers and mtl. GHC7.4's
+separate haskell98 compatibility package also exports Prelude and must not be
+exposed alongside base. This changes package visibility, not the supported
+Haskell language or generated parser backends. Installed consumers use the
+same selection, adding the real ghc-prim package for optimized GLR primitives
+and pretty for forest rendering.
+
 | Upstream feature or build choice | Installed behavior |
 |---|---|
 | `small_base` Cabal flag | Uses the compiler's actual base 4.5, array, containers and mtl packages. The obsolete monolithic base `<2.1` ABI cannot coexist with GHC 7.4's installed interface. |
@@ -39,7 +47,7 @@ fixed Make worker budget.
 This source already contains the upstream EOF repair and ordinary debug
 bindings, so neither the earlier EOF backport nor its comparison-data patch
 is applied. The remaining debug compatibility patch supplies the actual
-LR-item `Show` instances, removes an unused obsolete `System.IOExts` import,
+LR-item `Show` instances, removes unused obsolete `System`/`System.IOExts` imports,
 and binds GLR debug to the real `System.IO` and `Text.PrettyPrint` interfaces.
 It does not alter ordinary parser tables or templates.
 

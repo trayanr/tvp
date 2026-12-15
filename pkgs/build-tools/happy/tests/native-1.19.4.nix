@@ -7,7 +7,7 @@ let
   spec = package.specification;
   tools = spec.base.tools;
   happy = "${package}/bin/happy";
-  compile = "${tools.coreutils}/bin/timeout --kill-after=5s 120s ${spec.ghc}/bin/ghc +RTS -K50M -RTS --make -v0 -cpp -fglasgow-exts -XFlexibleContexts -package haskell98 -package array -package containers -package mtl -package pretty";
+  compile = "${tools.coreutils}/bin/timeout --kill-after=5s 120s ${spec.ghc}/bin/ghc +RTS -K50M -RTS --make -v0 -cpp -fglasgow-exts -XFlexibleContexts -hide-all-packages -package base -package array -package containers -package mtl -package ghc-prim -package pretty";
   generated = "${package}/${spec.sourceLayout.generatedParserDirectory}";
   grammars = "${package}/${spec.sourceLayout.grammarDirectory}";
   environment = ''
