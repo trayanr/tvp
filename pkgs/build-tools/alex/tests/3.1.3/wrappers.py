@@ -86,8 +86,11 @@ grammar('UnicodeText', 'basic', '\n  "αβ" { const "pair" }\n  "𐀀" { const "
     'check = alexScanTokens "αβ𐀀" == ["pair", "non-bmp"]')
 grammar('UnicodeBytes', 'basic-bytestring', '\n  "αβ" { const "pair" }\n  "𐀀" { const "non-bmp" }\n',
     'check = alexScanTokens (L.pack "\\206\\177\\206\\178\\240\\144\\128\\128") == ["pair", "non-bmp"]')
-grammar('Latin1', 'basic', '\n  "é" { const "latin1" }\n',
-    'check = alexScanTokens "é" == ["latin1"]')
+# Alex3.1.3's --latin1 documentation explicitly excludes String/basic:
+# that wrapper still UTF-8-encodes input. Feed the actual Latin-1 byte through
+# the byte-oriented wrapper, retaining the non-ASCII encoding assertion.
+grammar('Latin1', 'basic-bytestring', '\n  "é" { const "latin1" }\n',
+    'check = alexScanTokens (L.pack "\\233") == ["latin1"]')
 
 gscan = Path(sys.argv[1]).read_text().replace('gscanCheck', 'check')
 Path('Gscan.x').write_text(gscan)
@@ -95,6 +98,7 @@ checks.append('Gscan')
 Path('Main.hs').write_text('module Main where\n'
     + 'import Control.Exception (SomeException, evaluate, try)\n'
     + 'import Data.List (isInfixOf)\n'
+    + 'import System.IO (hPutStrLn, stderr)\n'
     + 'import qualified Data.ByteString.Lazy.Char8 as ByteString\n'
     + '\n'.join('import qualified ' + module for module in checks)
     + '''
@@ -105,11 +109,17 @@ positionError size = do
     Left exception -> "lexical error at line 1, column 1" `isInfixOf` show exception
     Right _ -> False)
 
+checkWrapper :: String -> Bool -> IO ()
+checkWrapper name ok = do
+  hPutStrLn stderr ("alex wrapper: " ++ name)
+  if ok then return () else error ("wrapper assertion failed: " ++ name)
+
 main :: IO ()
 main = do
   textError <- positionError (length (Posn.alexScanTokens "@"))
   bytesError <- positionError (length (PosnBytes.alexScanTokens (ByteString.pack "@")))
-  if textError && bytesError && and ['''
-    + ', '.join(module + '.check' for module in checks)
-    + '] then putStrLn "alex-wrappers-ok" else error "wrapper assertion failed"\n')
+  checkWrapper "positional error diagnostics" (textError && bytesError)
+'''
+    + ''.join('  checkWrapper "' + module + '" ' + module + '.check\n' for module in checks)
+    + '  putStrLn "alex-wrappers-ok"\n')
 Path('modules.txt').write_text('\n'.join(checks) + '\n')

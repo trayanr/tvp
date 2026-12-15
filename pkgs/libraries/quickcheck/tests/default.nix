@@ -37,16 +37,20 @@ context.mkSuite {
       tools = [
         ghc
         tools.grep
+        tools.sed
         tools.findutils
       ];
       script = common + ''
         pkg() { ${ghc}/bin/ghc-pkg --no-user-package-conf --package-conf='${db}' "$@"; }
+        # GHC7.4's field command retains its label; --simple-output only
+        # applies to other commands in this source era.
+        field() { pkg field QuickCheck "$1" | ${tools.sed}/bin/sed "1s/^$1: *//"; }
         pkg check >&2
-        test "$(pkg field QuickCheck version --simple-output)" = '${package.version}'
-        modules=$(pkg field QuickCheck exposed-modules --simple-output)
+        test "$(field version)" = '${package.version}'
+        modules=$(field exposed-modules)
         test "$(printf '%s\n' "$modules" | wc -w)" = 12
-        directory=$(pkg field QuickCheck library-dirs --simple-output)
-        library=$(pkg field QuickCheck hs-libraries --simple-output)
+        directory=$(field library-dirs)
+        library=$(field hs-libraries)
         test "$directory" = '${package}/${spec.sourceLayout.libraryDirectory}'
         test -s "$directory/lib$library.a"
         test -s "$directory/lib''${library}_p.a"

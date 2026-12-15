@@ -25,7 +25,11 @@ with tarfile.open(archive, 'r:*') as source:
         grammar.write_bytes(authored.read())
         expected = normalized(shipped.read().decode())
         generated = Path(product + '.hs')
-        subprocess.run([alex, '-g', '-o', str(generated), str(grammar)], check=True, timeout=120)
+        # GHC7.8's mk/config.mk.in sets SRC_ALEX_OPTS=-g and, for Alex3,
+        # compiler_ALEX_OPTS=--latin1: the compiler handles Unicode itself.
+        # genprimopcode is outside that compiler-specific encoding choice.
+        options = ['-g'] + (['--latin1'] if product.startswith('compiler/') else [])
+        subprocess.run([alex, *options, '-o', str(generated), str(grammar)], check=True, timeout=120)
         actual = normalized(generated.read_text())
         if expected != actual:
             sys.stderr.writelines(line + '\n' for line in difflib.unified_diff(
