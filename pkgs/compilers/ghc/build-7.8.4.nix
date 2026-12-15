@@ -473,6 +473,8 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
       # Bootstrap ghc-cabal bypasses package-config.mk's RTS option policy.
       utils/ghc-cabal_dist_EXTRA_HC_OPTS += -rtsopts
       SRC_LD_OPTS += ${libraryFlags}
+      # The build-only launcher isolates Happy from compiler RTS settings.
+      HAPPY = $(TOP)/compiler-tmp/happy
       compiler_ALEX_OPTS += --latin1
       rts_dist_debug_dyn_LD_OPTS += -lbfd -lsframe -liberty -lz -lzstd
       rts_dist_thr_debug_dyn_LD_OPTS += -lbfd -lsframe -liberty -lz -lzstd
@@ -499,6 +501,14 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
       export LC_ALL=C LANG=C TZ=UTC0 TMPDIR="$PWD/compiler-tmp"
       export CONFIG_SHELL=${final.runtime.shell}/bin/bash SHELL=${final.runtime.shell}/bin/bash
       export CC=${final.runtime.compiler}/bin/gcc
+      # Happy retains its upstream safe-only RTS policy. The compiler's
+      # GHCRTS stack budget must not leak into this external generator.
+      cat > compiler-tmp/happy <<'HAPPY'
+      #!${final.runtime.shell}/bin/bash
+      unset GHCRTS
+      exec ${final.happy}/bin/happy "$@"
+      HAPPY
+      chmod +x compiler-tmp/happy
       export HappyCmd=${final.happy}/bin/happy AlexCmd=${final.alex}/bin/alex
       export CFLAGS='-O ${cflags}'
       export CPPFLAGS="${includeFlags}''${CPPFLAGS:+ $CPPFLAGS}"
@@ -530,7 +540,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
       ${tools.grep}/bin/grep -E '^#define HAVE_BFD_H 1$' mk/config.h
       ${tools.grep}/bin/grep -E '^HAPPY[[:space:]]*=[[:space:]]*${final.happy}/bin/happy$' mk/config.mk
       ${tools.grep}/bin/grep -E '^ALEX[[:space:]]*=[[:space:]]*${final.alex}/bin/alex$' mk/config.mk
-      sha256sum mk/config.mk mk/config.h mk/project.mk mk/build.mk settings.in settings >> configured-inputs.sha256
+      sha256sum mk/config.mk mk/config.h mk/project.mk mk/build.mk settings.in settings compiler-tmp/happy >> configured-inputs.sha256
     '')
     (command "ghc.original-build" ''
       export LC_ALL=C LANG=C TZ=UTC0 TMPDIR="$PWD/compiler-tmp"
