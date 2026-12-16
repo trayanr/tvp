@@ -48,6 +48,11 @@ context.mkSuite {
         test -x ${package}/bin/runghc
         top="$(${tools.coreutils}/bin/readlink -f -- "$(${ghc} --print-libdir)")"
         test "$top" = '${package}/${layout.topDirectory}'
+        # The installed target setting must agree with the selected backend
+        # profile; Make-only registration choices leave configure's default.
+        ${tools.grep}/bin/grep -F '("Unregisterised", "${
+          if features.registered then "NO" else "YES"
+        }")' "$top/settings" >&2
         test -d '${package}/${layout.packageDatabase}'
         test -s '${package}/${layout.packageDatabase}/package.cache'
         for packageId in \

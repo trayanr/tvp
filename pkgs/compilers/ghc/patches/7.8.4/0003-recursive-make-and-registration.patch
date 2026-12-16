@@ -6,6 +6,8 @@ and remove the obsolete forced compiler registration: vanilla libraries
 are already built and installed by the active upstream procedure.
 Supply the missing ghctags wrapper body for original inplace/install rules;
 its default topdir follows user arguments so an explicit --topdir takes priority.
+Order the hsc2hs template and Haddock symlink after their destination directory
+and installed wrapper providers, retaining parallel installation elsewhere.
 
 --- a/libffi/ghc.mk
 +++ b/libffi/ghc.mk
@@ -58,3 +60,13 @@ its default topdir follows user arguments so an explicit --topdir takes priority
 @@ -0,0 +1,2 @@
 +# Main.hs selects the first --topdir; retain explicit caller overrides.
 +exec "$executablename" ${1+"$@"} --topdir "$topdir"
+--- a/utils/hsc2hs/ghc.mk
++++ b/utils/hsc2hs/ghc.mk
+@@ -50 +50 @@
+-install_utils/hsc2hs_dist_install: utils/hsc2hs/template-hsc.h
++install_utils/hsc2hs_dist_install: utils/hsc2hs/template-hsc.h | install_topdirs
+--- a/utils/haddock/ghc.mk
++++ b/utils/haddock/ghc.mk
+@@ -48 +48 @@
+-install_utils/haddock_link:
++install_utils/haddock_link: | install_utils/haddock_dist_wrapper

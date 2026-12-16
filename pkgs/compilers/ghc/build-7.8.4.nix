@@ -431,6 +431,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
       ${tools.sed}/bin/sed -i 's|`/bin/sh $srcdir/config.sub|`${final.runtime.shell}/bin/bash $srcdir/config.sub|g' configure.ac configure
       sha256sum configure.ac configure aclocal.m4 Makefile ghc.mk compiler/ghc.mk ghc/ghc.mk \
         libffi/ghc.mk rts/ghc.mk driver/split/ghc-split.lprl utils/ghctags/ghctags.wrapper \
+        utils/hsc2hs/ghc.mk utils/haddock/ghc.mk \
         compiler/main/DynFlags.hs compiler/main/DriverPipeline.hs compiler/main/Packages.lhs includes/Rts.h \
         libraries/process/System/Process/Internals.hs libraries/unix/include/execvpe.h \
         libraries/unix/cbits/execvpe.c libraries/unix/configure.ac libraries/unix/configure \
@@ -528,6 +529,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
       ${final.runtime.shell}/bin/bash ./configure --prefix="$out" \
         --with-ghc=${final.bootGhc}/bin/ghc --with-gcc=${final.runtime.compiler}/bin/gcc \
         --host=x86_64-unknown-linux --build=x86_64-unknown-linux --target=x86_64-unknown-linux \
+        ${lib.optionalString final.unregisterised "--enable-unregisterised"} \
         --with-gmp-includes=${final.gmp}/include --with-gmp-libraries=${final.gmp}/lib
       # Platform assignments moved to project.mk in the ghc.mk source era.
       # GMP discovery belongs to integer-gmp's later Cabal configure phase.
@@ -536,6 +538,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
       ${tools.grep}/bin/grep -F -x 'GMP_LIB_DIRS = ${final.gmp}/lib' mk/config.mk
       # This era records GNU linker capability, not the retired LD_X flag.
       ${tools.grep}/bin/grep -E '^LdIsGNULd[[:space:]]*=[[:space:]]*YES$' mk/config.mk
+      ${tools.grep}/bin/grep -F -x ' ("Unregisterised", "${yesNo final.unregisterised}"),' settings
       ${tools.grep}/bin/grep -E '^#define HAVE_LIBBFD 1$' mk/config.h
       ${tools.grep}/bin/grep -E '^#define HAVE_LIBIBERTY 1$' mk/config.h
       ${tools.grep}/bin/grep -E '^#define HAVE_BFD_H 1$' mk/config.h
