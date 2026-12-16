@@ -53,6 +53,22 @@ context.mkSuite {
         ${tools.grep}/bin/grep -F '("Unregisterised", "${
           if features.registered then "NO" else "YES"
         }")' "$top/settings" >&2
+        # Imported profiling records need their real ELF object sizes: a
+        # zero-size copy relocation aliases distinct cost centres at exit.
+        ${tools.binutils}/bin/readelf --dyn-syms --wide \
+          "$top/ghc-7.8.4/libHSghc-7.8.4_p-ghc7.8.4.so" > profiled-ghc-symbols.txt
+        costCentres=0
+        while read -r number value size type binding visibility index name rest; do
+          case "$name" in
+            *_cc)
+              if test "$type" = OBJECT && test "$index" != UND; then
+                test "$size" -gt 0
+                costCentres=$((costCentres + 1))
+              fi
+              ;;
+          esac
+        done < profiled-ghc-symbols.txt
+        test "$costCentres" -gt 0
         test -d '${package}/${layout.packageDatabase}'
         test -s '${package}/${layout.packageDatabase}/package.cache'
         for packageId in \

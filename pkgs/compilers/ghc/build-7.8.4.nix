@@ -28,6 +28,7 @@
     ./patches/7.8.4/0008-profiled-dynamic-way.patch
     ./patches/7.8.4/0009-unix-libc-first-dlopen.patch
     ./patches/7.8.4/0010-optional-dph-profile-and-ordering.patch
+    ./patches/7.8.4/0011-elf-data-sizes.patch
   ],
   profile ? "dynamic-compiler",
   integerLibrary ? "integer-gmp",
@@ -432,7 +433,8 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
       sha256sum configure.ac configure aclocal.m4 Makefile ghc.mk compiler/ghc.mk ghc/ghc.mk \
         libffi/ghc.mk rts/ghc.mk driver/split/ghc-split.lprl utils/ghctags/ghctags.wrapper \
         utils/hsc2hs/ghc.mk utils/haddock/ghc.mk \
-        compiler/main/DynFlags.hs compiler/main/DriverPipeline.hs compiler/main/Packages.lhs includes/Rts.h \
+        compiler/main/DynFlags.hs compiler/main/DriverPipeline.hs compiler/main/Packages.lhs \
+        compiler/nativeGen/X86/Ppr.hs includes/Rts.h \
         libraries/process/System/Process/Internals.hs libraries/unix/include/execvpe.h \
         libraries/unix/cbits/execvpe.c libraries/unix/configure.ac libraries/unix/configure \
         rts/package.conf.in rules/build-package-way.mk rules/build-package.mk \
