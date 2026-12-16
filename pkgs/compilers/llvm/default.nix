@@ -27,6 +27,30 @@ let
     }
     {
       def = {
+        builder = ./build-3.7.1.nix;
+        base = tvp.bases.gcc_9.full;
+        deps = {
+          python = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "LLVM3.7's original build and utility scripts use Python2; retain the native Python2.7 provider.";
+          } tvp.packages.python_2_7_18;
+          perl = tvp.packages.perl_5;
+          libffi = tvp.packages.libffi_3;
+          zlib = tvp.packages.zlib_1;
+          ncurses = tvp.packages.ncurses_6;
+          doxygen = tvp.packages.doxygen;
+          go = tvp.packages.go;
+          binutils = tvp.packages.binutils_2;
+          gccRuntime = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Match the actual C++ runtime of the source-owned GCC9 base used for LLVM3.7's original C++11 ABI.";
+          } tvp.bases.gcc_9.full.tools.gcc.cc;
+        };
+      };
+      releases."3.7.1" = "be7794ed0cec42d6c682ca8e3517535b54555a3defabec83554dbc74db545ad5";
+    }
+    {
+      def = {
         builder = ./build-11.1.0.nix;
         # Older sources assume transitive standard-library includes that fail
         # on GCC 13 and newer. Use the retained source-owned construction base.
@@ -77,6 +101,8 @@ let
         version:
         if version == "3.0.0" then
           "https://releases.llvm.org/3.0/llvm-3.0.tar.gz"
+        else if version == "3.7.1" then
+          "https://releases.llvm.org/3.7.1/llvm-3.7.1.src.tar.xz"
         else
           "https://github.com/llvm/llvm-project/releases/download/llvmorg-${version}/llvm-project-${version}.src.tar.xz";
       discovery = {
@@ -90,6 +116,8 @@ let
       args:
       if args.package.version == "3.0.0" then
         import ./tests/3.0.0/default.nix args
+      else if args.package.version == "3.7.1" then
+        import ./tests/3.7.1/default.nix args
       else
         (import ./tests/installed.nix args)
         // (
