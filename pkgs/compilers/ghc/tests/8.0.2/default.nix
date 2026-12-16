@@ -31,6 +31,7 @@ context.mkSuite {
       ];
       script = environment + ''
         test "$(${ghc} --numeric-version)" = 8.0.2
+        test "$(bounded ${tools.coreutils}/bin/env GHCRTS=-K50M ${ghc} --numeric-version)" = 8.0.2
         test "$(${ghcPkg} --version)" = 'GHC package manager version 8.0.2'
         test -x ${package}/${layout.nativeExecutable}
         test -x ${package}/${layout.nativePackageManager}

@@ -80,6 +80,12 @@ installation ordering and recursive libffi jobserver propagation. The upstream
 GOTPCRELX handling, libc-first dlopen, glibc execvpe routing and BFD macros are
 left intact.
 
+Stage1's explicit C main enables RTS options through `RtsConfig`, including
+when compiled by GHC7.8.4. Only the newer hook fields remain behind upstream's
+GHC7.11 guard. `-rtsopts` has no effect with `-no-hs-main`; omitting the config
+assignment rejects the build's inherited `GHCRTS=-K50M` before version probing.
+The installed interface also checks startup with that explicit stack budget.
+
 ## Outstanding supported work
 
 Native elfutils/libdw (`dwfl_attach_state`, #608), Sphinx HTML/man (#606),

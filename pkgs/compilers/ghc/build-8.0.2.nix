@@ -23,7 +23,10 @@
   sphinx ? null,
   hscolour ? null,
   tex ? null,
-  sourcePatches ? [ ./patches/8.0.2/0001-native-provider-and-library-ways.patch ],
+  sourcePatches ? [
+    ./patches/8.0.2/0001-native-provider-and-library-ways.patch
+    ./patches/8.0.2/0002-stage1-rts-configuration.patch
+  ],
   profile ? "dynamic-compiler",
   integerLibrary ? "integer-gmp",
   unregisterised ? false,
@@ -443,7 +446,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
         rts/package.conf.in rules/build-package-way.mk rules/build-package.mk \
         rules/distdir-way-opts.mk iserv/ghc.mk ghc/ghc.wrapper \
         libraries/Cabal/Cabal/Distribution/Simple/GHC.hs \
-        libraries/Cabal/Cabal/Distribution/Simple/Program/Script.hs \
+        libraries/Cabal/Cabal/Distribution/Simple/Program/Script.hs ghc/hschooks.c \
         compiler/ghci/Linker.hs rules/cmm-suffix-rules.mk rts/Linker.c > configured-inputs.sha256
     '')
     (command "ghc.build-configuration" ''
