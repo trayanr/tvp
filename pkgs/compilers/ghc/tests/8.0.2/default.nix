@@ -338,6 +338,34 @@ context.mkSuite {
           else
             ""
         }
+        # Upstream #15723: an inlined external SCC needs an indirect data
+        # reference, while a local SCC retains direct addressing. Keep the
+        # real profiled shared link as well as the NCG relocation assertions.
+        mkdir cost-centre-pic
+        (
+          cd cost-centre-pic
+          cp ${./T15723A.hs} T15723A.hs
+          cp ${./T15723B.hs} T15723B.hs
+          for module in T15723A T15723B; do
+            bounded ${ghc} +RTS -K50M -RTS -hide-all-packages -package base-4.9.1.0 \
+              -prof -dynamic -fPIC -fforce-recomp -O2 -c "$module.hs" -o "$module.o" >&2
+          done
+          ${tools.binutils}/bin/objdump -r T15723B.o > relocations.txt
+          ${
+            if features.nativeCodeGenerator then
+              ''
+                ${tools.grep}/bin/grep -E 'R_X86_64_[A-Z0-9_]*GOTPCREL[A-Z0-9_]*[[:space:]]+T15723A_foo1_.*_cc' relocations.txt >&2
+                ${tools.grep}/bin/grep -E 'R_X86_64_PC32[[:space:]]+T15723B_test1_.*_cc' relocations.txt >&2
+              ''
+            else
+              ""
+          }
+          bounded ${ghc} +RTS -K50M -RTS -prof -dynamic -shared T15723B.o -o T15723B.so >&2
+          test -s T15723B.so
+          ${tools.binutils}/bin/readelf -h T15723B.so > shared-header.txt
+          ${tools.grep}/bin/grep -E 'Type:[[:space:]]+DYN' shared-header.txt >&2
+          printf '%s\n' ghc-cost-centre-pic-ok >&2
+        )
         mkdir helpers package-db hoopl
         (
           cd helpers

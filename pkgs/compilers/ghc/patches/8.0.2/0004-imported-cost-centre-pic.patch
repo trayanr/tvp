@@ -1,0 +1,32 @@
+GHC8.0.2: use dynamic linkage for imported profiling cost centres.
+
+Backport upstream commit 95ec7c88c7223508db3ba91d6ab9e303d0b062ad,
+"Generate correct relocation for external cost centre" (GHC #15723):
+https://github.com/ghc/ghc/commit/95ec7c88c7223508db3ba91d6ab9e303d0b062ad
+
+The8.0.2 dynamic-reference condition is WayDyn in ways dflags; the later
+Opt_ExternalDynamicRefs flag does not exist in this source era. Imported CC
+labels must use the existing PIC symbol-pointer path. Local cost centres and
+module-local cost-centre stacks retain their original direct addressing.
+Keep profiling, exported cost centres and the existing ELF object-size repair.
+
+CI525 exposed the same R_X86_64_PC32 relocation against an imported Hoopl
+cost centre while linking the profiled dynamic GHC library. The installed
+consumer suite retains upstream's tiny T15723A/B regression and checks actual
+external/local relocations before linking the profiled shared object.
+
+--- a/compiler/cmm/CLabel.hs
++++ b/compiler/cmm/CLabel.hs
+@@ -909,6 +909,12 @@
+ 
+    PlainModuleInitLabel m -> (WayDyn `elem` ways dflags) && this_pkg /= (moduleUnitId m)
+ 
++   CC_Label cc ->
++     (WayDyn `elem` ways dflags) && not (ccFromThisModule cc this_mod)
++
++   -- CCS_Label always contains a CostCentre defined in the current module
++   CCS_Label _ -> False
++
+    HpcTicksLabel m        -> (WayDyn `elem` ways dflags) && this_mod /= m
+ 
+    -- Note that DynamicLinkerLabels do NOT require dynamic linking themselves.

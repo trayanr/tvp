@@ -132,12 +132,11 @@ profiling suffixes when loading combined profiled/dynamic objects/libraries.
 +exec "$executablename" ${1+"$@"} --topdir "$topdir"
 --- a/utils/hsc2hs/ghc.mk
 +++ b/utils/hsc2hs/ghc.mk
-@@ -47,7 +47,7 @@
- install: install_utils/hsc2hs_dist_install
+@@ -48,6 +48,7 @@
  
  .PHONY: install_utils/hsc2hs_dist_install
--install_utils/hsc2hs_dist_install: utils/hsc2hs/template-hsc.h
-+install_utils/hsc2hs_dist_install: utils/hsc2hs/template-hsc.h | install_topdirs
+ install_utils/hsc2hs_dist_install: utils/hsc2hs/template-hsc.h
++	$(INSTALL_DIR) "$(DESTDIR)$(topdir)"
  	$(INSTALL_HEADER) $(INSTALL_OPTS) $< "$(DESTDIR)$(topdir)"
  
  BINDIST_EXTRAS += utils/hsc2hs/template-hsc.h

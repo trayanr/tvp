@@ -29,6 +29,15 @@ and the exact optional repositories named by that release's gitlinks.
 | `libraries/base/GHC/ExecutionStack.hs` | New public stack-trace interface reflects actual optional libdw support | `--info` and a compiled `getStackTrace` consumer must agree; the absent-provider case returns `Nothing`, and an enabled provider must produce nonempty frames |
 | Cabal, hsc2hs, ghctags, HPC, Haddock 2.17.3 | Installed developer tools and documentation APIs | Shell script quoting/environment/cwd/input, actual C constants, tags with explicit/automatic topdir, measured coverage and rendered HTML with instance/reexport anchors |
 
+The consumers suite also retains the small `T15723A/B` modules from upstream
+[GHC commit 95ec7c8](https://github.com/ghc/ghc/commit/95ec7c88c7223508db3ba91d6ab9e303d0b062ad)
+(#15723). With profiling, dynamic linkage and optimization enabled, it checks
+that NCG references to imported cost centres use GOT relocations while local
+centres use PC-relative relocations, then links the resulting shared object.
+The C backend retains the compile/link check without imposing NCG instruction
+choices. Commands use the existing 120-second limit. This is a focused installed
+regression, not an upstream suite run; the fixtures retain GHC's BSD license.
+
 Outstanding supported integrations remain package work:
 
 | Affected scope | Verified prerequisite or constraint |

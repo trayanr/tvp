@@ -96,6 +96,16 @@ profiled `base/System/IO.hs`. Both substitution assertions, compiler assertions,
 profiling and all four library ways remain enabled. The ordinary source build
 and installed consumers remain the regression gates.
 
+Imported profiling cost centres also backport upstream
+[`95ec7c88c722`](https://github.com/ghc/ghc/commit/95ec7c88c7223508db3ba91d6ab9e303d0b062ad),
+GHC #15723. Cross-module centres need indirect dynamic references; local
+centres and cost-centre stacks keep direct addressing. The later upstream
+dynamic-reference predicate is expressed through this era's existing `WayDyn`
+condition. The installed consumer suite uses upstream's small `T15723A/B`
+modules to inspect external/local NCG relocations and link a profiled shared
+object. The hsc2hs header installer creates its destination in its own rule;
+this source era has no `install_topdirs` target. Both repairs address CI525.
+
 The source era selects the existing TVP `gcc_9.full` base for every8.0.2 profile.
 The [January2017 upstream release](https://www.haskell.org/ghc/download_ghc_8_0_2.html)
 documents builds made on Debian8 Jessie, whose
