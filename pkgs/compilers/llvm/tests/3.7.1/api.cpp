@@ -7,6 +7,7 @@
 #include <llvm/IR/Module.h>
 #if TVP_LLVM_ORC
 #include <llvm/ExecutionEngine/OrcMCJITReplacement.h>
+#include <llvm/ExecutionEngine/SectionMemoryManager.h>
 #else
 #include <llvm/ExecutionEngine/MCJIT.h>
 #endif
@@ -53,6 +54,10 @@ bool run(bool interpret) {
                  .setErrorStr(&engineError)
                  .setOptLevel(llvm::CodeGenOpt::Default);
     engineBuilder.setUseOrcMCJITReplacement(true);
+    // As in upstream lli, ORC requires an explicit allocator and resolver;
+    // unlike ordinary MCJIT, this source era does not supply their defaults.
+    engineBuilder.setMCJITMemoryManager(
+        std::unique_ptr<llvm::RTDyldMemoryManager>(new llvm::SectionMemoryManager()));
     engine = llvm::wrap(engineBuilder.create());
     failed = engine == nullptr;
 #else
