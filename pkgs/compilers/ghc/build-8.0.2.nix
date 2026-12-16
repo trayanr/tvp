@@ -26,8 +26,6 @@
   sourcePatches ? [
     ./patches/8.0.2/0001-native-provider-and-library-ways.patch
     ./patches/8.0.2/0002-stage1-rts-configuration.patch
-    ./patches/8.0.2/0003-sweep-debug-counter-scope.patch
-    ./patches/8.0.2/0004-threaded-diagnostic-counters.patch
   ],
   profile ? "dynamic-compiler",
   integerLibrary ? "integer-gmp",

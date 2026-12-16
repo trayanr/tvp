@@ -86,12 +86,19 @@ GHC7.11 guard. `-rtsopts` has no effect with `-no-hs-main`; omitting the config
 assignment rejects the build's inherited `GHCRTS=-K50M` before version probing.
 The installed interface also checks startup with that explicit stack budget.
 
-The diagnostic counters in Sweep and threaded scheduling/shutdown use the
-existing `STG_UNUSED` annotation for debug-only or inactive diagnostic uses.
-Ordinary ways erase `debugTrace`. Every counter update,
-collector mutation, fragmentation flag, live estimate, assertion and enabled
-debug message remains unchanged. The unused-but-set-variable error policy stays
-enabled. Shutdown still waits for workers to drain under the original conditions.
+The source era selects the existing TVP `gcc_9.full` base for every8.0.2 profile.
+The [January2017 upstream release](https://www.haskell.org/ghc/download_ghc_8_0_2.html)
+documents builds made on Debian8 Jessie, whose
+[GCC4.9 packages](https://sources.debian.org/src/gcc-4.9/) were4.9.2. GCC9.5 is a
+tested intermediate TVP provider, rather than a claim about the exact compiler
+used for every historical binary distribution.
+GCC9.5 compiles all nine original diagnostic-counter fixture cases under the
+same `-Werror=unused-but-set-variable` policy that GCC16 rejects. The original
+Sweep, scheduler and shutdown sources remain intact, including their counters,
+assertions and worker-drain conditions. A version-scoped base override keeps
+earlier qualified GHC outputs unchanged; the effective base also supplies the
+installed C driver, runtime binding and test tools. The GHC7.8 boot compiler
+remains its independently qualified construction input.
 
 ## Outstanding supported work
 

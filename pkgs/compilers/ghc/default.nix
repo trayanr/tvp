@@ -1,6 +1,9 @@
 { pkgs, tvp, ... }:
 let
   pname = "ghc";
+  # This source era predates GCC16's stricter diagnostic-counter warnings.
+  # Original failing snippets pass with this existing source-owned full base.
+  ghc802Base = tvp.bases.gcc_9.full;
   versionTable = tvp.lib.packages.mkTable [
     {
       def = {
@@ -438,6 +441,7 @@ let
     {
       def = {
         builder = ./build-8.0.2.nix;
+        base = ghc802Base;
         deps = {
           bootGhc = tvp.lib.packages.withConstraint {
             category = "construction";
@@ -583,7 +587,7 @@ let
     tests = import ./tests/default.nix;
   };
   canonical = tvp.lib.packages.mkVersions family;
-  variants = tvp.lib.packages.mkVariants (
+  familyVariants = tvp.lib.packages.mkVariants (
     family
     // {
       inherit pkgs;
@@ -887,6 +891,18 @@ let
       };
     }
   );
+  # A profile spans older source eras too. Rebind only8.0.2 through the owned
+  # customization API so earlier compilers retain their qualified identities.
+  variants = builtins.mapAttrs (
+    _: packages:
+    packages
+    // (
+      if packages ? ghc_8_0_2 then
+        { ghc_8_0_2 = packages.ghc_8_0_2.override { base = ghc802Base; }; }
+      else
+        { }
+    )
+  ) familyVariants;
 in
 {
   recipes.${pname} = family;
