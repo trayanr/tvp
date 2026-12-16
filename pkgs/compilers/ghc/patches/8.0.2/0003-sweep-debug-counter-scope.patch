@@ -1,0 +1,17 @@
+GHC8.0.2: identify counters used only by debug tracing.
+
+Trace.h erases debugTrace in non-debug ways. Use the existing STG_UNUSED
+annotation for its three diagnostic counters, preserving every update,
+collector operation, assertion and debug message. Keep -Werror unchanged.
+
+--- a/rts/sm/Sweep.c
++++ b/rts/sm/Sweep.c
+@@ -23,7 +23,7 @@
+ {
+     bdescr *bd, *prev, *next;
+     nat i;
+-    W_ freed, resid, fragd, blocks, live;
++    W_ freed STG_UNUSED, resid, fragd STG_UNUSED, blocks STG_UNUSED, live;
+     
+     ASSERT(countBlocks(gen->old_blocks) == gen->n_old_blocks);
+ 

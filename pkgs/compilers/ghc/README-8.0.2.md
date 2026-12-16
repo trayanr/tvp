@@ -86,6 +86,12 @@ GHC7.11 guard. `-rtsopts` has no effect with `-no-hs-main`; omitting the config
 assignment rejects the build's inherited `GHCRTS=-K50M` before version probing.
 The installed interface also checks startup with that explicit stack budget.
 
+Sweep's three diagnostic counters use the existing `STG_UNUSED` annotation
+because non-debug `debugTrace` expands to nothing. Every counter update,
+collector mutation, fragmentation flag, live estimate, assertion and enabled
+debug message remains unchanged. The unused-but-set-variable error policy stays
+enabled.
+
 ## Outstanding supported work
 
 Native elfutils/libdw (`dwfl_attach_state`, #608), Sphinx HTML/man (#606),
