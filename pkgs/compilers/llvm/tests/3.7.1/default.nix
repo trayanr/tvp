@@ -55,8 +55,8 @@ context.mkSuite {
           -DCMAKE_MAKE_PROGRAM=${tools.ninja}/bin/ninja \
           -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" \
           -DCMAKE_EXE_LINKER_FLAGS="-Wl,-rpath,${package}/lib" \
-          -DLLVM_DIR='${package}/share/llvm/cmake'
-        ${tools.coreutils}/bin/timeout 180 ${tools.ninja}/bin/ninja -C sdk -j"$NIX_BUILD_CORES"
+          -DLLVM_DIR='${package}/share/llvm/cmake' >&2
+        ${tools.coreutils}/bin/timeout 180 ${tools.ninja}/bin/ninja -C sdk -j"$NIX_BUILD_CORES" >&2
         actual=$(${tools.coreutils}/bin/timeout 30 ./sdk/consumer)
         test "$actual" = llvm37-cmake-ok
         printf '%s\n' llvm37-interfaces-ok

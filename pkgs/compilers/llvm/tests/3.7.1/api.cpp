@@ -1,9 +1,10 @@
-// Installed LLVM3.7 C API: MCJIT, ORC's MCJIT replacement and FFI interpreter.
+// Installed LLVM3.7 SDK: MCJIT, ORC's MCJIT replacement and FFI interpreter.
 #include <llvm-c/Analysis.h>
 #include <llvm-c/Core.h>
 #include <llvm-c/ExecutionEngine.h>
 #include <llvm-c/Target.h>
 #include <llvm/ExecutionEngine/JITEventListener.h>
+#include <llvm/IR/Module.h>
 #if TVP_LLVM_ORC
 #include <llvm/ExecutionEngine/OrcMCJITReplacement.h>
 #else
@@ -13,6 +14,7 @@
 #include <cstdlib>
 #include <cstdint>
 #include <memory>
+#include <string>
 
 bool run(bool interpret) {
   LLVMContextRef context = LLVMContextCreate();
@@ -38,19 +40,33 @@ bool run(bool interpret) {
   if (error) LLVMDisposeMessage(error);
   error = nullptr;
   LLVMExecutionEngineRef engine = nullptr;
+  std::string engineError;
   LLVMBool failed;
   if (interpret) {
     failed = LLVMCreateInterpreterForModule(&engine, module, &error);
   } else {
+#if TVP_LLVM_ORC
+    // The 3.7 C API always selects ordinary MCJIT. Use the original C++
+    // selector so both the static and shared consumers exercise ORC itself.
+    llvm::EngineBuilder engineBuilder{std::unique_ptr<llvm::Module>(llvm::unwrap(module))};
+    engineBuilder.setEngineKind(llvm::EngineKind::JIT)
+                 .setErrorStr(&engineError)
+                 .setOptLevel(llvm::CodeGenOpt::Default);
+    engineBuilder.setUseOrcMCJITReplacement(true);
+    engine = llvm::wrap(engineBuilder.create());
+    failed = engine == nullptr;
+#else
     LLVMMCJITCompilerOptions options;
     LLVMInitializeMCJITCompilerOptions(&options, sizeof(options));
     options.OptLevel = 2;
     failed = LLVMCreateMCJITCompilerForModule(&engine, module, &options, sizeof(options), &error);
+#endif
   }
   if (failed) {
-    std::fprintf(stderr, "%s\n", error ? error : "execution engine creation failed");
+    std::fprintf(stderr, "%s\n", error ? error :
+                 (engineError.empty() ? "execution engine creation failed" : engineError.c_str()));
     if (error) LLVMDisposeMessage(error);
-    LLVMDisposeModule(module);
+    // Every engine-creation path above consumed the module, even on failure.
     LLVMContextDispose(context);
     return false;
   }
