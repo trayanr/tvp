@@ -86,6 +86,16 @@ GHC7.11 guard. `-rtsopts` has no effect with `-no-hs-main`; omitting the config
 assignment rejects the build's inherited `GHCRTS=-K50M` before version probing.
 The installed interface also checks startup with that explicit stack budget.
 
+The simplifier also backports upstream commit
+[`de4723fd6d97`](https://github.com/ghc/ghc/commit/de4723fd6d97b285bb754d8b95531c86d34c4032).
+Coercion beta-reduction must simplify its argument under the captured
+environment before adding it to the substitution range. The existing strict
+binding path already does this; the patch removes the premature insertion of
+the unsimplified argument. CI524 exposed the invalid range while compiling
+profiled `base/System/IO.hs`. Both substitution assertions, compiler assertions,
+profiling and all four library ways remain enabled. The ordinary source build
+and installed consumers remain the regression gates.
+
 The source era selects the existing TVP `gcc_9.full` base for every8.0.2 profile.
 The [January2017 upstream release](https://www.haskell.org/ghc/download_ghc_8_0_2.html)
 documents builds made on Debian8 Jessie, whose

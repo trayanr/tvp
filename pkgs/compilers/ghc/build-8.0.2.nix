@@ -26,6 +26,7 @@
   sourcePatches ? [
     ./patches/8.0.2/0001-native-provider-and-library-ways.patch
     ./patches/8.0.2/0002-stage1-rts-configuration.patch
+    ./patches/8.0.2/0003-simplify-coercion-beta-substitution.patch
   ],
   profile ? "dynamic-compiler",
   integerLibrary ? "integer-gmp",
@@ -440,7 +441,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
         libffi/ghc.mk rts/ghc.mk driver/split/ghc-split.lprl utils/ghctags/ghctags.wrapper \
         utils/hsc2hs/ghc.mk utils/haddock/ghc.mk utils/ghctags/ghc.mk \
         compiler/main/DynFlags.hs compiler/main/DriverPipeline.hs compiler/main/Packages.hs \
-        compiler/nativeGen/X86/Ppr.hs includes/Rts.h \
+        compiler/nativeGen/X86/Ppr.hs compiler/simplCore/Simplify.hs compiler/types/TyCoRep.hs includes/Rts.h \
         libraries/process/System/Process/Posix.hs libraries/unix/include/execvpe.h \
         libraries/unix/cbits/execvpe.c libraries/unix/configure.ac libraries/unix/configure \
         rts/package.conf.in rules/build-package-way.mk rules/build-package.mk \

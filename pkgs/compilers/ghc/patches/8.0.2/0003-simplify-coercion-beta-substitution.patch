@@ -1,0 +1,35 @@
+GHC8.0.2: simplify coercion arguments before extending the substitution.
+
+Backport Simon Peyton Jones's upstream commit
+de4723fd6d97b285bb754d8b95531c86d34c4032 (2017-03-27),
+"Remove utterly bogus code":
+https://github.com/ghc/ghc/commit/de4723fd6d97b285bb754d8b95531c86d34c4032
+
+The original beta-reduction path inserts an InCoercion into a substitution
+whose range must contain OutCoercions. The existing strict-binding path
+simplifies the argument under its captured environment before completeBind
+installs it. Keep that path and both checkValidSubst assertions intact.
+Only the hunk location is adjusted from upstream to the8.0.2 release source.
+
+CI524 reaches this invalid range while compiling profiled base/System/IO.hs:
+cenv contains sg_s7BV, which is absent from in_scope; SomeException is closed.
+The original base compilation with assertions and all four library ways is
+retained as the automatic CI regression gate.
+
+--- a/compiler/simplCore/Simplify.hs
++++ b/compiler/simplCore/Simplify.hs
+@@ -1248,13 +1248,8 @@
+ simplLam env (bndr:bndrs) body (ApplyToVal { sc_arg = arg, sc_env = arg_se
+                                            , sc_cont = cont })
+   = do  { tick (BetaReduction bndr)
+-        ; simplNonRecE env' (zap_unfolding bndr) (arg, arg_se) (bndrs, body) cont }
++        ; simplNonRecE env (zap_unfolding bndr) (arg, arg_se) (bndrs, body) cont }
+   where
+-    env' | Coercion co <- arg
+-         = extendCvSubst env bndr co
+-         | otherwise
+-         = env
+-
+     zap_unfolding bndr  -- See Note [Zap unfolding when beta-reducing]
+       | isId bndr, isStableUnfolding (realIdUnfolding bndr)
+       = setIdUnfolding bndr NoUnfolding
