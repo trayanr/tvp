@@ -197,8 +197,15 @@ in
         ${tools.grep}/bin/grep -E "^#define $macro 1$" build/include/llvm/Config/config.h
       done
     '')
-    (command "llvm.build" ''${tools.ninja}/bin/ninja -C build -j"$NIX_BUILD_CORES"'')
+    (command "llvm.build" ''
+      # Each production step has its own shell. llvm-go is compiled here,
+      # so configure's writable Go paths must be set again for Ninja.
+      export GOPATH="$PWD/go-work" GOCACHE="$PWD/go-cache" GO111MODULE=off GOPROXY=off GOSUMDB=off
+      ${tools.ninja}/bin/ninja -C build -j"$NIX_BUILD_CORES"
+    '')
     (command "llvm.install" ''
+      # Ninja install may bring llvm-go up to date before copying it.
+      export GOPATH="$PWD/go-work" GOCACHE="$PWD/go-cache" GO111MODULE=off GOPROXY=off GOSUMDB=off
       ${tools.ninja}/bin/ninja -C build -j"$NIX_BUILD_CORES" install
       # Upstream installs the html directory itself beneath docs/html. Keep
       # its complete tree at the documented installed SDK location.
