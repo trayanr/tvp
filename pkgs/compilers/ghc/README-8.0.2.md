@@ -1,0 +1,99 @@
+# Native GHC 8.0.2
+
+This independent procedure adapts Andrea Bedini's `ghc80/default.nix` and
+`common/regen-parsers.sh` at `5ae701d7bc208637aee225dfd11d606718cf218c`.
+Attribution and BSD licensing remain in `bootstrap/haskell`. The reference's
+minimal feature selection and comparison waivers are not imported.
+
+The official source archive is 10,687,760 bytes, SHA256
+`11625453e1d0686b3fa6739988f70ecac836cadc30b9f0c8b49ef9091d6118b1`, matching
+upstream `SHA256SUMS`. Its source boundary introduces Cabal1.24.2.0,
+base4.9.1.0, ghc-prim0.5.0.0, Template Haskell2.11.1.0, ghc-boot-th,
+ghc-boot, ghci and three external interpreter helpers. GHC7.8.4 bootstraps the
+original configure/staged make/install procedure. LLVM3.7.1 supplies the
+backend required by `compiler/llvmGen/LlvmCodeGen/Base.hs`; modern GMP supplies
+integer-gmp's limb ABI. The pre-GHC8 lazy-mpz ownership restriction no longer
+applies. Production ends before the artifact split; finalization relocates
+metadata, binds driver/runtime providers and reconstructs the package cache.
+
+## Authored generation
+
+Four Happy1.19.5 parsers and three Alex3.1.3 scanners reproduce the seven
+pristine shipped products with only blank/source-location line normalization.
+ParserCore is absent in this era. Compiler Alex scanners use Latin1; the
+opcode scanner retains UTF8. Haddock2.17.3 keeps its handwritten parser.
+
+Happy's canonical MicroHs binary remains unchanged. The caller prepares private
+ordinary templates with the original Setup CPP defines through qualified
+GHC7.8.4, retaining its original line/CVS transformations. The caller then
+selects these templates with `-t` and the documented `+RTS -K8M -RTS` budget:
+8,000,000 MicroHs stack slots, 64,000,000 bytes on x86_64. This is required by
+the full compiler grammar and is not a comparison waiver. The private template
+hashes, source manifests, generated products and pristine counterparts are
+installed as provenance. No generated Haskell products or precompiled
+`ghc-pwd` executable replace authored source.
+
+## Feature matrix
+
+| Source-supported interface | Selection |
+|---|---|
+| Compiler hosting | Dynamic default; static, profiled static and profiled dynamic selectors |
+| Integer and target ABI | GMP/integer-simple and registered/unregisterised selectors, sixteen distinct combinations |
+| Backends | Registered NCG/LLVM; unregisterised C/LLVM; SMP/split objects require registration |
+| Haskell libraries | Vanilla, profiling, dynamic and combined `p_dyn` |
+| RTS | All eighteen compatible source-defined ways, including threaded, debug, profiling and eventlog combinations |
+| Interpretation and TH | GHCi, annotations and TH in all host profiles; vanilla/profiled/dynamic external helpers installed |
+| Profiled hosts | Stage2 wrappers default to external interpretation; explicit user flags can override |
+| Debugger | Internal debugger in ordinary static/dynamic hosts; upstream external interpreter does not support it |
+| Diagnostics | Compiler assertions, debug/ticky RTS, BFD debugging and eventlogs |
+| Compatible extras | Parallel3.2.1.0, STM2.4.4.1, random1.1, primitive0.6.1.0 and vector0.11.0.0, exact release gitlinks |
+| Vector | Bounds, unsafe and internal checks enabled; source annotations preserved in all profiles |
+| Tools and libraries | GHC API/package manager, ghc-boot serializer, runghc, hsc2hs, hpc, ghctags and Haddock2.17.3 |
+| Documentation | Haddock/library HTML, authored manuals, licenses and generator evidence |
+| Optional native integrations | Nullable `libdw`, `sphinx`, `hscolour`, `tex` providers, with explicit dependencies when selected |
+
+Combined profiling/dynamic support extends the owning make and Cabal UnitId
+installation rules. The external loader preserves the profiling tag in DSOs,
+object suffixes and temporary shared links; upstream selects `ghc-iserv-prof`
+first for that combination. There is no separate upstream `p_dyn` helper.
+Combined profiled/dynamic compiler hosts retain assertions but omit host
+`-debug`, because no `debug_p_dyn` RTS way is defined. The complete supported
+RTS ways remain installed.
+
+## FFI and source-specific repairs
+
+GHC8.0.2 owns the bundled libffi3.2.1 archive in its verified official source:
+`libffi-tarballs/libffi-3.2.1.tar.gz`, SHA256
+`d06ebb8e1d9a22d19e38d63fdb83954253f39bedc5d46232a05645685722ca37`.
+The original `libffi/ghc.mk` configures and builds this source, installs its
+headers and shared SONAME6 alongside RTS, and supplies static Cffi archives
+for the selected ways. This is the deliberate supported implementation of the
+same FFI interface. `--with-system-libffi` is an alternative provider choice,
+not an additional installed capability; it is not needed to enable FFI. Its
+source-contained provenance, license and archive identity are retained.
+
+The patch is specific to this source era: declared process/Cabal shells,
+GNU11 C ABI and non-PIE branch, explicit BFD/shared provider links, Cmm way
+suffixes, p_dyn generation/install/loading, native ELF object sizes, utility
+installation ordering and recursive libffi jobserver propagation. The upstream
+`sync` workaround for libffi parallel generation remains. Already upstream
+GOTPCRELX handling, libc-first dlopen, glibc execvpe routing and BFD macros are
+left intact.
+
+## Outstanding supported work
+
+Native elfutils/libdw (`dwfl_attach_state`, #608), Sphinx HTML/man (#606),
+HsColour source links (#582), and XeLaTeX/makeindex PDF (#516) still need their
+providers. Nullable recipe inputs wire these integrations when available;
+their absence remains outstanding work. PAPI has no active runtime/configure
+option in this source era. DTrace's configure path admits Darwin/Solaris targets and is
+outside this x86_64-linux implementation.
+
+All five compatible extras are pinned and enabled. Exact DPH release gitlink
+`33eb2fb7e178c18f2afd0d537d791d021ff75231` (archive SHA256
+`a11ad24fe20cf7c3fc3c8d96a06ea854e91547eab53ada71f2983d01c089dfde`)
+still requires base4.8, TH2.10, ghc-prim0.3 and ghc7.*, incompatible with this
+release's base4.9/TH2.11/ghc-prim0.5. Its eight libraries remain explicit
+outstanding entries. Bounds are not relaxed and unrelated revisions are not
+substituted. A real compatibility port or verified alternative source is
+required before claiming that feature complete.
