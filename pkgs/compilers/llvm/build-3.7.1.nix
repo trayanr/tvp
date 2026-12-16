@@ -10,6 +10,7 @@
   sourcePatches ? [
     ./patches/3.7.1/0001-installed-sdk-build-variables.patch
     ./patches/3.7.1/0002-cmake-generator-source-policy.patch
+    ./patches/3.7.1/0003-valuemap-explicit-bool.patch
   ],
 }:
 final:
