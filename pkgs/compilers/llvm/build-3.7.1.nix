@@ -53,7 +53,7 @@ in
     llvmConfig = "bin/llvm-config";
     llvmConfigDialect = "3.7 native component flags including --system-libs; no --link-shared option";
     targetNames = [ "AArch64" "AMDGPU" "ARM" "BPF" "CppBackend" "Hexagon" "Mips"
-      "MSP430" "NVPTX" "PowerPC" "Sparc" "SystemZ" "X86" "XCore" "WebAssembly" ];
+      "MSP430" "NVPTX" "PowerPC" "Sparc" "SystemZ" "X86" "XCore" ];
     cmakePackageExports = true;
     staticLibraries = true;
     orcV1 = true;
@@ -64,6 +64,7 @@ in
     cxxStandard = "c++11";
     inherit (final) assertions expensiveChecks profiling debugSymbols;
     allTargets = true;
+    excludedTargets.WebAssembly = "LLVM3.7.1's experimental backend is an unfinished upstream scaffold: its obsolete callee-save override does not compile, while frame-pointer/prologue/epilogue lowering aborts with TODO stubs. It is absent from upstream LLVM_ALL_TARGETS. Exact source evidence and remaining scope are recorded under #305.";
     threads = true;
     pic = true;
     sharedLibraries = true;
@@ -121,7 +122,9 @@ in
     "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
     "-DCMAKE_BUILD_TYPE=${if final.debugSymbols then "RelWithDebInfo" else "Release"}"
     "-DLLVM_TARGETS_TO_BUILD=all"
-    "-DLLVM_EXPERIMENTAL_TARGETS_TO_BUILD=WebAssembly"
+    # This release's experimental WebAssembly directory is an upstream
+    # scaffold, not a usable backend; retain the complete LLVM_ALL_TARGETS set.
+    "-DLLVM_EXPERIMENTAL_TARGETS_TO_BUILD="
     "-DBUILD_SHARED_LIBS=OFF"
     "-DLLVM_BUILD_LLVM_DYLIB=ON"
     # The upstream default omits ORC and Intel JIT events from libLLVM even

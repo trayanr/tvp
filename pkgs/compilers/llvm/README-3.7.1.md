@@ -27,7 +27,7 @@ successful compilation.
 
 | Interface | Selection |
 |---|---|
-| Targets | All fourteen stable targets, plus the source-supported experimental WebAssembly target |
+| Targets | All fourteen targets in upstream's `LLVM_ALL_TARGETS`; the unusable WebAssembly experiment is excluded for the source constraint below |
 | SDK | Installed C/C++ headers, original `llvm-config`, complete CMake package exports and static component archives |
 | Shared interfaces | `libLLVM.so.3.7.1`, `libLTO.so` and the real GNU linker plugin `LLVMgold.so` |
 | Execution | Native X86 MCJIT, actual ORC MCJIT-replacement, interpreter and declared libffi external calls |
@@ -44,6 +44,19 @@ that choice with `_GLIBCXX_DEBUG` and `XDEBUG`. Both flags are retained in the
 compiled C++ ABI and exported through `llvm-config --cxxflags` and the actual
 installed CMake `LLVM_DEFINITIONS`. The installed CMake consumer checks that
 SDK, rather than replacing it with a fabricated configuration.
+
+The 3.7.1 archive also ships an experimental WebAssembly directory outside
+`LLVM_ALL_TARGETS`. Its README describes a very early development scaffold.
+CI516 confirms its obsolete `processFunctionBeforeCalleeSavedScan` override
+does not match the framework's `determineCalleeSaves` interface. Merely renaming
+that hook would not provide a usable backend: `hasFP`, `emitPrologue`,
+`emitEpilogue` and call-frame elimination all abort with `llvm_unreachable`
+TODO stubs. TVP therefore excludes this experiment specifically for LLVM3.7.1,
+whose instruction selector and instruction printer also abort unconditionally,
+while retaining every target in upstream's standard `all` set. Its authored
+source remains installed. The evidence and actionable upstream implementation
+constraint remain recorded on [#305](https://github.com/trayanr/tvp/issues/305);
+later LLVM versions require their own feature assessment.
 
 The source-owned SDK patch binds non-system libraries to their owning
 component targets with absolute declared provider paths: zlib and terminfo
