@@ -614,7 +614,7 @@ context.mkSuite {
           test "$(bounded ./covered)" = 42
           test -s covered.tix
           test "$(${package}/${layout.hpc} version)" = 'hpc tools, version 0.67'
-          bounded ${package}/${layout.hpc} report covered --hpcdir=.hpc > coverage.txt
+          bounded ${package}/${layout.hpc} report covered > coverage.txt
           ${tools.grep}/bin/grep -E '[1-9][0-9]*%[[:space:]]+expressions used' coverage.txt >&2
         )
         (
