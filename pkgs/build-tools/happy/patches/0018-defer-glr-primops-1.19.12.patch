@@ -1,0 +1,38 @@
+--- a/templates/GLR_Lib.hs
++++ b/templates/GLR_Lib.hs
+@@ -64,20 +64,26 @@
+ {- borrowed from GenericTemplate.hs -}
+ 
+ #ifdef HAPPY_GHC
++#undef __GLASGOW_HASKELL__
++#define HAPPY_IF_GHC_GTE_708 #if __GLASGOW_HASKELL__ >= 708
++#define HAPPY_ELSE #else
++#define HAPPY_ENDIF #endif
++#define HAPPY_DEFINE #define
+ #define ILIT(n) n#
+ #define BANG !
+ #define IBOX(n) (I# (n))
+ #define FAST_INT Int#
+ 
+-#if __GLASGOW_HASKELL__ >= 708
+-#define ULT(n,m) (isTrue# (n <# m))
+-#define GTE(n,m) (isTrue# (n >=# m))
+-#define UEQ(n,m) (isTrue# (n ==# m))
+-#else
+-#define ULT(n,m) (n <# m)
+-#define GTE(n,m) (n >=# m)
+-#define UEQ(n,m) (n ==# m)
+-#endif
++-- Defer target primitive comparison types until the consumer compiler's CPP.
++HAPPY_IF_GHC_GTE_708
++HAPPY_DEFINE ULT(n,m) (isTrue# (n <# m))
++HAPPY_DEFINE GTE(n,m) (isTrue# (n >=# m))
++HAPPY_DEFINE UEQ(n,m) (isTrue# (n ==# m))
++HAPPY_ELSE
++HAPPY_DEFINE ULT(n,m) (n <# m)
++HAPPY_DEFINE GTE(n,m) (n >=# m)
++HAPPY_DEFINE UEQ(n,m) (n ==# m)
++HAPPY_ENDIF
+ 
+ #define PLUS(n,m) (n +# m)
+ #define MINUS(n,m) (n -# m)

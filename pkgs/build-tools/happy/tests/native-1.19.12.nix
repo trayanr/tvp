@@ -213,7 +213,7 @@ context.mkSuite {
         printf '{\n-- TVP_HAPPY_GLR_HEADER\n}\n' > header.y
         cat header.y ${./ambiguous.y} > Ambiguous.y
         cat header.y ${./ambiguous-label.y} > Labels.y
-        for mode in tree filtered labels debug ghc-debug; do
+        for mode in tree filtered labels debug ghc-tree ghc-filtered ghc-labels ghc-debug; do
           mkdir "$mode"
           (
             cd "$mode"
@@ -222,6 +222,9 @@ context.mkSuite {
               filtered) options=-lkf; grammar=Ambiguous.y; compileFlags= ;;
               labels) options=-l; grammar=Labels.y; compileFlags=-DTVP_GLR_LABEL ;;
               debug) options=-alkd; grammar=Ambiguous.y; compileFlags= ;;
+              ghc-tree) options=-algk; grammar=Ambiguous.y; compileFlags= ;;
+              ghc-filtered) options=-algkf; grammar=Ambiguous.y; compileFlags= ;;
+              ghc-labels) options=-alg; grammar=Labels.y; compileFlags=-DTVP_GLR_LABEL ;;
               ghc-debug) options=-algkd; grammar=Ambiguous.y; compileFlags= ;;
             esac
             printf '%s\n' "happy: native GLR $mode" >&2

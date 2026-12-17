@@ -224,6 +224,24 @@ in
       {
         cwd = ".";
         environment.tools = [
+          final.cpphs
+          tools.python
+          tools.patch
+        ];
+      }
+      "happy.glr-target-comparisons"
+      ''
+        ${tools.python}/bin/python3 -B ${./finalize-glr-1.19.12.py} \
+          "$out" ${final.cpphs}/bin/cpphs ${tools.patch}/bin/patch \
+          ${./patches/0018-defer-glr-primops-1.19.12.patch}
+        cp ${./README-glr-compatibility-1.19.12.md} "$out/share/doc/happy/GLR-compatibility.md"
+        cat ${./README-glr-compatibility-1.19.12.md} >> "$out/share/doc/happy/TVP.md"
+      ''
+    )
+    (steps.command
+      {
+        cwd = ".";
+        environment.tools = [
           tools.grep
           tools.sed
         ];
