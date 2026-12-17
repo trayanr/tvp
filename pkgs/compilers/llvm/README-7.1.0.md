@@ -29,7 +29,7 @@ object dependencies. Source audits alone do not establish build success.
 | Interface | Selection |
 |---|---|
 | Standard backends | AArch64, AMDGPU, ARM, BPF, Hexagon, Lanai, Mips, MSP430, NVPTX, PowerPC, Sparc, SystemZ, X86 and XCore |
-| Experimental backends | ARC, AVR, Nios2, RISCV and WebAssembly, explicitly selected in addition to `all`; their upstream experimental status is retained |
+| Experimental backends | ARC, AVR, RISCV and WebAssembly, explicitly selected in addition to `all`; their upstream experimental status is retained. Nios2 is excluded for the verified source blocker below |
 | SDK | Installed C/C++ headers, original `llvm-config`, original CMake exports, static component archives and complete `libLLVM-7.1.so` |
 | Execution | MCJIT, ORC v1, native disassembly, interpreter with declared libffi, Intel JIT events and Linux Perf JIT events |
 | Other integrations | zlib compression, ncurses terminfo, libxml2 manifest merging, libLTO and GNU `LLVMgold.so` |
@@ -39,9 +39,25 @@ object dependencies. Source audits alone do not establish build success.
 | Construction choices | Threads, PIC, exceptions, RTTI, assertions, real expensive checks and retained debug symbols; profiling/assertion/debug choices are overridable |
 
 Unlike LLVM3.7's unfinished scaffold, LLVM7's WebAssembly backend is a
-source-supported selectable target and is enabled. Every core backend in this
-archive is selected. Target selection does not provide platform sysroots or
+source-supported selectable target and is enabled. All fourteen standard backends and four compatible experiments are selected.
+The sole excluded experiment is Nios2, for the verified source blocker below. Target selection does not provide platform sysroots or
 certify execution on all target architectures.
+
+CI539 confirms the Nios2 experiment does not compile against its own release's
+MC interfaces: `applyFixup` and `mayNeedRelaxation` omit the required subtarget
+arguments, leaving the backend abstract. Its unfinished object support is a
+separate substantive blocker: there is no MCCodeEmitter source or registration,
+`getRelocType` always returns zero, `writeNopData` returns success without
+writing requested padding, and the fixup adjustment defaults to zero even for
+data/32-bit fixups. A signature-only change would therefore not supply usable
+object output. Nios2 is excluded specifically for LLVM7.1.0; its authored
+source stays installed and its actionable implementation work remains on
+[#305](https://github.com/trayanr/tvp/issues/305). Restoring it requires coherent
+encoding/relocation/padding semantics and focused emitted-object coverage,
+rather than disabling assertions or emitting placeholder values. LLVM later
+[removed this backend in 8.0](https://releases.llvm.org/8.0.0/docs/ReleaseNotes.html#changes-to-the-nios2-target).
+This source constraint does not apply to the other four experiments or change
+the native X86 backend needed by GHC8.8.4.
 
 LLVM7 implements `LLVM_ENABLE_EXPENSIVE_CHECKS` itself. Its
 `EXPENSIVE_CHECKS` and `_GLIBCXX_DEBUG` flags also affect SDK consumers, so
@@ -78,7 +94,7 @@ The Python modules are upstream's work-in-progress subset of the LLVM C API,
 not a claim of complete bindings. A narrow source patch replaces their stale
 3.4 library version and host search with this installed SDK's relative
 `libLLVM-7.1.so`, and updates disassembler initialization to the actual
-nineteen-target inventory. The installed test consumes their original bitcode
+eighteen-target installed inventory. The installed test consumes their original bitcode
 reader and original x86 disassembly assertions. Go uses the authored C API
 binding, declared compiler and SDK flags, without fetching modules.
 
@@ -89,7 +105,7 @@ the operational final output drops it. Cross-target binary fixtures in the
 installed authored sources are data and do not enter host ELF relocation.
 
 Three bounded installed suites exercise the installed SDK and real CMake
-consumer, all target registrations and libxml2 manifest merge; LLVM7 typed IR
+consumer, all eighteen target registrations and libxml2 manifest merge; LLVM7 typed IR
 and the exact upstream GHC calling-convention fixture; and static/shared
 MCJIT and ORC v1, interpreter FFI, actual Gold LTO, Python and Go consumers.
 They run through normal automatic CI. The full upstream suite is opt-in and

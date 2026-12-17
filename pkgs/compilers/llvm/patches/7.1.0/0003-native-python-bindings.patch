@@ -56,7 +56,7 @@
  
  _initialized = False
 -_targets = ['AArch64', 'ARM', 'Hexagon', 'MSP430', 'Mips', 'NVPTX', 'PowerPC', 'R600', 'Sparc', 'SystemZ', 'X86', 'XCore']
-+_targets = ['AArch64', 'AMDGPU', 'ARM', 'BPF', 'Hexagon', 'Lanai', 'Mips', 'MSP430', 'NVPTX', 'PowerPC', 'Sparc', 'SystemZ', 'X86', 'XCore', 'ARC', 'AVR', 'Nios2', 'RISCV', 'WebAssembly']
++_targets = ['AArch64', 'AMDGPU', 'ARM', 'BPF', 'Hexagon', 'Lanai', 'Mips', 'MSP430', 'NVPTX', 'PowerPC', 'Sparc', 'SystemZ', 'X86', 'XCore', 'ARC', 'AVR', 'RISCV', 'WebAssembly']
  def _ensure_initialized():
      global _initialized
      if not _initialized:

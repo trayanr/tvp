@@ -45,6 +45,7 @@ context.mkSuite {
         for target in ${builtins.concatStringsSep " " spec.installedInterface.targetNames}; do
           case " $targets " in *" $target "*) ;; *) printf 'missing LLVM target: %s\n' "$target" >&2; exit 1 ;; esac
         done
+        case " $targets " in *" Nios2 "*) printf 'unfinished LLVM7 Nios2 backend was exposed\n' >&2; exit 1 ;; esac
         for header in llvm/IR/LLVMContext.h llvm/IR/Module.h llvm/ExecutionEngine/MCJIT.h \
           llvm/ExecutionEngine/OrcMCJITReplacement.h llvm-c/Core.h llvm-c/ExecutionEngine.h llvm-c/OrcBindings.h llvm/Config/Targets.def; do
           test -s '${package}/include/'"$header"

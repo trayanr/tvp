@@ -132,7 +132,6 @@ in
       "XCore"
       "ARC"
       "AVR"
-      "Nios2"
       "RISCV"
       "WebAssembly"
     ];
@@ -150,7 +149,14 @@ in
       profiling
       debugSymbols
       ;
-    allTargets = true;
+    allStandardTargets = true;
+    experimentalTargets = [
+      "ARC"
+      "AVR"
+      "RISCV"
+      "WebAssembly"
+    ];
+    excludedTargets.Nios2 = "#305: LLVM7.1 experimental backend has stale pure virtual MC interfaces, no instruction encoder, placeholder relocations/fixups and no-op padding; CI539 and source audit confirm it is not a usable object backend.";
 
     threads = true;
     pic = true;
@@ -243,7 +249,7 @@ in
     "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
     "-DCMAKE_BUILD_TYPE=${if final.debugSymbols then "RelWithDebInfo" else "Release"}"
     "-DLLVM_TARGETS_TO_BUILD=all"
-    "-DLLVM_EXPERIMENTAL_TARGETS_TO_BUILD=ARC;AVR;Nios2;RISCV;WebAssembly"
+    "-DLLVM_EXPERIMENTAL_TARGETS_TO_BUILD=ARC;AVR;RISCV;WebAssembly"
     "-DBUILD_SHARED_LIBS=OFF"
     "-DLLVM_BUILD_LLVM_DYLIB=ON"
     # Preserve LLVM7's complete component set in the monolithic core SDK.
@@ -457,7 +463,7 @@ in
     })
   ];
   meta = {
-    description = "LLVM7 core with complete native CMake SDK, all nineteen targets, MCJIT/ORC, Python/Go bindings, XML/FFI and static/shared interfaces";
+    description = "LLVM7 core with complete native CMake SDK, all fourteen standard targets and four compatible experiments, MCJIT/ORC, Python/Go bindings, XML/FFI and static/shared interfaces";
     homepage = "https://releases.llvm.org/7.1.0/";
     license = [
       lib.licenses.ncsa

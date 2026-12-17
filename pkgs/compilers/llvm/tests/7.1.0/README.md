@@ -2,7 +2,8 @@ These are three bounded installed checks for the LLVM 7.1.0 source era. CI owns
 their compilation and execution; they do not run the full upstream test suite.
 
 - `interfaces` checks the installed target inventory, public tool/header/library
-  interfaces, enabled feature configuration and CMake SDK consumer. The latter
+  interfaces (all fourteen standard and four compatible experimental targets;
+  the verified unfinished Nios2 experiment must be absent), enabled feature configuration and CMake SDK consumer. The latter
   forces the expensive-check shuffle zero-offset case on nested vectors and
   verifies sorted payloads. Both original intrinsic TableGen actions reproduce
   the complete installed tables byte for byte. It also runs
