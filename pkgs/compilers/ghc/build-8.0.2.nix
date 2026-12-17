@@ -776,6 +776,17 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
         ${lib.concatStringsSep "\n" (
           lib.mapAttrsToList (name: libraries: ''
             "$pkg" --global --global-package-db="$db" describe ${name} > ${name}.original
+            # GHC8 omits an empty ld-options field when rendering a package.
+            # Restore that empty field before prepending declared providers;
+            # read errors and duplicate fields must still fail validation.
+            ldOptions=$(${tools.grep}/bin/grep -c '^ld-options:' ${name}.original) || {
+              ldOptionsStatus=$?
+              test "$ldOptionsStatus" = 1
+              test "$ldOptions" = 0
+            }
+            if test "$ldOptions" = 0; then
+              printf '\nld-options:\n' >> ${name}.original
+            fi
             test "$(${tools.grep}/bin/grep -c '^ld-options:' ${name}.original)" = 1
             test "$(${tools.grep}/bin/grep -c '^library-dirs:' ${name}.original)" = 1
             ${tools.sed}/bin/sed -e 's|^library-dirs:[[:space:]]*|library-dirs: ${

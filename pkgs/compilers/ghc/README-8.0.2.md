@@ -16,6 +16,11 @@ integer-gmp's limb ABI. The pre-GHC8 lazy-mpz ownership restriction no longer
 applies. Production ends before the artifact split; finalization relocates
 metadata, binds driver/runtime providers and reconstructs the package cache.
 
+GHC8's package renderer omits empty `ld-options` fields. Finalization restores
+an omitted empty field before adding the declared runtime providers, retaining
+the exact single-field checks, original linker options and package-DB checks.
+This affects only finalization and preserves the compiled artifact identities.
+
 ## Authored generation
 
 Four Happy1.19.5 parsers and three Alex3.1.3 scanners reproduce the seven
