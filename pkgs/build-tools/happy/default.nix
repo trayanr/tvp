@@ -170,6 +170,65 @@ let
     }
     {
       def = {
+        builder = ./build-1.19.12.nix;
+        base = tvp.bases.gcc_9.full;
+        # Hackage omits this release's authored grammars and raw templates.
+        # The exact official tag owns all124 unchanged common release files.
+        source = tvp.lib.sources.archive {
+          url = "https://codeload.github.com/haskell/happy/tar.gz/3ea1aa76d9a2e87f23fde830b1e42d62e20c3f4c";
+          discovery = {
+            type = "json-index";
+            url = "https://hackage.haskell.org/package/happy.json";
+            selector = "keys[]";
+            include = version: builtins.match "[0-9]+(\\.[0-9]+)*" version != null;
+          };
+        };
+        deps = {
+          ghc = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Build the exact Happy1.19.12 generator named by GHC8.8.4 with the source-built GHC8.0.2 ABI, qualified across16 profiles by signed CI532.";
+          } tvp.packages.ghc_8_0_2;
+          mtl = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Use the complete native mtl2.2.2 private GHC8.0.2 package database, qualified by CI533, within this release's >=2.2.1 bound; the MicroHs source-module provider has a different interface.";
+          } tvp.packages.mtl_2_2_2;
+          bootstrapHappy = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Generate both authored1.19.12 grammars with the existing source-built MicroHs Happy1.19.5 before two native generations; keep this earlier canonical bootstrap route independent.";
+          } tvp.packages.happy_1_19_5;
+          cpphs = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Generate all supported templates with source-built cpphs1.20.9 using the exact1.19.12 gen-happy-sdist line-pragma/macro semantics.";
+          } tvp.packages.cpphs_1_20_9;
+          gmp = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Match the GHC8.0.2 integer-gmp/RTS provider's actual GMP6.3.0 ABI.";
+          } tvp.packages.gmp_6_3_0;
+        };
+        opts = {
+          upstreamRevision = "3ea1aa76d9a2e87f23fde830b1e42d62e20c3f4c";
+          releaseComparisonSource =
+            (tvp.lib.sources.archive {
+              url = "https://hackage.haskell.org/package/happy-1.19.12/happy-1.19.12.tar.gz";
+            })
+              {
+                version = "1.19.12";
+                sha256 = "fb9a23e41401711a3b288f93cf0a66db9f97da1ce32ec4fffea4b78a0daeb40f";
+              };
+          ghcParserSource =
+            (tvp.lib.sources.archive {
+              url = "https://downloads.haskell.org/~ghc/8.8.4/ghc-8.8.4-src.tar.xz";
+            })
+              {
+                version = "8.8.4";
+                sha256 = "f0505e38b2235ff9f1090b51f44d6c8efd371068e5a6bb42a2a6d8b67b5ffc2d";
+              };
+        };
+      };
+      releases."1.19.12" = "493472915b50ee2b41d6c4f110498931faba22dfca71b2e385c43bae8a92c20d";
+    }
+    {
+      def = {
         builder = ./build-1.21.0.nix;
         patches = [
           {
