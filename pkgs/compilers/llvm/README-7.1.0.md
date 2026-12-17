@@ -47,6 +47,20 @@ LLVM7 implements `LLVM_ENABLE_EXPENSIVE_CHECKS` itself. Its
 `EXPENSIVE_CHECKS` and `_GLIBCXX_DEBUG` flags also affect SDK consumers, so
 the recipe exports both through the actual `llvm-config` and CMake
 `LLVM_DEFINITIONS` interfaces. Static and shared consumers use the same ABI.
+
+CI538 exposed libstdc++9's known self-move assertion while TableGen shuffles
+intrinsic records with expensive checks. The narrowly adapted upstream fix
+[35bf23e965508a6ca00009ca45ba882d1ba7808c](https://github.com/llvm/llvm-project/commit/35bf23e965508a6ca00009ca45ba882d1ba7808c),
+reviewed as D98167 for LLVM PR37652 / GCC PR85828, adds its guarded shuffle
+helper and redirects this era's four presort calls. Its helper is retained
+verbatim; zero-offset swaps are skipped while randomization, assertions and
+both expensive-check ABI flags remain enabled. The installed CMake consumer
+forces zero offsets on nested-vector records and checks sorted payloads;
+both original TableGen intrinsic generators also reproduce the installed
+complete tables byte for byte. The backported helper carries its original
+Apache2 license with LLVM exceptions in `share/licenses/llvm/shuffle-backport-LICENSE.TXT`;
+the LLVM7 release's original license remains alongside it.
+
 Supported incompatible construction choices remain selectable through the
 ordinary recipe overrides; no C++ ABI is silently substituted.
 

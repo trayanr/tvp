@@ -2,7 +2,10 @@ These are three bounded installed checks for the LLVM 7.1.0 source era. CI owns
 their compilation and execution; they do not run the full upstream test suite.
 
 - `interfaces` checks the installed target inventory, public tool/header/library
-  interfaces, enabled feature configuration and CMake SDK consumer. It also runs
+  interfaces, enabled feature configuration and CMake SDK consumer. The latter
+  forces the expensive-check shuffle zero-offset case on nested vectors and
+  verifies sorted payloads. Both original intrinsic TableGen actions reproduce
+  the complete installed tables byte for byte. It also runs
   the libxml2-backed manifest merger with the upstream inputs and assertions.
 - `ghc-ir` assembles, optimizes, executes and compiles typed-pointer IR through
   the interfaces consumed by GHC 8.8. It preserves the exact upstream GHC calling

@@ -31,6 +31,7 @@
     ./patches/7.1.0/0001-installed-sdk-providers.patch
     ./patches/7.1.0/0002-cmake-source-policy.patch
     ./patches/7.1.0/0003-native-python-bindings.patch
+    ./patches/7.1.0/0004-guard-expensive-check-shuffle.patch
   ],
 }:
 final:
@@ -394,6 +395,7 @@ in
       mkdir -p "$out/${final.sourceLayout.pythonPackageDirectory}"
       cp -r source/bindings/python/llvm "$out/${final.sourceLayout.pythonPackageDirectory}/"
       cp source/LICENSE.TXT "$out/share/licenses/llvm/LICENSE.TXT"
+      cp ${./licenses/shuffle-backport-LICENSE.TXT} "$out/share/licenses/llvm/shuffle-backport-LICENSE.TXT"
       cp ${./README-7.1.0.md} "$out/share/llvm/TVP.md"
       for path in lib/libLLVM-7.1.so lib/libLLVMCore.a lib/libLLVMOrcJIT.a lib/libLTO.so lib/LLVMgold.so lib/cmake/llvm/LLVMConfig.cmake; do
         test -s "$out/$path"
@@ -457,7 +459,10 @@ in
   meta = {
     description = "LLVM7 core with complete native CMake SDK, all nineteen targets, MCJIT/ORC, Python/Go bindings, XML/FFI and static/shared interfaces";
     homepage = "https://releases.llvm.org/7.1.0/";
-    license = lib.licenses.ncsa;
+    license = [
+      lib.licenses.ncsa
+      lib.licenses.asl20-llvm
+    ];
     platforms = [ "x86_64-linux" ];
     mainProgram = "llc";
   };

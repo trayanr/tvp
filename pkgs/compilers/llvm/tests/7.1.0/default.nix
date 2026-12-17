@@ -26,6 +26,7 @@ context.mkSuite {
     interfaces = {
       tools = [
         tools.grep
+        tools.diffutils
         tools.cmake
         tools.ninja
         tools.gcc
@@ -75,6 +76,15 @@ context.mkSuite {
           -DLLVM_DIR='${cmakeDirectory}' >&2
         ${tools.coreutils}/bin/timeout --kill-after=5s 180s ${tools.ninja}/bin/ninja -C sdk -j"$NIX_BUILD_CORES" >&2
         test "$(bounded ./sdk/consumer)" = llvm71-cmake-ok
+        # Repeat both exact TableGen actions that exposed the debug-library
+        # self-swap. Their complete installed tables must remain identical.
+        for entry in 'gen-intrinsic-impl IntrinsicImpl.inc' 'gen-intrinsic-enums IntrinsicEnums.inc'; do
+          read -r action table <<< "$entry"
+          bounded ${llvm}/llvm-tblgen -"$action" \
+            -I '${package}/include/llvm/IR' -I '${package}/include' \
+            '${package}/include/llvm/IR/Intrinsics.td' -o "$table"
+          ${tools.diffutils}/bin/cmp "$table" '${package}/include/llvm/IR/'"$table"
+        done
         # LLVM7's libxml2 integration merges Windows manifests on Linux.
         # Use the release's own inputs and all original FileCheck assertions.
         bounded ${llvm}/llvm-mt /manifest ${./manifest/first.manifest} \
