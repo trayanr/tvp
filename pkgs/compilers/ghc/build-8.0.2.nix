@@ -30,6 +30,8 @@
     ./patches/8.0.2/0004-imported-cost-centre-pic.patch
     ./patches/8.0.2/0005-independent-extra-libraries.patch
     ./patches/8.0.2/0006-vector-list-conversion-disambiguation.patch
+    ./patches/8.0.2/0007-iserv-export-dynamic.patch
+    ./patches/8.0.2/0008-profiled-constructor-info-tables.patch
   ],
   profile ? "dynamic-compiler",
   integerLibrary ? "integer-gmp",
@@ -453,7 +455,9 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
         rules/distdir-way-opts.mk iserv/ghc.mk ghc/ghc.wrapper \
         libraries/Cabal/Cabal/Distribution/Simple/GHC.hs \
         libraries/Cabal/Cabal/Distribution/Simple/Program/Script.hs ghc/hschooks.c \
-        compiler/ghci/Linker.hs rules/cmm-suffix-rules.mk rts/Linker.c \
+        compiler/ghci/Linker.hs compiler/ghci/ByteCodeLink.hs compiler/ghci/ByteCodeItbls.hs \
+        libraries/ghci/GHCi/InfoTable.hsc libraries/ghci/GHCi/Message.hs libraries/ghci/GHCi/Run.hs \
+        rules/cmm-suffix-rules.mk rts/Linker.c \
         rts/sm/Sweep.c rts/Trace.h rts/Capability.c rts/Schedule.c > configured-inputs.sha256
     '')
     (command "ghc.build-configuration" ''

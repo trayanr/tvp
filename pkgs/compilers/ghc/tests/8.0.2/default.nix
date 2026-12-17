@@ -59,6 +59,13 @@ context.mkSuite {
           esac
         done < profiled-ghc-symbols.txt
         test "$costCentres" -gt 0
+        # dlopen resolves a profiling-dynamic library's RTS references from
+        # the static iserv executable, so its dynamic ELF table must export
+        # those definitions as well as containing them in its private symtab.
+        for helper in '${package}/${layout.externalInterpreter}' '${package}/${layout.externalInterpreterProfiling}'; do
+          ${tools.binutils}/bin/nm -D --defined-only "$helper" > interpreter-symbols.txt
+          ${tools.grep}/bin/grep -E '[[:space:]]stg_thawArrayzh$' interpreter-symbols.txt >&2
+        done
         test -d '${package}/${layout.packageDatabase}'
         test -s '${package}/${layout.packageDatabase}/package.cache'
         for packageId in \
@@ -554,6 +561,18 @@ context.mkSuite {
             test "$(bounded ${ghc} -v0 -ignore-dot-ghci -fexternal-interpreter "''${flags[@]}" Bytecode.hs -e main)" = 42
           )
         done
+        # -i0 requests a heap census at every GC. Require both the source
+        # type and constructor selectors, not just valid descriptor pointers.
+        mkdir interpreted-heap-profile
+        (
+          cd interpreted-heap-profile
+          cp ${./InterpretedHeap.hs} InterpretedHeap.hs
+          test "$(bounded ${ghc} -v0 -ignore-dot-ghci -fexternal-interpreter -prof \
+            -opti+RTS -opti-hy -opti-hyInterpretedPacket -opti-hdInterpretedBox \
+            -opti-i0 -opti-RTS InterpretedHeap.hs -e main)" = 42
+          test -s ghc-iserv-prof.hp
+          ${tools.grep}/bin/grep -E '^InterpretedPacket[[:space:]]+[1-9][0-9]*$' ghc-iserv-prof.hp >&2
+        )
         cp ${./Backend.hs} RunghcMain.hs
         test "$(bounded ${package}/bin/runghc -f ${ghc} RunghcMain.hs)" = 42
         ${

@@ -19,7 +19,7 @@ and the exact optional repositories named by that release's gitlinks.
 | Exact release `parallel`, `stm`, `random`, `primitive`, `vector` gitlinks | All five compatible extras; vector bounds, unsafe and internal checking enabled | Real parallel strategies, STM transactions/handoff, random, mutable/frozen byte arrays and all four vector representations in every runtime mode |
 | `compiler/ghci/GHCi.hs:437`, `iserv/ghc.mk` | External interpreter in every host profile, selecting vanilla, profiled or dynamic iserv | Real TH home-module loading and IO splices in all four target library ways; verbose output identifies the actual helper; interpreted local constructors survive GC |
 | `compiler/main/DynFlags.hs:1614`, `compiler/ghci/Linker.hs` | Combined profiling/dynamic external interpretation uses the profiled helper and profiled dynamic libraries | The `-prof -dynamic` TH and bytecode cases exercise the repaired package/home-module loader path, rather than waiving it |
-| `libraries/ghci/GHCi/InfoTable.hsc` | Profiled interpreted constructor tables use the new source-era hsc2hs offsets and actual `rts_isProfiled` layout | `Bytecode.hs` constructs local data and `Maybe`, forces GC, and checks 42 in every interpreter way; the older 7.8 profiling exclusion is not carried forward |
+| `libraries/ghci/GHCi/InfoTable.hsc`, `compiler/ghci/ByteCodeLink.hs` | Allocation, payload/descriptor offsets and returned TNTC pointers use the helper's actual `rts_isProfiled` layout; profiling descriptors remain valid | `Bytecode.hs` constructs local data and `Maybe`, forces GC, and checks 42 in every interpreter way; the older 7.8 profiling exclusion is not carried forward |
 | `docs/users_guide/ghci.rst`, external-interpreter section | GHCi, TH, annotations and profiling/dynamic interpretation are supported; upstream explicitly excludes external breakpoints and single stepping | Ordinary compiler hosts run genuine internal debugger break/stop/continue assertions; profiled hosts use the external interpreter. No fabricated external-debugger failure is asserted |
 | `compiler/ghci/GHCi.hs` `wormholeRef`, `InteractiveEval.hs` | A remote `HValue` cannot be returned as a local value by `dynCompileExpr` | The installed GHC API must reject the real operation with its specific `-fno-external-interpreter` diagnostic |
 | `configure.ac` LLVM 3.7 contract | Declared LLVM 3.7.1 optimizer and code generator | Compile and run Haskell through actual `opt` and `llc`; require their selected paths in verbose output and inspect retained LLVM IR |
@@ -28,6 +28,19 @@ and the exact optional repositories named by that release's gitlinks.
 | `rts/Printer.c`, libffi 3.2.1, terminfo/Haskeline | Native BFD debug-symbol lookup, FFI callbacks, declared ncurses and shell providers | Real BFD lookup, vanilla/combined FFI callbacks, ELF/provider metadata, UTF8 and terminal input, fork/exec/wait and subprocess behavior |
 | `libraries/base/GHC/ExecutionStack.hs` | New public stack-trace interface reflects actual optional libdw support | `--info` and a compiled `getStackTrace` consumer must agree; the absent-provider case returns `Nothing`, and an enabled provider must produce nonempty frames |
 | Cabal, hsc2hs, ghctags, HPC, Haddock 2.17.3 | Installed developer tools and documentation APIs | Shell script quoting/environment/cwd/input, actual C constants, tags with explicit/automatic topdir, measured coverage and rendered HTML with instance/reexport anchors |
+
+CI529 exposed two distinct external-interpreter defects. The static vanilla
+and profiling helpers now export RTS definitions using upstream's ELF flags;
+the interfaces suite requires `stg_thawArrayzh` in their dynamic symbol tables.
+The existing four-way TH matrix exercises real profiling-dynamic DSO loading.
+The unchanged local-constructor/GC fixture catches the profiled no-TNTC layout
+corruption that previously produced an interpreter “Out of memory” message
+without a worker OOM kill. The runtime table layout and helper-side pointer
+repair adapts upstream's later implementation without adding ghc-heap.
+`InterpretedHeap.hs` also keeps a local constructor live through `performGC`
+with `-i0` (census every GC). Its heap profile must contain positive bytes for
+`InterpretedPacket` while filtering by both that type and `InterpretedBox`
+constructor, preserving the profiler's source-level selector semantics.
 
 The consumers suite also retains the small `T15723A/B` modules from upstream
 [GHC commit 95ec7c8](https://github.com/ghc/ghc/commit/95ec7c88c7223508db3ba91d6ab9e303d0b062ad)

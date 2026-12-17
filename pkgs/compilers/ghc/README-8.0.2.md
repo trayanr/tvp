@@ -127,6 +127,26 @@ modules to inspect external/local NCG relocations and link a profiled shared
 object. The hsc2hs header installer creates its destination in its own rule;
 this source era has no `install_topdirs` target. Both repairs address CI525.
 
+The external interpreter backports upstream
+[`3ce0e0baad05`](https://github.com/ghc/ghc/commit/3ce0e0baad05352e2e1ca439794b6f9f2325ef2b)
+with its Solaris guard. Static helpers export their RTS definitions in ELF's
+dynamic symbol table so that loaded profiling-dynamic libraries can resolve
+them. Installed checks inspect those exports and retain all four external
+TH/bytecode ways.
+
+The constructor info-table repair adapts the runtime layout corrections from
+upstream [`ec22f7ddc81b`](https://github.com/ghc/ghc/commit/ec22f7ddc81b40a9dbcf140e5cf44730cb776d00)
+without importing the later ghc-heap package. hsc2hs generates one layout, but
+the profiling interpreter links a larger RTS layout: allocation, field offsets
+and TNTC info pointers must use the helper's actual runtime layout. Profiling
+type and value descriptors use the same source names as compiled constructors,
+carried explicitly through the helper protocol. A deterministic heap-census
+check requires both selectors to retain an interpreted constructor. Without this correction,
+unregisterised profiling bytecode interprets the descriptor address as payload
+counts and requests an enormous allocation. CI529's “Out of memory” was this
+layout defect, with no worker OOM evidence. The installed local-constructor
+and explicit-GC check remains the behavioral regression gate.
+
 The source era selects the existing TVP `gcc_9.full` base for every8.0.2 profile.
 The [January2017 upstream release](https://www.haskell.org/ghc/download_ghc_8_0_2.html)
 documents builds made on Debian8 Jessie, whose
