@@ -1,0 +1,101 @@
+# LLVM 7.1.0 core
+
+GHC 8.8.4's `configure.ac` requests LLVM major **7**. The official LLVM 7.1.0
+patch release satisfies that backend contract; a modern opaque-pointer LLVM
+does not. This entry supplies the standalone core SDK prerequisite. Separately
+released Clang, extra tools, LLD, compiler-rt, libc++, libc++abi, libunwind,
+Polly, OpenMP and LLDB remain outstanding project work on
+[#305](https://github.com/trayanr/tvp/issues/305). No Clang7 alias is published
+from this core-only archive.
+
+Source: <https://releases.llvm.org/7.1.0/llvm-7.1.0.src.tar.xz>, 28,313,784 bytes,
+SHA256 `1bcc9b285074ded87b88faaedddb88e6b5d6c331dfcfb57d7f3393dd622b3764`.
+Its detached signature matches historical Tom Stellard key
+`474E22316ABF4785A88C6E8EA2C794A986419D8A`, obtained from LLVM's official
+historical release-key publication. The April 17, 2019 signature predates the
+key's May 3 expiry. GPG reports a valid signature and an expired key; no trust
+or digest policy was bypassed, and this does not certify a new signer identity.
+The archive hash also matches the independently published MacPorts record.
+
+LLVM7 owns a complete independent CMake procedure, rather than importing a
+3.7 or modern LLVM builder. Its declared source-owned GCC9 construction base
+and actual GCC9 runtime support the C++11 SDK. Upstream explicitly requires
+Python2.7 and rejects Python3; that native provider is selected for its build
+and authored bindings. The current CMake provider needs an explicit minimum
+policy override and a source-owned CMP0051 update. The latter filters object
+generator entries only while inspecting source properties, preserving target
+object dependencies. Source audits alone do not establish build success.
+
+| Interface | Selection |
+|---|---|
+| Standard backends | AArch64, AMDGPU, ARM, BPF, Hexagon, Lanai, Mips, MSP430, NVPTX, PowerPC, Sparc, SystemZ, X86 and XCore |
+| Experimental backends | ARC, AVR, Nios2, RISCV and WebAssembly, explicitly selected in addition to `all`; their upstream experimental status is retained |
+| SDK | Installed C/C++ headers, original `llvm-config`, original CMake exports, static component archives and complete `libLLVM-7.1.so` |
+| Execution | MCJIT, ORC v1, native disassembly, interpreter with declared libffi, Intel JIT events and Linux Perf JIT events |
+| Other integrations | zlib compression, ncurses terminfo, libxml2 manifest merging, libLTO and GNU `LLVMgold.so` |
+| Tools | Original LLVM tools, utilities, examples, TableGen and FileCheck |
+| Bindings | Authored Go bindings in upstream `byollvm` mode and original `llvm-go` helper; authored Python2 ctypes modules |
+| Documentation | Authored sources and generated Doxygen HTML |
+| Construction choices | Threads, PIC, exceptions, RTTI, assertions, real expensive checks and retained debug symbols; profiling/assertion/debug choices are overridable |
+
+Unlike LLVM3.7's unfinished scaffold, LLVM7's WebAssembly backend is a
+source-supported selectable target and is enabled. Every core backend in this
+archive is selected. Target selection does not provide platform sysroots or
+certify execution on all target architectures.
+
+LLVM7 implements `LLVM_ENABLE_EXPENSIVE_CHECKS` itself. Its
+`EXPENSIVE_CHECKS` and `_GLIBCXX_DEBUG` flags also affect SDK consumers, so
+the recipe exports both through the actual `llvm-config` and CMake
+`LLVM_DEFINITIONS` interfaces. Static and shared consumers use the same ABI.
+Supported incompatible construction choices remain selectable through the
+ordinary recipe overrides; no C++ ABI is silently substituted.
+
+The SDK patch exports actual declared native provider paths rather than
+inventing `-l/absolute/path` names or depending on host library discovery.
+LLVMSupport owns terminfo and zlib, Interpreter owns libffi and
+WindowsManifest owns libxml2. Optional LineEditor, OProfile and exegesis
+providers are wired to their owning components when supplied. `llvm-config`
+reports the interpreter and optional component providers alongside the
+upstream Support/WindowsManifest libraries. Its source-root field points to
+the installed authored sources; the build-tree root remains separate from the
+original installed `--obj-root` prefix behavior.
+
+The Python modules are upstream's work-in-progress subset of the LLVM C API,
+not a claim of complete bindings. A narrow source patch replaces their stale
+3.4 library version and host search with this installed SDK's relative
+`libLLVM-7.1.so`, and updates disassembler initialization to the actual
+nineteen-target inventory. The installed test consumes their original bitcode
+reader and original x86 disassembly assertions. Go uses the authored C API
+binding, declared compiler and SDK flags, without fetching modules.
+
+Compilation, original installation and provenance collection produce the
+artifact. Finalization repairs installed ELF/archive/text prefixes and runtime
+paths in a separate output. The raw CMake cache remains in the artifact;
+the operational final output drops it. Cross-target binary fixtures in the
+installed authored sources are data and do not enter host ELF relocation.
+
+Three bounded installed suites exercise the installed SDK and real CMake
+consumer, all target registrations and libxml2 manifest merge; LLVM7 typed IR
+and the exact upstream GHC calling-convention fixture; and static/shared
+MCJIT and ORC v1, interpreter FFI, actual Gold LTO, Python and Go consumers.
+They run through normal automatic CI. The full upstream suite is opt-in and
+is not part of production compilation.
+
+Supported features requiring missing providers remain outstanding:
+
+| Prerequisite | Exact LLVM7 scope |
+|---|---|
+| [#605](https://github.com/trayanr/tvp/issues/605) libedit | LineEditor editing/history interface |
+| [#606](https://github.com/trayanr/tvp/issues/606) Sphinx | Authored reStructuredText HTML and man pages |
+| [#607](https://github.com/trayanr/tvp/issues/607) Qt | Doxygen compressed-help format and qhelpgenerator |
+| [#588](https://github.com/trayanr/tvp/issues/588) OCaml | OCaml4+, ocamlfind, ctypes0.4+ and optional ocamldoc |
+| [#590](https://github.com/trayanr/tvp/issues/590) Graphviz | Doxygen DOT graphs and declared viewer interfaces |
+| [#592](https://github.com/trayanr/tvp/issues/592) OProfile | libopagent registration of JIT-generated code |
+| [#611](https://github.com/trayanr/tvp/issues/611) libpfm4 | llvm-exegesis hardware performance measurements |
+
+Nullable providers preserve these interfaces for later prerequisite work; a
+disabled missing integration is not a successful placeholder. Separately
+archived projects also retain their supported feature work on #305, including
+LLDB's SWIG/libedit dependencies and OpenMP offload's libelf prerequisite
+[#608](https://github.com/trayanr/tvp/issues/608). No build-cost or worker-size
+exclusion is claimed.

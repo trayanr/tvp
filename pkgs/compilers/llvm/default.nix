@@ -51,6 +51,34 @@ let
     }
     {
       def = {
+        builder = ./build-7.1.0.nix;
+        base = tvp.bases.gcc_9.full;
+        deps = {
+          python = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "LLVM7 explicitly requires Python2.7 and rejects Python3; preserve its native authored scripts and Python C API bindings.";
+          } tvp.packages.python_2_7_18;
+          perl = tvp.packages.perl_5;
+          libffi = tvp.packages.libffi_3;
+          zlib = tvp.packages.zlib_1;
+          ncurses = tvp.packages.ncurses_6;
+          libxml2 = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Keep the real libxml2 manifest interface without ICU's newer libstdc++ ABI, incompatible with this GCC9 core SDK construction runtime.";
+          } (tvp.packages.libxml2_2.override { icu = null; });
+          doxygen = tvp.packages.doxygen;
+          go = tvp.packages.go;
+          binutils = tvp.packages.binutils_2;
+          gccRuntime = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Match the actual C++ runtime of the source-owned GCC9 base used for LLVM7's C++11 core SDK.";
+          } tvp.bases.gcc_9.full.tools.gcc.cc;
+        };
+      };
+      releases."7.1.0" = "1bcc9b285074ded87b88faaedddb88e6b5d6c331dfcfb57d7f3393dd622b3764";
+    }
+    {
+      def = {
         builder = ./build-11.1.0.nix;
         # Older sources assume transitive standard-library includes that fail
         # on GCC 13 and newer. Use the retained source-owned construction base.
@@ -103,6 +131,8 @@ let
           "https://releases.llvm.org/3.0/llvm-3.0.tar.gz"
         else if version == "3.7.1" then
           "https://releases.llvm.org/3.7.1/llvm-3.7.1.src.tar.xz"
+        else if version == "7.1.0" then
+          "https://releases.llvm.org/7.1.0/llvm-7.1.0.src.tar.xz"
         else
           "https://github.com/llvm/llvm-project/releases/download/llvmorg-${version}/llvm-project-${version}.src.tar.xz";
       discovery = {
@@ -118,6 +148,8 @@ let
         import ./tests/3.0.0/default.nix args
       else if args.package.version == "3.7.1" then
         import ./tests/3.7.1/default.nix args
+      else if args.package.version == "7.1.0" then
+        import ./tests/7.1.0/default.nix args
       else
         (import ./tests/installed.nix args)
         // (

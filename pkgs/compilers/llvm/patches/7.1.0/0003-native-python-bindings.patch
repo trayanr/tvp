@@ -1,0 +1,62 @@
+--- a/bindings/python/llvm/common.py
++++ b/bindings/python/llvm/common.py
+@@ -16,7 +16,7 @@
+ 
+ # LLVM_VERSION: sync with PACKAGE_VERSION in autoconf/configure.ac and CMakeLists.txt
+ #               but leave out the 'svn' suffix.
+-LLVM_VERSION = '3.4'
++LLVM_VERSION = '7.1'
+ 
+ __all__ = [
+     'c_object_p',
+@@ -92,35 +92,7 @@
+         return value
+ 
+ def get_library():
+-    """Obtain a reference to the llvm library."""
+-
+-    # On Linux, ctypes.cdll.LoadLibrary() respects LD_LIBRARY_PATH
+-    # while ctypes.util.find_library() doesn't.
+-    # See http://docs.python.org/2/library/ctypes.html#finding-shared-libraries
+-    #
+-    # To make it possible to run the unit tests without installing the LLVM shared
+-    # library into a default linker search path.  Always Try ctypes.cdll.LoadLibrary()
+-    # with all possible library names first, then try ctypes.util.find_library().
+-
+-    names = ['LLVM-' + LLVM_VERSION, 'LLVM-' + LLVM_VERSION + 'svn']
+-    t = platform.system()
+-    if t == 'Darwin':
+-        pfx, ext = 'lib', '.dylib'
+-    elif t == 'Windows':
+-        pfx, ext = '', '.dll'
+-    else:
+-        pfx, ext = 'lib', '.so'
+-
+-    for i in names:
+-        try:
+-            lib = cdll.LoadLibrary(pfx + i + ext)
+-        except OSError:
+-            pass
+-        else:
+-            return lib
+-
+-    for i in names:
+-        t = ctypes.util.find_library(i)
+-        if t:
+-            return cdll.LoadLibrary(t)
+-    raise Exception('LLVM shared library not found!')
++    """Load this installed LLVM7 SDK, without host library discovery."""
++    import os
++    root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '..'))
++    return cdll.LoadLibrary(os.path.join(root, 'lib', 'libLLVM-7.1.so'))
+--- a/bindings/python/llvm/disassembler.py
++++ b/bindings/python/llvm/disassembler.py
+@@ -36,7 +36,7 @@
+ 
+ 
+ _initialized = False
+-_targets = ['AArch64', 'ARM', 'Hexagon', 'MSP430', 'Mips', 'NVPTX', 'PowerPC', 'R600', 'Sparc', 'SystemZ', 'X86', 'XCore']
++_targets = ['AArch64', 'AMDGPU', 'ARM', 'BPF', 'Hexagon', 'Lanai', 'Mips', 'MSP430', 'NVPTX', 'PowerPC', 'Sparc', 'SystemZ', 'X86', 'XCore', 'ARC', 'AVR', 'Nios2', 'RISCV', 'WebAssembly']
+ def _ensure_initialized():
+     global _initialized
+     if not _initialized:
