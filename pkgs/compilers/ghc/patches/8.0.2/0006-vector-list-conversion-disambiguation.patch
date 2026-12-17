@@ -1,0 +1,44 @@
+GHC8.0.2 vector0.11.0.0: disambiguate its public list conversions.
+
+Backport Herbert Valerio Riedel's upstream vector commit
+ db574989ade94315caeb18131063dcf65622825d, "Disambiguate `fromList`/`fromListN`":
+https://github.com/haskell/vector/commit/db574989ade94315caeb18131063dcf65622825d
+This addresses vector #104 and CI527's exact ambiguous-occurrence errors.
+
+Pinned primitive0.6.1.0 intentionally exports GHC.Exts list conversion
+methods with base>=4.7. Qualify vector's own exported functions, IsList
+instance RHSs and Traversable implementation, preserving both libraries'
+public APIs and all checking flags. The upstream hunks are unchanged;
+only their file prefix places the pinned extra inside the GHC source tree.
+
+--- a/libraries/vector/Data/Vector.hs
++++ b/libraries/vector/Data/Vector.hs
+@@ -150,7 +150,7 @@ module Data.Vector (
+   -- * Conversions
+ 
+   -- ** Lists
+-  toList, fromList, fromListN,
++  toList, Data.Vector.fromList, Data.Vector.fromListN,
+ 
+   -- ** Other vector types
+   G.convert,
+@@ -223,8 +223,8 @@ instance Read a => Read (Vector a) where
+ 
+ instance Exts.IsList (Vector a) where
+   type Item (Vector a) = a
+-  fromList = fromList
+-  fromListN = fromListN
++  fromList = Data.Vector.fromList
++  fromListN = Data.Vector.fromListN
+   toList = toList
+ #endif
+ 
+@@ -344,7 +344,7 @@ instance Foldable.Foldable Vector where
+ 
+ instance Traversable.Traversable Vector where
+   {-# INLINE traverse #-}
+-  traverse f xs = fromList Applicative.<$> Traversable.traverse f (toList xs)
++  traverse f xs = Data.Vector.fromList Applicative.<$> Traversable.traverse f (toList xs)
+ 
+   {-# INLINE mapM #-}
+   mapM = mapM

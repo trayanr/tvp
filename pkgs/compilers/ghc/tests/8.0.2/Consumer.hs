@@ -17,6 +17,9 @@ import qualified Data.Map as Map
 import qualified Data.Sequence as Sequence
 import qualified Data.Primitive.ByteArray as Primitive
 #ifdef TVP_GHC_VECTOR
+import qualified Data.Primitive.Array as PrimitiveArray
+import qualified Data.Traversable as Traversable
+import qualified GHC.Exts as Exts
 import qualified Data.Vector as Boxed
 import qualified Data.Vector.Primitive as PrimitiveVector
 import qualified Data.Vector.Storable as Storable
@@ -49,6 +52,15 @@ main = do
   check "deepseq" ([20 :: Int, 22] `deepseq` True)
 #ifdef TVP_GHC_VECTOR
   check "boxed vectors" (Boxed.sum (Boxed.map (+ 1) (Boxed.fromList [19 :: Int, 21])) == 42)
+  check "boxed vector IsList conversions"
+    (Boxed.toList (Exts.fromList [20, 22] :: Boxed.Vector Int) == [20, 22]
+      && Boxed.toList (Exts.fromListN 2 [20, 22] :: Boxed.Vector Int) == [20, 22])
+  check "primitive array list conversions"
+    (PrimitiveArray.indexArray (PrimitiveArray.fromList [20, 22] :: PrimitiveArray.Array Int) 0 == 20
+      && PrimitiveArray.indexArray (PrimitiveArray.fromListN 2 [20, 22] :: PrimitiveArray.Array Int) 1 == 22)
+  check "boxed vector traversal"
+    (Traversable.traverse (Just . (+ 1)) (Boxed.fromList [19 :: Int, 21])
+      == Just (Boxed.fromList [20, 22]))
   check "unboxed vectors" (Unboxed.sum (Unboxed.map (\value -> value * value) (Unboxed.fromList [1 :: Int, 4, 5])) == 42)
   check "primitive vectors" (PrimitiveVector.sum (PrimitiveVector.fromList [20 :: Int, 22]) == 42)
   check "storable vectors" (Storable.sum (Storable.fromList [20 :: Int, 22]) == 42)

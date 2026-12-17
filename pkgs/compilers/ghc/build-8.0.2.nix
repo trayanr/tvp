@@ -29,6 +29,7 @@
     ./patches/8.0.2/0003-simplify-coercion-beta-substitution.patch
     ./patches/8.0.2/0004-imported-cost-centre-pic.patch
     ./patches/8.0.2/0005-independent-extra-libraries.patch
+    ./patches/8.0.2/0006-vector-list-conversion-disambiguation.patch
   ],
   profile ? "dynamic-compiler",
   integerLibrary ? "integer-gmp",
@@ -446,7 +447,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
         compiler/main/DynFlags.hs compiler/main/DriverPipeline.hs compiler/main/Packages.hs \
         compiler/nativeGen/X86/Ppr.hs compiler/cmm/CLabel.hs \
         compiler/simplCore/Simplify.hs compiler/types/TyCoRep.hs includes/Rts.h \
-        libraries/process/System/Process/Posix.hs libraries/unix/include/execvpe.h \
+        libraries/vector/Data/Vector.hs libraries/process/System/Process/Posix.hs libraries/unix/include/execvpe.h \
         libraries/unix/cbits/execvpe.c libraries/unix/configure.ac libraries/unix/configure \
         rts/package.conf.in rules/build-package-way.mk rules/build-package.mk \
         rules/distdir-way-opts.mk iserv/ghc.mk ghc/ghc.wrapper \

@@ -43,6 +43,14 @@ Their compatible pinned sources are selected independently with the ordinary
 `extra` tag; the incompatible DPH family remains disabled. The32-package
 inventory and real library consumers retain their assertions.
 
+The pinned vector0.11.0.0 also backports its upstream
+[`db574989ade9`](https://github.com/haskell/vector/commit/db574989ade94315caeb18131063dcf65622825d)
+fix for #104. Primitive0.6.1.0 intentionally exports `fromList` and
+`fromListN`; vector qualifies its own functions in its export list, `IsList`
+instance and `Traversable` implementation. Both libraries keep their public
+interfaces. Installed consumers check the vector instance, primitive-array
+conversions and vector traversal in the existing runtime-way matrix.
+
 | Source-supported interface | Selection |
 |---|---|
 | Compiler hosting | Dynamic default; static, profiled static and profiled dynamic selectors |
