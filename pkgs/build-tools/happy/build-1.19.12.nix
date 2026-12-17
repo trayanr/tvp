@@ -103,6 +103,7 @@ in
       tools.findutils
       tools.diffutils
       tools.gnutar
+      tools.gzip
     ];
     libraries = [ final.gmp ];
   };
