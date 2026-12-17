@@ -59,13 +59,18 @@ context.mkSuite {
           esac
         done < profiled-ghc-symbols.txt
         test "$costCentres" -gt 0
-        # dlopen resolves a profiling-dynamic library's RTS references from
-        # the static iserv executable, so its dynamic ELF table must export
-        # those definitions as well as containing them in its private symtab.
+        # A static iserv can load libraries that refer to its RTS. Its
+        # dynamic ELF table must export those definitions as well as
+        # containing them in its private symbol table.
         for helper in '${package}/${layout.externalInterpreter}' '${package}/${layout.externalInterpreterProfiling}'; do
           ${tools.binutils}/bin/nm -D --defined-only "$helper" > interpreter-symbols.txt
           ${tools.grep}/bin/grep -E '[[:space:]]stg_thawArrayzh$' interpreter-symbols.txt >&2
         done
+        # Combined interpretation must share the same profiled base/RTS DSOs
+        # as its helper; a static helper can expose a different stdout CAF.
+        ${tools.binutils}/bin/readelf -d '${package}/${layout.externalInterpreterProfilingDynamic}' > profiled-dynamic-helper-needed.txt
+        ${tools.grep}/bin/grep -E 'NEEDED.*libHSbase-4[.]9[.]1[.]0_p-ghc8[.]0[.]2[.]so' profiled-dynamic-helper-needed.txt >&2
+        ${tools.grep}/bin/grep -E 'NEEDED.*libHSrts_thr_p-ghc8[.]0[.]2[.]so' profiled-dynamic-helper-needed.txt >&2
         test -d '${package}/${layout.packageDatabase}'
         test -s '${package}/${layout.packageDatabase}/package.cache'
         for packageId in \
@@ -159,7 +164,8 @@ context.mkSuite {
         test -s "$top/template-hsc.h"
         for helper in '${package}/${layout.externalInterpreter}' \
           '${package}/${layout.externalInterpreterProfiling}' \
-          '${package}/${layout.externalInterpreterDynamic}'; do
+          '${package}/${layout.externalInterpreterDynamic}' \
+          '${package}/${layout.externalInterpreterProfilingDynamic}'; do
           test -x "$helper"
         done
         ${
@@ -549,8 +555,7 @@ context.mkSuite {
             case "$interpreterWay" in
               profiling) flags=(-prof); helper='${package}/${layout.externalInterpreterProfiling}' ;;
               dynamic) flags=(-dynamic); helper='${package}/${layout.externalInterpreterDynamic}' ;;
-              # GHC8 selects the profiled iserv before the dynamic flavour.
-              profiling-dynamic) flags=(-prof -dynamic); helper='${package}/${layout.externalInterpreterProfiling}' ;;
+              profiling-dynamic) flags=(-prof -dynamic); helper='${package}/${layout.externalInterpreterProfilingDynamic}' ;;
             esac
             bounded ${ghc} +RTS -K50M -RTS --make -v3 -XTemplateHaskell -fexternal-interpreter \
               "''${flags[@]}" -package base-4.9.1.0 -package template-haskell -package unix \
@@ -563,16 +568,24 @@ context.mkSuite {
         done
         # -i0 requests a heap census at every GC. Require both the source
         # type and constructor selectors, not just valid descriptor pointers.
-        mkdir interpreted-heap-profile
-        (
-          cd interpreted-heap-profile
-          cp ${./InterpretedHeap.hs} InterpretedHeap.hs
-          test "$(bounded ${ghc} -v0 -ignore-dot-ghci -fexternal-interpreter -prof \
-            -opti+RTS -opti-hy -opti-hyInterpretedPacket -opti-hdInterpretedBox \
-            -opti-i0 -opti-RTS InterpretedHeap.hs -e main)" = 42
-          test -s ghc-iserv-prof.hp
-          ${tools.grep}/bin/grep -E '^InterpretedPacket[[:space:]]+[1-9][0-9]*$' ghc-iserv-prof.hp >&2
-        )
+        for heapWay in profiling profiling-dynamic; do
+          mkdir "interpreted-heap-$heapWay"
+          (
+            cd "interpreted-heap-$heapWay"
+            cp ${./InterpretedHeap.hs} InterpretedHeap.hs
+            flags=(-prof)
+            helper=ghc-iserv-prof
+            if test "$heapWay" = profiling-dynamic; then
+              flags+=(-dynamic)
+              helper=ghc-iserv-prof-dyn
+            fi
+            test "$(bounded ${ghc} -v0 -ignore-dot-ghci -fexternal-interpreter "''${flags[@]}" \
+              -opti+RTS -opti-hy -opti-hyInterpretedPacket -opti-hdInterpretedBox \
+              -opti-i0 -opti-RTS InterpretedHeap.hs -e main)" = 42
+            test -s "$helper.hp"
+            ${tools.grep}/bin/grep -E '^InterpretedPacket[[:space:]]+[1-9][0-9]*$' "$helper.hp" >&2
+          )
+        done
         cp ${./Backend.hs} RunghcMain.hs
         test "$(bounded ${package}/bin/runghc -f ${ghc} RunghcMain.hs)" = 42
         ${

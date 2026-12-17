@@ -1,0 +1,95 @@
+GHC8.0.2: use a profiling/dynamic interpreter for combined-way code.
+
+The original selector always chooses the static profiling helper when -prof
+and -dynamic are combined. Loading profiled base DSOs into that helper leaves
+missing closures; forcing their load duplicates base CAFs under the required
+-Bsymbolic linkage, so print and explicit stdout operations can disagree.
+
+Add a fourth helper using the already supported p_dyn library/RTS way and
+select it only for the combined mode. Keep the existing vanilla, profiling
+and dynamic helpers unchanged. Install through the original build-prog rules,
+retain their ELF export guards and avoid the nonexistent debug_p_dyn RTS way.
+Enable this helper only when the exact p_dyn library way is built, or when
+cleaning. Configure it after the stage1 packages like the original helpers.
+
+--- a/iserv/ghc.mk
++++ b/iserv/ghc.mk
+@@ -34,6 +34,7 @@
+ iserv_stage2_MORE_HC_OPTS += -optl-Wl,--export-dynamic
+ iserv_stage2_p_MORE_HC_OPTS += -optl-Wl,--export-dynamic
+ iserv_stage2_dyn_MORE_HC_OPTS += -optl-Wl,--export-dynamic
++iserv_stage2_p_dyn_MORE_HC_OPTS += -optl-Wl,--export-dynamic
+ endif
+ endif
+ 
+@@ -66,12 +67,23 @@
+ iserv_stage2_p_INSTALL_INPLACE = YES
+ iserv_stage2_dyn_INSTALL_INPLACE = YES
+ 
++# A combined-way interpreter must use the same profiled shared base/RTS
++# as the code it loads. Mixing a static helper with those DSOs duplicates
++# base CAFs such as stdout. There is no debug_p_dyn RTS way.
++iserv_stage2_p_dyn_PROGRAM_WAY = p_dyn
++iserv_stage2_p_dyn_PROGNAME = ghc-iserv-prof-dyn
++iserv_stage2_p_dyn_MORE_HC_OPTS += -threaded -no-hs-main
++iserv_stage2_p_dyn_INSTALL = YES
++iserv_stage2_p_dyn_TOPDIR = YES
++iserv_stage2_p_dyn_INSTALL_INPLACE = YES
++
+ $(eval $(call build-prog,iserv,stage2,1))
+ 
+ ifeq "$(CLEANING)" "YES"
+ 
+ NEED_iserv_p = YES
+ NEED_iserv_dyn = YES
++NEED_iserv_p_dyn = YES
+ 
+ else
+ 
+@@ -86,6 +98,12 @@
+ else
+ NEED_iserv_dyn = NO
+ endif
++
++ifneq "$(filter p_dyn,$(GhcLibWays))" ""
++NEED_iserv_p_dyn = YES
++else
++NEED_iserv_p_dyn = NO
++endif
+ endif
+ 
+ ifeq "$(NEED_iserv_p)" "YES"
+@@ -96,6 +114,11 @@
+ $(eval $(call build-prog,iserv,stage2_dyn,1))
+ endif
+ 
++ifeq "$(NEED_iserv_p_dyn)" "YES"
++$(eval $(call build-prog,iserv,stage2_p_dyn,1))
++all_ghc_stage2 : $(ghc-iserv-prof-dyn_INPLACE)
++endif
++
+ all_ghc_stage2 : $(iserv-stage2_INPLACE)
+ all_ghc_stage2 : $(iserv-stage2_p_INPLACE)
+ all_ghc_stage2 : $(iserv-stage2_dyn_INPLACE)
+--- a/ghc.mk
++++ b/ghc.mk
+@@ -545,6 +545,7 @@
+ iserv/stage2/package-data.mk: $(fixed_pkg_prev)
+ iserv/stage2_p/package-data.mk: $(fixed_pkg_prev)
+ iserv/stage2_dyn/package-data.mk: $(fixed_pkg_prev)
++iserv/stage2_p_dyn/package-data.mk: $(fixed_pkg_prev)
+ 
+ # the GHC package doesn't live in libraries/, so we add its dependency manually:
+ compiler/stage2/package-data.mk: $(fixed_pkg_prev)
+--- a/compiler/ghci/GHCi.hs
++++ b/compiler/ghci/GHCi.hs
+@@ -437,6 +437,8 @@
+ startIServ :: DynFlags -> IO IServ
+ startIServ dflags = do
+   let flavour
++        | WayProf `elem` ways dflags
++        , WayDyn `elem` ways dflags = "-prof-dyn"
+         | WayProf `elem` ways dflags = "-prof"
+         | WayDyn `elem` ways dflags = "-dyn"
+         | otherwise = ""
+

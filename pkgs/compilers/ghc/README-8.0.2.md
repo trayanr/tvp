@@ -63,7 +63,7 @@ conversions and vector traversal in the existing runtime-way matrix.
 | Backends | Registered NCG/LLVM; unregisterised C/LLVM; SMP/split objects require registration |
 | Haskell libraries | Vanilla, profiling, dynamic and combined `p_dyn` |
 | RTS | All eighteen compatible source-defined ways, including threaded, debug, profiling and eventlog combinations |
-| Interpretation and TH | GHCi, annotations and TH in all host profiles; vanilla/profiled/dynamic external helpers installed |
+| Interpretation and TH | GHCi, annotations and TH in all host profiles; separate vanilla/profiled/dynamic/profiled-dynamic external helpers installed |
 | Profiled hosts | Stage2 wrappers default to external interpretation; explicit user flags can override |
 | Debugger | Internal debugger in ordinary static/dynamic hosts; upstream external interpreter does not support it |
 | Diagnostics | Compiler assertions, debug/ticky RTS, BFD debugging and eventlogs |
@@ -75,11 +75,24 @@ conversions and vector traversal in the existing runtime-way matrix.
 
 Combined profiling/dynamic support extends the owning make and Cabal UnitId
 installation rules. The external loader preserves the profiling tag in DSOs,
-object suffixes and temporary shared links; upstream selects `ghc-iserv-prof`
-first for that combination. There is no separate upstream `p_dyn` helper.
+object suffixes and temporary shared links. A fourth `ghc-iserv-prof-dyn`
+helper matches the combined ABI, using the existing `p_dyn` program and
+`thr_p_dyn` RTS ways; vanilla, static profiling and dynamic helpers remain.
 Combined profiled/dynamic compiler hosts retain assertions but omit host
 `-debug`, because no `debug_p_dyn` RTS way is defined. The complete supported
 RTS ways remain installed.
+
+CI530 proved why the combined helper must link dynamically. The original
+static `ghc-iserv-prof` contains only a subset of base, while the loader assumes
+base and Template Haskell are already present. Explicitly loading base's DSO
+restores missing lookups but creates separate stdout CAFs: this source era's
+required `-Bsymbolic` binding keeps compiled `print` on its DSO-local handle.
+A real `p_dyn` helper shares one base DSO with interpreted code and TH providers.
+Its installed ELF dependencies must include profiled base and threaded
+profiling RTS. Existing stdout assertions remain, and both profiling ways run
+the deterministic constructor heap-profile selector check. The new helper
+omits `-debug` because no `debug_p_dyn` way exists; the original three helpers
+and all supported runtime ways retain their selections.
 
 ## FFI and source-specific repairs
 

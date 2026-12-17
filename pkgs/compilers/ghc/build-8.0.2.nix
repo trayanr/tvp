@@ -32,6 +32,7 @@
     ./patches/8.0.2/0006-vector-list-conversion-disambiguation.patch
     ./patches/8.0.2/0007-iserv-export-dynamic.patch
     ./patches/8.0.2/0008-profiled-constructor-info-tables.patch
+    ./patches/8.0.2/0009-profiled-dynamic-iserv.patch
   ],
   profile ? "dynamic-compiler",
   integerLibrary ? "integer-gmp",
@@ -134,6 +135,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
     externalInterpreter = "lib/ghc-8.0.2/bin/ghc-iserv";
     externalInterpreterProfiling = "lib/ghc-8.0.2/bin/ghc-iserv-prof";
     externalInterpreterDynamic = "lib/ghc-8.0.2/bin/ghc-iserv-dyn";
+    externalInterpreterProfilingDynamic = "lib/ghc-8.0.2/bin/ghc-iserv-prof-dyn";
     buildLogs = "share/doc/ghc/build-logs";
     sourceComparisonDirectory = "share/doc/ghc/source-comparison";
   };
@@ -152,7 +154,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
     externalInterpreterDefault = profiledCompiler;
     debugger = !profiledCompiler;
     templateHaskell = true;
-    interpreterRestriction = "GHC8 external interpreter helpers execute vanilla, profiled and dynamic code in all host profiles. Profiled compiler wrappers default to -fexternal-interpreter. Upstream external mode does not support the interactive debugger; static/dynamic ordinary hosts retain the internal debugger.";
+    interpreterRestriction = "GHC8 external interpreter helpers execute vanilla, profiled, dynamic and combined profiled/dynamic code in all host profiles. Profiled compiler wrappers default to -fexternal-interpreter. Upstream external mode does not support the interactive debugger; static/dynamic ordinary hosts retain the internal debugger.";
     smp = !final.unregisterised;
     splitObjects = !final.unregisterised;
     unix = true;
@@ -202,7 +204,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
     sharedLibraries = true;
     eventlog = true;
     eventLogging = true;
-    dynamicInterpreterRestriction = "Combined profiled/dynamic external interpretation selects ghc-iserv-prof upstream and uses profiled dynamic libraries. Combined compiler hosting retains assertions; -debug is unavailable because upstream defines no debug_p_dyn RTS way.";
+    dynamicInterpreterRestriction = "Combined profiled/dynamic external interpretation uses an ABI-matched ghc-iserv-prof-dyn linked to profiled shared libraries; the other three target ways retain their separate helpers. Combined compiler hosting retains assertions; -debug is unavailable because upstream defines no debug_p_dyn RTS way.";
     parallelArrays = false;
     dataParallel = false;
     dataParallelHaskell = false;
@@ -452,7 +454,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
         libraries/vector/Data/Vector.hs libraries/process/System/Process/Posix.hs libraries/unix/include/execvpe.h \
         libraries/unix/cbits/execvpe.c libraries/unix/configure.ac libraries/unix/configure \
         rts/package.conf.in rules/build-package-way.mk rules/build-package.mk \
-        rules/distdir-way-opts.mk iserv/ghc.mk ghc/ghc.wrapper \
+        rules/distdir-way-opts.mk iserv/ghc.mk compiler/ghci/GHCi.hs ghc/ghc.wrapper \
         libraries/Cabal/Cabal/Distribution/Simple/GHC.hs \
         libraries/Cabal/Cabal/Distribution/Simple/Program/Script.hs ghc/hschooks.c \
         compiler/ghci/Linker.hs compiler/ghci/ByteCodeLink.hs compiler/ghci/ByteCodeItbls.hs \
@@ -606,6 +608,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
       test -x "$out/${final.sourceLayout.externalInterpreter}"
       test -x "$out/${final.sourceLayout.externalInterpreterProfiling}"
       test -x "$out/${final.sourceLayout.externalInterpreterDynamic}"
+      test -x "$out/${final.sourceLayout.externalInterpreterProfilingDynamic}"
       for way in ${lib.concatStringsSep " " final.buildFeatures.runtimeWays}; do
         case "$way" in
           v) suffix=.a ;;

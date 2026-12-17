@@ -17,8 +17,8 @@ and the exact optional repositories named by that release's gitlinks.
 | `mk/config.mk.in:195`, `rts/RtsFlags.c` | Registered SMP; unregisterised threaded RTS with NOSMP | Registered consumers execute with both one and two capabilities; NOSMP consumers omit the unsupported entire `-N` option |
 | `libraries/*/*.cabal`, `ghc-boot/GHC/PackageDb.hs` | Exact boot libraries and public compiler API; the old `bin-package-db`, `haskell98`, `haskell2010`, `old-time` and `old-locale` packages are absent from this release | Exact 32-package inventory; two independent serialized database views round-trip through `ghc-boot`; library and compiler consumers |
 | Exact release `parallel`, `stm`, `random`, `primitive`, `vector` gitlinks | All five compatible extras; vector bounds, unsafe and internal checking enabled | Real parallel strategies, STM transactions/handoff, random, mutable/frozen byte arrays and all four vector representations in every runtime mode |
-| `compiler/ghci/GHCi.hs:437`, `iserv/ghc.mk` | External interpreter in every host profile, selecting vanilla, profiled or dynamic iserv | Real TH home-module loading and IO splices in all four target library ways; verbose output identifies the actual helper; interpreted local constructors survive GC |
-| `compiler/main/DynFlags.hs:1614`, `compiler/ghci/Linker.hs` | Combined profiling/dynamic external interpretation uses the profiled helper and profiled dynamic libraries | The `-prof -dynamic` TH and bytecode cases exercise the repaired package/home-module loader path, rather than waiving it |
+| `compiler/ghci/GHCi.hs:437`, `iserv/ghc.mk` | External interpreter in every host profile, selecting separate vanilla, profiled, dynamic or profiled-dynamic iserv | Real TH home-module loading and IO splices in all four target library ways; verbose output identifies the actual helper; interpreted local constructors survive GC |
+| `compiler/main/DynFlags.hs:1614`, `compiler/ghci/Linker.hs` | Combined profiling/dynamic external interpretation uses its own p_dyn helper and profiled dynamic libraries | The `-prof -dynamic` TH and bytecode cases exercise the repaired package/home-module loader path, rather than waiving it |
 | `libraries/ghci/GHCi/InfoTable.hsc`, `compiler/ghci/ByteCodeLink.hs` | Allocation, payload/descriptor offsets and returned TNTC pointers use the helper's actual `rts_isProfiled` layout; profiling descriptors remain valid | `Bytecode.hs` constructs local data and `Maybe`, forces GC, and checks 42 in every interpreter way; the older 7.8 profiling exclusion is not carried forward |
 | `docs/users_guide/ghci.rst`, external-interpreter section | GHCi, TH, annotations and profiling/dynamic interpretation are supported; upstream explicitly excludes external breakpoints and single stepping | Ordinary compiler hosts run genuine internal debugger break/stop/continue assertions; profiled hosts use the external interpreter. No fabricated external-debugger failure is asserted |
 | `compiler/ghci/GHCi.hs` `wormholeRef`, `InteractiveEval.hs` | A remote `HValue` cannot be returned as a local value by `dynCompileExpr` | The installed GHC API must reject the real operation with its specific `-fno-external-interpreter` diagnostic |
@@ -40,7 +40,12 @@ repair adapts upstream's later implementation without adding ghc-heap.
 `InterpretedHeap.hs` also keeps a local constructor live through `performGC`
 with `-i0` (census every GC). Its heap profile must contain positive bytes for
 `InterpretedPacket` while filtering by both that type and `InterpretedBox`
-constructor, preserving the profiler's source-level selector semantics.
+constructor, preserving the profiler's source-level selector semantics. Both
+profiling target ways run this check. CI530 additionally requires the combined
+helper to link profiled base and threaded RTS DSOs, keeping compiled `print`,
+explicit bytecode handles and TH providers on one shared base instance. All
+existing stdout checks stay intact; preloading a second base into the static
+helper is not a valid repair.
 
 The consumers suite also retains the small `T15723A/B` modules from upstream
 [GHC commit 95ec7c8](https://github.com/ghc/ghc/commit/95ec7c88c7223508db3ba91d6ab9e303d0b062ad)
