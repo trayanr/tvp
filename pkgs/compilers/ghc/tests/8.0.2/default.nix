@@ -622,7 +622,7 @@ context.mkSuite {
                 bounded ${ghc} --interactive -v0 -ignore-dot-ghci -fno-external-interpreter Debuggee.hs < commands.ghci > debugger.stdout 2> debugger.stderr
                 cat debugger.stderr >&2
                 ${tools.grep}/bin/grep -E 'Breakpoint [0-9]+ activated at' debugger.stdout >&2
-                ${tools.grep}/bin/grep -F 'Stopped at' debugger.stdout >&2
+                ${tools.grep}/bin/grep -F 'Stopped in Debuggee.twice, Debuggee.hs:4:15-27' debugger.stdout >&2
                 ${tools.grep}/bin/grep -x 42 debugger.stdout >&2
               )
             ''

@@ -56,6 +56,12 @@ The C backend retains the compile/link check without imposing NCG instruction
 choices. Commands use the existing 120-second limit. This is a focused installed
 regression, not an upstream suite run; the fixtures retain GHC's BSD license.
 
+Normal GHC8.0.2 breakpoint stops report `Stopped in <declaration>, <span>`;
+`Stopped at` belongs to history navigation. The internal debugger check requires
+`Stopped in Debuggee.twice, Debuggee.hs:4:15-27`, activation of the breakpoint,
+and successful continuation to stdout42. This preserves the actual stop and
+resume behavior while using this source era's diagnostic text.
+
 Outstanding supported integrations remain package work:
 
 | Affected scope | Verified prerequisite or constraint |
