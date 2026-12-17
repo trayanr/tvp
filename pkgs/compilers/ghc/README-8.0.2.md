@@ -35,6 +35,14 @@ installed as provenance. No generated Haskell products or precompiled
 
 ## Feature matrix
 
+The original8.0.2 installer puts RTS and bundled libffi in
+`lib/ghc-8.0.2/rts`; the package name/version remains `rts-1.0`. Production
+assertions, linker metadata and installed checks use that source-owned layout.
+The release manifest groups random, primitive and vector under the DPH tag.
+Their compatible pinned sources are selected independently with the ordinary
+`extra` tag; the incompatible DPH family remains disabled. The32-package
+inventory and real library consumers retain their assertions.
+
 | Source-supported interface | Selection |
 |---|---|
 | Compiler hosting | Dynamic default; static, profiled static and profiled dynamic selectors |

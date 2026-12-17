@@ -38,7 +38,7 @@ profiling suffixes when loading combined profiled/dynamic objects/libraries.
  ld-options:
 +#if defined(linux_HOST_OS)
 +#ifdef INSTALLING
-+           "-Wl,-rpath-link,"LIB_DIR"/rts-1.0",
++           "-Wl,-rpath-link,"LIB_DIR"/rts",
 +#else
 +           "-Wl,-rpath-link,"TOP"/rts/dist/build",
 +#endif

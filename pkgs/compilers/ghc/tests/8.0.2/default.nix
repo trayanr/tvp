@@ -92,7 +92,7 @@ context.mkSuite {
         ${tools.grep}/bin/grep -F -- '-Wl,-rpath,${spec.ncurses}/lib' terminal-ld-options.txt >&2
         # Bundled libffi is a transitive ELF dependency of the shared RTS.
         # GNU ld's explicit-sysroot lookup needs its owned package directory.
-        rtsDirectory="$top/rts-1.0"
+        rtsDirectory='${package}/${layout.rtsDirectory}'
         test -s "$rtsDirectory/libffi.so.6"
         ${tools.binutils}/bin/readelf -d "$rtsDirectory/libHSrts-ghc8.0.2.so" > rts-shared-needed.txt
         ${tools.grep}/bin/grep -E 'NEEDED.*libffi[.]so[.]6' rts-shared-needed.txt >&2
@@ -509,7 +509,7 @@ context.mkSuite {
             ${tools.binutils}/bin/readelf -d callback > callback-needed.txt
             ${tools.grep}/bin/grep -E 'NEEDED.*libHSbase-4[.]9[.]1[.]0_p-ghc8[.]0[.]2[.]so' callback-needed.txt >&2
             ${tools.grep}/bin/grep -E 'NEEDED.*libHSrts_p-ghc8[.]0[.]2[.]so' callback-needed.txt >&2
-            ${tools.binutils}/bin/readelf -d '${package}/${layout.topDirectory}/rts-1.0/libHSrts_p-ghc8.0.2.so' > rts-needed.txt
+            ${tools.binutils}/bin/readelf -d '${package}/${layout.rtsDirectory}/libHSrts_p-ghc8.0.2.so' > rts-needed.txt
             ${tools.grep}/bin/grep -E 'NEEDED.*libffi[.]so[.]6' rts-needed.txt >&2
           )
         )

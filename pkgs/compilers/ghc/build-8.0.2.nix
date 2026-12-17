@@ -28,6 +28,7 @@
     ./patches/8.0.2/0002-stage1-rts-configuration.patch
     ./patches/8.0.2/0003-simplify-coercion-beta-substitution.patch
     ./patches/8.0.2/0004-imported-cost-centre-pic.patch
+    ./patches/8.0.2/0005-independent-extra-libraries.patch
   ],
   profile ? "dynamic-compiler",
   integerLibrary ? "integer-gmp",
@@ -116,6 +117,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
     executable = "bin/ghc";
     packageManager = "bin/ghc-pkg";
     topDirectory = "lib/ghc-8.0.2";
+    rtsDirectory = "lib/ghc-8.0.2/rts";
     nativeExecutable = "lib/ghc-8.0.2/bin/ghc";
     nativePackageManager = "lib/ghc-8.0.2/bin/ghc-pkg";
     packageDatabase = "lib/ghc-8.0.2/package.conf.d";
@@ -438,7 +440,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
         esac
       done
       ${tools.sed}/bin/sed -i 's|`/bin/sh $srcdir/config.sub|`${final.runtime.shell}/bin/bash $srcdir/config.sub|g' configure.ac configure
-      sha256sum configure.ac configure aclocal.m4 Makefile ghc.mk compiler/ghc.mk ghc/ghc.mk \
+      sha256sum configure.ac configure aclocal.m4 Makefile ghc.mk packages compiler/ghc.mk ghc/ghc.mk \
         libffi/ghc.mk rts/ghc.mk driver/split/ghc-split.lprl utils/ghctags/ghctags.wrapper \
         utils/hsc2hs/ghc.mk utils/haddock/ghc.mk utils/ghctags/ghc.mk \
         compiler/main/DynFlags.hs compiler/main/DriverPipeline.hs compiler/main/Packages.hs \
@@ -605,7 +607,10 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
           *dyn) prefix=''${way%_dyn}; test "$way" != dyn || prefix=; suffix="''${prefix:+_$prefix}-ghc${version}.so" ;;
           *) suffix="_$way.a" ;;
         esac
-        test -s "$out/${final.sourceLayout.topDirectory}/rts-1.0/libHSrts$suffix"
+        test -s "$out/${final.sourceLayout.rtsDirectory}/libHSrts$suffix" || {
+          printf 'ghc: missing installed RTS way %s at %s\n' "$way" "$out/${final.sourceLayout.rtsDirectory}/libHSrts$suffix" >&2
+          exit 1
+        }
       done
       # Cabal's original install does not know the new combined p_dyn way.
       # Its source-owned extension must install both module interfaces and DSOs.
@@ -624,7 +629,10 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
       done
       test -x "$out/bin/ghctags"
       for name in ${lib.concatStringsSep " " final.buildFeatures.enabledPackages}; do
-        "$out/bin/ghc-pkg" --simple-output list "$name" | ${tools.grep}/bin/grep -E "(^| )$name-[0-9]" >&2
+        "$out/bin/ghc-pkg" --simple-output list "$name" | ${tools.grep}/bin/grep -E "(^| )$name-[0-9]" >&2 || {
+          printf 'ghc: missing installed package %s\n' "$name" >&2
+          exit 1
+        }
       done
       install -d "$out/share/doc/ghc" "$out/share/licenses/ghc" \
         "$out/${final.sourceLayout.sourceComparisonDirectory}/shipped" \
@@ -750,7 +758,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
         while IFS= read -r directory; do
           test "$directory" = "$out/${final.sourceLayout.topDirectory}" || selfPaths="$selfPaths:$directory"
         done < haskell-library-directories.txt
-        # Bundled libffi.so.6 is installed alongside RTS, inside rts-1.0.
+        # This source era installs bundled libffi.so.6 alongside RTS in rts/.
         find "$out/lib" -type f -print0 | while IFS= read -r -d "" file; do
           case "$(head -c 4 "$file")" in
             $'\177ELF')
@@ -760,7 +768,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
               ;;
           esac
         done
-        test -s "$out/${final.sourceLayout.topDirectory}/rts-1.0/libffi.so.6"
+        test -s "$out/${final.sourceLayout.rtsDirectory}/libffi.so.6"
         db="$out/${final.sourceLayout.packageDatabase}"
         pkg="$out/${final.sourceLayout.packageManager}"
         "$pkg" --global --global-package-db="$db" recache
