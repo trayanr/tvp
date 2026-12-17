@@ -1,0 +1,16 @@
+The declared GCC unwinder returns void*; C++ requires an explicit conversion
+to the byte pointer used for parsing the unchanged language-specific data.
+Keep the original ExceptionDemo and its personality/cleanup/catch behavior.
+
+--- a/examples/ExceptionDemo/ExceptionDemo.cpp
++++ b/examples/ExceptionDemo/ExceptionDemo.cpp
+@@ -793,7 +793,8 @@
+   }
+ #endif
+ 
+-  const uint8_t *lsda = _Unwind_GetLanguageSpecificData(context);
++  const uint8_t *lsda =
++      static_cast<const uint8_t *>(_Unwind_GetLanguageSpecificData(context));
+ 
+ #ifdef DEBUG
+   fprintf(stderr,

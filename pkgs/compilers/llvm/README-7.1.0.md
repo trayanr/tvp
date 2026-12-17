@@ -80,6 +80,14 @@ the LLVM7 release's original license remains alongside it.
 Supported incompatible construction choices remain selectable through the
 ordinary recipe overrides; no C++ ABI is silently substituted.
 
+CI540 reached the installed example build and exposed an invalid implicit C++
+conversion from the declared GCC unwinder's `void *` language-specific data to
+`const uint8_t *`. A local source patch adds the required explicit cast in
+ExceptionDemo, preserving the pointer and all personality/catch/cleanup logic.
+The ordinary installed development suite runs the actual `examples/ExceptionDemo`
+with its documented `2 3 7 -1` cases and checks the exception trace with a bounded
+runtime. All examples remain enabled and use the original installation rules.
+
 The SDK patch exports actual declared native provider paths rather than
 inventing `-l/absolute/path` names or depending on host library discovery.
 LLVMSupport owns terminfo and zlib, Interpreter owns libffi and

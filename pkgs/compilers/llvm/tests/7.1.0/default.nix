@@ -125,6 +125,7 @@ context.mkSuite {
         tools.gcc
         tools.binutils
         tools.grep
+        tools.sed
         tools.findutils
         spec.go
         spec.python
@@ -149,6 +150,27 @@ context.mkSuite {
             fi
           done
         done
+        # Execute the original installed EH example, including caught, escaped
+        # and foreign C++ exceptions. Isolate runtime text from its IR dump.
+        if ! bounded ${package}/examples/ExceptionDemo 2 3 7 -1 > exception.stdout 2> exception.stderr; then
+          cat exception.stderr >&2
+          exit 1
+        fi
+        test ! -s exception.stdout
+        ${tools.sed}/bin/sed -n '/^Begin Test:$/,/^End Test:$/p' exception.stderr > exception.trace
+        cat exception.trace >&2
+        for line in \
+          'Gen: Executing catch block typeInfo2 in innerCatchFunct' \
+          'Gen: Executing catch block typeInfo3 in outerCatchFunct' \
+          'runExceptionThrow(...):In C++ catch all.' \
+          'runExceptionThrow(...):In C++ catch OurCppRunException with reason: thrown by throwCppException(...).' \
+          'End Test:'; do
+          test "$(${tools.grep}/bin/grep -Fxc "$line" exception.trace)" = 1
+        done
+        for function in innerCatchFunct outerCatchFunct; do
+          test "$(${tools.grep}/bin/grep -Fxc "Gen: Executing finally block finally in $function" exception.trace)" = 4
+        done
+        test "$(${tools.grep}/bin/grep -Fxc 'Gen: Foreign exception received.' exception.trace)" = 2
         # Exercise the installed GNU linker plugin through real bitcode input.
         cat > lto.ll <<'EOF'
         define i32 @llvm71_lto_answer() { ret i32 42 }

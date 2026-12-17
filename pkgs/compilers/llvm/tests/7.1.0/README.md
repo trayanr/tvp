@@ -14,7 +14,10 @@ their compilation and execution; they do not run the full upstream test suite.
 - `development` compiles both static and shared MCJIT and ORC v1 consumers,
   and exercises the libffi interpreter, Intel JIT listener, GNU linker plugin,
   authored Python 2 bitcode/disassembler bindings and authored Go bindings. The
-  consumers use the installed SDK without downloading binding dependencies.
+  consumers use the installed SDK without downloading binding dependencies. The
+  original installed ExceptionDemo runs its documented `2 3 7 -1` cases, with
+  exact runtime catch/foreign-exception markers and both finally-block counts
+  checked separately from the initial IR dump.
 
 Each external compiler/tool command has a 120-second limit, except the CMake
 consumer build (180 seconds) and Go consumer (300 seconds). Checks use the normal
