@@ -504,9 +504,9 @@ assert lib.assertMsg (networkSource == null)
         )
       }
       BuildSharedLibs = YES
-      GhcLibHcOpts = -O2 ${hcflags}
-      GhcStage1HcOpts = -O ${hcflags} ${lib.optionalString final.compilerAssertions "-DDEBUG"}
-      GhcStage2HcOpts = -O2 ${hcflags} ${lib.optionalString final.compilerAssertions "-DDEBUG"}
+      GhcLibHcOpts = ${lib.optionalString (!final.unregisterised) "-O2 "}${hcflags}
+      GhcStage1HcOpts = ${lib.optionalString (!final.unregisterised) "-O "}${hcflags} ${lib.optionalString final.compilerAssertions "-DDEBUG"}
+      GhcStage2HcOpts = ${lib.optionalString (!final.unregisterised) "-O2 "}${hcflags} ${lib.optionalString final.compilerAssertions "-DDEBUG"}
       SRC_CC_OPTS += ${cflags}
       # Each package owns its language extensions. In particular, XHTML's
       # infix attribute operator must retain its Haskell98 parsing rules.
