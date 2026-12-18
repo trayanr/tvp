@@ -7,7 +7,7 @@
 -- https://github.com/ghc/ghc/commit/f192e623f579e09b7b5442cc707a40482b76e81e
 module Main where
 
-import Control.Concurrent (forkIO, killThread, yield)
+import Control.Concurrent (forkIOWithUnmask, killThread, yield)
 import Control.Exception (bracket)
 import Control.Monad (forever, replicateM_)
 import GHC.Exts (Int#)
@@ -17,9 +17,9 @@ foreign import ccall safe "expect_999" expect_999 :: Int# -> IO ()
 main :: IO ()
 main = do
   -- Keep another runnable thread while safe calls release the capability.
-  -- Yield explicitly so the worker can receive the cleanup exception even
-  -- when optimization removes allocation from the loop.
-  bracket (forkIO (forever yield)) killThread $ \_ ->
+  -- The bracket acquisition masks exceptions. Unmask the worker explicitly:
+  -- yield does not block, so a masked loop can stall killThread in cleanup.
+  bracket (forkIOWithUnmask (\unmask -> unmask (forever yield))) killThread $ \_ ->
     replicateM_ 100000 (baz (# #))
   putStrLn "ghc-safe-foreign-call-ok"
 
