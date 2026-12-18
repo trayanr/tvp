@@ -73,6 +73,11 @@ context.mkSuite {
         ${tools.grep}/bin/grep -E 'NEEDED.*libHSrts_thr_p-ghc8[.]8[.]4[.]so' profiled-dynamic-helper-needed.txt >&2
         test -d '${package}/${layout.packageDatabase}'
         test -s '${package}/${layout.packageDatabase}/package.cache'
+        test -f '${package}/${layout.packageDatabase}/package.cache.lock'
+        test ! -s '${package}/${layout.packageDatabase}/package.cache.lock'
+        test ! -e '${package.artifact}/${layout.packageDatabase}/package.cache'
+        test -f '${package.artifact}/${layout.packageDatabase}/package.cache.lock'
+        test ! -s '${package.artifact}/${layout.packageDatabase}/package.cache.lock'
         for packageId in \
           ghc-8.8.4 rts-1.0 ghc-prim-0.5.3 ${integerPackageId} \
           base-4.13.0.0 deepseq-1.4.4.0 \
@@ -451,6 +456,23 @@ context.mkSuite {
       ];
       script = environment + ''
         mkdir hsc2hs api backend llvm callback debugger template-haskell coverage documentation cabal-script
+        # GHC #19237: safe-call suspension releases the capability, so
+        # virtual-register arguments must be evaluated before that point.
+        # Keep the optimized program and a competing Haskell thread; NOSMP
+        # unregisterised RTS ways support only one capability.
+        mkdir safe-foreign-call
+        (
+          cd safe-foreign-call
+          cp ${./SafeForeignCall.hs} Main.hs
+          cp ${./SafeForeignCall.c} SafeForeignCall.c
+          bounded ${ghc} +RTS -K50M -RTS --make -O2 -threaded -rtsopts \
+            -hide-all-packages -package base-4.13.0.0 \
+            Main.hs SafeForeignCall.c -o safe-foreign-call >&2
+          test "$(bounded ./safe-foreign-call +RTS -N${
+            if features.smp then "2" else "1"
+          } -RTS)" = ghc-safe-foreign-call-ok
+          printf '%s\n' ghc-safe-foreign-call-ok >&2
+        )
         # Native foreign-C preprocessing must retain #16737's forwarded
         # macros/headers while exposing their ordinary driver spellings to
         # the active hardening policy. Unknown forwarding stays rejected.

@@ -36,6 +36,7 @@
     ./patches/8.8.4/0003-profiled-dynamic-ways.patch
     ./patches/8.8.4/0004-interpreted-profiling-descriptors.patch
     ./patches/8.8.4/0005-visible-native-preprocessor-options.patch
+    ./patches/8.8.4/0006-safe-foreign-call-register-sinking.patch
   ],
   profile ? "dynamic-compiler",
   integerLibrary ? "integer-gmp",
@@ -720,7 +721,11 @@ assert lib.assertMsg (networkSource == null)
       done
       # Binary cache is rebuilt from the relocated text registrations.
       rm "$out/${final.sourceLayout.packageDatabase}/package.cache"
-      test -z "$(find "$out/${final.sourceLayout.packageDatabase}" -type f ! -name '*.conf' -print)"
+      # GHC8.8 keeps an empty lock file for read-only database access.
+      # Preserve that installed interface while rejecting other non-text state.
+      test -f "$out/${final.sourceLayout.packageDatabase}/package.cache.lock"
+      test ! -s "$out/${final.sourceLayout.packageDatabase}/package.cache.lock"
+      test -z "$(find "$out/${final.sourceLayout.packageDatabase}" -type f ! -name '*.conf' ! -name package.cache.lock -print)"
     '')
     (steps.split "ghc.finalize")
     (outputs.copyArtifacts { })

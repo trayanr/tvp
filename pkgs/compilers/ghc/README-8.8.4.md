@@ -64,6 +64,23 @@ or shared provider is disabled or changed. Installed checks exercise the
 macro/header behavior through a real foreign-C/FFI consumer and retain a
 negative opaque-option check.
 
+The safe foreign-call lowering retains GHC #19237's virtual-register
+protection, backported from
+[f192e623](https://github.com/ghc/ghc/commit/f192e623f579e09b7b5442cc707a40482b76e81e).
+The sinking pass must evaluate capability-backed register arguments before
+`suspendThread` releases that capability. The GHC8.8 backport recognizes the
+exact RTS label emitted by its own lowering pass without changing the Cmm
+grammar, code-generation protocols or optimization settings. A bounded installed
+regression compiles and runs the safe-FFI stress case under the supported
+threaded RTS capability count. This repairs a verified upstream defect; a pass
+does not by itself establish the cause of an unrelated compiler crash.
+
+The artifact preserves the empty `package.cache.lock` installed by upstream's
+read-only package-database interface and removes its binary `package.cache`.
+Finalization regenerates that cache from the relocated text registrations.
+Installed checks verify both sides of this split and retain the lock-file
+assertion rather than discarding upstream metadata.
+
 ## Outstanding supported integrations
 
 | Blocker | Exact outstanding source scope |
