@@ -94,7 +94,8 @@ in
     sourcePatches
     ;
   inherit (tools) bash coreutils;
-  finalizer = ./native/finalize.py;
+  # LLVM7 installs a static llvm-go utility alongside dynamic ELF tools.
+  finalizer = ./native/finalize-7.1.0.py;
   rubyFinalizer = ../../runtimes/ruby/owned/finalize.py;
   archiveFinalizer = ../../libraries/libxml2/ordinary/finalize.py;
   archiveElfFinalizer = ../../libraries/libxml2/ordinary/elf.py;
