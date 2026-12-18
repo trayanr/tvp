@@ -35,6 +35,7 @@
     ./patches/8.8.4/0002-native-providers-and-installation.patch
     ./patches/8.8.4/0003-profiled-dynamic-ways.patch
     ./patches/8.8.4/0004-interpreted-profiling-descriptors.patch
+    ./patches/8.8.4/0005-visible-native-preprocessor-options.patch
   ],
   profile ? "dynamic-compiler",
   integerLibrary ? "integer-gmp",

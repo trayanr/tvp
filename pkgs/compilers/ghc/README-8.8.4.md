@@ -54,6 +54,16 @@ its authored C/RTS sources still receive the build system's section flags.
 Unregisterised profiles qualify Haskell section splitting through LLVM and
 retain separate default-C execution and generated-source checks.
 
+For native foreign-C compilation, ordinary `-optP` macro/include options
+(`-D`, `-U`, `-I`, and paired `-include`) retain their GCC-driver spellings
+and argument order. This preserves upstream #16737's forwarding behavior while
+allowing the declared driver to inspect the actual options under its hardening
+policy. Other raw CPP options retain the upstream `-Xpreprocessor` route and
+the driver's existing rejection under an active policy. No hardening policy
+or shared provider is disabled or changed. Installed checks exercise the
+macro/header behavior through a real foreign-C/FFI consumer and retain a
+negative opaque-option check.
+
 ## Outstanding supported integrations
 
 | Blocker | Exact outstanding source scope |
