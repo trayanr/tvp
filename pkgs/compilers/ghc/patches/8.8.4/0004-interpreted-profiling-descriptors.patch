@@ -1,0 +1,202 @@
+GHC8.8.4: retain meaningful interpreted-constructor heap profiling.
+
+GHC8.8 already owns the upstream ghc-heap layout/size corrections, so do not
+backport8.0's layout implementation. Send the exact compiled-constructor
+type/value descriptors through the matched local iserv protocol, initialize
+profiling fields and use signed32-bit relative offsets on this x86_64 target.
+Retain constructor identity independently; -hy/-hd assertions remain meaningful.
+
+--- a/libraries/ghci/GHCi/InfoTable.hsc
++++ b/libraries/ghci/GHCi/InfoTable.hsc
+@@ -17,11 +17,13 @@
+ 
+ import Prelude -- See note [Why do we import Prelude here?]
+ #ifdef GHCI
++import Control.Monad (when)
+ import Foreign
+ import Foreign.C
+ import GHC.Ptr
+ import GHC.Exts
+ import GHC.Exts.Heap
++import System.IO.Unsafe (unsafeDupablePerformIO)
+ #endif
+ 
+ ghciTablesNextToCode :: Bool
+@@ -40,13 +42,15 @@
+    -> Int     -- non-ptr words
+    -> Int     -- constr tag
+    -> Int     -- pointer tag
+-   -> [Word8]  -- con desc
++   -> [Word8]  -- constructor identity
++   -> [Word8]  -- profiling type description
++   -> [Word8]  -- profiling value description
+    -> IO (Ptr StgInfoTable)
+       -- resulting info table is allocated with allocateExec(), and
+       -- should be freed with freeExec().
+ 
+-mkConInfoTable ptr_words nonptr_words tag ptrtag con_desc =
+-  castFunPtrToPtr <$> newExecConItbl itbl con_desc
++mkConInfoTable ptr_words nonptr_words tag ptrtag con_desc prof_type prof_desc =
++  castFunPtrToPtr <$> newExecConItbl itbl con_desc prof_type prof_desc
+   where
+      entry_addr = interpConstrEntry !! ptrtag
+      code' = mkJumpToAddr entry_addr
+@@ -314,6 +318,8 @@
+ 
+ data StgConInfoTable = StgConInfoTable {
+    conDesc   :: Ptr Word8,
++   profTypeDesc :: Ptr Word8,
++   profValueDesc :: Ptr Word8,
+    infoTable :: StgInfoTable
+ }
+ 
+@@ -326,14 +332,27 @@
+   -- Write the offset to the con_desc from the end of the standard InfoTable
+   -- at the first byte.
+   let con_desc_offset = conDesc itbl `minusPtr` (_ex_ptr `plusPtr` conInfoTableSizeB)
+-  (#poke StgConInfoTable, con_desc) wr_ptr con_desc_offset
++  (#poke StgConInfoTable, con_desc) wr_ptr (fromIntegral con_desc_offset :: Int32)
+ #else
+   -- Write the con_desc address after the end of the info table.
+   -- Use itblSize because CPP will not pick up PROFILING when calculating
+   -- the offset.
+   pokeByteOff wr_ptr itblSize (conDesc itbl)
+ #endif
+-  pokeItbl (wr_ptr `plusPtr` (#offset StgConInfoTable, i)) (infoTable itbl)
++  let info_ptr = wr_ptr `plusPtr` (#offset StgConInfoTable, i)
++  pokeItbl info_ptr (infoTable itbl)
++  when rtsIsProfiled $ do
++#if defined(TABLES_NEXT_TO_CODE)
++    let info_end = _ex_ptr `plusPtr` conInfoTableSizeB
++    (#poke StgProfInfo, closure_type_off) info_ptr
++      (fromIntegral (profTypeDesc itbl `minusPtr` info_end) :: Int32)
++    (#poke StgProfInfo, closure_desc_off) info_ptr
++      (fromIntegral (profValueDesc itbl `minusPtr` info_end) :: Int32)
++#else
++    let prof_ptr = info_ptr `plusPtr` wORD_SIZE
++    (#poke StgProfInfo, closure_type) prof_ptr (profTypeDesc itbl)
++    (#poke StgProfInfo, closure_desc) prof_ptr (profValueDesc itbl)
++#endif
+ 
+ sizeOfEntryCode :: Int
+ sizeOfEntryCode
+@@ -344,23 +363,31 @@
+        Right xs -> sizeOf (head xs) * length xs
+ 
+ -- Note: Must return proper pointer for use in a closure
+-newExecConItbl :: StgInfoTable -> [Word8] -> IO (FunPtr ())
+-newExecConItbl obj con_desc
++newExecConItbl :: StgInfoTable -> [Word8] -> [Word8] -> [Word8] -> IO (FunPtr ())
++newExecConItbl obj con_desc prof_type prof_desc
+    = alloca $ \pcode -> do
+         let lcon_desc = length con_desc + 1{- null terminator -}
+             -- SCARY
+             -- This size represents the number of bytes in an StgConInfoTable.
+             sz = fromIntegral (conInfoTableSizeB + sizeOfEntryCode)
++            lprof_type = length prof_type + 1
++            lprof_desc = length prof_desc + 1
++            prof_type_offset = fromIntegral sz + lcon_desc
++            prof_desc_offset = prof_type_offset + lprof_type
+                -- Note: we need to allocate the conDesc string next to the info
+                -- table, because on a 64-bit platform we reference this string
+                -- with a 32-bit offset relative to the info table, so if we
+                -- allocated the string separately it might be out of range.
+-        wr_ptr <- _allocateExec (sz + fromIntegral lcon_desc) pcode
++        wr_ptr <- _allocateExec (fromIntegral (prof_desc_offset + lprof_desc)) pcode
+         ex_ptr <- peek pcode
+         let cinfo = StgConInfoTable { conDesc = ex_ptr `plusPtr` fromIntegral sz
++                                    , profTypeDesc = ex_ptr `plusPtr` prof_type_offset
++                                    , profValueDesc = ex_ptr `plusPtr` prof_desc_offset
+                                     , infoTable = obj }
+         pokeConItbl wr_ptr ex_ptr cinfo
+         pokeArray0 0 (castPtr wr_ptr `plusPtr` fromIntegral sz) con_desc
++        pokeArray0 0 (castPtr wr_ptr `plusPtr` prof_type_offset) prof_type
++        pokeArray0 0 (castPtr wr_ptr `plusPtr` prof_desc_offset) prof_desc
+         _flushExec sz ex_ptr -- Cache flush (if needed)
+ #if defined(TABLES_NEXT_TO_CODE)
+         return (castPtrToFunPtr (ex_ptr `plusPtr` conInfoTableSizeB))
+@@ -382,4 +409,9 @@
+ 
+ conInfoTableSizeB :: Int
+ conInfoTableSizeB = wORD_SIZE + itblSize
++
++foreign import ccall unsafe "rts_isProfiled" rtsIsProfiledIO :: IO CInt
++
++rtsIsProfiled :: Bool
++rtsIsProfiled = unsafeDupablePerformIO rtsIsProfiledIO /= 0
+ #endif /* GHCI */
+--- a/compiler/ghci/ByteCodeItbls.hs
++++ b/compiler/ghci/ByteCodeItbls.hs
+@@ -15,13 +15,14 @@
+ import GHCi
+ import DynFlags
+ import HscTypes
+-import Name             ( Name, getName )
++import Name             ( Name, getName, getOccName, occNameString )
+ import NameEnv
+-import DataCon          ( DataCon, dataConRepArgTys, dataConIdentity )
++import DataCon          ( DataCon, dataConRepArgTys, dataConIdentity, dataConTyCon )
+ import TyCon            ( TyCon, tyConFamilySize, isDataTyCon, tyConDataCons )
+ import RepType
+ import StgCmmLayout     ( mkVirtConstrSizes )
+ import StgCmmClosure    ( tagForCon, NonVoid (..) )
++import SMRep (stringToWord8s)
+ import Util
+ import Panic
+ 
+@@ -70,7 +71,9 @@
+             | otherwise = mIN_PAYLOAD_SIZE dflags - ptrs'
+ 
+          descr = dataConIdentity dcon
++         ty_descr = stringToWord8s $ occNameString $ getOccName $ dataConTyCon dcon
++         val_descr = stringToWord8s $ occNameString $ getOccName dcon
+ 
+      r <- iservCmd hsc_env (MkConInfoTable ptrs' nptrs_really
+-                              conNo (tagForCon dflags dcon) descr)
++                              conNo (tagForCon dflags dcon) descr ty_descr val_descr)
+      return (getName dcon, ItblPtr r)
+--- a/libraries/ghci/GHCi/Message.hs
++++ b/libraries/ghci/GHCi/Message.hs
+@@ -107,7 +107,9 @@
+    -> Int     -- non-ptr words
+    -> Int     -- constr tag
+    -> Int     -- pointer tag
+-   -> [Word8] -- constructor desccription
++   -> [Word8] -- constructor identity
++   -> [Word8] -- profiling type description
++   -> [Word8] -- profiling value description
+    -> Message (RemotePtr StgInfoTable)
+ 
+   -- | Evaluate a statement
+@@ -467,7 +469,7 @@
+       15 -> Msg <$> MallocStrings <$> get
+       16 -> Msg <$> (PrepFFI <$> get <*> get <*> get)
+       17 -> Msg <$> FreeFFI <$> get
+-      18 -> Msg <$> (MkConInfoTable <$> get <*> get <*> get <*> get <*> get)
++      18 -> Msg <$> (MkConInfoTable <$> get <*> get <*> get <*> get <*> get <*> get <*> get)
+       19 -> Msg <$> (EvalStmt <$> get <*> get)
+       20 -> Msg <$> (ResumeStmt <$> get <*> get)
+       21 -> Msg <$> (AbandonStmt <$> get)
+@@ -507,7 +509,8 @@
+   MallocStrings bss           -> putWord8 15 >> put bss
+   PrepFFI conv args res       -> putWord8 16 >> put conv >> put args >> put res
+   FreeFFI p                   -> putWord8 17 >> put p
+-  MkConInfoTable p n t pt d   -> putWord8 18 >> put p >> put n >> put t >> put pt >> put d
++  MkConInfoTable p n t pt d ty val ->
++    putWord8 18 >> put p >> put n >> put t >> put pt >> put d >> put ty >> put val
+   EvalStmt opts val           -> putWord8 19 >> put opts >> put val
+   ResumeStmt opts val         -> putWord8 20 >> put opts >> put val
+   AbandonStmt val             -> putWord8 21 >> put val
+--- a/libraries/ghci/GHCi/Run.hs
++++ b/libraries/ghci/GHCi/Run.hs
+@@ -85,8 +85,8 @@
+   MallocStrings bss -> mapM mkString0 bss
+   PrepFFI conv args res -> toRemotePtr <$> prepForeignCall conv args res
+   FreeFFI p -> freeForeignCallInfo (fromRemotePtr p)
+-  MkConInfoTable ptrs nptrs tag ptrtag desc ->
+-    toRemotePtr <$> mkConInfoTable ptrs nptrs tag ptrtag desc
++  MkConInfoTable ptrs nptrs tag ptrtag desc ty_desc val_desc ->
++    toRemotePtr <$> mkConInfoTable ptrs nptrs tag ptrtag desc ty_desc val_desc
+   StartTH -> startTH
+   GetClosure ref -> do
+     clos <- getClosureData =<< localRef ref
