@@ -174,6 +174,19 @@ earlier qualified GHC outputs unchanged; the effective base also supplies the
 installed C driver, runtime binding and test tools. The GHC7.8 boot compiler
 remains its independently qualified construction input.
 
+## Recursive orphan-instance interfaces
+
+The upstream fix for GHC #14128 is backported from
+[`db3a8e168ad81f54ec58eebc4c75a0eaad889daf`](https://github.com/ghc/ghc/commit/db3a8e168ad81f54ec58eebc4c75a0eaad889daf)
+to this era's `Desugar.mkDependencies`. A legal `SOURCE`/hs-boot cycle can put
+the defining orphan-instance module in its own transitive imports. Filter that
+self-reference before writing `dep_orphs`, retaining this release's canonical
+sorting. Keep the renamer assertion, other dependencies, instances and
+`dep_finsts` behavior unchanged. The GHC8.8 per-pass instance split exposes the
+bug when GHC8.0 builds its stage one; this is a repair to the public provider,
+not a consumer-only bootstrap profile. Bounded installed checks compile and run
+the recursive orphan graph with both the repaired provider and GHC8.8.
+
 ## Outstanding supported work
 
 Native elfutils/libdw (`dwfl_attach_state`, #608), Sphinx HTML/man (#606),

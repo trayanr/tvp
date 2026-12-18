@@ -33,6 +33,7 @@
     ./patches/8.0.2/0007-iserv-export-dynamic.patch
     ./patches/8.0.2/0008-profiled-constructor-info-tables.patch
     ./patches/8.0.2/0009-profiled-dynamic-iserv.patch
+    ./patches/8.0.2/0010-remove-orphan-interface-self-dependency.patch
   ],
   profile ? "dynamic-compiler",
   integerLibrary ? "integer-gmp",
@@ -445,7 +446,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
         esac
       done
       ${tools.sed}/bin/sed -i 's|`/bin/sh $srcdir/config.sub|`${final.runtime.shell}/bin/bash $srcdir/config.sub|g' configure.ac configure
-      sha256sum configure.ac configure aclocal.m4 Makefile ghc.mk packages compiler/ghc.mk ghc/ghc.mk \
+      sha256sum configure.ac configure aclocal.m4 Makefile ghc.mk packages compiler/ghc.mk ghc/ghc.mk compiler/deSugar/Desugar.hs \
         libffi/ghc.mk rts/ghc.mk driver/split/ghc-split.lprl utils/ghctags/ghctags.wrapper \
         utils/hsc2hs/ghc.mk utils/haddock/ghc.mk utils/ghctags/ghc.mk \
         compiler/main/DynFlags.hs compiler/main/DriverPipeline.hs compiler/main/Packages.hs \

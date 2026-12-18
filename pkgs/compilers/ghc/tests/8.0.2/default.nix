@@ -413,6 +413,40 @@ context.mkSuite {
       ];
       script = environment + ''
         mkdir hsc2hs api backend llvm callback debugger template-haskell coverage documentation cabal-script
+        # A legal SOURCE-imported orphan cycle must preserve its instance
+        # while excluding itself from its interface dependency metadata (#14128).
+        mkdir orphan-cycle
+        (
+          cd orphan-cycle
+          cp ${../fixtures/orphan-cycle}/*.hs ${../fixtures/orphan-cycle}/*.hs-boot .
+          bounded ${ghc} +RTS -K50M -RTS --make -fforce-recomp -O0 \
+            -hide-all-packages -package base-4.9.1.0 Main.hs -o orphan-cycle >&2
+          test "$(bounded ./orphan-cycle)" = ghc-orphan-cycle-ok
+          for module in OrphanInstance OrphanBridge; do
+            bounded ${ghc} --show-iface "$module.hi" > "$module.iface"
+            section=0
+            orphan=0
+            while read -r line; do
+              case "$line" in
+                orphans:*) section=1 ;;
+                'family instance modules:'*)
+                  test "$section" = 1
+                  section=2
+                  break
+                  ;;
+              esac
+              if test "$section" = 1; then
+                case "$line" in *OrphanInstance*) orphan=1 ;; esac
+              fi
+            done < "$module.iface"
+            test "$section" = 2
+            case "$module" in
+              OrphanInstance) test "$orphan" = 0 ;;
+              OrphanBridge) test "$orphan" = 1 ;;
+            esac
+          done
+          printf '%s\n' ghc-orphan-cycle-ok >&2
+        )
         (
           cd cabal-script
           cp ${./CabalScript.hs} Main.hs
