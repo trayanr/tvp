@@ -127,6 +127,7 @@ context.mkSuite {
         tools.grep
         tools.sed
         tools.findutils
+        tools.patchelf
         spec.go
         spec.python
       ];
@@ -137,6 +138,11 @@ context.mkSuite {
         read -r -a cxxflags <<< "$config_cxxflags"
         config_ldflags="$(bounded ${cfg} --ldflags)"
         read -r -a ldflags <<< "$config_ldflags"
+        # Verify the SDK supplies link-only lookup for the final library's
+        # actual indirect runtime dependencies, then use its flags unchanged.
+        library_rpath="$(bounded ${tools.patchelf}/bin/patchelf --print-rpath '${package}/lib/${sharedLibrary}')"
+        test -n "$library_rpath"
+        printf '%s\n' "''${ldflags[@]}" | ${tools.grep}/bin/grep -Fx -- "-Wl,-rpath-link,$library_rpath" >&2
         if bounded ${cfg} --link-shared --libs tvp_missing_component > invalid-component.stdout 2> invalid-component.stderr; then
           printf '%s\n' 'llvm-config accepted an unknown component' >&2
           exit 1

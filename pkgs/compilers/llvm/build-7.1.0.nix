@@ -458,6 +458,34 @@ in
       libraries = nativeLibraries;
       elfKinds = [ "runtime" ];
     })
+    (command "llvm.sdk-link-flags" ''
+      # The selected GNU linker needs explicit link-time lookup for libLLVM's
+      # indirect DSOs under its libc sysroot. Match the installed LLVM11 SDK
+      # repair, deriving paths from this finalized library rather than the host.
+      link_paths=$(${tools.patchelf}/bin/patchelf --print-rpath "$out/lib/${final.installedInterface.sharedLibrary}")
+      test -n "$link_paths"
+      IFS=: read -r -a directories <<< "$link_paths"
+      for directory in "''${directories[@]}"; do
+        [[ "$directory" == /nix/store/* && -d "$directory" ]]
+      done
+      config="$out/bin/llvm-config"
+      unwrapped="$out/bin/.llvm-config-unwrapped"
+      test -f "$config"
+      test ! -L "$config"
+      test ! -e "$unwrapped"
+      test ! -L "$unwrapped"
+      config_ldflags="$("$config" --ldflags)"
+      [[ "$config_ldflags" == "-L$out/lib "* ]]
+      mv -- "$config" "$unwrapped"
+      {
+        printf '#!%s\n' ${lib.escapeShellArg "${tools.bash}/bin/bash"}
+        printf 'llvm_config=%q\n' "$unwrapped"
+        printf 'llvm_libdir=%q\n' "$out/lib"
+        printf 'llvm_link_flag=%q\n' "-Wl,-rpath-link,$link_paths"
+        cat ${./native/llvm-config-link-flags.sh}
+      } > "$config"
+      chmod +x "$config"
+    '')
     (outputs.development { libraries = nativeLibraries; })
     (outputs.checkPaths {
       paths = [
