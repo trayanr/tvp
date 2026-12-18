@@ -254,6 +254,9 @@ in
     "-DLLVM_EXPERIMENTAL_TARGETS_TO_BUILD=ARC;AVR;RISCV;WebAssembly"
     "-DBUILD_SHARED_LIBS=OFF"
     "-DLLVM_BUILD_LLVM_DYLIB=ON"
+    # LLVM7 llvm-config requires this to select its monolithic shared SDK.
+    # Explicit --link-static still selects the complete component archives.
+    "-DLLVM_LINK_LLVM_DYLIB=ON"
     # Preserve LLVM7's complete component set in the monolithic core SDK.
     "-DLLVM_DYLIB_COMPONENTS=all"
     "-DLLVM_ENABLE_EH=ON"

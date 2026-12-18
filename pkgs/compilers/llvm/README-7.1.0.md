@@ -88,6 +88,13 @@ The ordinary installed development suite runs the actual `examples/ExceptionDemo
 with its documented `2 3 7 -1` cases and checks the exception trace with a bounded
 runtime. All examples remain enabled and use the original installation rules.
 
+LLVM7's default `llvm-config` link mode selects the installed monolithic
+`libLLVM-7.1.so` through `LLVM_LINK_LLVM_DYLIB=ON`. Explicit `--link-static`
+continues to select the complete component archives. In this upstream era,
+building the monolithic library alone does not make `--link-shared` select it;
+the link-mode option is also required. Both static and shared MCJIT/ORC SDK
+consumers remain covered, including their reported modes and library paths.
+
 The SDK patch exports actual declared native provider paths rather than
 inventing `-l/absolute/path` names or depending on host library discovery.
 LLVMSupport owns terminfo and zlib, Interpreter owns libffi and

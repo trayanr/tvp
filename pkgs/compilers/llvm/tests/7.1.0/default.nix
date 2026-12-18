@@ -131,12 +131,33 @@ context.mkSuite {
         spec.python
       ];
       script = pure + ''
-        read -r -a cxxflags <<< "$(bounded ${cfg} --cxxflags)"
-        read -r -a ldflags <<< "$(bounded ${cfg} --ldflags)"
+        # A standalone assignment preserves a failed llvm-config exit status;
+        # read with a here-string otherwise masks it behind its own success.
+        config_cxxflags="$(bounded ${cfg} --cxxflags)"
+        read -r -a cxxflags <<< "$config_cxxflags"
+        config_ldflags="$(bounded ${cfg} --ldflags)"
+        read -r -a ldflags <<< "$config_ldflags"
+        if bounded ${cfg} --link-shared --libs tvp_missing_component > invalid-component.stdout 2> invalid-component.stderr; then
+          printf '%s\n' 'llvm-config accepted an unknown component' >&2
+          exit 1
+        fi
+        ${tools.grep}/bin/grep -F 'unknown component name: tvp_missing_component' invalid-component.stderr >&2
         for linkage in static shared; do
-          read -r -a systemlibs <<< "$(bounded ${cfg} --link-"$linkage" --system-libs)"
+          config_systemlibs="$(bounded ${cfg} --link-"$linkage" --system-libs)"
+          read -r -a systemlibs <<< "$config_systemlibs"
+          config_mode="$(bounded ${cfg} --link-"$linkage" --shared-mode core mcjit orcjit interpreter native inteljitevents)"
+          test "$config_mode" = "$linkage"
+          if test "$linkage" = shared; then
+            config_names="$(bounded ${cfg} --link-shared --libnames core mcjit orcjit interpreter native inteljitevents)"
+            test "$config_names" = '${sharedLibrary}'
+            config_files="$(bounded ${cfg} --link-shared --libfiles core mcjit orcjit interpreter native inteljitevents)"
+            test "$config_files" = '${package}/lib/${sharedLibrary}'
+            test -s "$config_files"
+          fi
           for engine in mcjit orcjit; do
-            read -r -a libraries <<< "$(bounded ${cfg} --link-"$linkage" --libs core "$engine" interpreter native inteljitevents)"
+            config_libraries="$(bounded ${cfg} --link-"$linkage" --libs core "$engine" interpreter native inteljitevents)"
+            read -r -a libraries <<< "$config_libraries"
+            test "''${#libraries[@]}" -gt 0
             orc=0
             test "$engine" != orcjit || orc=1
             consumer="api-$linkage-$engine"
@@ -201,9 +222,10 @@ context.mkSuite {
         ${tools.grep}/bin/grep -F '${package}/lib' go-config.txt >&2
         export GOPATH='${package}/share/gocode'
         export GOCACHE="$PWD/go-cache" GO111MODULE=off GOPROXY=off GOSUMDB=off CGO_ENABLED=1
-        export CGO_CPPFLAGS="$(bounded ${cfg} --cppflags)"
-        export CGO_CXXFLAGS="$(bounded ${cfg} --cxxflags)"
-        export CGO_LDFLAGS="$(bounded ${cfg} --link-shared --ldflags --libs --system-libs all) -Wl,-rpath,${package}/lib"
+        CGO_CPPFLAGS="$(bounded ${cfg} --cppflags)"
+        CGO_CXXFLAGS="$(bounded ${cfg} --cxxflags)"
+        CGO_LDFLAGS="$(bounded ${cfg} --link-shared --ldflags --libs --system-libs all) -Wl,-rpath,${package}/lib"
+        export CGO_CPPFLAGS CGO_CXXFLAGS CGO_LDFLAGS
         actual=$(${tools.coreutils}/bin/timeout --kill-after=5s 300s ${spec.go}/bin/go run -tags=byollvm ${./go.go})
         test "$actual" = llvm71-go-ok
         printf '%s\n' llvm71-development-ok
