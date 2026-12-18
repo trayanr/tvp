@@ -158,7 +158,8 @@ assert lib.assertMsg (networkSource == null)
     originalConfigureInstallation = true;
     nativeCompilerStages = 2;
     viaCBackend = final.unregisterised;
-    llvmBackend = true;
+    llvmBackend = !final.unregisterised;
+    llvmBackendRestriction = "GHC8.8.4 DynFlags.makeDynFlagsConsistent redirects HscLlvm to HscC when platformUnregisterised. LLVM7 is supported only by registered profiles; unregisterised profiles retain the native C backend.";
     nativeCodeGenerator = !final.unregisterised;
     ghci = true;
     interpreter = true;
@@ -170,7 +171,7 @@ assert lib.assertMsg (networkSource == null)
     smp = !final.unregisterised;
     splitObjects = !final.unregisterised && final.splitObjects;
     splitSections = final.splitSections;
-    splitSectionsRestriction = "Section splitting is native/LLVM backend behavior. Unregisterised via-C accepts the flag but does not emit per-function sections; its LLVM backend and ghc.mk C-source section flags remain available.";
+    splitSectionsRestriction = "Section splitting is native/LLVM backend behavior. Unregisterised via-C accepts the flag but does not emit per-function sections; LLVM is also unavailable for unregisterised targets in8.8.4; ghc.mk C/RTS-source section flags remain available.";
     numa = true;
     remoteInterpreter = false;
     remoteInterpreterRestriction = "Network-enabled libiserv Remote.Message/Remote.Slave, remote-iserv and iserv-proxy need network>=2.6<2.7 plus a source-confirmed solution for proxy containers<0.6 versus bundled0.6.2.1; tracked on #612. Local external helpers remain enabled.";
@@ -183,7 +184,7 @@ assert lib.assertMsg (networkSource == null)
     profiling = true;
     threadedProfiling = true;
     threadedProfilingSmp = !final.unregisterised;
-    unregisterisedRestriction = "mk/config.mk.in and rts/ghc.mk: native code generation, SMP and split objects require registration. Threaded RTS/compiler ways remain enabled with upstream NOSMP; C/LLVM and non-adjacent GHCi info tables remain available.";
+    unregisterisedRestriction = "mk/config.mk.in and rts/ghc.mk: native code generation, LLVM (DynFlags.makeDynFlagsConsistent), SMP and split objects require registration. Threaded RTS/compiler ways remain enabled with upstream NOSMP; C and non-adjacent GHCi info tables remain available.";
     debug = true;
     ticky = true;
     tickyRestriction = "DynFlags.hs makes -ticky imply the debug RTS way; those ways supply the counters, rather than the earlier separate t/debug_t ways.";
@@ -607,13 +608,35 @@ assert lib.assertMsg (networkSource == null)
       # The boot compiler supports GHCRTS; package-config.mk enables RTS
       # options for ordinary tools, and mk/build.mk covers bootstrap ghc-cabal.
       export GHCRTS=-K50M
+      ${lib.optionalString final.unregisterised ''
+        # CI551/552's kernel records identify NX data execution, but their
+        # soft core limit was zero. Keep failure evidence bounded per process;
+        # this changes no compiler flags, signal handling or worker policy.
+        ulimit -S -c 262144
+        printf 'GHC unregisterised core limit (KiB): %s\n' "$(ulimit -S -c)" >&2
+      ''}
       checked() {
         name=$1; shift
         set +e
         "$@" 2>&1 | tee "build-logs/$name.log"
         status=("''${PIPESTATUS[@]}")
         set -e
-        test "''${status[0]}" = 0
+        if test "''${status[0]}" != 0; then
+          ${lib.optionalString final.unregisterised ''
+            # Resolve the known failing data addresses before Nix removes
+            # this failed build tree. Never execute a target to diagnose it.
+            if ${tools.coreutils}/bin/timeout --kill-after=5s 60s \
+              ${tools.python}/bin/python3 -B ${./failure-diagnostics-8.8.4.py} \
+                --nm ${tools.binutils}/bin/nm --root "$PWD"; then
+              :
+            else
+              diagnosticStatus=$?
+              printf 'GHC failure diagnostics exited %s; preserving make failure %s.\n' \
+                "$diagnosticStatus" "''${status[0]}" >&2
+            fi
+          ''}
+          return "''${status[0]}"
+        fi
         test "''${status[1]}" = 0
         if ${tools.grep}/bin/grep -nE '\*\*\* (\[|No rule)' "build-logs/$name.log"; then exit 1; fi
       }
@@ -734,6 +757,7 @@ assert lib.assertMsg (networkSource == null)
         "bin/ghc-8.8.4"
         "bin/ghc-pkg-8.8.4"
         "bin/hpc"
+        "bin/hp2ps"
         "bin/hsc2hs"
         "bin/runghc-8.8.4"
         "bin/ghctags"

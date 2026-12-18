@@ -459,7 +459,7 @@ context.mkSuite {
         # GHC #19237: safe-call suspension releases the capability, so
         # virtual-register arguments must be evaluated before that point.
         # Keep the optimized program and a competing Haskell thread; NOSMP
-        # unregisterised RTS ways support only one capability.
+        # unregisterised RTS ways have one capability and reject all -N flags.
         mkdir safe-foreign-call
         (
           cd safe-foreign-call
@@ -468,10 +468,24 @@ context.mkSuite {
           bounded ${ghc} +RTS -K50M -RTS --make -O2 -threaded -rtsopts \
             -hide-all-packages -package base-4.13.0.0 \
             Main.hs SafeForeignCall.c -o safe-foreign-call >&2
-          test "$(bounded ./safe-foreign-call +RTS -N${
-            if features.smp then "2" else "1"
-          } -RTS)" = ghc-safe-foreign-call-ok
+          test "$(bounded ./safe-foreign-call ${
+            if features.smp then "+RTS -N2 -RTS" else ""
+          })" = ghc-safe-foreign-call-ok
           printf '%s\n' ghc-safe-foreign-call-ok >&2
+        )
+        # Exercise the installed heap-profile wrapper, including its relocated
+        # executable directory, rather than calling the internal ELF directly.
+        mkdir heap-postscript
+        (
+          cd heap-postscript
+          cp ${./HeapProfile.hp} profile.hp
+          bounded ${package}/bin/hp2ps profile.hp >&2
+          test -s profile.ps
+          ${tools.grep}/bin/grep -F -x '%!PS-Adobe-2.0' profile.ps >&2
+          ${tools.grep}/bin/grep -F -x '%%Title: TVP heap profile' profile.ps >&2
+          ${tools.grep}/bin/grep -F '%%Creator: hp2ps (version ' profile.ps >&2
+          ${tools.grep}/bin/grep -F -x showpage profile.ps >&2
+          printf '%s\n' ghc-heap-postscript-ok >&2
         )
         # Native foreign-C preprocessing must retain #16737's forwarded
         # macros/headers while exposing their ordinary driver spellings to
@@ -634,38 +648,60 @@ context.mkSuite {
           }
           test "$(bounded ./answer)" = 42
         )
-        (
-          cd llvm
-          cp ${./Backend.hs} Main.hs
-          test -x ${spec.llvm}/bin/opt
-          test -x ${spec.llvm}/bin/llc
-          bounded ${spec.llvm}/bin/opt --version > llvm-version.txt
-          ${tools.grep}/bin/grep -F 'LLVM version 7.1.0' llvm-version.txt >&2
-          # Compile an actual Haskell module through LLVM7.1.0's optimizer
-          # and code generator; a version string alone does not qualify it.
-          ${tools.coreutils}/bin/timeout --kill-after=5s 300s \
-            ${ghc} +RTS -K50M -RTS --make -v -O2 -fllvm -keep-llvm-files \
-              ${if features.splitSections then "-split-sections" else ""} \
-              -pgmlo ${spec.llvm}/bin/opt -pgmlc ${spec.llvm}/bin/llc \
-              -package base-4.13.0.0 Main.hs -o answer > build.stdout 2> build.stderr || { cat build.stderr >&2; exit 1; }
-          cat build.stderr >&2
-          ${tools.grep}/bin/grep -F '${spec.llvm}/bin/opt' build.stderr >&2
-          ${tools.grep}/bin/grep -F '${spec.llvm}/bin/llc' build.stderr >&2
-          test -s Main.ll
-          ${tools.grep}/bin/grep -E '^define ' Main.ll >&2
-          ${
-            if features.splitSections then
-              ''
-                # LLVM implements split sections for registered and
-                # unregisterised targets; the via-C emitter does not.
-                ${tools.binutils}/bin/readelf --sections --wide Main.o > sections.txt
-                ${tools.grep}/bin/grep -E '[.]text[.]' sections.txt >&2
-              ''
-            else
-              ""
-          }
-          test "$(bounded ./answer)" = 42
-        )
+        ${
+          if features.llvmBackend then
+            ''
+              (
+                cd llvm
+                cp ${./Backend.hs} Main.hs
+                test -x ${spec.llvm}/bin/opt
+                test -x ${spec.llvm}/bin/llc
+                bounded ${spec.llvm}/bin/opt --version > llvm-version.txt
+                ${tools.grep}/bin/grep -F 'LLVM version 7.1.0' llvm-version.txt >&2
+                # Compile an actual Haskell module through LLVM7.1.0's optimizer
+                # and code generator; a version string alone does not qualify it.
+                ${tools.coreutils}/bin/timeout --kill-after=5s 300s \
+                  ${ghc} +RTS -K50M -RTS --make -v -O2 -fllvm -keep-llvm-files \
+                    ${if features.splitSections then "-split-sections" else ""} \
+                    -pgmlo ${spec.llvm}/bin/opt -pgmlc ${spec.llvm}/bin/llc \
+                    -package base-4.13.0.0 Main.hs -o answer > build.stdout 2> build.stderr || { cat build.stderr >&2; exit 1; }
+                cat build.stderr >&2
+                ${tools.grep}/bin/grep -F '${spec.llvm}/bin/opt' build.stderr >&2
+                ${tools.grep}/bin/grep -F '${spec.llvm}/bin/llc' build.stderr >&2
+                test -s Main.ll
+                ${tools.grep}/bin/grep -E '^define ' Main.ll >&2
+                ${
+                  if features.splitSections then
+                    ''
+                      # LLVM emits Haskell sections for registered targets;
+                      # unregisterised targets cannot select LLVM in this era.
+                      ${tools.binutils}/bin/readelf --sections --wide Main.o > sections.txt
+                      ${tools.grep}/bin/grep -E '[.]text[.]' sections.txt >&2
+                    ''
+                  else
+                    ""
+                }
+                test "$(bounded ./answer)" = 42
+              )
+            ''
+          else
+            ''
+              # This source era explicitly rewrites -fllvm to -fvia-C for
+              # unregisterised targets; qualify that real fallback behavior.
+              (
+                cd llvm
+                cp ${./Backend.hs} Main.hs
+                bounded ${ghc} +RTS -K50M -RTS --make -O2 -fllvm -keep-hc-files \
+                  -package base-4.13.0.0 Main.hs -o answer > build.stdout 2> build.stderr || { cat build.stderr >&2; exit 1; }
+                cat build.stderr >&2
+                ${tools.grep}/bin/grep -F 'Compiler unregisterised, so compiling via C' build.stderr >&2
+                test ! -e Main.ll
+                test -s Main.hc
+                ${tools.grep}/bin/grep -F Stg Main.hc >&2
+                test "$(bounded ./answer)" = 42
+              )
+            ''
+        }
         (
           cd callback
           cp ${./Callback.hs} Main.hs

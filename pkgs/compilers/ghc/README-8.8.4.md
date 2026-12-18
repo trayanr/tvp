@@ -33,7 +33,7 @@ It supplies the stage's native FFI interfaces; no earlier libffi layout is assum
 |---|---|
 | Compiler ABI | Static, profiled, dynamic and profiled/dynamic compiler choices, each with integer-gmp/integer-simple and registered/unregisterised choices. Existing selector aliases remain; there are sixteen distinct ABI profiles before the two additional split-object selectors. |
 | Library/RTS ways | Vanilla, profiling, dynamic and combined profiling/dynamic libraries, with the corresponding threaded, eventlog, debug and ticky RTS capabilities. Combined ways use explicit source-owned integration rather than claiming upstream supplies a fourth local iserv automatically. |
-| Native execution | Native code generator where registration permits it, LLVM7 backend, unregistered via-C, GHCi, Template Haskell, compiler API, hsc2hs, hpc, ghctags and installed helper libraries. Profiled hosts use the actual external interpreter and retain their upstream debugger restriction. |
+| Native execution | Native code generator and LLVM7 for registered profiles, unregistered via-C, GHCi, Template Haskell, compiler API, hsc2hs, hpc, ghctags and installed helper libraries. Profiled hosts use the actual external interpreter and retain their upstream debugger restriction. |
 | Local external interpreter | Real vanilla, profiling, dynamic and combined helpers; installed checks exercise the corresponding Template Haskell and interactive interfaces. |
 | NUMA | Existing declared numactl2.0.19 provider enabled for the source-supported runtime integration, with installed metadata and bounded threaded behavior checks. |
 | Object splitting | Default upstream split-sections mode, including unregisterised profiles, and separately selectable registered `splitObjects` / `splitObjectsIntegerSimple` profiles. The two modes are mutually exclusive; only split objects require the native code generator. |
@@ -43,16 +43,21 @@ It supplies the stage's native FFI interfaces; no earlier libffi layout is assum
 Three bounded installed suites cover interfaces/source regeneration/package
 ways, native runtime consumers, and compiler/development tools. They include
 real FFI, GHCi/Template Haskell, external interpreter ways, integer semantics,
-profiling/debug/eventlog behavior, native/LLVM/via-C and split mode consumers,
-compiler API, hsc2hs/HPC/Haddock and core package integrations. Normal automatic
+profiling/debug/eventlog behavior, registered native/LLVM and unregisterised via-C consumers, supported split
+modes, compiler API, hsc2hs/HPC/Haddock and core package integrations. Normal automatic
 CI owns compilation, finalization and execution of these checks. Full GHC
 upstream regressions are opt-in and are not production build steps.
 
 Split-sections is implemented by the NCG and LLVM emitters. The via-C emitter
 accepts the flag without implementing per-function Haskell section emission;
 its authored C/RTS sources still receive the build system's section flags.
-Unregisterised profiles qualify Haskell section splitting through LLVM and
-retain separate default-C execution and generated-source checks.
+GHC8.8.4's `DynFlags.makeDynFlagsConsistent` explicitly rewrites both native
+and LLVM requests to C for unregisterised targets. Those profiles retain
+optimized C execution and generated-source assertions, plus a requested-LLVM
+fallback check; they do not claim Haskell section splitting or LLVM execution.
+Registered profiles keep real LLVM optimizer/code-generator/section checks.
+This is a verified upstream compatibility constraint for all GHC8.8.4 unregisterised
+profiles, not a feature excluded for build cost or worker capacity.
 
 For native foreign-C compilation, ordinary `-optP` macro/include options
 (`-D`, `-U`, `-I`, and paired `-include`) retain their GCC-driver spellings
@@ -72,14 +77,24 @@ The sinking pass must evaluate capability-backed register arguments before
 exact RTS label emitted by its own lowering pass without changing the Cmm
 grammar, code-generation protocols or optimization settings. A bounded installed
 regression compiles and runs the safe-FFI stress case under the supported
-threaded RTS capability count. This repairs a verified upstream defect; a pass
-does not by itself establish the cause of an unrelated compiler crash.
+threaded RTS capability count (implicit one for NOSMP, explicit N2 for SMP).
+This repairs a verified upstream defect; a pass does not by itself establish
+the cause of an unrelated compiler crash.
 
 The artifact preserves the empty `package.cache.lock` installed by upstream's
 read-only package-database interface and removes its binary `package.cache`.
 Finalization regenerates that cache from the relocated text registrations.
 Installed checks verify both sides of this split and retain the lock-file
 assertion rather than discarding upstream metadata.
+
+For the reproducible unregisterised stage2 crashes recorded by CI551/552,
+normal CI enables a per-process 256MiB soft core limit (their recorded limit
+was zero). On build failure, a bounded helper reads the existing stage2 ELF
+headers and symbols around the known kernel-reported fault locations before
+Nix removes the build tree. It never executes a target and preserves Make's
+failure status. Core capture and symbol evidence are diagnostics, not a claim
+that the compiler defect is repaired. Registered builds keep their normal core
+policy; compiler flags, assertions and complete profile coverage are unchanged.
 
 ## Outstanding supported integrations
 
