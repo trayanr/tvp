@@ -456,6 +456,19 @@ context.mkSuite {
       ];
       script = environment + ''
         mkdir hsc2hs api backend llvm callback debugger template-haskell coverage documentation cabal-script
+        mkdir foreign-call-stack-map
+        (
+          cd foreign-call-stack-map
+          cp ${./ForeignCallStackMap.hs} Main.hs
+          cp ${./ForeignCallStackMap.cmm} StackMap.cmm
+          cp ${./ForeignCallStackMap.c} NextNode.c
+          bounded ${ghc} +RTS -K50M -RTS --make -O2 \
+            -hide-all-packages -package base-4.13.0.0 -package ghc-prim \
+            Main.hs StackMap.cmm NextNode.c -o stack-map >&2
+          bounded ./stack-map > stack-map.stdout
+          test "$(cat stack-map.stdout)" = ghc-foreign-call-stack-map-ok
+          printf '%s\n' ghc-foreign-call-stack-map-ok >&2
+        )
         # GHC #19237: safe-call suspension releases the capability, so
         # virtual-register arguments must be evaluated before that point.
         # Keep the optimized program and a competing Haskell thread; NOSMP

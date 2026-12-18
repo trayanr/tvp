@@ -38,6 +38,7 @@
     ./patches/8.8.4/0005-visible-native-preprocessor-options.patch
     ./patches/8.8.4/0006-safe-foreign-call-register-sinking.patch
     ./patches/8.8.4/0007-elf-data-sizes.patch
+    ./patches/8.8.4/0008-invalidate-foreign-call-stack-locations.patch
   ],
   profile ? "dynamic-compiler",
   integerLibrary ? "integer-gmp",

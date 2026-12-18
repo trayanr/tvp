@@ -81,6 +81,12 @@ threaded RTS capability count (implicit one for NOSMP, explicit N2 for SMP).
 This repairs a verified upstream defect; a pass does not by itself establish
 the cause of an unrelated compiler crash.
 
+The stack layout pass also backports
+[GHC #27447](https://github.com/ghc/ghc/commit/3f00f234d0d5b3b3b2a23a5dc70ce372eb9bbdb4).
+It forgets a local register's old stack location when an unsafe C call writes
+the register. The installed check follows a two-node Cmm traversal and
+verifies that the new value survives procedure splitting.
+
 The artifact preserves the empty `package.cache.lock` installed by upstream's
 read-only package-database interface and removes its binary `package.cache`.
 Finalization regenerates that cache from the relocated text registrations.
