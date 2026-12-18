@@ -39,6 +39,7 @@
     ./patches/8.8.4/0006-safe-foreign-call-register-sinking.patch
     ./patches/8.8.4/0007-elf-data-sizes.patch
     ./patches/8.8.4/0008-invalidate-foreign-call-stack-locations.patch
+    ./patches/8.8.4/0009-ghci-gnu-runtime-dsos.patch
   ],
   profile ? "dynamic-compiler",
   integerLibrary ? "integer-gmp",
@@ -646,10 +647,12 @@ assert lib.assertMsg (networkSource == null)
       # and bundled libffi inherit GNU Make's Nix-sized jobserver budget.
       checked build ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" all
       ${lib.optionalString usesGmp ''
-        ${tools.grep}/bin/grep -E '^[[:space:]]*HaveLibGmp[[:space:]]*=[[:space:]]*YES$' libraries/integer-gmp/gmp/config.mk
-        ${tools.grep}/bin/grep -F -x 'GMP_INCLUDE_DIRS = ${final.gmp}/include' libraries/integer-gmp/gmp/config.mk
-        ${tools.grep}/bin/grep -F -x 'GMP_LIB_DIRS = ${final.gmp}/lib' libraries/integer-gmp/gmp/config.mk
-        sha256sum libraries/integer-gmp/gmp/config.mk >> configured-inputs.sha256
+        # Match the generated Cabal config that integer-gmp/ghc.mk includes.
+        gmpConfig=libraries/integer-gmp/dist-install/build/config.mk
+        ${tools.grep}/bin/grep -E '^[[:space:]]*HaveLibGmp[[:space:]]*=[[:space:]]*YES$' "$gmpConfig"
+        ${tools.grep}/bin/grep -F -x 'GMP_INCLUDE_DIRS = ${final.gmp}/include' "$gmpConfig"
+        ${tools.grep}/bin/grep -F -x 'GMP_LIB_DIRS = ${final.gmp}/lib' "$gmpConfig"
+        sha256sum "$gmpConfig" >> configured-inputs.sha256
       ''}
       checked install ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" install
       test -x "$out/${final.sourceLayout.nativeExecutable}"
