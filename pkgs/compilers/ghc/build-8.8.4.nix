@@ -37,6 +37,7 @@
     ./patches/8.8.4/0004-interpreted-profiling-descriptors.patch
     ./patches/8.8.4/0005-visible-native-preprocessor-options.patch
     ./patches/8.8.4/0006-safe-foreign-call-register-sinking.patch
+    ./patches/8.8.4/0007-elf-data-sizes.patch
   ],
   profile ? "dynamic-compiler",
   integerLibrary ? "integer-gmp",

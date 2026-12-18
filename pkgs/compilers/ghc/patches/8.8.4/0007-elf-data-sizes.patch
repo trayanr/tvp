@@ -1,0 +1,17 @@
+GHC 8.8.4: emit ELF sizes for x86 native data objects.
+
+The x86 data printer emits labels and bytes without an ELF size directive.
+That leaves exported profiling cost centres with size zero. Reuse the
+existing ELF-only size printer after the complete data object, as in the
+TVP GHC 7.8 and 8.0 source procedures.
+
+--- a/compiler/nativeGen/X86/Ppr.hs
++++ b/compiler/nativeGen/X86/Ppr.hs
+@@ -152,6 +152,7 @@
+ pprDatas :: (Alignment, CmmStatics) -> SDoc
+ pprDatas (align, (Statics lbl dats))
+  = vcat (pprAlign align : pprLabel lbl : map pprData dats)
++   $$ pprSizeDecl lbl
+
+ pprData :: CmmStatic -> SDoc
+ pprData (CmmString str)

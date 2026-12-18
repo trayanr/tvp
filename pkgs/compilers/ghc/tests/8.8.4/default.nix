@@ -468,9 +468,13 @@ context.mkSuite {
           bounded ${ghc} +RTS -K50M -RTS --make -O2 -threaded -rtsopts \
             -hide-all-packages -package base-4.13.0.0 \
             Main.hs SafeForeignCall.c -o safe-foreign-call >&2
-          test "$(bounded ./safe-foreign-call ${
-            if features.smp then "+RTS -N2 -RTS" else ""
-          })" = ghc-safe-foreign-call-ok
+          bounded ./safe-foreign-call ${if features.smp then "+RTS -N2 -RTS" else ""} > safe-ffi.stdout || {
+            status=$?
+            cat safe-ffi.stdout >&2
+            printf 'Safe foreign-call regression exited with status %s\n' "$status" >&2
+            exit "$status"
+          }
+          test "$(cat safe-ffi.stdout)" = ghc-safe-foreign-call-ok
           printf '%s\n' ghc-safe-foreign-call-ok >&2
         )
         # Exercise the installed heap-profile wrapper, including its relocated
