@@ -199,7 +199,11 @@ context.mkSuite {
         done
         test "$(${tools.grep}/bin/grep -Fxc 'Gen: Foreign exception received.' exception.trace)" = 2
         # Exercise the installed GNU linker plugin through real bitcode input.
+        # llvm-as accepts layout-free IR, but LLVM7's LTO InputFile requires
+        # the source target's layout before the Gold plugin can consume it.
         cat > lto.ll <<'EOF'
+        target datalayout = "e-m:e-i64:64-f80:128-n8:16:32:64-S128"
+        target triple = "x86_64-unknown-linux-gnu"
         define i32 @llvm71_lto_answer() { ret i32 42 }
         EOF
         bounded ${llvm}/llvm-as lto.ll -o lto.bc
