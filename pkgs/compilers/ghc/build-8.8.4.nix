@@ -549,8 +549,10 @@ assert lib.assertMsg (networkSource == null)
       chmod +x compiler-tmp/boot-bin/ghc compiler-tmp/boot-bin/ghc-pkg
       cat > compiler-tmp/happy <<HAPPY
       #!${final.runtime.shell}/bin/bash
+      # Use the qualified generator invocation. Its default-linked RTS does
+      # not accept stack overrides, including the surrounding GHC's GHCRTS.
       unset GHCRTS
-      exec ${final.happy}/bin/happy +RTS -K8M -RTS "\$@"
+      exec ${final.happy}/bin/happy "\$@"
       HAPPY
       chmod +x compiler-tmp/happy
       export HappyCmd=${final.happy}/bin/happy AlexCmd=${final.alex}/bin/alex
