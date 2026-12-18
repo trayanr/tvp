@@ -33,6 +33,7 @@
     ./patches/7.1.0/0003-native-python-bindings.patch
     ./patches/7.1.0/0004-guard-expensive-check-shuffle.patch
     ./patches/7.1.0/0005-exception-demo-unwind-pointer.patch
+    ./patches/7.1.0/0006-exception-demo-typeinfo-gep.patch
   ],
 }:
 final:

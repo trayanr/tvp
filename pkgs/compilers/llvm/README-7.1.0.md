@@ -84,6 +84,13 @@ CI540 reached the installed example build and exposed an invalid implicit C++
 conversion from the declared GCC unwinder's `void *` language-specific data to
 `const uint8_t *`. A local source patch adds the required explicit cast in
 ExceptionDemo, preserving the pointer and all personality/catch/cleanup logic.
+CI545 then exposed a stale explicit GEP type in the same example's IR builder.
+After selecting the exception's type-info member, the pointer addresses its
+`{ i32 }` type-info structure. The next GEP now supplies `ourTypeInfoType`
+instead of `i8*`, yielding the intended `i32*` for the existing load and printer.
+The native exception layout, byte offset, personality and cleanup/catch logic
+are unchanged; typed-IR assertions remain enabled.
+
 The ordinary installed development suite runs the actual `examples/ExceptionDemo`
 with its documented `2 3 7 -1` cases and checks the exception trace with a bounded
 runtime. All examples remain enabled and use the original installation rules.

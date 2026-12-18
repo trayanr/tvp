@@ -1,0 +1,16 @@
+The preceding GEP produces OurExceptionType_t*, represented by ourTypeInfoType
+({ i32 }), not i8**. Use that exact source element type for the second GEP so
+it yields the i32* consumed by the existing load/print32Int call. Keep typed IR,
+assertions, native exception layout and all catch/personality/cleanup behavior.
+
+--- a/examples/ExceptionDemo/ExceptionDemo.cpp
++++ b/examples/ExceptionDemo/ExceptionDemo.cpp
+@@ -1291,7 +1291,7 @@
+   typeInfoThrown = builder.CreateStructGEP(ourExceptionType, typeInfoThrown, 0);
+
+   llvm::Value *typeInfoThrownType =
+-      builder.CreateStructGEP(builder.getInt8PtrTy(), typeInfoThrown, 0);
++      builder.CreateStructGEP(ourTypeInfoType, typeInfoThrown, 0);
+
+   generateIntegerPrint(context,
+                        module,
