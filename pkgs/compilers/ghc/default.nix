@@ -6,6 +6,7 @@ let
   ghc802Base = tvp.bases.gcc_9.full;
   # The8.8 source era uses the same complete, qualified native GCC9 ABI.
   ghc884Base = tvp.bases.gcc_9.full;
+  ghc902Base = tvp.bases.gcc_9.full;
   versionTable = tvp.lib.packages.mkTable [
     {
       def = {
@@ -617,6 +618,30 @@ let
       };
       releases."8.8.4" = "f0505e38b2235ff9f1090b51f44d6c8efd371068e5a6bb42a2a6d8b67b5ffc2d";
     }
+    {
+      def = {
+        builder = ./build-9.0.2.nix;
+        base = ghc902Base;
+        deps = {
+          bootGhc = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "The original 9.0.2 configure requires GHC 8.8 or later; source-built 8.8.4 was qualified by CI559.";
+          } tvp.packages.ghc_8_8_4;
+          happy = tvp.packages.happy_1_19_12;
+          alex = tvp.packages.alex_3_2_5;
+          gmp = tvp.packages.gmp_6;
+          ncurses = tvp.packages.ncurses_6;
+          numactl = tvp.packages.numactl_2;
+          bfd = tvp.packages.binutils_2;
+          ffi = tvp.packages.libffi_3;
+          llvm = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "GHC 9.0.2 configure supports LLVM majors 9 through 12.";
+          } tvp.packages.llvm_11_1_0;
+        };
+      };
+      releases."9.0.2" = "140e42b96346322d1a39eb17602bcdc76e292028ad4a69286b230bab188a9197";
+    }
   ];
   family = tvp.lib.packages.mkFamily {
     inherit pname versionTable;
@@ -629,6 +654,7 @@ let
               "7.8.4"
               "8.0.2"
               "8.8.4"
+              "9.0.2"
             ]
           then
             "xz"
@@ -662,6 +688,10 @@ let
     family
     // {
       inherit pkgs;
+      profiles.nativeBignum = {
+        base = ghc902Base;
+        versions."9.0.2".opts.backend = "native";
+      };
       profiles.splitObjects = {
         base = ghc884Base;
         versions."8.8.4".opts = {
@@ -685,6 +715,10 @@ let
         versions."7.8.4".opts.profile = "profiled-compiler";
         versions."8.0.2".opts.profile = "profiled-compiler";
         versions."8.8.4".opts.profile = "profiled-compiler";
+        versions."9.0.2".opts = {
+          dynamicCompiler = false;
+          profiledCompiler = true;
+        };
       };
       profiles.integerSimple = {
         base = family.versionTable."6.12.3".def.base;
@@ -784,6 +818,9 @@ let
           profile = "dynamic-compiler";
           unregisterised = true;
           integerLibrary = "integer-gmp";
+        };
+        versions."9.0.2".opts = {
+          unregisterised = true;
         };
       };
       profiles.unregisterisedIntegerSimple = {
@@ -917,6 +954,9 @@ let
           profile = "registered";
           unregisterised = false;
           integerLibrary = "integer-gmp";
+        };
+        versions."9.0.2".opts = {
+          dynamicCompiler = false;
         };
       };
       profiles.staticCompilerIntegerSimple = {
@@ -1085,6 +1125,12 @@ let
     // (
       if packages ? ghc_8_8_4 then
         { ghc_8_8_4 = packages.ghc_8_8_4.override { base = ghc884Base; }; }
+      else
+        { }
+    )
+    // (
+      if packages ? ghc_9_0_2 then
+        { ghc_9_0_2 = packages.ghc_9_0_2.override { base = ghc902Base; }; }
       else
         { }
     )
