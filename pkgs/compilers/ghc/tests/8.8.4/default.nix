@@ -876,22 +876,22 @@ context.mkSuite {
           cp ${./Documented.hs} Documented.hs
           bounded ${package}/${layout.haddock} --version > version.txt
           ${tools.grep}/bin/grep -F 'Haddock version 2.23.0' version.txt >&2
+          baseInterface="$(bounded ${ghcPkg} field --simple-output base-4.13.0.0 haddock-interfaces)"
+          baseHtml="$(bounded ${ghcPkg} field --simple-output base-4.13.0.0 haddock-html)"
+          test -s "$baseInterface"
+          test -s "$baseHtml/Data-Maybe.html"
           mkdir html
+          # Linuwial is the default in 2.23; explicitly include Ocean as well.
           GHCRTS=-K50M bounded ${package}/${layout.haddock} --html --hoogle --quickjump \
-            --hyperlinked-source --package-name=native-fixture --package-version=8.8.4 \
+            --built-in-themes --hyperlinked-source --package-name=native-fixture --package-version=8.8.4 \
+            --read-interface="$baseHtml,$baseHtml/src,$baseInterface" \
             --dump-interface=html/documented.haddock \
             --optghc=-H32m --optghc=-optc-std=gnu89 -o html Documented.hs >&2
-          test -s html/Documented.html
-          test -s html/ocean.css
-          test -s html/haddock-bundle.min.js
-          test -s html/documented.haddock
-          test -s html/native-fixture.txt
-          test -s html/doc-index.json
-          test -s html/quick-jump.min.js
-          test -s html/quick-jump.css
-          test -s html/src/Documented.html
-          test -s html/src/style.css
-          test -s html/src/highlight.js
+          for asset in Documented.html linuwial.css ocean.css haddock-bundle.min.js \
+            documented.haddock native-fixture.txt doc-index.json quick-jump.min.js quick-jump.css \
+            src/Documented.html src/style.css src/highlight.js; do
+            test -s "html/$asset" || { printf 'Haddock generated no %s\n' "$asset" >&2; exit 1; }
+          done
           ${tools.grep}/bin/grep -F 'answer :: Int' html/native-fixture.txt >&2
           ${tools.grep}/bin/grep -F 'src/Documented.html' html/Documented.html >&2
           ${tools.grep}/bin/grep -F 'answer' html/src/Documented.html >&2
