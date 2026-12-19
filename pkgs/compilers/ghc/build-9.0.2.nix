@@ -120,6 +120,7 @@ assert !(dynamicCompiler && profiledCompiler);
         tools.xz
         tools.findutils
         tools.patch
+        tools.diffutils
       ]
       ++ builtins.filter (p: p != null) [
         final.sphinx
