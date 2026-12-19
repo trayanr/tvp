@@ -627,8 +627,14 @@ let
             category = "construction";
             reason = "The original 9.0.2 configure requires GHC 8.8 or later; source-built 8.8.4 was qualified by CI559.";
           } tvp.packages.ghc_8_8_4;
-          happy = tvp.packages.happy_1_19_12;
-          alex = tvp.packages.alex_3_2_5;
+          happy = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "The four generated parsers in the official GHC 9.0.2 source archive identify Happy 1.19.12; use that verified source-built generator for the release Make rules.";
+          } tvp.packages.happy_1_19_12;
+          alex = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Use the source-built Alex 3.2.5 qualified in CI559 for the Make lexer rules without introducing an external bootstrap executable.";
+          } tvp.packages.alex_3_2_5;
           gmp = tvp.packages.gmp_6;
           ncurses = tvp.packages.ncurses_6;
           numactl = tvp.packages.numactl_2;
