@@ -97,6 +97,42 @@ context.mkSuite {
         test -s html/linuwial.css
         test -s html/src/Documented.html
         ${tools.grep}/bin/grep -oF 'A documented answer' html/Documented.html >&2
+        # Native foreign-C preprocessing must retain #16737's forwarded
+        # macros/headers while exposing their ordinary driver spellings to
+        # the active hardening policy. Unknown forwarding stays rejected.
+        mkdir foreign-preprocessor
+        (
+          cd foreign-preprocessor
+          cp ${../8.8.4/ForeignPreprocess.c} ForeignPreprocess.c
+          cp ${../8.8.4/ForeignPreprocess.hs} Main.hs
+          mkdir "joined headers" "paired headers"
+          cp ${../8.8.4/ForeignPreprocessJoined.h} "joined headers/ForeignPreprocessJoined.h"
+          cp ${../8.8.4/ForeignPreprocessPaired.h} "paired headers/ForeignPreprocessPaired.h"
+          cp ${../8.8.4/ForeignPreprocessForced.h} "forced header.h"
+          bounded ${ghc} -c ForeignPreprocess.c -o foreign.o \
+            -optP-DTVP_JOINED=20 -optP-D -optPTVP_PAIRED=22 \
+            -optP-DTVP_REMOVED_JOINED=1 -optP-UTVP_REMOVED_JOINED \
+            -optP-D -optPTVP_REMOVED_PAIRED=1 -optP-U -optPTVP_REMOVED_PAIRED \
+            -optP-DTVP_ORDER=7 -optP-UTVP_ORDER -optP-DTVP_ORDER=42 \
+            -optP-I"$PWD/joined headers" -optP-I -optP"$PWD/paired headers" \
+            -optP-include -optP"$PWD/forced header.h" >&2
+          bounded ${ghc} --make -hide-all-packages \
+            -package base-4.15.1.0 Main.hs foreign.o -o foreign-consumer >&2
+          test "$(bounded ./foreign-consumer)" = ghc-foreign-preprocessor-ok
+          if bounded ${ghc} -c ForeignPreprocess.c \
+            -optP-undef -o rejected.o > rejected.stdout 2> rejected.stderr; then
+            printf '%s\n' 'GHC unexpectedly bypassed the opaque preprocessor guard.' >&2
+            exit 1
+          else
+            status=$?
+            test "$status" = 1
+          fi
+          test ! -e rejected.o
+          ${tools.grep}/bin/grep -F \
+            'TVP consumer hardening: opaque specs/plugin/preprocessor options are unsupported with an active policy' \
+            rejected.stderr >&2
+          printf '%s\n' ghc-foreign-preprocessor-ok >&2
+        )
         printf '%s\n' ghc-tooling-ok
       '';
       expected = "ghc-tooling-ok";

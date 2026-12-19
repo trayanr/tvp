@@ -1,0 +1,43 @@
+GHC 9.0.2: preserve inspectable foreign-C macro and include arguments.
+
+--- a/compiler/GHC/Driver/Pipeline.hs
++++ b/compiler/GHC/Driver/Pipeline.hs
+@@ -78,7 +78,7 @@
+ import System.IO
+ import Control.Monad
+ import qualified Control.Monad.Catch as MC (handle)
+-import Data.List        ( isInfixOf, intercalate )
++import Data.List        ( isInfixOf, isPrefixOf, intercalate )
+ import Data.Maybe
+ import Data.Version
+ import Data.Either      ( partitionEithers )
+@@ -1295,11 +1295,24 @@
+         -- (#16737). Doing it in this way is simpler and also enable the C
+         -- compiler to perform preprocessing and parsing in a single pass,
+         -- but it may introduce inconsistency if a different pgm_P is specified.
+-        let more_preprocessor_opts = concat
+-              [ ["-Xpreprocessor", i]
+-              | not hcc
+-              , i <- getOpts dflags opt_P
+-              ]
++        -- Keep ordinary macro/include options visible to the native GCC
++        -- driver. In particular its policy adapter must inspect -D/-U;
++        -- forwarding these through -Xpreprocessor hides their semantics.
++        -- Preserve the upstream raw-CPP route for every other option.
++        let more_preprocessor_opts
++              | hcc = []
++              | otherwise = visibleCppOpts (getOpts dflags opt_P)
++            visibleCppOpts [] = []
++            visibleCppOpts (option : operand : rest)
++              | option `elem` ["-D", "-U", "-I", "-include"]
++              , not ("@" `isPrefixOf` operand)
++              = option : operand : visibleCppOpts rest
++            visibleCppOpts (option : rest)
++              | any (\prefix -> prefix `isPrefixOf` option && option /= prefix)
++                    ["-D", "-U", "-I"]
++              = option : visibleCppOpts rest
++              | otherwise
++              = "-Xpreprocessor" : option : visibleCppOpts rest
+
+         let gcc_extra_viac_flags = extraGccViaCFlags dflags
+         let pic_c_flags = picCCOpts dflags
