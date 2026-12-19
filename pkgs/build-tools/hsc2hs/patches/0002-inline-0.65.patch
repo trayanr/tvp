@@ -1,0 +1,6 @@
+--- ghc/utils/hsc2hs/Main.hs.orig
++++ ghc/utils/hsc2hs/Main.hs
+@@ -792,0 +793,3 @@
++                "#if defined(__GNUC_STDC_INLINE__)\n" ++
++                "__attribute__((__gnu_inline__))\n" ++
++                "#endif\n" ++

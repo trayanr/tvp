@@ -1,0 +1,15 @@
+GHC 8.8.4: resolve the GNU libc runtime DSO for interactive linking.
+
+--- a/compiler/ghci/Linker.hs
++++ b/compiler/ghci/Linker.hs
+@@ -1543,5 +1543,9 @@
+                          gcc name = liftM (fmap Archive) $ search name lib_dirs
+                          files    = import_libs ++ arch_files
+-                     in apply $ short : full : map gcc files
++                         -- GNU ld interprets libc.so in the GCC sysroot.
++                         -- The interpreter needs the runtime ELF for dlopen.
++                         runtime  = [dllpath (search "libc.so.6" [])
++                                    | os == OSLinux && lib == "c"]
++                     in apply $ runtime ++ (short : full : map gcc files)
+      tryImpLib re = case os of
+                        OSMinGW32 ->

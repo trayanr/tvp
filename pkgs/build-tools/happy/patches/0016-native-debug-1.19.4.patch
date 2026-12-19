@@ -1,0 +1,53 @@
+Happy1.19.4: bind developer and GLR code to native GHC7.4 interfaces.
+
+The active DEBUG code lacks LR-item Show instances and imports unused
+System.IOExts. The GLR template also imports unused legacy System, while
+its debug branch names obsolete Pretty and omits the System.IO bindings
+it calls. Use the actual split-base/pretty interfaces without exposing the
+haskell98 compatibility package. Keep every backend and runtime assertion;
+ordinary parser tables and templates are unchanged.
+
+--- a/src/Grammar.lhs
++++ b/src/Grammar.lhs
+@@ -34,7 +34,6 @@
+ 
+ #ifdef DEBUG
+ 
+-> import System.IOExts
+ 
+ #endif
+ 
+--- a/src/LALR.lhs
++++ b/src/LALR.lhs
+@@ -32,9 +32,10 @@
+ This means rule $a$, with dot at $b$ (all starting at 0)
+ 
+ > data Lr0Item = Lr0 {-#UNPACK#-}!Int {-#UNPACK#-}!Int                  -- (rule, dot)
+->       deriving (Eq,Ord)
++>       deriving (Eq,Ord,Show)
+ 
+ > data Lr1Item = Lr1 {-#UNPACK#-}!Int {-#UNPACK#-}!Int NameSet  -- (rule, dot, lookahead)
++>       deriving Show
+ > type RuleList = [Lr0Item]
+ 
+ -----------------------------------------------------------------------------
+--- a/templates/GLR_Lib.hs
++++ b/templates/GLR_Lib.hs
+@@ -40,7 +40,6 @@
+   where
+ 
+ import Data.Char
+-import System
+ import qualified Data.Map as Map
+ 
+ import Control.Monad (foldM)
+@@ -53,7 +52,8 @@
+ 
+ #if defined(HAPPY_DEBUG)
+ import System.IO.Unsafe
+-import Pretty
++import System.IO (hPutStr, stderr)
++import Text.PrettyPrint
+ #endif
+ 
+ {- these inserted by Happy -}

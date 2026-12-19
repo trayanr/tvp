@@ -1,0 +1,26 @@
+--- a/docs/CommandGuide/Makefile
++++ b/docs/CommandGuide/Makefile
+@@ -48,0 +49,2 @@
++ENABLE_PS_DOCS ?= 1
++ifeq ($(ENABLE_PS_DOCS),1)
+@@ -49,0 +52,3 @@
++else
++PS   :=
++endif
+@@ -92,0 +98 @@
++ifeq ($(ENABLE_PS_DOCS),1)
+@@ -95,0 +102 @@
++endif
+--- a/docs/Makefile
++++ b/docs/Makefile
+@@ -75 +75,3 @@
+-	$(Verb) cd $(PROJ_OBJ_DIR)/doxygen && \
++	$(Verb) cd $(PROJ_OBJ_DIR)/doxygen/html && \
++	  $(FIND) . -type d -exec \
++	    $(MKDIR) "$(DESTDIR)$(PROJ_docsdir)/html/doxygen/{}" \; && \
+@@ -77 +79 @@
+-	    $(DataInstall) {} $(DESTDIR)$(PROJ_docsdir)/html/doxygen \;
++	    $(DataInstall) {} "$(DESTDIR)$(PROJ_docsdir)/html/doxygen/{}" \;
+@@ -88 +90 @@
+-$(PROJ_OBJ_DIR)/doxygen.tar.gz: $(DOXYFILES) $(PROJ_OBJ_DIR)/doxygen.cfg
++$(PROJ_OBJ_DIR)/doxygen.tar.gz: $(DOXYFILES) $(PROJ_OBJ_DIR)/doxygen.cfg regendoc

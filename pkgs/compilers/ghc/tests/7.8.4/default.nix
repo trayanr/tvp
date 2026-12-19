@@ -1,0 +1,675 @@
+{ package, context, ... }:
+let
+  spec = package.specification;
+  tools = spec.base.tools;
+  layout = spec.sourceLayout;
+  features = spec.buildFeatures;
+  ghc = "${package}/${layout.executable}";
+  ghcPkg = "${package}/${layout.packageManager}";
+  comparison = "${package}/${layout.sourceComparisonDirectory}";
+  integerLibrary = spec.integerLibrary;
+  integerPackageId =
+    if integerLibrary == "integer-simple" then "integer-simple-0.1.1.0" else "integer-gmp-0.5.1.0";
+  # Exact source versions from the optional upstream ghc-7.8 package branches.
+  dphPackageIds = [
+    "dph-base-0.8.0.1"
+    "dph-prim-interface-0.8.0.1"
+    "dph-prim-seq-0.8.0.1"
+    "dph-prim-par-0.8.0.1"
+    "dph-lifted-base-0.8.0.1"
+    "dph-lifted-boxed-0.8.0.1"
+    "dph-lifted-copy-0.8.0.1"
+    "dph-lifted-vseg-0.8.0.1"
+  ];
+  environment = ''
+    export LC_ALL=C LANG=C TZ=UTC0 TERM=dumb
+    export TERMINFO=${spec.ncurses}/share/terminfo TERMINFO_DIRS=${spec.ncurses}/share/terminfo
+    export HOME="$PWD/home"
+    mkdir -p "$HOME"
+    unset GHC_PACKAGE_PATH GHC_ENVIRONMENT GHCRTS LD_LIBRARY_PATH
+    bounded() { ${tools.coreutils}/bin/timeout --kill-after=5s 120s "$@"; }
+  '';
+in
+context.mkSuite {
+  inherit package;
+  tests = {
+    interfaces = {
+      tools = [
+        tools.grep
+        tools.findutils
+        tools.binutils
+        tools.diffutils
+      ];
+      script = environment + ''
+        test "$(${ghc} --numeric-version)" = 7.8.4
+        test "$(${ghcPkg} --version)" = 'GHC package manager version 7.8.4'
+        test -x ${package}/${layout.nativeExecutable}
+        test -x ${package}/${layout.nativePackageManager}
+        test -x ${package}/bin/runghc
+        top="$(${tools.coreutils}/bin/readlink -f -- "$(${ghc} --print-libdir)")"
+        test "$top" = '${package}/${layout.topDirectory}'
+        # The installed target setting must agree with the selected backend
+        # profile; Make-only registration choices leave configure's default.
+        ${tools.grep}/bin/grep -F '("Unregisterised", "${
+          if features.registered then "NO" else "YES"
+        }")' "$top/settings" >&2
+        # Imported profiling records need their real ELF object sizes: a
+        # zero-size copy relocation aliases distinct cost centres at exit.
+        ${tools.binutils}/bin/readelf --dyn-syms --wide \
+          "$top/ghc-7.8.4/libHSghc-7.8.4_p-ghc7.8.4.so" > profiled-ghc-symbols.txt
+        costCentres=0
+        while read -r number value size type binding visibility index name rest; do
+          case "$name" in
+            *_cc)
+              if test "$type" = OBJECT && test "$index" != UND; then
+                test "$size" -gt 0
+                costCentres=$((costCentres + 1))
+              fi
+              ;;
+          esac
+        done < profiled-ghc-symbols.txt
+        test "$costCentres" -gt 0
+        test -d '${package}/${layout.packageDatabase}'
+        test -s '${package}/${layout.packageDatabase}/package.cache'
+        for packageId in \
+          ghc-7.8.4 rts-1.0 ghc-prim-0.3.1.0 ${integerPackageId} \
+          base-4.7.0.2 deepseq-1.3.0.2 hoopl-3.10.0.1 haskell2010-1.1.2.0 \
+          array-0.5.0.0 containers-0.5.5.1 bytestring-0.10.4.0 \
+          directory-1.2.1.0 process-1.2.0.0 filepath-1.3.0.2 \
+          old-locale-1.0.0.6 old-time-1.1.0.2 pretty-1.1.1.1 \
+          unix-2.7.0.1 haskell98-2.0.0.3 template-haskell-2.9.0.0 \
+          Cabal-1.18.1.5 hpc-0.6.0.1 \
+          binary-0.7.1.0 bin-package-db-0.0.0.0 transformers-0.3.0.0 \
+          terminfo-0.4.0.0 haskeline-0.7.1.2 time-1.4.2 xhtml-3000.2.1 \
+          ${
+            if features.vector then "vector-0.10.9.1" else ""
+          } primitive-0.5.2.1 random-1.0.1.1 parallel-3.2.0.5 stm-2.4.4 \
+          ${builtins.concatStringsSep " " (if features.dataParallel then dphPackageIds else [ ])}; do
+          ${ghcPkg} --simple-output list "$packageId" > package-version.txt
+          ${tools.grep}/bin/grep -E "(^| )$packageId( |$)" package-version.txt >&2
+        done
+        ${
+          if features.vector then
+            ""
+          else
+            ''
+              # A profiled compiler cannot evaluate vector's upstream annotation.
+              ${ghcPkg} --simple-output list vector > excluded-vector.txt
+              test -z "$(cat excluded-vector.txt)"
+            ''
+        }
+        ${ghcPkg} --simple-output list '${
+          if integerLibrary == "integer-simple" then "integer-gmp" else "integer-simple"
+        }' > other-integer.txt
+        test ! -s other-integer.txt || test -z "$(cat other-integer.txt)"
+        ${ghcPkg} field binary exposed > binary-exposed.txt
+        ${tools.grep}/bin/grep -E '^exposed: True$' binary-exposed.txt >&2
+        ${ghcPkg} field terminfo extra-libraries > terminal-libraries.txt
+        ${tools.grep}/bin/grep -w '${features.terminalLibrary}' terminal-libraries.txt >&2
+        ${ghcPkg} field terminfo library-dirs > terminal-dirs.txt
+        ${tools.grep}/bin/grep -F '${spec.ncurses}/lib' terminal-dirs.txt >&2
+        ${ghcPkg} field terminfo ld-options > terminal-ld-options.txt
+        ${tools.grep}/bin/grep -F -- '-Wl,-rpath,${spec.ncurses}/lib' terminal-ld-options.txt >&2
+        # Bundled libffi is a transitive ELF dependency of the shared RTS.
+        # GNU ld's explicit-sysroot lookup needs its owned package directory.
+        rtsDirectory="$top/rts-1.0"
+        test -s "$rtsDirectory/libffi.so.6"
+        ${tools.binutils}/bin/readelf -d "$rtsDirectory/libHSrts-ghc7.8.4.so" > rts-shared-needed.txt
+        ${tools.grep}/bin/grep -E 'NEEDED.*libffi[.]so[.]6' rts-shared-needed.txt >&2
+        ${ghcPkg} field rts ld-options > rts-ld-options.txt
+        ${tools.grep}/bin/grep -F -- "-Wl,-rpath-link,$rtsDirectory" rts-ld-options.txt >&2
+        # This procedure's declared glibc provides these APIs in libc. Stale
+        # compatibility-library names make GHCi/TH search for absent rt/dl DSOs.
+        ${ghcPkg} field unix extra-libraries > unix-libraries.txt
+        if ${tools.grep}/bin/grep -E '(^|[[:space:]])(rt|dl)([[:space:]]|$)' unix-libraries.txt; then
+          printf '%s\n' 'Unix metadata requests obsolete rt/dl compatibility libraries.' >&2
+          exit 1
+        fi
+        ${ghcPkg} field '${integerLibrary}' extra-libraries > integer-libraries.txt
+        ${
+          if integerLibrary == "integer-gmp" then
+            ''
+              ${tools.grep}/bin/grep -w gmp integer-libraries.txt >&2
+              ${ghcPkg} field integer-gmp library-dirs > integer-dirs.txt
+              ${tools.grep}/bin/grep -F '${spec.gmp}/lib' integer-dirs.txt >&2
+              integerArchive="$top/integer-gmp-0.5.1.0/libHSinteger-gmp-0.5.1.0"
+              ${tools.binutils}/bin/nm --undefined-only "$integerArchive.a" > integer-vanilla-imports.txt
+              # alloc.c SET_ARR_HDR expands through ClosureMacros.h to
+              # LDV_RECORD_CREATE: era is a profiling-only C reference.
+              if ${tools.grep}/bin/grep -E '[[:space:]]U[[:space:]]era$' integer-vanilla-imports.txt; then
+                printf '%s\n' 'GHC vanilla Integer archive contains profiling-only RTS references' >&2
+                exit 1
+              fi
+              ${tools.binutils}/bin/nm --undefined-only "''${integerArchive}_p.a" > integer-profiling-imports.txt
+              ${tools.grep}/bin/grep -E '[[:space:]]U[[:space:]]era$' integer-profiling-imports.txt >&2
+            ''
+          else
+            ''
+              if ${tools.grep}/bin/grep -w gmp integer-libraries.txt; then exit 1; fi
+            ''
+        }
+        find "$top" -type f > installed-files.txt
+        for way in ${builtins.concatStringsSep " " features.runtimeWays}; do
+          case "$way" in
+            v) suffix='[.]a' ;;
+            dyn) suffix='-ghc7[.]8[.]4[.]so' ;;
+            *_dyn) suffix="_''${way%_dyn}-ghc7[.]8[.]4[.]so" ;;
+            *) suffix="_$way[.]a" ;;
+          esac
+          ${tools.grep}/bin/grep -E "/libHSrts$suffix$" installed-files.txt >&2
+        done
+        for way in ${builtins.concatStringsSep " " features.libraryWays}; do
+          case "$way" in
+            v) suffix='[.]a'; interfaceSuffix=hi ;;
+            dyn) suffix='-ghc7[.]8[.]4[.]so'; interfaceSuffix=dyn_hi ;;
+            *_dyn) suffix="_''${way%_dyn}-ghc7[.]8[.]4[.]so"; interfaceSuffix="$way"_hi ;;
+            *) suffix="_$way[.]a"; interfaceSuffix="$way"_hi ;;
+          esac
+          for packageId in base-4.7.0.2 ${integerPackageId} ghc-7.8.4; do
+            ${tools.grep}/bin/grep -E "/libHS$packageId$suffix$" installed-files.txt >&2
+          done
+          # Cabal's original installer knew only the single profiling and
+          # dynamic ways; require p_dyn interfaces as well as the actual DSOs.
+          for modulePath in base-4.7.0.2/Prelude ${integerPackageId}/GHC/Integer ghc-7.8.4/GHC; do
+            interface=$(find "$top" -path "*/$modulePath.$interfaceSuffix" -print -quit)
+            test -s "$interface"
+          done
+        done
+        prelude=$(find "$top" -path '*/base-4.7.0.2/Prelude.hi' -print -quit)
+        test -s "$prelude"
+        ${ghc} --show-iface "$prelude" > prelude.iface
+        ${tools.grep}/bin/grep -F Prelude prelude.iface >&2
+        for header in HsTime.h HsTimeConfig.h; do
+          oldTimeHeader=$(find "$top" -path "*/old-time-1.1.0.2/include/$header" -print -quit)
+          timeHeader=$(find "$top" -path "*/time-1.4.2/include/$header" -print -quit)
+          test -s "$oldTimeHeader"
+          test -s "$timeHeader"
+        done
+        test -s "$top/template-hsc.h"
+        ${
+          if features.compilerDynamic then
+            ''
+              ${tools.binutils}/bin/readelf -d ${package}/${layout.nativeExecutable} > compiler-dynamic.txt
+              ${tools.grep}/bin/grep -E 'NEEDED.*libHSghc-7[.]8[.]4${
+                if features.compilerProfiling then "_p" else ""
+              }-ghc7[.]8[.]4[.]so' compiler-dynamic.txt >&2
+              ${tools.grep}/bin/grep -F '${package}/' compiler-dynamic.txt >&2
+            ''
+          else
+            ""
+        }
+        ${
+          if features.bfdDebugging then
+            ''
+              debugLibrary=$(find "$top" -name libHSrts_debug.a -print -quit)
+              test -s "$debugLibrary"
+              ${tools.binutils}/bin/nm --undefined-only "$debugLibrary" > debug-imports.txt
+              ${tools.grep}/bin/grep -E '[[:space:]]U[[:space:]]bfd_openr$' debug-imports.txt >&2
+            ''
+          else
+            ""
+        }
+        cp -r ${comparison}/shipped comparison
+        chmod -R u+w comparison
+        # Native Happy1.19.4's upstream Applicative repair already agrees
+        # with all pristine release products. No expected source is patched.
+        normalize() {
+          ${tools.grep}/bin/grep -v -E \
+            -e '^[[:space:]]*$' \
+            -e '^\{-# LINE [0-9]+ "[^"]*" #-\}$' \
+            -e '^# [0-9]+ "[^"]*"( [0-9]+)*$' "$1"
+        }
+        count=0
+        for source in ${builtins.concatStringsSep " " features.generatedSources}; do
+          test -s "comparison/$source"
+          test -s '${comparison}/regenerated/'"$source"
+          normalize "comparison/$source" > shipped.norm
+          normalize '${comparison}/regenerated/'"$source" > regenerated.norm
+          ${tools.diffutils}/bin/diff -u shipped.norm regenerated.norm >&2
+          printf 'strict regenerated source agrees: %s\n' "$source" >&2
+          count=$((count + 1))
+        done
+        test "$count" = 8
+        printf '%s\n' ghc-interfaces-ok
+      '';
+      expected = "ghc-interfaces-ok";
+    };
+    consumers = {
+      tools = [
+        tools.grep
+        tools.binutils
+      ];
+      script = environment + ''
+        export TVP_EXPECTED_SYSTEM_SHELL=${spec.runtime.shell}/bin/bash
+        export TVP_SYSTEM_READLINK=${tools.coreutils}/bin/readlink
+        mkdir eventlog-reader
+        cp ${./Eventlog.hs} eventlog-reader/Main.hs
+        (
+          cd eventlog-reader
+          bounded ${ghc} +RTS -K50M -RTS --make -hide-all-packages -package base-4.7.0.2 \
+            -package bytestring -package binary Main.hs -o inspect-eventlog >&2
+        )
+        for mode in vanilla profiling debug debug-profiling ticky dynamic profiling-dynamic debug-dynamic eventlog dynamic-eventlog \
+          threaded threaded-debug threaded-profiling threaded-debug-profiling threaded-dynamic \
+          threaded-profiling-dynamic threaded-debug-dynamic threaded-eventlog threaded-dynamic-eventlog; do
+          mkdir "$mode"
+          cp ${./Consumer.hs} "$mode/Main.hs"
+          (
+            cd "$mode"
+            flags=()
+            rts=()
+            export TVP_GHC_SMP=NO
+            case "$mode" in
+              profiling) flags=(-prof -auto-all); rts=(-p) ;;
+              debug) flags=(-debug) ;;
+              debug-profiling) flags=(-debug -prof -auto-all); rts=(-p) ;;
+              ticky) flags=(-ticky); rts=(-rconsumer.ticky) ;;
+              threaded) flags=(-threaded) ;;
+              threaded-debug) flags=(-threaded -debug) ;;
+              threaded-profiling) flags=(-threaded -prof -auto-all); rts=(-p) ;;
+              threaded-debug-profiling) flags=(-threaded -debug -prof -auto-all); rts=(-p) ;;
+              dynamic) flags=(-dynamic) ;;
+              threaded-dynamic) flags=(-threaded -dynamic) ;;
+              profiling-dynamic) flags=(-prof -dynamic -auto-all); rts=(-p) ;;
+              threaded-profiling-dynamic) flags=(-threaded -prof -dynamic -auto-all); rts=(-p) ;;
+              debug-dynamic) flags=(-debug -dynamic) ;;
+              threaded-debug-dynamic) flags=(-threaded -debug -dynamic) ;;
+              # Scheduling events are explicitly requested through -ls.
+              eventlog) flags=(-eventlog); rts=(-ls) ;;
+              threaded-eventlog) flags=(-threaded -eventlog); rts=(-ls) ;;
+              dynamic-eventlog) flags=(-dynamic -eventlog); rts=(-ls) ;;
+              threaded-dynamic-eventlog) flags=(-threaded -dynamic -eventlog); rts=(-ls) ;;
+            esac
+            printf 'ghc: installed %s/%s consumer %s\n' '${features.profile}' '${integerLibrary}' "$mode" >&2
+            bounded ${ghc} +RTS -K50M -RTS --make -O -rtsopts "''${flags[@]}" \
+              -hide-all-packages -package base-4.7.0.2 -package array -package bytestring \
+              -package random -package primitive ${
+                if features.vector then "-DTVP_GHC_VECTOR -package vector" else ""
+              } -package parallel -package stm \
+              -package containers -package deepseq -package filepath -package directory \
+              -package process -package old-locale -package old-time -package pretty \
+              -package unix -package transformers \
+              -package Cabal -package time -package xhtml Main.hs -o consumer >&2
+            run_consumer() {
+              ${tools.coreutils}/bin/timeout --kill-after=5s 120s \
+                ./consumer +RTS "$@" -RTS > runtime.stdout 2> runtime.stderr || {
+                  status=$?
+                  cat runtime.stderr >&2
+                  printf 'ghc: consumer %s failed with status %s (120s runtime limit)\n' "$mode" "$status" >&2
+                  exit "$status"
+                }
+              cat runtime.stderr >&2
+              test "$(cat runtime.stdout)" = ghc-consumer-ok || { cat runtime.stdout >&2; exit 1; }
+            }
+            case "$mode" in
+              threaded*)
+                ${
+                  if features.smp then
+                    ''
+                      run_consumer "''${rts[@]}" -N1
+                      export TVP_GHC_SMP=YES
+                      rts+=(-N2)
+                    ''
+                  else
+                    ''
+                      # NOSMP retains threaded RTS ways, but RtsFlags.c
+                      # excludes the entire -N option, including -N1.
+                      test "$TVP_GHC_SMP" = NO
+                    ''
+                }
+                ;;
+            esac
+            run_consumer "''${rts[@]}"
+            case "$mode" in
+              *profiling*)
+                test -s consumer.prof
+                ${tools.grep}/bin/grep -F 'COST CENTRE' consumer.prof >&2
+                ;;
+              ticky)
+                test -s consumer.ticky
+                ${tools.grep}/bin/grep -E 'ENTERS: [1-9][0-9]*' consumer.ticky >&2
+                ;;
+            esac
+            case "$mode" in
+              *dynamic*)
+                ${tools.binutils}/bin/readelf -d consumer > dynamic.txt
+                profileSuffix=
+                case "$mode" in *profiling*) profileSuffix=_p ;; esac
+                ${tools.grep}/bin/grep -E "NEEDED.*libHSbase-4[.]7[.]0[.]2$profileSuffix-ghc7[.]8[.]4[.]so" dynamic.txt >&2
+                ${tools.grep}/bin/grep -F '${package}/' dynamic.txt >&2
+                ;;
+            esac
+            case "$mode" in
+              *eventlog)
+                test -s consumer.eventlog
+                capabilities=1
+                if test "$TVP_GHC_SMP" = YES; then capabilities=2; fi
+                test "$(bounded ../eventlog-reader/inspect-eventlog consumer.eventlog "$capabilities")" = ghc-eventlog-ok
+                ;;
+            esac
+          )
+        done
+        ${
+          if features.smp then
+            ''
+              for selectorMode in parallel profiled; do
+                mkdir "selector-$selectorMode"
+                (
+                  cd "selector-$selectorMode"
+                  cp ${./SelectorGC.hs} Main.hs
+                  flags=()
+                  rts=(-N2)
+                  if test "$selectorMode" = profiled; then flags=(-prof -auto-all); rts=(-N2 -p); fi
+                  bounded ${ghc} +RTS -K50M -RTS --make -O -rtsopts -threaded -debug "''${flags[@]}" \
+                    -package base-4.7.0.2 Main.hs -o selector-gc >&2
+                  test "$(bounded ./selector-gc +RTS "''${rts[@]}" -RTS)" = ghc-selector-gc-ok
+                )
+              done
+            ''
+          else
+            ""
+        }
+        mkdir haskell98 haskell2010 helpers package-db hoopl
+        (
+          cd haskell98
+          cp ${./Haskell98.hs} Main.hs
+          bounded ${ghc} +RTS -K50M -RTS --make -hide-all-packages -package haskell98 Main.hs -o haskell98 >&2
+          test "$(bounded ./haskell98)" = ghc-haskell98-ok
+        )
+        (
+          cd haskell2010
+          cp ${./Haskell2010.hs} Main.hs
+          bounded ${ghc} +RTS -K50M -RTS --make -hide-all-packages -package haskell2010 Main.hs -o haskell2010 >&2
+          test "$(bounded ./haskell2010)" = ghc-haskell2010-ok
+        )
+        (
+          cd helpers
+          cp ${./Helpers.hs} Main.hs
+          bounded ${ghc} +RTS -K50M -RTS --make -hide-all-packages -package base-4.7.0.2 \
+            -package terminfo -package haskeline Main.hs -o helpers >&2
+          printf '%s\n' native-42 | bounded ./helpers > helpers.stdout
+          test "$(cat helpers.stdout)" = ghc-helpers-ok
+        )
+        (
+          cd hoopl
+          cp ${./Hoopl.hs} Main.hs
+          bounded ${ghc} +RTS -K50M -RTS --make -hide-all-packages -package base-4.7.0.2 \
+            -package hoopl Main.hs -o hoopl >&2
+          test "$(bounded ./hoopl)" = ghc-hoopl-ok
+        )
+        (
+          cd package-db
+          cp ${./PackageDb.hs} Main.hs
+          bounded ${ghc} +RTS -K50M -RTS --make -hide-all-packages -package base-4.7.0.2 \
+            -package Cabal -package binary -package bin-package-db Main.hs -o package-db >&2
+          test "$(bounded ./package-db)" = ghc-package-db-ok
+        )
+        ${
+          if features.dataParallel then
+            ''
+              for backend in seq par; do
+                mkdir "dph-primitive-$backend"
+                (
+                  cd "dph-primitive-$backend"
+                  cp ${./DataParallelPrimitive.hs} Main.hs
+                  bounded ${ghc} +RTS -K50M -RTS --make -O -rtsopts ${if features.smp then "-threaded" else ""} \
+                    -hide-all-packages -package base-4.7.0.2 "-package" "dph-prim-$backend" Main.hs -o primitive >&2
+                  test "$(bounded ./primitive ${
+                    if features.smp then "+RTS -N2 -RTS" else ""
+                  })" = ghc-dph-primitive-ok
+                )
+              done
+              mkdir dph-lifted-boxed
+              (
+                cd dph-lifted-boxed
+                cp ${./DataParallelBoxed.hs} Main.hs
+                bounded ${ghc} +RTS -K50M -RTS --make -O -hide-all-packages -package base-4.7.0.2 \
+                  -package dph-lifted-boxed Main.hs -o boxed >&2
+                test "$(bounded ./boxed)" = ghc-dph-boxed-ok
+              )
+              for backend in copy vseg; do
+                mkdir "dph-lifted-$backend"
+                (
+                  cd "dph-lifted-$backend"
+                  cp ${./DataParallel.hs} Main.hs
+                  cp ${./Vectorised.hs} Vectorised.hs
+                  bounded ${ghc} +RTS -K50M -RTS --make -O -rtsopts ${if features.smp then "-threaded" else ""} \
+                    -hide-all-packages -package base-4.7.0.2 "-package" "dph-lifted-$backend" \
+                    -package dph-prim-par Main.hs -o data-parallel >&2
+                  test "$(bounded ./data-parallel ${if features.smp then "+RTS -N2 -RTS" else ""})" = ghc-dph-ok
+                )
+              done
+            ''
+          else
+            ""
+        }
+        printf '%s\n' ghc-consumers-ok
+      '';
+      expected = "ghc-consumers-ok";
+    };
+    tooling = {
+      tools = [
+        tools.grep
+        tools.binutils
+      ];
+      script = environment + ''
+        mkdir hsc2hs api backend llvm callback debugger template-haskell coverage documentation cabal-script
+        (
+          cd cabal-script
+          cp ${./CabalScript.hs} Main.hs
+          bounded ${ghc} +RTS -K50M -RTS --make -package base-4.7.0.2 -package Cabal Main.hs -o generator >&2
+          mkdir "work ' directory"
+          bounded ./generator ${spec.runtime.shell}/bin/bash "$PWD/work ' directory"
+          test "$(head -n1 cabal-generated.sh)" = '#!${spec.runtime.shell}/bin/bash'
+          chmod +x cabal-generated.sh
+          test "$(PATH=/no-tools bounded ./cabal-generated.sh)" = ghc-cabal-script-ok
+        )
+        (
+          cd hsc2hs
+          cp ${./Constants.hsc} Constants.hsc
+          cp ${./ConstantsMain.hs} Main.hs
+          bounded ${package}/${layout.hsc2hs} -v Constants.hsc >&2
+          bounded ${ghc} +RTS -K50M -RTS --make -O -package base-4.7.0.2 Main.hs -o constants >&2
+          test "$(bounded ./constants)" = ghc-hsc2hs-ok
+        )
+        mkdir tags
+        (
+          cd tags
+          printf '%s\n' 'module Tags where' 'answer :: Int' 'answer = 42' > Tags.hs
+          bounded ${package}/${layout.ghctags} --topdir '${package}/${layout.topDirectory}' \
+            --both Tags.hs > ghctags.stdout 2> ghctags.stderr || { cat ghctags.stderr >&2; exit 1; }
+          cat ghctags.stdout ghctags.stderr >&2
+          test -s tags
+          test -s TAGS
+          ${tools.grep}/bin/grep -F -x "$(printf 'answer\tTags.hs\t3')" tags >&2
+          ${tools.grep}/bin/grep -F -x "$(printf 'Tags.answer\tTags.hs\t3')" tags >&2
+          ${tools.grep}/bin/grep -a -F 'Tags.answer' TAGS >&2
+          # The installed wrapper must discover its own compiler directory.
+          # Retain the explicit --topdir check above as a separate interface.
+          mkdir automatic-topdir
+          (
+            cd automatic-topdir
+            bounded ${package}/${layout.ghctags} --both ../Tags.hs > ghctags.stdout 2> ghctags.stderr || { cat ghctags.stderr >&2; exit 1; }
+            test -s tags
+            test -s TAGS
+            ${tools.grep}/bin/grep -a -F 'Tags.answer' TAGS >&2
+          )
+        )
+        (
+          cd api
+          cp ${./CompilerApi.hs} Main.hs
+          bounded ${ghc} +RTS -K50M -RTS --make ${
+            if features.compilerProfiling then "-prof -auto-all" else ""
+          } ${if features.compilerDynamic then "-dynamic" else ""} \
+            -package base-4.7.0.2 -package ghc Main.hs -o api >&2
+          test "$(bounded ./api '${package}/${layout.topDirectory}')" = ghc-api-ok
+        )
+        (
+          cd backend
+          cp ${./Backend.hs} Main.hs
+          bounded ${ghc} +RTS -K50M -RTS --make -v -O2 ${
+            if features.splitObjects then "-split-objs" else ""
+          } \
+            ${if features.nativeCodeGenerator then "-fasm" else "-keep-hc-files"} \
+            -package base-4.7.0.2 Main.hs -o answer > build.stdout 2> build.stderr || { cat build.stderr >&2; exit 1; }
+          cat build.stderr >&2
+          ${
+            if features.splitObjects then
+              ''
+                ${tools.grep}/bin/grep -F '/ghc-split' build.stderr >&2
+              ''
+            else
+              ''
+                test -s Main.hc
+                ${tools.grep}/bin/grep -F 'Stg' Main.hc >&2
+              ''
+          }
+          test "$(bounded ./answer)" = 42
+        )
+        (
+          cd llvm
+          cp ${./Backend.hs} Main.hs
+          test -x ${spec.llvm}/bin/opt
+          test -x ${spec.llvm}/bin/llc
+          # LLVM3.0's original VersionPrinter deliberately exits1, as the
+          # qualified LLVM interface check also requires.
+          if ${tools.coreutils}/bin/timeout 30 ${spec.llvm}/bin/opt --version > llvm-version.txt; then
+            status=0
+          else
+            status=$?
+          fi
+          test "$status" = 1
+          ${tools.grep}/bin/grep -F 'llvm version 3.0' llvm-version.txt >&2
+          # Compile an actual Haskell module through the selected LLVM 3.0
+          # optimizer and code generator; inspect the retained IR as well.
+          ${tools.coreutils}/bin/timeout --kill-after=5s 300s \
+            ${ghc} +RTS -K50M -RTS --make -v -O2 -fllvm -keep-llvm-files \
+              -pgmlo ${spec.llvm}/bin/opt -pgmlc ${spec.llvm}/bin/llc \
+              -package base-4.7.0.2 Main.hs -o answer > build.stdout 2> build.stderr || { cat build.stderr >&2; exit 1; }
+          cat build.stderr >&2
+          ${tools.grep}/bin/grep -F '${spec.llvm}/bin/opt' build.stderr >&2
+          ${tools.grep}/bin/grep -F '${spec.llvm}/bin/llc' build.stderr >&2
+          test -s Main.ll
+          ${tools.grep}/bin/grep -E '^define ' Main.ll >&2
+          test "$(bounded ./answer)" = 42
+        )
+        (
+          cd callback
+          cp ${./Callback.hs} Main.hs
+          bounded ${ghc} +RTS -K50M -RTS --make -O -package base-4.7.0.2 Main.hs -o callback >&2
+          test "$(bounded ./callback)" = ghc-callback-ok
+          # Profiling tags belong to Haskell/RTS libraries, not the bundled
+          # C libffi DSO. Separate objects exercise the combined way itself.
+          mkdir profiled-dynamic
+          (
+            cd profiled-dynamic
+            cp ${./Callback.hs} Main.hs
+            bounded ${ghc} +RTS -K50M -RTS --make -O -prof -dynamic \
+              -package base-4.7.0.2 Main.hs -o callback >&2
+            test "$(bounded ./callback)" = ghc-callback-ok
+            ${tools.binutils}/bin/readelf -d callback > callback-needed.txt
+            ${tools.grep}/bin/grep -E 'NEEDED.*libHSbase-4[.]7[.]0[.]2_p-ghc7[.]8[.]4[.]so' callback-needed.txt >&2
+            ${tools.grep}/bin/grep -E 'NEEDED.*libHSrts_p-ghc7[.]8[.]4[.]so' callback-needed.txt >&2
+            ${tools.binutils}/bin/readelf -d '${package}/${layout.topDirectory}/rts-1.0/libHSrts_p-ghc7.8.4.so' > rts-needed.txt
+            ${tools.grep}/bin/grep -E 'NEEDED.*libffi[.]so[.]6' rts-needed.txt >&2
+          )
+        )
+        ${
+          if features.bfdDebugging then
+            ''
+              mkdir debug-symbols
+              (
+                cd debug-symbols
+                cp ${./DebugSymbols.hs} Main.hs
+                bounded ${ghc} +RTS -K50M -RTS --make -debug -package base-4.7.0.2 Main.hs -o debug-symbols >&2
+                test "$(bounded ./debug-symbols ./debug-symbols)" = ghc-debug-symbols-ok
+              )
+            ''
+          else
+            ""
+        }
+        ${
+          if features.ghci then
+            ''
+              test "$(bounded ${ghc} -v0 -ignore-dot-ghci -e 'putStrLn "ghc-interpreter-ok"')" = ghc-interpreter-ok
+              cp ${./Backend.hs} RunghcMain.hs
+              test "$(bounded ${package}/bin/runghc -f ${ghc} RunghcMain.hs)" = 42
+              (
+                cd debugger
+                cp ${./Debuggee.hs} Debuggee.hs
+                printf '%s\n' ':break twice' ':main' ':continue' ':quit' > commands.ghci
+                bounded ${ghc} --interactive -v0 -ignore-dot-ghci Debuggee.hs < commands.ghci > debugger.stdout 2> debugger.stderr
+                cat debugger.stderr >&2
+                ${tools.grep}/bin/grep -E 'Breakpoint [0-9]+ activated at' debugger.stdout >&2
+                ${tools.grep}/bin/grep -F 'Stopped at' debugger.stdout >&2
+                ${tools.grep}/bin/grep -x 42 debugger.stdout >&2
+              )
+            ''
+          else
+            ""
+        }
+        ${
+          if features.templateHaskell then
+            ''
+              (
+                cd template-haskell
+                cp ${./TemplateHaskell.hs} Main.hs
+                cp ${./TemplateHaskellProvider.hs} TemplateHaskellProvider.hs
+                bounded ${ghc} +RTS -K50M -RTS --make -XTemplateHaskell \
+                  -package base-4.7.0.2 -package template-haskell -package unix Main.hs -o th >&2
+                test "$(bounded ./th)" = 42
+              )
+            ''
+          else
+            ""
+        }
+        (
+          cd coverage
+          cp ${./Covered.hs} Main.hs
+          bounded ${ghc} +RTS -K50M -RTS --make -fhpc -hpcdir .hpc -package base-4.7.0.2 Main.hs -o covered >&2
+          test "$(bounded ./covered)" = 42
+          test -s covered.tix
+          test "$(${package}/${layout.hpc} version)" = 'hpc tools, version 0.67'
+          bounded ${package}/${layout.hpc} report covered > coverage.txt
+          ${tools.grep}/bin/grep -E '[1-9][0-9]*%[[:space:]]+expressions used' coverage.txt >&2
+        )
+        (
+          cd documentation
+          cp ${./Documented.hs} Documented.hs
+          bounded ${package}/${layout.haddock} --version > version.txt
+          ${tools.grep}/bin/grep -F 'Haddock version 2.14.3' version.txt >&2
+          mkdir html
+          GHCRTS=-K50M bounded ${package}/${layout.haddock} --html \
+            --optghc=-H32m --optghc=-optc-std=gnu89 -o html Documented.hs >&2
+          test -s html/Documented.html
+          test -s html/ocean.css
+          test -s html/haddock-util.js
+          ${tools.grep}/bin/grep -F 'A documented answer' html/Documented.html >&2
+          # Haddock2.14 prefixes each nonempty instance table's id with
+          # "section."; its separate collapse control uses "control.".
+          ${tools.grep}/bin/grep -F 'id="section.i:DocumentedClass"' html/Documented.html >&2
+          ${tools.grep}/bin/grep -F 'id="section.i:DocumentedValue"' html/Documented.html >&2
+          ${tools.grep}/bin/grep -F 'name="v:isJust"' html/Documented.html >&2
+        )
+        ${
+          if features.compilerProfiling then
+            ''
+              mkdir compiler-profile
+              (
+                cd compiler-profile
+                cp ${./Backend.hs} Main.hs
+                bounded ${ghc} +RTS -K50M -p -RTS --make -O Main.hs -o answer >&2
+                test "$(bounded ./answer)" = 42
+                test -s ghc.prof
+                ${tools.grep}/bin/grep -F 'COST CENTRE' ghc.prof >&2
+              )
+            ''
+          else
+            ""
+        }
+        printf '%s\n' ghc-tooling-ok
+      '';
+      expected = "ghc-tooling-ok";
+    };
+  };
+}

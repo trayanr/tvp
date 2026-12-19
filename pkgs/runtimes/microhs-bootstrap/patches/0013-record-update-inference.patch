@@ -1,0 +1,45 @@
+--- src/MicroHs/TypeCheck.hs
++++ src/MicroHs/TypeCheck.hs
+@@ -2206 +2206,3 @@
+-              Nothing -> tcExpr mt $ foldr eSetFields e ises
++              Nothing -> do
++                e' <- inferRecordUpdate mt (map fst ies) e
++                tcExpr mt $ foldr eSetFields e' ises
+@@ -2261,0 +2264,37 @@
++        _ -> return Nothing
++
++-- Ordinary Haskell record labels determine an otherwise unknown record type.
++-- SetField's dependency only determines the field type once the record is known.
++-- Supply that missing context without replacing SetField (which also handles
++-- partial records and constructors hidden by an export list).
++inferRecordUpdate :: Expected -> [Ident] -> Expr -> T Expr
++inferRecordUpdate ex lbls e = do
++  (e', t) <- tInferExpr e
++  t' <- derefUVar t >>= expandSyn
++  expected <- tGetExpType ex >>= derefUVar >>= expandSyn
++  case (t', expected) of
++    (EUVar _, EUVar _) -> do
++      owner <- asum <$> mapM fieldOwner lbls
++      case owner of
++        Just recordType -> do
++          checked <- tCheckExpr recordType (EQVar e' t)
++          return $ EQVar checked recordType
++        Nothing -> return $ EQVar e' t
++    _ -> return $ EQVar e' t
++  where
++    fieldOwner :: Ident -> T (Maybe EType)
++    fieldOwner lbl = do
++      vt <- gets valueTable
++      case stLookupGlbUnqMany lbl vt of
++        Just [Entry getter ty]
++          | isGetExpr getter
++          , (owner:_, _) <- getArrows (dropForallContext ty) -> do
++              recordType <- expandSyn owner
++              case getAppM recordType of
++                Just (name, []) -> do
++                  dt <- gets dataTable
++                  return $ case M.lookup name dt of
++                    Just (Data _ _ _) -> Just recordType
++                    Just (Newtype _ _ _) -> Just recordType
++                    _ -> Nothing
++                _ -> return Nothing

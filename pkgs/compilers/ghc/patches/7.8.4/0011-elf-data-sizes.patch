@@ -1,0 +1,20 @@
+GHC7.8.4: describe native data objects with their actual ELF size.
+
+The x86 native printer emits STT_OBJECT declarations for data, but no size.
+When a profiled dynamic executable directly references an imported cost centre,
+GNU ld therefore allocates a zero-byte copy relocation: distinct cost centres
+alias the executable's first BSS byte instead of their 64-byte definitions.
+The profiling reporter then dereferences a null cost-centre label at shutdown.
+Finish data declarations with the same ELF size helper already used for code;
+its platform guard leaves non-ELF assembly unchanged.
+
+--- a/compiler/nativeGen/X86/Ppr.hs
++++ b/compiler/nativeGen/X86/Ppr.hs
+@@ -114,6 +114,7 @@
+ pprDatas :: (Alignment, CmmStatics) -> SDoc
+ pprDatas (align, (Statics lbl dats))
+  = vcat (pprAlign align : pprLabel lbl : map pprData dats)
++   $$ pprSizeDecl lbl
+  -- TODO: could remove if align == 1
+ 
+ pprData :: CmmStatic -> SDoc

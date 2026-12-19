@@ -1,0 +1,33 @@
+Backport Happy's upstream EOF error-handling repair from 1.19.5
+(src/ProduceCode.lhs and templates/GenericTemplate.hs); its CHANGES records
+the %monad-without-%lexer correction in 1.18.7. Preserve the real token
+opcode so list-input errors never prepend the synthetic EOF placeholder.
+The original Happy BSD license applies. No grammar or tables are changed.
+
+--- a/src/ProduceCode.lhs
++++ b/src/ProduceCode.lhs
+@@ -365,5 +365,6 @@
+ >	. str "_ -> happyError' (tk:tks)\n\t"
+ >	. str "}\n\n"
+->       . str "happyError_ tk tks = happyError' (tk:tks)\n";
++>       . str "happyError_ " . eofTok . str " tk tks = happyError' tks\n"
++>       . str "happyError_ _ tk tks = happyError' (tk:tks)\n";
+
+ >	Just (lexer,eof) ->
+@@ -380,5 +381,6 @@
+ >	. str "_ -> happyError' tk\n\t"
+ >	. str "})\n\n"
+->       . str "happyError_ tk = happyError' tk\n";
++>       . str "happyError_ " . eofTok . str " tk = happyError' tk\n"
++>       . str "happyError_ _ tk = happyError' tk\n";
+ >	}
+
+--- a/templates/GenericTemplate.hs
++++ b/templates/GenericTemplate.hs
+@@ -260 +260,2 @@
+-happyFail  ERROR_TOK tk old_st _ stk =
++happyFail  ERROR_TOK tk old_st _ stk@(x `HappyStk` _) =
++     let i = GET_ERROR_TOKEN(x) in
+@@ -262 +263 @@
+-    	happyError_ tk
++    	happyError_ i tk

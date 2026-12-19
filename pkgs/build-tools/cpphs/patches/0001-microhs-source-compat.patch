@@ -1,0 +1,71 @@
+--- Language/Preprocessor/Cpphs/CppIfdef.hs.orig
++++ Language/Preprocessor/Cpphs/CppIfdef.hs
+@@ -6 +6 @@
+--- 
++--
+@@ -239 +239 @@
+-        Nothing | all isDigit arg    -> return arg 
++        Nothing | all isDigit arg    -> return arg
+--- Language/Preprocessor/Cpphs/HashDefine.hs.orig
++++ Language/Preprocessor/Cpphs/HashDefine.hs
+@@ -13 +13 @@
+- 
++
+--- Language/Preprocessor/Cpphs/MacroPass.hs.orig
++++ Language/Preprocessor/Cpphs/MacroPass.hs
+@@ -33 +32,0 @@
+---import System.Locale     (defaultTimeLocale)
+@@ -35 +34,2 @@
+-import Data.Time.Format (formatTime, defaultTimeLocale)
++import Data.Time.Format (formatTime)
++import TimeCompat       (defaultTimeLocale)
+@@ -170 +170 @@
+-                                else do args' <- mapM (fmap (concat.onlyRights)
++                                else do args' <- mapM (fmap (concat . onlyRights)
+--- Language/Preprocessor/Cpphs/Options.hs.orig
++++ Language/Preprocessor/Cpphs/Options.hs
+@@ -27 +27 @@
+-data CpphsOptions = CpphsOptions 
++data CpphsOptions = CpphsOptions
+--- Language/Preprocessor/Cpphs/ReadFirst.hs.orig
++++ Language/Preprocessor/Cpphs/ReadFirst.hs
+@@ -6 +6 @@
+--- 
++--
+--- Language/Preprocessor/Cpphs/RunCpphs.hs.orig
++++ Language/Preprocessor/Cpphs/RunCpphs.hs
+@@ -33 +33 @@
+-                 is -> concatMap (\f->"#include \""++f++"\"\n") is 
++                 is -> concatMap (\f->"#include \""++f++"\"\n") is
+@@ -60 +60 @@
+-                 is -> concatMap (\f->"#include \""++f++"\"\n") is 
++                 is -> concatMap (\f->"#include \""++f++"\"\n") is
+--- Language/Preprocessor/Cpphs/SymTab.hs.orig
++++ Language/Preprocessor/Cpphs/SymTab.hs
+@@ -6 +6 @@
+--- 
++--
+@@ -39,2 +39,2 @@
+-deleteST  s    ss = itiap (hash s) (filter ((/=s).fst)) ss id
+-lookupST  s    ss = let vs = filter ((==s).fst) ((itind (hash s)) ss)
++deleteST  s    ss = itiap (hash s) (filter ((/=s) . fst)) ss id
++lookupST  s    ss = let vs = filter ((==s) . fst) ((itind (hash s)) ss)
+@@ -43 +43 @@
+-definedST s    ss = let vs = filter ((==s).fst) ((itind (hash s)) ss)
++definedST s    ss = let vs = filter ((==s) . fst) ((itind (hash s)) ss)
+--- cpphs.hs.orig
++++ cpphs.hs
+@@ -34 +34 @@
+-  
++
+@@ -52 +52 @@
+-  
++
+@@ -91 +91 @@
+-    
++
+@@ -109 +109 @@
+-        
++
+@@ -116 +115,0 @@
+-

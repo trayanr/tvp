@@ -1,0 +1,18 @@
+GHC7.4.2: reset copied task synchronization before fork-child cleanup.
+
+Backport Edsko de Vries upstream39630ab15cc0607103dc4ef3d9089de44ef17c2d
+(2014-07-13, Avoid deadlock in freeTask called by forkProcess). Only the
+calling OS thread survives fork; copied pthread condition waiter counts
+can otherwise make condition destruction wait forever. Normal task
+destruction and the upstream multi-capability fork protocol are unchanged.
+
+--- a/rts/Task.c
++++ b/rts/Task.c
+@@ -319,0 +320,7 @@
++#if defined(THREADED_RTS)
++            // Only the calling OS thread survives fork. Reset synchronization
++            // copied from vanished threads before destroying their tasks.
++            // Destroying a copied condition with waiters can block forever.
++            initCondition(&task->cond);
++            initMutex(&task->lock);
++#endif

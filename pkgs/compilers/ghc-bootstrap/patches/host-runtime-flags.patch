@@ -1,0 +1,16 @@
+GHC 6.2.2 construction profile: reject unsupported host RTS controls
+
+Andrea Bedini's pinned stage1/stubs.c intentionally supplies no-op RTS hooks.
+Keep the reference source unchanged, but reject these user-facing flags in
+this MicroHs construction profile. Native GHC uses its original RTS controls.
+
+--- a/ghc/compiler/main/DriverFlags.hs
++++ b/ghc/compiler/main/DriverFlags.hs
+@@ -307,2 +307,7 @@
++#ifdef __MHS__
++  ,  ( "H", HasArg (\_ -> throwDyn (CmdLineError "-H is unavailable in the MicroHs-hosted construction profile")) )
++  ,  ( "Rghc-timing", NoArg (throwDyn (CmdLineError "-Rghc-timing is unavailable in the MicroHs-hosted construction profile")) )
++#else
+   ,  ( "H"                 , HasArg (setHeapSize . fromIntegral . decodeSize) )
+   ,  ( "Rghc-timing"	   , NoArg  (enableTimingStats) )
++#endif

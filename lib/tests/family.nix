@@ -82,6 +82,18 @@ let
     inherit canonical;
   };
   p = canonical.family-model_1;
+  documentedPackage =
+    (api.mkVersions (
+      api.mkFamily (
+        args
+        // {
+          source = (import ../sources { inherit lib; }).archive {
+            fetch = args.source;
+            discoveryException = "No public release index; tracked on #123.";
+          };
+        }
+      )
+    )).family-model_1;
   build = args: (api.mkVersions (api.mkFamily args)).family-model_1;
   descriptor = (import ../sources { inherit lib; }).archive {
     url = version: "https://example.invalid/family-${version}.tar.xz";
@@ -230,6 +242,11 @@ let
     };
   };
   results = {
+    discoveryExceptionVisible =
+      documentedPackage.tvp.upstreamDiscoveryException == "No public release index; tracked on #123."
+      && !(documentedPackage.tvp ? upstream);
+    discoveryExceptionPreservesProduction =
+      documentedPackage.drvPath == p.drvPath && documentedPackage.artifact.drvPath == p.artifact.drvPath;
     sourceDescriptorPreservesProduction =
       described.drvPath == p.drvPath && described.artifact.drvPath == p.artifact.drvPath;
     sourceDescriptorMetadata =

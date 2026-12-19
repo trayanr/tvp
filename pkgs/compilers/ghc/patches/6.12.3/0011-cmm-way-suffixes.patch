@@ -1,0 +1,33 @@
+GHC6.12.3: keep Cmm intermediate object suffixes distinct for every way.
+
+Cmm suffix rules intentionally use MOST_HC_OPTS rather than the Haskell-only
+output directory flags in ALL_HC_OPTS. They must still forward the selected
+way's suffixes. Without -osuf, -split-objs compiles both foo.o and foo.p_o
+through foo_o_split and its shared ld.script. A valid parallel interleaving
+then links profiling fragments into vanilla objects, importing CCCS into the
+vanilla integer-gmp archive and breaking nonprofiling installed helpers.
+
+Forward the existing way suffix choices for source-tree and generated Cmm
+inputs, in object, via-C and assembly rules. Keep split objects, all runtime
+and library ways, and normal Make parallelism enabled.
+
+--- a/rules/cmm-suffix-rules.mk
++++ b/rules/cmm-suffix-rules.mk
+@@ -27 +27 @@
+-	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -c $$< -o $$@
++	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -hisuf $$($3_hisuf) -osuf $$($3_osuf) -hcsuf $$($3_hcsuf) -c $$< -o $$@
+@@ -31 +31 @@
+-	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -c $$< -o $$@
++	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -hisuf $$($3_hisuf) -osuf $$($3_osuf) -hcsuf $$($3_hcsuf) -c $$< -o $$@
+@@ -35 +35 @@
+-	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -C $$< -o $$@
++	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -hisuf $$($3_hisuf) -osuf $$($3_osuf) -hcsuf $$($3_hcsuf) -C $$< -o $$@
+@@ -39 +39 @@
+-	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -C $$< -o $$@
++	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -hisuf $$($3_hisuf) -osuf $$($3_osuf) -hcsuf $$($3_hcsuf) -C $$< -o $$@
+@@ -43 +43 @@
+-	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -S $$< -o $$@
++	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -hisuf $$($3_hisuf) -osuf $$($3_osuf) -hcsuf $$($3_hcsuf) -S $$< -o $$@
+@@ -47 +47 @@
+-	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -S $$< -o $$@
++	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -hisuf $$($3_hisuf) -osuf $$($3_osuf) -hcsuf $$($3_hcsuf) -S $$< -o $$@

@@ -37,9 +37,18 @@ source = tvp.lib.sources.archive {
 
 `prefix` strips a declared Git tag prefix; use a `normalise` function for more
 complex spellings. The discovery types are `directory-index`, `git-tags`,
-`git-head`, `rubygems`, `json-index` and `android-repository`. Omit
-discovery or set it to `null` when unknown; the upstream report must show that
-gap rather than omit the family or claim there are no missing versions.
+`git-head`, `rubygems`, `json-index` and `android-repository`. Unknown discovery
+remains representable, but a registered catalogue family must supply either
+discovery or a nonblank `discoveryException` in its archive source. Explain the
+verified limitation and link its tracking issue where applicable; lack of build
+compatibility is not a reason to hide known releases. Discovery and an exception
+cannot coexist. The `upstream-discovery` flake check rejects unexplained gaps.
+
+An exception is reported by `upstream --list`, ordinary output and JSON as
+unconfigured discovery with its reason. It never means there are no missing
+versions. Low-level source factories can still omit discovery when they are not
+registered package families. Live network checks remain outside evaluation and
+package builds.
 
 The default download factory is the existing `<nix/fetchurl.nix>` with exactly
 the URL and version-table hash. A source needing other fetch arguments can
@@ -78,3 +87,13 @@ The CLI prints that limit, counts packaged versions within the queried listing,
 and separately shows packaged versions absent from it. For an untagged source,
 `git-head` compares the pinned revision with one explicit branch head and does
 not claim to enumerate releases or commit history.
+
+## Completion check for new or changed families
+
+Before opening or merging the family PR, inspect `upstream --list` (or its
+frozen manifest) for the actual family and query its declared feed. Verify that
+packaged versions are represented, or explicitly describe the listing's scope
+when a bundled/historical release is outside it. Check a newer published release
+where one exists. A download URL and passing installed tests do not establish
+release tracking. Keep construction-provider pins independent of discovered
+updates; a new release still needs source, compatibility and installed checks.

@@ -1,0 +1,73 @@
+Expected comparison-data delta from the Happy1.16 EOF repair.
+Apply only to copies of GHC6.6's pristine shipped parser data, never to
+compiled parser seeds. All five headers identify Happy1.16. Each EOF opcode
+comes from its actual EOF branch, and the saved-token expansion already
+appears verbatim in its happyShift block. No Alex lexer, parser table,
+grammar action or unrelated source is changed or exempted from comparison.
+The original Happy/GHC source licenses apply.
+
+--- a/compiler/parser/Parser.hs
++++ b/compiler/parser/Parser.hs
+@@ -5741 +5741,2 @@
+-happyError_ tk = happyError' tk
++happyError_ 117# tk = happyError' tk
++happyError_ _ tk = happyError' tk
+@@ -6015 +6016,2 @@
+-happyFail  0# tk old_st _ stk =
++happyFail  0# tk old_st _ stk@(x `HappyStk` _) =
++     let i = (case unsafeCoerce# x of { (I# (i)) -> i }) in
+@@ -6017 +6019 @@
+-    	happyError_ tk
++    	happyError_ i tk
+--- a/compiler/parser/ParserCore.hs
++++ b/compiler/parser/ParserCore.hs
+@@ -1143 +1143,2 @@
+-happyError_ tk = happyError' tk
++happyError_ 34# tk = happyError' tk
++happyError_ _ tk = happyError' tk
+@@ -1406 +1407,2 @@
+-happyFail  0# tk old_st _ stk =
++happyFail  0# tk old_st _ stk@(x `HappyStk` _) =
++     let i = (case unsafeCoerce# x of { (I# (i)) -> i }) in
+@@ -1408 +1410 @@
+-    	happyError_ tk
++    	happyError_ i tk
+--- a/compiler/cmm/CmmParse.hs
++++ b/compiler/cmm/CmmParse.hs
+@@ -1743 +1743,2 @@
+-happyError_ tk = happyError' tk
++happyError_ 64# tk = happyError' tk
++happyError_ _ tk = happyError' tk
+@@ -2458 +2459,2 @@
+-happyFail  0# tk old_st _ stk =
++happyFail  0# tk old_st _ stk@(x `HappyStk` _) =
++     let i = (case unsafeCoerce# x of { (I# (i)) -> i }) in
+@@ -2460 +2462 @@
+-    	happyError_ tk
++    	happyError_ i tk
+--- a/compiler/main/ParsePkgConf.hs
++++ b/compiler/main/ParsePkgConf.hs
+@@ -458 +458,2 @@
+-happyError_ tk = happyError' tk
++happyError_ 11# tk = happyError' tk
++happyError_ _ tk = happyError' tk
+@@ -683 +684,2 @@
+-happyFail  0# tk old_st _ stk =
++happyFail  0# tk old_st _ stk@(x `HappyStk` _) =
++     let i = (case unsafeCoerce# x of { (I# (i)) -> i }) in
+@@ -685 +687 @@
+-    	happyError_ tk
++    	happyError_ i tk
+--- a/libraries/haskell-src/Language/Haskell/Parser.hs
++++ b/libraries/haskell-src/Language/Haskell/Parser.hs
+@@ -3624 +3624,2 @@
+-happyError_ tk = happyError' tk
++happyError_ 61# tk = happyError' tk
++happyError_ _ tk = happyError' tk
+@@ -3846 +3847,2 @@
+-happyFail  0# tk old_st _ stk =
++happyFail  0# tk old_st _ stk@(x `HappyStk` _) =
++     let i = (case unsafeCoerce# x of { (I# (i)) -> i }) in
+@@ -3848 +3850 @@
+-    	happyError_ tk
++    	happyError_ i tk

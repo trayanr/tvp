@@ -1,0 +1,507 @@
+--- src/Text/Parse/ByteString.hs.orig
++++ src/Text/Parse/ByteString.hs
+@@ -2 +2 @@
+-  ( -- * The Parse class is a replacement for the standard Read class. 
++  ( -- * The Parse class is a replacement for the standard Read class.
+@@ -5,4 +5,4 @@
+-    TextParser	-- synonym for Text.ParserCombinators.Poly.ByteString
+-  , Parse(..)	-- instances: (), (a,b), (a,b,c), Maybe a, Either a, [a],
+-		--            Int, Integer, Float, Double, Char, Bool
+-  , parseByRead	-- :: Read a => String -> TextParser a
++    TextParser  -- synonym for Text.ParserCombinators.Poly.ByteString
++  , Parse(..)   -- instances: (), (a,b), (a,b,c), Maybe a, Either a, [a],
++                --            Int, Integer, Float, Double, Char, Bool
++  , parseByRead -- :: Read a => String -> TextParser a
+@@ -12,6 +12,6 @@
+-  , word	-- :: TextParser String
+-  , isWord	-- :: String -> TextParser ()
+-  , literal	-- :: String -> TextParser ()
+-  , optionalParens	-- :: TextParser a -> TextParser a
+-  , parens	-- :: Bool -> TextParser a -> TextParser a
+-  , field	-- :: Parse a => String -> TextParser a
++  , word        -- :: TextParser String
++  , isWord      -- :: String -> TextParser ()
++  , literal     -- :: String -> TextParser ()
++  , optionalParens      -- :: TextParser a -> TextParser a
++  , parens      -- :: Bool -> TextParser a -> TextParser a
++  , field       -- :: Parse a => String -> TextParser a
+@@ -75 +75 @@
+-    parseList :: TextParser [a]	-- only to distinguish [] and ""
++    parseList :: TextParser [a] -- only to distinguish [] and ""
+@@ -274 +274 @@
+-                                   (map (fromIntegral.digitToInt) cs))
++                                   (map (fromIntegral . digitToInt) cs))
+@@ -304 +304 @@
+-                  . (%1) .  (\ (Right x)->x) . fst
++                  . (% 1) .  (\ (Right x) -> x) . fst
+@@ -429 +429 @@
+-    parse = fmap fromInteger $	-- convert from Integer, deals with minInt
++    parse = fmap fromInteger $  -- convert from Integer, deals with minInt
+@@ -439 +439 @@
+-	-- not totally correct for strings...
++        -- not totally correct for strings...
+--- src/Text/Parse.hs.orig
++++ src/Text/Parse.hs
+@@ -2 +2 @@
+-  ( -- * The Parse class is a replacement for the standard Read class. 
++  ( -- * The Parse class is a replacement for the standard Read class.
+@@ -4,4 +4,4 @@
+-    TextParser	-- synonym for Parser Char, i.e. string input, no state
+-  , Parse(..)	-- instances: (), (a,b), (a,b,c), Maybe a, Either a, [a],
+-		--            Int, Integer, Float, Double, Char, Bool
+-  , parseByRead	-- :: Read a => String -> TextParser a
++    TextParser  -- synonym for Parser Char, i.e. string input, no state
++  , Parse(..)   -- instances: (), (a,b), (a,b,c), Maybe a, Either a, [a],
++                --            Int, Integer, Float, Double, Char, Bool
++  , parseByRead -- :: Read a => String -> TextParser a
+@@ -11,6 +11,6 @@
+-  , word	-- :: TextParser String
+-  , isWord	-- :: String -> TextParser ()
+-  , literal	-- :: String -> TextParser ()
+-  , optionalParens	-- :: TextParser a -> TextParser a
+-  , parens	-- :: Bool -> TextParser a -> TextParser a
+-  , field	-- :: Parse a => String -> TextParser a
++  , word        -- :: TextParser String
++  , isWord      -- :: String -> TextParser ()
++  , literal     -- :: String -> TextParser ()
++  , optionalParens      -- :: TextParser a -> TextParser a
++  , parens      -- :: Bool -> TextParser a -> TextParser a
++  , field       -- :: Parse a => String -> TextParser a
+@@ -68 +68 @@
+-    parseList :: TextParser [a]	-- only to distinguish [] and ""
++    parseList :: TextParser [a] -- only to distinguish [] and ""
+@@ -240 +240 @@
+-                                   (map (fromIntegral.digitToInt) cs))
++                                   (map (fromIntegral . digitToInt) cs))
+@@ -255 +255 @@
+-                  . (%1) .  (\ (Right x)->x) . fst
++                  . (% 1) .  (\ (Right x) -> x) . fst
+@@ -258 +258 @@
+-             do w <- many (satisfy (not.isSpace))
++             do w <- many (satisfy (not . isSpace))
+@@ -380 +380 @@
+- -- parse = parseByRead "Int"	-- convert from Integer, deals with minInt
++ -- parse = parseByRead "Int"   -- convert from Integer, deals with minInt
+@@ -399 +399 @@
+-	-- not totally correct for strings...
++        -- not totally correct for strings...
+@@ -444 +444 @@
+-            `adjustErr` (("expected a Maybe (Just or Nothing)\n"++).indent 2)
++            `adjustErr` (("expected a Maybe (Just or Nothing)\n"++) . indent 2)
+--- src/Text/ParserCombinators/HuttonMeijer.hs.orig
++++ src/Text/ParserCombinators/HuttonMeijer.hs
+@@ -6 +6 @@
+--- 
++--
+@@ -12 +12 @@
+--- 
++--
+@@ -14 +14 @@
+--- 
++--
+@@ -17 +17 @@
+--- 
++--
+@@ -22 +22 @@
+--- 
++--
+@@ -24 +24 @@
+--- 
++--
+@@ -39,0 +40 @@
++import qualified Control.Monad.Fail as Fail
+@@ -55 +56 @@
+-   pure  = return
++   pure v        = P (\inp -> [(v,inp)])
+@@ -60 +61 @@
+-   return v        = P (\inp -> [(v,inp)])
++   return          = pure
+@@ -64,0 +66,5 @@
++#if !MIN_VERSION_base(4,13,0)
++   fail            = Fail.fail
++#endif
++
++instance Fail.MonadFail Parser where
+@@ -192 +198 @@
+---comment            = do 
++--comment            = do
+--- src/Text/ParserCombinators/HuttonMeijerWallace.hs.orig
++++ src/Text/ParserCombinators/HuttonMeijerWallace.hs
+@@ -58,0 +59 @@
++import qualified Control.Monad.Fail as Fail
+@@ -79 +80 @@
+-   pure  = return
++   pure v = P (\st inp -> Right [(v,st,inp)])
+@@ -84 +85 @@
+-   return v        = P (\st inp -> Right [(v,st,inp)])
++   return          = pure
+@@ -90,0 +92,6 @@
++
++#if !MIN_VERSION_base(4,13,0)
++   fail            = Fail.fail
++#endif
++
++instance Fail.MonadFail (Parser s t e) where
+--- src/Text/ParserCombinators/Poly/Base.hs.orig
++++ src/Text/ParserCombinators/Poly/Base.hs
+@@ -3,2 +3,2 @@
+-    Commitment(..)	-- class of all two-level-error values
+-  , PolyParse		-- class of all monadic two-level-error parsers
++    Commitment(..)      -- class of all two-level-error values
++  , PolyParse           -- class of all monadic two-level-error parsers
+@@ -8,2 +8,2 @@
+-  , apply	-- :: PolyParse p => p (a->b) -> p a -> p b
+-  , discard	-- :: PolyParse p => p a      -> p b -> p a
++  , apply       -- :: PolyParse p => p (a->b) -> p a -> p b
++  , discard     -- :: PolyParse p => p a      -> p b -> p a
+@@ -11 +11 @@
+-  , failBad	-- :: PolyParse p => String -> p a
++  , failBad     -- :: PolyParse p => String -> p a
+@@ -13 +13 @@
+-  , indent	-- :: Int -> String -> String
++  , indent      -- :: Int -> String -> String
+@@ -15 +15 @@
+-  , oneOf	-- :: PolyParse p => [p a] -> p a
++  , oneOf       -- :: PolyParse p => [p a] -> p a
+@@ -17,7 +17,7 @@
+-  , exactly	-- :: PolyParse p => Int -> p a -> p [a]
+-  , upto	-- :: PolyParse p => Int -> p a -> p [a]
+-  , many1	-- :: PolyParse p => p a -> p [a]
+-  , sepBy	-- :: PolyParse p => p a -> p sep -> p [a]
+-  , sepBy1	-- :: PolyParse p => p a -> p sep -> p [a]
+-  , bracketSep	-- :: PolyParse p => p bra -> p sep -> p ket -> p a -> p [a]
+-  , bracket	-- :: PolyParse p => p bra -> p ket -> p a -> p a
++  , exactly     -- :: PolyParse p => Int -> p a -> p [a]
++  , upto        -- :: PolyParse p => Int -> p a -> p [a]
++  , many1       -- :: PolyParse p => p a -> p [a]
++  , sepBy       -- :: PolyParse p => p a -> p sep -> p [a]
++  , sepBy1      -- :: PolyParse p => p a -> p sep -> p [a]
++  , bracketSep  -- :: PolyParse p => p bra -> p sep -> p ket -> p a -> p [a]
++  , bracket     -- :: PolyParse p => p bra -> p ket -> p a -> p a
+@@ -28,0 +29 @@
++import qualified Control.Monad.Fail as Fail
+@@ -31 +32 @@
+-default (Integer,Double,[])	-- hack to avoid bizarre type defaulting error
++default (Integer,Double,[])     -- hack to avoid bizarre type defaulting error
+@@ -65 +66 @@
+-class (Functor p, Monad p, Applicative p, Alternative p, Commitment p) =>
++class (Functor p, Monad p, Fail.MonadFail p, Applicative p, Alternative p, Commitment p) =>
+@@ -102 +103 @@
+-failBad e = commit (fail e)
++failBad e = commit (Fail.fail e)
+@@ -111 +112 @@
+-oneOf []     = fail ("failed to parse any of the possible choices")
++oneOf []     = Fail.fail ("failed to parse any of the possible choices")
+@@ -167 +168 @@
+- 
++
+--- src/Text/ParserCombinators/Poly/ByteString.hs.orig
++++ src/Text/ParserCombinators/Poly/ByteString.hs
+@@ -25,0 +26 @@
++import qualified Control.Monad.Fail as Fail
+@@ -41,2 +42 @@
+-    return x     = P (\ts-> Success ts x)
+-    fail e       = P (\ts-> Failure ts e)
++    return       = pure
+@@ -47,0 +48,7 @@
++
++#if !MIN_VERSION_base(4,13,0)
++    fail         = Fail.fail
++#endif
++
++instance Fail.MonadFail Parser where
++    fail e       = P (\ts-> Failure ts e)
+@@ -74 +81 @@
+-    pure f    = return f
++    pure x    = P (\ts-> Success ts x)
+@@ -115 +122 @@
+-    --  continue _  (Committed r) = r	-- no, remain Committed
++    --  continue _  (Committed r) = r   -- no, remain Committed
+--- src/Text/ParserCombinators/Poly/ByteStringChar.hs.orig
++++ src/Text/ParserCombinators/Poly/ByteStringChar.hs
+@@ -25,0 +26 @@
++import qualified Control.Monad.Fail as Fail
+@@ -40,2 +41 @@
+-    return x     = P (\ts-> Success ts x)
+-    fail e       = P (\ts-> Failure ts e)
++    return       = pure
+@@ -46,0 +47,7 @@
++
++#if !MIN_VERSION_base(4,13,0)
++    fail         = Fail.fail
++#endif
++
++instance Fail.MonadFail Parser where
++    fail e       = P (\ts-> Failure ts e)
+@@ -73 +80 @@
+-    pure f    = return f
++    pure x    = P (\ts-> Success ts x)
+@@ -114 +121 @@
+-    --  continue _  (Committed r) = r	-- no, remain Committed
++    --  continue _  (Committed r) = r   -- no, remain Committed
+--- src/Text/ParserCombinators/Poly/Lazy.hs.orig
++++ src/Text/ParserCombinators/Poly/Lazy.hs
+@@ -4,3 +4,3 @@
+-    Parser(P)	-- datatype, instance of: Functor, Monad, PolyParse
+-  , Result(..)	-- internal to the parser monad
+-  , runParser	-- :: Parser t a -> [t] -> (Either String a, [t])
++    Parser(P)   -- datatype, instance of: Functor, Monad, PolyParse
++  , Result(..)  -- internal to the parser monad
++  , runParser   -- :: Parser t a -> [t] -> (Either String a, [t])
+@@ -8,4 +8,4 @@
+-  , next	-- :: Parser t t
+-  , eof		-- :: Parser t ()
+-  , satisfy	-- :: (t->Bool) -> Parser t t
+-  , satisfyMsg	-- :: (t->Bool) -> String -> Parser t t
++  , next        -- :: Parser t t
++  , eof         -- :: Parser t ()
++  , satisfy     -- :: (t->Bool) -> Parser t t
++  , satisfyMsg  -- :: (t->Bool) -> String -> Parser t t
+@@ -15 +15 @@
+-  , reparse	-- :: [t] -> Parser t ()
++  , reparse     -- :: [t] -> Parser t ()
+@@ -24,0 +25 @@
++import qualified Control.Monad.Fail as Fail
+@@ -41 +42 @@
+-        deriving (Functor,Monad,Commitment)
++        deriving (Functor,Monad,Fail.MonadFail,Commitment)
+@@ -46,0 +48,5 @@
++#ifndef __MHS__
++    fail      = Fail.fail
++#endif
++    (P f) >>= g = P (f >>= (\(P g')->g') . g)
++instance Fail.MonadFail (Parser t) where
+@@ -48 +53,0 @@
+-    (P f) >>= g = P (f >>= (\(P g')->g') . g)
+--- src/Text/ParserCombinators/Poly/Lex.hs.orig
++++ src/Text/ParserCombinators/Poly/Lex.hs
+@@ -32,0 +33 @@
++import qualified Control.Monad.Fail as Fail
+@@ -37 +38 @@
+---   together with a continuation.  The @next@ parser is responsible for 
++--   together with a continuation.  The @next@ parser is responsible for
+@@ -57,2 +58 @@
+-    return x     = P (\ts-> Success ts x)
+-    fail e       = P (\ts-> Failure ts e)
++    return       = pure
+@@ -63,0 +64,7 @@
++
++#if !MIN_VERSION_base(4,13,0)
++    fail         = Fail.fail
++#endif
++
++instance Fail.MonadFail  (Parser t) where
++    fail e       = P (\ts-> Failure ts e)
+@@ -89 +96 @@
+-infixl 6 `onFail`	-- not sure about precedence 6?
++infixl 6 `onFail`       -- not sure about precedence 6?
+@@ -104 +111 @@
+-    pure f    = return f
++    pure x    = P (\ts-> Success ts x)
+--- src/Text/ParserCombinators/Poly/Parser.hs.orig
++++ src/Text/ParserCombinators/Poly/Parser.hs
+@@ -7,2 +7,2 @@
+-    Parser(P)	-- datatype, instance of: Functor, Monad, PolyParse
+-  , Result(..)	-- internal to the Parser Monad.
++    Parser(P)   -- datatype, instance of: Functor, Monad, PolyParse
++  , Result(..)  -- internal to the Parser Monad.
+@@ -10,4 +10,4 @@
+-  , next	-- :: Parser t t
+-  , eof		-- :: Parser t ()
+-  , satisfy	-- :: (t->Bool) -> Parser t t
+-  , satisfyMsg	-- :: Show t => (t->Bool) -> String -> Parser t t
++  , next        -- :: Parser t t
++  , eof         -- :: Parser t ()
++  , satisfy     -- :: (t->Bool) -> Parser t t
++  , satisfyMsg  -- :: Show t => (t->Bool) -> String -> Parser t t
+@@ -17 +17 @@
+-  , reparse	-- :: [t] -> Parser t ()
++  , reparse     -- :: [t] -> Parser t ()
+@@ -22,0 +23 @@
++import qualified Control.Monad.Fail as Fail
+@@ -34 +35 @@
+-    pure f    = return f
++    pure x    = P (\ts-> Success ts x)
+@@ -41,2 +42 @@
+-    return x     = P (\ts-> Success ts x)
+-    fail e       = P (\ts-> Failure ts e)
++    return       = pure
+@@ -47,0 +48,7 @@
++
++#if !MIN_VERSION_base(4,13,0)
++    fail         = Fail.fail
++#endif
++
++instance Fail.MonadFail (Parser t) where
++    fail e       = P (\ts-> Failure ts e)
+@@ -79 +86 @@
+-infixl 6 `onFail`	-- not sure about precedence 6?
++infixl 6 `onFail`       -- not sure about precedence 6?
+--- src/Text/ParserCombinators/Poly/Plain.hs.orig
++++ src/Text/ParserCombinators/Poly/Plain.hs
+@@ -3,3 +3,3 @@
+-    Parser(P)	-- datatype, instance of: Functor, Monad, PolyParse
+-  , Result(..)	-- internal to the Parser Monad.
+-  , runParser	-- :: Parser t a -> [t] -> (Either String a, [t])
++    Parser(P)   -- datatype, instance of: Functor, Monad, PolyParse
++  , Result(..)  -- internal to the Parser Monad.
++  , runParser   -- :: Parser t a -> [t] -> (Either String a, [t])
+@@ -7,5 +7,5 @@
+-  , next	-- :: Parser t t
+-  , eof		-- :: Parser t ()
+-  , satisfy	-- :: (t->Bool) -> Parser t t
+-  , satisfyMsg	-- :: (t->Bool) -> String -> Parser t t
+-  , onFail	-- :: Parser t a -> Parser t a -> Parser t a
++  , next        -- :: Parser t t
++  , eof         -- :: Parser t ()
++  , satisfy     -- :: (t->Bool) -> Parser t t
++  , satisfyMsg  -- :: (t->Bool) -> String -> Parser t t
++  , onFail      -- :: Parser t a -> Parser t a -> Parser t a
+@@ -14 +14 @@
+-  , reparse	-- :: [t] -> Parser t ()
++  , reparse     -- :: [t] -> Parser t ()
+--- src/Text/ParserCombinators/Poly/Result.hs.orig
++++ src/Text/ParserCombinators/Poly/Result.hs
+@@ -3 +3 @@
+-    Result(..)	-- A parsing result type, with Success, Failure, and Commitment.
++    Result(..)  -- A parsing result type, with Success, Failure, and Commitment.
+--- src/Text/ParserCombinators/Poly/State.hs.orig
++++ src/Text/ParserCombinators/Poly/State.hs
+@@ -3,3 +3,3 @@
+-    Parser(P)	-- datatype, instance of: Functor, Monad, PolyParse
+-  , Result(..)	-- internal to the parser monad
+-  , runParser	-- :: Parser s t a -> s -> [t] -> (Either String a, s, [t])
++    Parser(P)   -- datatype, instance of: Functor, Monad, PolyParse
++  , Result(..)  -- internal to the parser monad
++  , runParser   -- :: Parser s t a -> s -> [t] -> (Either String a, s, [t])
+@@ -7,4 +7,4 @@
+-  , next	-- :: Parser s t t
+-  , eof		-- :: Parser s t ()
+-  , satisfy	-- :: (t->Bool) -> Parser s t t
+-  , onFail	-- :: Parser s t a -> Parser s t a -> Parser s t a
++  , next        -- :: Parser s t t
++  , eof         -- :: Parser s t ()
++  , satisfy     -- :: (t->Bool) -> Parser s t t
++  , onFail      -- :: Parser s t a -> Parser s t a -> Parser s t a
+@@ -16 +16 @@
+-  , reparse	-- :: [t] -> Parser s t ()
++  , reparse     -- :: [t] -> Parser s t ()
+--- src/Text/ParserCombinators/Poly/StateLazy.hs.orig
++++ src/Text/ParserCombinators/Poly/StateLazy.hs
+@@ -4,3 +4,3 @@
+-    Parser(P)	-- datatype, instance of: Functor, Monad, PolyParse
+-  , Result(..)	-- internal to the parser monad
+-  , runParser	-- :: Parser s t a -> s -> [t] -> (Either String a, s, [t])
++    Parser(P)   -- datatype, instance of: Functor, Monad, PolyParse
++  , Result(..)  -- internal to the parser monad
++  , runParser   -- :: Parser s t a -> s -> [t] -> (Either String a, s, [t])
+@@ -8,3 +8,3 @@
+-  , next	-- :: Parser s t t
+-  , eof		-- :: Parser s t ()
+-  , satisfy	-- :: (t->Bool) -> Parser s t t
++  , next        -- :: Parser s t t
++  , eof         -- :: Parser s t ()
++  , satisfy     -- :: (t->Bool) -> Parser s t t
+@@ -12 +12 @@
+-  , manyFinally	-- :: Parser s t a -> Parser s t z -> Parser s t [a]
++  , manyFinally -- :: Parser s t a -> Parser s t z -> Parser s t [a]
+@@ -18 +18 @@
+-  , reparse	-- :: [t] -> Parser s t ()
++  , reparse     -- :: [t] -> Parser s t ()
+@@ -28,0 +29 @@
++import qualified Control.Monad.Fail as Fail
+@@ -45 +46 @@
+-        deriving (Functor,Monad,Commitment)
++        deriving (Functor,Monad,Fail.MonadFail,Commitment)
+@@ -50,0 +52,5 @@
++#ifndef __MHS__
++    fail      = Fail.fail
++#endif
++    (P f) >>= g = P (f >>= (\(P g')->g') . g)
++instance Fail.MonadFail (Parser s t) where
+@@ -52 +57,0 @@
+-    (P f) >>= g = P (f >>= (\(P g')->g') . g)
+--- src/Text/ParserCombinators/Poly/StateParser.hs.orig
++++ src/Text/ParserCombinators/Poly/StateParser.hs
+@@ -7,2 +7,2 @@
+-    Parser(P)	-- datatype, instance of: Functor, Monad, PolyParse
+-  , Result(..)	-- internal to the parser monad
++    Parser(P)   -- datatype, instance of: Functor, Monad, PolyParse
++  , Result(..)  -- internal to the parser monad
+@@ -10,3 +10,3 @@
+-  , next	-- :: Parser s t t
+-  , eof		-- :: Parser s t ()
+-  , satisfy	-- :: (t->Bool) -> Parser s t t
++  , next        -- :: Parser s t t
++  , eof         -- :: Parser s t ()
++  , satisfy     -- :: (t->Bool) -> Parser s t t
+@@ -19 +19 @@
+-  , reparse	-- :: [t] -> Parser s t ()
++  , reparse     -- :: [t] -> Parser s t ()
+@@ -25,0 +26 @@
++import qualified Control.Monad.Fail as Fail
+@@ -37 +38 @@
+-    pure f    = return f
++    pure x    = P (\s ts-> Success (ts,s) x)
+@@ -44,2 +45 @@
+-    return x     = P (\s ts-> Success (ts,s) x)
+-    fail e       = P (\s ts-> Failure (ts,s) e)
++    return       = pure
+@@ -50,0 +51,7 @@
++
++#if !MIN_VERSION_base(4,13,0)
++    fail         = Fail.fail
++#endif
++
++instance Fail.MonadFail (Parser s t) where
++    fail e       = P (\s ts-> Failure (ts,s) e)
+@@ -82 +89 @@
+-infixl 6 `onFail`	-- not sure about precedence 6?
++infixl 6 `onFail`       -- not sure about precedence 6?
+@@ -94 +101 @@
+-    --  continue _ _  (Committed r)   = r	-- no, remain Committed
++    --  continue _ _  (Committed r)   = r       -- no, remain Committed
+--- src/Text/ParserCombinators/Poly/StateText.hs.orig
++++ src/Text/ParserCombinators/Poly/StateText.hs
+@@ -30,0 +31 @@
++import qualified Control.Monad.Fail as Fail
+@@ -47,2 +48 @@
+-    return x     = P (\s ts-> Success (ts,s) x)
+-    fail e       = P (\s ts-> Failure (ts,s) e)
++    return       = pure
+@@ -53,0 +54,7 @@
++
++#if !MIN_VERSION_base(4,13,0)
++    fail         = Fail.fail
++#endif
++
++instance Fail.MonadFail (Parser s) where
++    fail e       = P (\s ts-> Failure (ts,s) e)
+@@ -80 +87 @@
+-    pure f    = return f
++    pure x    = P (\s ts-> Success (ts,s) x)
+@@ -121 +128 @@
+-    --  continue _ _  (Committed r) = r	-- no, remain Committed
++    --  continue _ _  (Committed r) = r -- no, remain Committed
+--- src/Text/ParserCombinators/Poly/Text.hs.orig
++++ src/Text/ParserCombinators/Poly/Text.hs
+@@ -26,0 +27 @@
++import qualified Control.Monad.Fail as Fail
+@@ -41,2 +42 @@
+-    return x     = P (\ts-> Success ts x)
+-    fail e       = P (\ts-> Failure ts e)
++    return       = pure
+@@ -47,0 +48,7 @@
++
++#if !MIN_VERSION_base(4,13,0)
++    fail         = Fail.fail
++#endif
++
++instance Fail.MonadFail Parser where
++    fail e       = P (\ts-> Failure ts e)
+@@ -74 +81 @@
+-    pure f    = return f
++    pure x    = P (\ts-> Success ts x)
+@@ -115 +122 @@
+-    --  continue _  (Committed r) = r	-- no, remain Committed
++    --  continue _  (Committed r) = r   -- no, remain Committed

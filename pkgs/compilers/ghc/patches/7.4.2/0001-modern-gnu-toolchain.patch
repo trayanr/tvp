@@ -1,0 +1,52 @@
+GHC7.4.2: preserve legacy C semantics and registered executable addressing.
+
+Give every authored linker probe a valid C prototype. Apply non-PIE only
+to non-PIC C compilation and executable linking; upstream dynamic C and
+shared links retain PIC. Installed RTS C consumers retain GNU89 and legacy
+common/entry-point identity semantics. This era has no registered via-C
+mangler, and already uses valid RTS visibility attributes.
+
+--- a/aclocal.m4
++++ b/aclocal.m4
+@@ -792 +792 @@
+-[echo 'foo() {}' > conftest.c
++[echo 'int foo(void) { return 0; }' > conftest.c
+@@ -844 +844 @@
+-[echo 'foo() {}' > conftest.c
++[echo 'int foo(void) { return 0; }' > conftest.c
+@@ -885 +885 @@
+-[echo 'foo() {}' > conftest.c
++[echo 'int foo(void) { return 0; }' > conftest.c
+--- a/configure
++++ b/configure
+@@ -5313 +5313 @@
+-  echo 'foo() {}' > conftest.c
++  echo 'int foo(void) { return 0; }' > conftest.c
+@@ -5334 +5334 @@
+-  echo 'foo() {}' > conftest.c
++  echo 'int foo(void) { return 0; }' > conftest.c
+@@ -9888 +9888 @@
+-  echo 'foo() {}' > conftest.c
++  echo 'int foo(void) { return 0; }' > conftest.c
+@@ -9926 +9926 @@
+-  echo 'foo() {}' > conftest.c
++  echo 'int foo(void) { return 0; }' > conftest.c
+@@ -9950 +9950 @@
+-  echo 'foo() {}' > conftest.c
++  echo 'int foo(void) { return 0; }' > conftest.c
+--- a/compiler/main/DynFlags.hs
++++ b/compiler/main/DynFlags.hs
+@@ -2576 +2576 @@
+-       | otherwise                 -> []
++       | otherwise                 -> ["-fno-pie"]
+--- a/compiler/main/DriverPipeline.hs
++++ b/compiler/main/DriverPipeline.hs
+@@ -1743,0 +1744,3 @@
++                      -- This branch links executables; shared links retain PIC.
++                      ++ (if platformOS platform == OSLinux then ["-no-pie"] else [])
++
+--- a/rts/package.conf.in
++++ b/rts/package.conf.in
+@@ -59 +59 @@
+-cc-options:
++cc-options: "-std=gnu89", "-fwrapv", "-fno-strict-aliasing", "-fcommon", "-fno-ipa-icf-functions", "-D_GNU_SOURCE", "-Wno-error=implicit-function-declaration", "-Wno-error=implicit-int", "-Wno-error=int-conversion", "-Wno-error=incompatible-pointer-types"

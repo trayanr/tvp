@@ -1,0 +1,26 @@
+GHC6.12.3: bind the optional BFD debugger to the declared native provider.
+
+Binutils2.42 supplies static BFD/libiberty/libsframe; its BFD compression
+objects also need the declared zlib/zstd libraries. Keep executable debug
+linkage explicit. GHC strips generic PACKAGE_* macros from installed RTS
+configuration, so give this BFD-using translation unit its own identity.
+
+--- a/compiler/main/DriverPipeline.hs
++++ b/compiler/main/DriverPipeline.hs
+@@ -1435 +1435 @@
+-			"-lbfd", "-liberty"
++			"-lbfd", "-lsframe", "-liberty", "-lz", "-lzstd"
+--- a/rts/Printer.c
++++ b/rts/Printer.c
+@@ -810,0 +811,6 @@
++#ifndef PACKAGE
++#define PACKAGE "ghc"
++#endif
++#ifndef PACKAGE_VERSION
++#define PACKAGE_VERSION "6.12.3"
++#endif
+--- a/rts/package.conf.in
++++ b/rts/package.conf.in
+@@ -44 +44 @@
+-			      ,"bfd", "iberty"	/* for debugging */
++			      ,"bfd", "sframe", "iberty", "z", "zstd"	/* for debugging */

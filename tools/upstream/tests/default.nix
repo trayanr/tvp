@@ -62,6 +62,7 @@ let
         pname = "unconfigured";
         version = "2.0";
         tvp.source.url = "https://example.invalid/unconfigured-2.0.tar.gz";
+        tvp.upstreamDiscoveryException = "No public release index; tracked on #123.";
       };
     };
   };
@@ -123,10 +124,12 @@ pkgs.runCommand "tvp-upstream-git-head-tests"
     ${cli}/bin/tvp-upstream --list > "$out/cli-list.log"
     grep -Fx 'fixture — 1 packaged; discovery: git-head' "$out/cli-list.log"
     grep -Fx 'unconfigured — 1 packaged; discovery: not configured' "$out/cli-list.log"
+    grep -Fx '  discovery exception: No public release index; tracked on #123.' "$out/cli-list.log"
     ${cli}/bin/tvp-upstream unconfigured > "$out/cli-unconfigured.log"
     grep -Fx 'unconfigured — release discovery not configured' "$out/cli-unconfigured.log"
     grep -Fx '  download: https://example.invalid/unconfigured-2.0.tar.gz' "$out/cli-unconfigured.log"
     grep -Fx '  missing versions: unknown' "$out/cli-unconfigured.log"
+    grep -Fx '  discovery exception: No public release index; tracked on #123.' "$out/cli-unconfigured.log"
 
     ${cli}/bin/tvp-upstream --list php-fixture > "$out/cli-php.log"
     grep -F 'packaging gaps (1):' "$out/cli-php.log"
@@ -173,7 +176,8 @@ pkgs.runCommand "tvp-upstream-git-head-tests"
     jq -e --arg old ${old} '
       .schemaVersion == 1 and .revision == $old and (.families | length) == 3
       and any(.families[]; .family == "fixture" and .discoveryStatus == "not-queried")
-      and any(.families[]; .family == "unconfigured" and .discoveryStatus == "unconfigured")
+      and any(.families[]; .family == "unconfigured" and .discoveryStatus == "unconfigured"
+        and .discoveryException == "No public release index; tracked on #123.")
     ' "$out/cli-inventory.json"
 
     git --git-dir=upstream update-ref refs/heads/master "$second"

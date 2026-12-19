@@ -145,11 +145,13 @@ in
       export CONFIG_SHELL=${final.bash}/bin/bash
       # The base wrapper retains include, optimization and hardening flags.
       # This upstream compatibility dialect applies to C, never C++.
-      export CFLAGS="''${CFLAGS:--g -O2} -std=${final.cStandard}"
+      # libiberty does not consume --with-pic; its installed normal archive
+      # must also be usable with BFD inside a shared library.
+      export CFLAGS="''${CFLAGS:--g -O2} -std=${final.cStandard} -fPIC"
       mkdir ../build
       cd ../build
       ${final.bash}/bin/bash ../source/configure --prefix="$out" --with-system-zlib --with-zstd \
-        --enable-plugins --enable-deterministic-archives --with-lib-path=: \
+        --enable-plugins --enable-deterministic-archives --with-lib-path=: --with-pic \
         ${
           lib.optionalString (!final.gprofng) "--disable-gprofng"
         } ${lib.escapeShellArgs final.configureFlags}
@@ -240,6 +242,7 @@ in
     plugins = true;
     deterministicArchives = true;
     libiberty = true;
+    positionIndependentStaticLibraries = true;
   };
   meta = {
     description = "GNU assembler, linker and binary inspection tools (unwrapped)";

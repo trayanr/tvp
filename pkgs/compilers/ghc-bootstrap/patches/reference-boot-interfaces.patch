@@ -1,0 +1,24 @@
+GHC 6.2.2: preserve the concrete ModuleName newtype in the static boot interface
+
+Applies to the supplied interfaces from Andrea Bedini's ghc-bootstrap revision
+5ae701d7bc208637aee225dfd11d606718cf218c, after extracting it under
+bootstrap-reference. Attribution and the reference BSD-3-Clause notice are
+retained by the package.
+
+RnHiFiles.hs-boot SOURCE-imports Module and refers to Module.ModuleName. Declare
+that actual source type without relying on a previously cached full Module
+interface. Module.lhs defines ModuleName over EncodedFS; OccName.lhs defines
+EncodedFS as FastString. Keep the constructor private, as Module.lhs does.
+
+--- a/bootstrap-reference/ghc622/hsboot/Module.hs-boot
++++ b/bootstrap-reference/ghc622/hsboot/Module.hs-boot
+@@ -1,3 +1,8 @@
+-module Module where
++module Module(Module, ModuleName) where
++import FastString(FastString)
+ 
+ data Module
++
++-- Module.lhs: newtype ModuleName = ModuleName EncodedFS
++-- OccName.lhs: type EncodedFS = FastString
++newtype ModuleName = ModuleName FastString

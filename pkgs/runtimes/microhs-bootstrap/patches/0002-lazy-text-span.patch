@@ -1,0 +1,20 @@
+--- lib/Data/Text/Lazy.hs.orig
++++ lib/Data/Text/Lazy.hs
+@@ -108 +108 @@
+-import qualified Prelude(); import MiniPrelude hiding(head)
++import qualified Prelude(); import MiniPrelude hiding(head, span, break)
+@@ -444,0 +445,14 @@
++-- Split by characters within each strict chunk, preserving the lazy tail.
++-- The imported list functions do not implement this Text interface.
++span :: (Char -> Bool) -> Text -> (Text, Text)
++span p = go
++  where
++    go Empty = (Empty, Empty)
++    go (Chunk t ts) = case T.span p t of
++      (pre, suf)
++        | T.null suf -> let (pre', suf') = go ts in (chunk pre pre', suf')
++        | otherwise -> (chunk pre Empty, Chunk suf ts)
++
++break :: (Char -> Bool) -> Text -> (Text, Text)
++break p = span (not . p)
++

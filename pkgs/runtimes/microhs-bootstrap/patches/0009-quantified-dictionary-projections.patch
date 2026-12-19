@@ -1,0 +1,38 @@
+--- src/MicroHs/TypeCheck.hs
++++ src/MicroHs/TypeCheck.hs
+@@ -3579,0 +3580,20 @@
++  -- Instance dictionaries take one tupled context argument.  A newly peeled
++  -- implication still has curried arguments, so normalize it before storing
++  -- evidence or projecting a tuple component/superclass.
++  de <- if null bctx then return edict else do
++    d <- newADictIdent (getSLoc acc)
++    let arg = EVar d
++        parts = if length ctx == 1 then [arg]
++                else [mkTupleSel i (length ctx) `EApp` arg | i <- [0 .. length ctx - 1]]
++        pack [x] = x
++        pack xs = ETuple xs
++        prefix = if null actx then edict
++                 else edict `EApp` pack (take (length actx) parts)
++        body = eApps prefix (drop (length actx) parts)
++    return $ eLam [arg] body
++  let project sel
++        | null ctx = return (sel `EApp` de)
++        | otherwise = do
++            d <- newADictIdent (getSLoc acc)
++            let arg = EVar d
++            return $ eLam [arg] (sel `EApp` (de `EApp` arg))
+@@ -3582 +3602,3 @@
+-      concat <$> mapM (\ (i, a) -> expandDict' vks ctx (mkTupleSel i (length args) `EApp` edict) a) (zip [0..] args)
++      concat <$> mapM (\ (i, a) -> do
++        component <- project (mkTupleSel i (length args))
++        expandDict' vks ctx component a) (zip [0..] args)
+@@ -3592 +3614 @@
+-          return [(edict, vks, ctx, cc, [])]
++          return [(de, vks, ctx, cc, [])]
+@@ -3598,2 +3620,4 @@
+-          insts <- concat <$> mapM (\ (i, sup) -> expandDict' vks ctx (EVar (mkSuperSel iCls i) `EApp` edict) sup) (zip [1 ..] sups')
+-          return $ (edict, vks, ctx, cc, fds) : insts
++          insts <- concat <$> mapM (\ (i, sup) -> do
++            superclass <- project (EVar (mkSuperSel iCls i))
++            expandDict' vks ctx superclass sup) (zip [1 ..] sups')
++          return $ (de, vks, ctx, cc, fds) : insts

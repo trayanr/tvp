@@ -1,0 +1,7 @@
+--- lib/Control/Applicative.hs
++++ lib/Control/Applicative.hs
+@@ -49 +49,3 @@
+-liftA f a = f <$> a
++-- Functor instances may define fmap = liftA using an independent (<*>).
++-- Going back through fmap here makes those valid instances diverge.
++liftA f a = pure f <*> a

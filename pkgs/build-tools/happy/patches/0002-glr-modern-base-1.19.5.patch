@@ -1,0 +1,19 @@
+--- templates/GLR_Lib.hs
++++ templates/GLR_Lib.hs
+@@ -45 +45,2 @@
+-import Control.Monad (foldM)
++import Control.Applicative (Applicative(..))
++import Control.Monad (foldM, ap)
+@@ -53,0 +55 @@
++import System.IO
+@@ -55 +57 @@
+-import Pretty
++import Text.PrettyPrint
+@@ -432,0 +435,4 @@
++instance Applicative (ST s i) where
++ pure a = MkST $ \s i -> (a,s,i)
++ (<*>) = ap
++
+@@ -434 +440 @@
+- return a = MkST $ \s i -> (a,s,i)
++ return = pure

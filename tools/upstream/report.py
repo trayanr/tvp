@@ -132,6 +132,8 @@ def describe(observation, selector):
         "releases": releases,
         "php": coverage,
     }
+    if row.get("discoveryException") is not None:
+        result["discoveryException"] = row["discoveryException"]
     if observation["error"]:
         result["error"] = observation["error"]
     return result

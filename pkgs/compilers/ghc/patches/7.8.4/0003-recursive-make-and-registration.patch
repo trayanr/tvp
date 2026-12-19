@@ -1,0 +1,72 @@
+GHC7.8.4: preserve the libffi GNU Make jobserver and ordinary registration.
+
+libffi3.0.11 already declares its archiver/indexer. Keep strict Bash
+SHELLOPTS out of its Autoconf probes, retain the inherited Nix jobserver,
+and remove the obsolete forced compiler registration: vanilla libraries
+are already built and installed by the active upstream procedure.
+Supply the missing ghctags wrapper body for original inplace/install rules;
+its default topdir follows user arguments so an explicit --topdir takes priority.
+Order the hsc2hs template and Haddock symlink after their destination directory
+and installed wrapper providers, retaining parallel installation elsewhere.
+
+--- a/libffi/ghc.mk
++++ b/libffi/ghc.mk
+@@ -89,6 +89,7 @@
+ 	cd libffi && \
+ 	    $(LIBFFI_PATH_MANGLE) \
+ 	    cd build && \
++	    env -u SHELLOPTS \
+ 	    CC=$(CC_STAGE1) \
+ 	    LD=$(LD) \
+ 	    AR=$(AR_STAGE1) \
+@@ -111,11 +112,11 @@
+ 	"$(TOUCH_CMD)" $@
+ 
+ $(libffi_STAMP_BUILD): $(libffi_STAMP_CONFIGURE) $(TOUCH_DEP)
+-	$(MAKE) -C libffi/build MAKEFLAGS=
++	$(MAKE) -C libffi/build
+ 	"$(TOUCH_CMD)" $@
+ 
+ $(libffi_STAMP_INSTALL): $(libffi_STAMP_BUILD) $(TOUCH_DEP)
+-	$(MAKE) -C libffi/build MAKEFLAGS= install
++	$(MAKE) -C libffi/build install
+ 	"$(TOUCH_CMD)" $@
+ 
+ $(libffi_STATIC_LIB): $(libffi_STAMP_INSTALL)
+--- a/compiler/ghc.mk
++++ b/compiler/ghc.mk
+@@ -395,7 +395,6 @@
+ # their absence when we register the package. So for now, we just
+ # leave the vanilla libraries enabled.
+ # compiler_stage2_CONFIGURE_OPTS += --disable-library-vanilla
+-compiler_stage2_CONFIGURE_OPTS += --ghc-pkg-option=--force
+ endif
+ 
+ compiler_stage3_CONFIGURE_OPTS := $(compiler_stage2_CONFIGURE_OPTS)
+--- a/utils/ghctags/ghc.mk
++++ b/utils/ghctags/ghc.mk
+@@ -13,6 +13,8 @@
+ utils/ghctags_USES_CABAL                   = YES
+ utils/ghctags_PACKAGE                      = ghctags
+ utils/ghctags_dist-install_PROGNAME        = ghctags
+-utils/ghctags_dist-install_INSTALL         = NO
++utils/ghctags_dist-install_INSTALL         = YES
++utils/ghctags_dist-install_SHELL_WRAPPER   = YES
++utils/ghctags_dist-install_INSTALL_SHELL_WRAPPER_NAME = ghctags
+ utils/ghctags_dist-install_INSTALL_INPLACE = YES
+ $(eval $(call build-prog,utils/ghctags,dist-install,2))
+--- /dev/null
++++ b/utils/ghctags/ghctags.wrapper
+@@ -0,0 +1,2 @@
++# Main.hs selects the first --topdir; retain explicit caller overrides.
++exec "$executablename" ${1+"$@"} --topdir "$topdir"
+--- a/utils/hsc2hs/ghc.mk
++++ b/utils/hsc2hs/ghc.mk
+@@ -50 +50 @@
+-install_utils/hsc2hs_dist_install: utils/hsc2hs/template-hsc.h
++install_utils/hsc2hs_dist_install: utils/hsc2hs/template-hsc.h | install_topdirs
+--- a/utils/haddock/ghc.mk
++++ b/utils/haddock/ghc.mk
+@@ -48 +48 @@
+-install_utils/haddock_link:
++install_utils/haddock_link: | install_utils/haddock_dist_wrapper

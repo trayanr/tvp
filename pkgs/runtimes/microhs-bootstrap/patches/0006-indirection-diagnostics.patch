@@ -1,0 +1,21 @@
+--- src/runtime/eval.c.orig
++++ src/runtime/eval.c
+@@ -850 +850 @@
+-set_IND(NODEPTR n, NODEPTR t)
++set_IND_at(NODEPTR n, NODEPTR t, int site)
+@@ -853 +853,8 @@
+-  if (!p)
++  if (!p) {
++#if WANT_STDIO
++    fprintf(stderr, "set_IND: runtime line %d, destination %s", site,
++            is_NIL(n) ? "nil" : is_VIRT(n) ? "virtual" : "invalid");
++    if (is_VIRT(n))
++      fprintf(stderr, " (tag %u)", (unsigned)get_VIRT_TAG(n));
++    fputc('\n', stderr);
++#endif
+@@ -854,0 +862 @@
++  }
+@@ -857,0 +866,3 @@
++
++/* Expand at each caller, including reductions using SETIND/GOIND. */
++#define set_IND(n, t) set_IND_at((n), (t), __LINE__)

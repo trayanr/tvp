@@ -1,0 +1,14 @@
+--- src/ParamRules.hs
++++ src/ParamRules.hs
+@@ -5,2 +5 @@
+-import Control.Monad.Error
+-import Control.Monad.Instances()  -- mtl is broken, so we use Either monad
++import Control.Monad.Except
+@@ -31 +30 @@
+-type M2       = ErrorT String M1
++type M2       = ExceptT String M1
+@@ -71,2 +70,2 @@
+-runM2 :: ErrorT e (Writer w) a -> Either e (a, w)
+-runM2 m = case runWriter (runErrorT m) of
++runM2 :: ExceptT e (Writer w) a -> Either e (a, w)
++runM2 m = case runWriter (runExceptT m) of

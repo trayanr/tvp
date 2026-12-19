@@ -1,0 +1,22 @@
+GHC7.4.2: preserve Cmm intermediate object suffixes for every way.
+
+MOST_HC_OPTS intentionally excludes Haskell output-directory options, but
+Cmm must retain the chosen way suffixes. Without -osuf, vanilla/profiling
+split compilations can race over the same foo_o_split/ld.script and import
+profiling symbols into vanilla libraries. Forward the suffixes in all four
+active object/via-C rules. The assembly rules are already disabled upstream.
+
+--- a/rules/cmm-suffix-rules.mk
++++ b/rules/cmm-suffix-rules.mk
+@@ -26 +26 @@
+-	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -c $$< -o $$@
++	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -hisuf $$($3_hisuf) -osuf $$($3_osuf) -hcsuf $$($3_hcsuf) -c $$< -o $$@
+@@ -29 +29 @@
+-	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -c $$< -o $$@
++	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -hisuf $$($3_hisuf) -osuf $$($3_osuf) -hcsuf $$($3_hcsuf) -c $$< -o $$@
+@@ -32 +32 @@
+-	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -C $$< -o $$@
++	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -hisuf $$($3_hisuf) -osuf $$($3_osuf) -hcsuf $$($3_hcsuf) -C $$< -o $$@
+@@ -35 +35 @@
+-	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -C $$< -o $$@
++	"$$($1_$2_HC)" $$($1_$2_$3_MOST_HC_OPTS) -hisuf $$($3_hisuf) -osuf $$($3_osuf) -hcsuf $$($3_hcsuf) -C $$< -o $$@

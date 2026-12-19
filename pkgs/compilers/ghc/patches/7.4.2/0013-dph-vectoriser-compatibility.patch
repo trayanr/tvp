@@ -1,0 +1,24 @@
+GHC7.4.2: retain scalar superclass dictionary computations under assertions.
+
+vectScalarDFun calls vectScalarFun for classAllSelIds, including superclass
+selectors. An Ord Int/Double selector supplies an Eq Int/Double dictionary
+with no value arguments. mkScalarFun already handles precisely that case
+through its isPredTy result branch and vectDictExpr; no scalar closure is
+constructed. The earlier unconditional nonempty-argument assertion wrongly
+rejects it in assertion-enabled compilers while building the DPH prelude.
+
+Keep the invariant for actual scalar closures and explicitly admit the
+dictionary branch. A zero-argument non-dictionary still fails the assertion.
+This changes neither vectorisation selection nor the DPH feature/assertion
+defaults. See compiler/vectorise/Vectorise/Exp.hs:443-457,494-527 and the
+pinned DPH Prelude.{Int,Double,Ordering,Word8} scalar instance declarations.
+
+--- a/compiler/vectorise/Vectorise/Exp.hs
++++ b/compiler/vectorise/Vectorise/Exp.hs
+@@ -334 +334,5 @@
+-      ; MASSERT( not $ null arg_tys )
++        -- Superclass selectors can return constant dictionaries. Those use
++        -- mkScalarFun's predicate branch, not its scalar closure branch.
++        -- Keep a value argument mandatory for non-dictionary closures.
++      ; MASSERT( not (null arg_tys) || isPredTy res_ty )
++

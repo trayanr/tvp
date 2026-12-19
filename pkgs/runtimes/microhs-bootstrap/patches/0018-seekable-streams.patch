@@ -1,0 +1,504 @@
+--- lib/System/IO.hs.orig
++++ lib/System/IO.hs
+@@ -14,0 +15 @@
++  hSeek, hTell,
+@@ -32,0 +34,4 @@
++import Data.Int.Int64(Int64)
++import Data.Integer(Integer)
++import Foreign.C.Error
++import Foreign.Ptr(Ptr)
+@@ -37,0 +43 @@
++import System.IO.Internal(getHandleState, withHandleAny)
+@@ -161 +167,35 @@
+--- XXX This currently does nothing.
++-- Positions and offsets are bytes, including for UTF8 text handles. The
++-- transducers retain the exact consumed-byte width of lookahead, rather than
++-- re-encoding a Char (raw NUL and modified UTF8 NUL have different widths).
++foreign import ccall "seekb" c_seekb :: Ptr BFILE -> Int64 -> Int -> IO Int
++foreign import ccall "tellb" c_tellb :: Ptr BFILE -> IO Int64
++foreign import ccall "seekableb" c_seekableb :: Ptr BFILE -> IO Int
++
++withPositionHandle :: String -> Handle -> (Ptr BFILE -> IO a) -> IO a
++withPositionHandle loc h action = do
++  state <- getHandleState h
++  if state == HClosed || state == HSemiClosed then
++    ioError (mkIOError IllegalOperation loc (Just h) Nothing)
++  else
++    withHandleAny h action
++
++positionError :: String -> Handle -> IO a
++positionError loc h = do
++  err <- getErrno
++  ioError (errnoToIOError loc err (Just h) Nothing)
++
++hSeek :: Handle -> SeekMode -> Integer -> IO ()
++hSeek h mode offset = withPositionHandle "hSeek" h $ \p -> do
++  if offset < toInteger (minBound :: Int64)
++     || offset > toInteger (maxBound :: Int64)
++     || (mode == AbsoluteSeek && offset < 0) then
++    ioError (mkIOError InvalidArgument "hSeek" (Just h) Nothing)
++  else do
++    result <- c_seekb p (fromInteger offset) (fromEnum mode)
++    if result < 0 then positionError "hSeek" h else return ()
++
++hTell :: Handle -> IO Integer
++hTell h = withPositionHandle "hTell" h $ \p -> do
++  result <- c_tellb p
++  if result < 0 then positionError "hTell" h else return (toInteger result)
++
+@@ -163 +203,3 @@
+-hIsSeekable _ = return False
++hIsSeekable h = withPositionHandle "hIsSeekable" h $ \p -> do
++  result <- c_seekableb p
++  if result < 0 then positionError "hIsSeekable" h else return (result /= 0)
+--- src/runtime/bfile.c.orig
++++ src/runtime/bfile.c
+@@ -0,0 +1,4 @@
++#include <errno.h>
++#ifndef EOVERFLOW
++#define EOVERFLOW ERANGE
++#endif
+@@ -119,0 +124,3 @@
++  int (*seekb)(struct BFILE*, int64_t, int);                 /* byte offset, mode 0/1/2 */
++  int64_t (*tellb)(struct BFILE*);                           /* logical byte position */
++  int (*seekableb)(struct BFILE*);                          /* non-flushing capability */
+@@ -168,0 +176,45 @@
++}
++
++/* Seek origins are our Haskell SeekMode ordinals, not assumed libc values. */
++static INLINE int
++seekb(BFILE *p, int64_t offset, int mode)
++{
++  if (mode < 0 || mode > 2) { errno = EINVAL; return -1; }
++  if (!p->seekb) { errno = ESPIPE; return -1; }
++  return p->seekb(p, offset, mode);
++}
++
++static INLINE int64_t
++tellb(BFILE *p)
++{
++  if (!p->tellb) { errno = ESPIPE; return -1; }
++  return p->tellb(p);
++}
++
++/* Capability queries must not flush buffered output, especially to pipes. */
++static INLINE int
++seekableb(BFILE *p)
++{
++  return p->seekableb ? p->seekableb(p) : 0;
++}
++
++/* Checked adjustment is also used for negative relative seek offsets. */
++static int
++bfile_subtract(int64_t value, size_t amount, int64_t *result)
++{
++  if (amount > (uint64_t)INT64_MAX || value < INT64_MIN + (int64_t)amount) {
++    errno = EOVERFLOW;
++    return -1;
++  }
++  *result = value - (int64_t)amount;
++  return 0;
++}
++
++static int64_t
++bfile_position(int64_t value, size_t unread)
++{
++  int64_t result;
++  if (value < 0) return -1;
++  if (bfile_subtract(value, unread, &result) < 0) return -1;
++  if (result < 0) { errno = EINVAL; return -1; }
++  return result;
+@@ -357,0 +410,3 @@
++  p->mets.seekb = 0;
++  p->mets.seekableb = 0;
++  p->mets.tellb = 0;
+@@ -377,0 +433,3 @@
++  p->mets.seekb = 0;
++  p->mets.seekableb = 0;
++  p->mets.tellb = 0;
+@@ -406,0 +465,4 @@
++#if defined(__unix__) || defined(__APPLE__) || defined(__EMSCRIPTEN__) || defined(__wasi__)
++#include <sys/types.h>
++#include <sys/stat.h>
++#endif
+@@ -505,0 +568,99 @@
++/* FILE already accounts for stdio read-ahead, writes and ungetc. Wide
++ * APIs retain large interface-file offsets; conversions are checked. */
++int64_t tellb_file(BFILE *bp);
++
++static int
++native_seek_file(FILE *file, int64_t offset, int mode)
++{
++  int result;
++  int whence = mode == 0 ? SEEK_SET : mode == 1 ? SEEK_CUR : SEEK_END;
++  errno = 0;
++#if defined(_WIN32)
++  result = _fseeki64(file, offset, whence);
++#elif defined(__unix__) || defined(__APPLE__) || defined(__EMSCRIPTEN__) || defined(__wasi__)
++  off_t native = (off_t)offset;
++  if ((int64_t)native != offset) { errno = EOVERFLOW; return -1; }
++  result = fseeko(file, native, whence);
++#else
++  long native = (long)offset;
++  if ((int64_t)native != offset) { errno = EOVERFLOW; return -1; }
++  result = fseek(file, native, whence);
++#endif
++  /* ISO fseek only promises a nonzero failure, not specifically -1. */
++  if (result != 0) { if (!errno) errno = EIO; return -1; }
++  return 0;
++}
++
++static int
++file_seek_target(int64_t base, int64_t offset, int64_t *target)
++{
++  if ((offset > 0 && base > INT64_MAX - offset) ||
++      (offset < 0 && base < INT64_MIN - offset)) {
++    errno = EOVERFLOW;
++    return -1;
++  }
++  *target = base + offset;
++  if (*target < 0) { errno = EINVAL; return -1; }
++  return 0;
++}
++
++int
++seekb_file(BFILE *bp, int64_t offset, int mode)
++{
++  struct BFILE_file *p = (struct BFILE_file *)bp;
++  int64_t current = tellb_file(bp), target;
++  /* Do not discard libc lookahead merely to discover an unseekable pipe. */
++  if (current < 0) return -1;
++  if (mode == 0 && offset < 0) { errno = EINVAL; return -1; }
++  if (mode == 1) {
++    /* Preflight relative underflow/overflow before fseeko can discard its
++     * read/ungetc buffer. UTF8 and byte-buffer layers already adjusted it. */
++    if (file_seek_target(current, offset, &target) < 0) return -1;
++    return native_seek_file(p->file, target, 0);
++  }
++#if defined(__unix__) || defined(__APPLE__) || defined(__EMSCRIPTEN__) || defined(__wasi__)
++  if (mode == 2) {
++    struct stat status;
++    /* POSIX fflush synchronizes input to its logical byte position and
++     * commits pending output before observing the actual regular-file end.
++     * This preserves lookahead bytes even when an end-relative target is
++     * invalid; buffered writes may legitimately be committed by hSeek. */
++    if (fflush(p->file) != 0) return -1;
++    if (fstat(fileno(p->file), &status) == 0 && S_ISREG(status.st_mode)) {
++      int64_t end = (int64_t)status.st_size;
++      if (end < 0 || (off_t)end != status.st_size) { errno = EOVERFLOW; return -1; }
++      if (file_seek_target(end, offset, &target) < 0) return -1;
++      return native_seek_file(p->file, target, 0);
++    }
++    /* Memory FILEs and other seekable endpoints retain their native end
++     * semantics; they need not have an ordinary file descriptor or size. */
++  }
++#endif
++  return native_seek_file(p->file, offset, mode);
++}
++
++int64_t
++tellb_file(BFILE *bp)
++{
++  struct BFILE_file *p = (struct BFILE_file *)bp;
++#if defined(_WIN32)
++  return _ftelli64(p->file);
++#elif defined(__unix__) || defined(__APPLE__) || defined(__EMSCRIPTEN__) || defined(__wasi__)
++  off_t native = ftello(p->file);
++  int64_t result;
++  if (native == (off_t)-1) return -1;
++  result = (int64_t)native;
++  if (result < 0 || (off_t)result != native) { errno = EOVERFLOW; return -1; }
++  return result;
++#else
++  return ftell(p->file);
++#endif
++}
++
++int
++seekableb_file(BFILE *bp)
++{
++  if (tellb_file(bp) >= 0) return 1;
++  return errno == ESPIPE ? 0 : -1;
++}
++
+@@ -511,0 +673,3 @@
++  p->mets.seekb = 0;
++  p->mets.seekableb = 0;
++  p->mets.tellb = 0;
+@@ -520,0 +685,3 @@
++  p->mets.seekb = seekb_file;
++  p->mets.tellb = tellb_file;
++  p->mets.seekableb = seekableb_file;
+@@ -527,0 +695,6 @@
++#if defined(_WIN32)
++#include <io.h>
++#else
++#include <sys/types.h>
++#include <unistd.h>
++#endif
+@@ -627,0 +801,41 @@
++int
++seekb_fd(BFILE *bp, int64_t offset, int mode)
++{
++  struct BFILE_fd *p = (struct BFILE_fd *)bp;
++  int whence = mode == 0 ? SEEK_SET : mode == 1 ? SEEK_CUR : SEEK_END;
++  if (mode == 1 && p->unget >= 0 && bfile_subtract(offset, 1, &offset) < 0)
++    return -1;
++#if defined(_WIN32)
++  if (_lseeki64(p->fd, offset, whence) < 0) return -1;
++#else
++  off_t native = (off_t)offset;
++  if ((int64_t)native != offset) { errno = EOVERFLOW; return -1; }
++  if (lseek(p->fd, native, whence) == (off_t)-1) return -1;
++#endif
++  p->unget = -1;
++  return 0;
++}
++
++int64_t
++tellb_fd(BFILE *bp)
++{
++  struct BFILE_fd *p = (struct BFILE_fd *)bp;
++  int64_t position;
++#if defined(_WIN32)
++  position = _lseeki64(p->fd, 0, SEEK_CUR);
++#else
++  off_t native = lseek(p->fd, 0, SEEK_CUR);
++  if (native == (off_t)-1) return -1;
++  position = (int64_t)native;
++  if (position < 0 || (off_t)position != native) { errno = EOVERFLOW; return -1; }
++#endif
++  return bfile_position(position, p->unget >= 0 ? 1 : 0);
++}
++
++int
++seekableb_fd(BFILE *bp)
++{
++  if (tellb_fd(bp) >= 0) return 1;
++  return errno == ESPIPE ? 0 : -1;
++}
++
+@@ -633,0 +848,3 @@
++  p->mets.seekb = 0;
++  p->mets.seekableb = 0;
++  p->mets.tellb = 0;
+@@ -642,0 +860,3 @@
++  p->mets.seekb = seekb_fd;
++  p->mets.tellb = tellb_fd;
++  p->mets.seekableb = seekableb_fd;
+@@ -758,0 +979,3 @@
++  p->mets.seekb = 0;
++  p->mets.seekableb = 0;
++  p->mets.tellb = 0;
+@@ -796,0 +1020,3 @@
++  p->mets.seekb = 0;
++  p->mets.seekableb = 0;
++  p->mets.tellb = 0;
+@@ -973,0 +1200,3 @@
++  p->mets.seekb = 0;
++  p->mets.seekableb = 0;
++  p->mets.tellb = 0;
+@@ -996,0 +1226,3 @@
++  p->mets.seekb = 0;
++  p->mets.seekableb = 0;
++  p->mets.tellb = 0;
+@@ -1224,0 +1457,3 @@
++  p->mets.seekb = 0;
++  p->mets.seekableb = 0;
++  p->mets.tellb = 0;
+@@ -1264,0 +1500,3 @@
++  p->mets.seekb = 0;
++  p->mets.seekableb = 0;
++  p->mets.tellb = 0;
+@@ -1298,0 +1537 @@
++  int      last_width;           /* consumed bytes of the last decoded Char */
+@@ -1304,3 +1543,3 @@
+-  if (p->npend > 0)
+-    return p->pend[--p->npend];
+-  return getb(p->bfile);
++  int c = p->npend > 0 ? p->pend[--p->npend] : getb(p->bfile);
++  if (c >= 0) p->last_width++;
++  return c;
+@@ -1312 +1551 @@
+-  if (b >= 0)
++  if (b >= 0) {
+@@ -1313,0 +1553,2 @@
++    p->last_width--;
++  }
+@@ -1329,0 +1571 @@
++  p->last_width = 0;
+@@ -1475,0 +1718,28 @@
++int
++seekb_utf8(BFILE *bp, int64_t offset, int mode)
++{
++  struct BFILE_utf8 *p = (struct BFILE_utf8 *)bp;
++  size_t pending = p->npend + (p->unget >= 0 ? p->last_width : 0);
++  if (mode == 1 && bfile_subtract(offset, pending, &offset) < 0) return -1;
++  if (seekb(p->bfile, offset, mode) < 0) return -1;
++  p->unget = -1;
++  p->npend = 0;
++  p->last_width = 0;
++  return 0;
++}
++
++int64_t
++tellb_utf8(BFILE *bp)
++{
++  struct BFILE_utf8 *p = (struct BFILE_utf8 *)bp;
++  size_t pending = p->npend + (p->unget >= 0 ? p->last_width : 0);
++  return bfile_position(tellb(p->bfile), pending);
++}
++
++int
++seekableb_utf8(BFILE *bp)
++{
++  struct BFILE_utf8 *p = (struct BFILE_utf8 *)bp;
++  return seekableb(p->bfile);
++}
++
+@@ -1482,0 +1753,3 @@
++  p->mets.seekb = 0;
++  p->mets.seekableb = 0;
++  p->mets.tellb = 0;
+@@ -1491,0 +1765,3 @@
++  p->mets.seekb = seekb_utf8;
++  p->mets.tellb = tellb_utf8;
++  p->mets.seekableb = seekableb_utf8;
+@@ -1494,0 +1771 @@
++  p->last_width = 0;
+@@ -1554,0 +1832 @@
++    return;
+@@ -1613,0 +1892,61 @@
++static int
++flush_for_seek_buf(struct BFILE_buf *p)
++{
++  size_t done = 0, total = p->pos;
++  while (done < total) {
++    size_t written = writeb(p->buf + done, total - done, p->bfile);
++    if (written == (size_t)-1 || written == 0 || written > total - done) {
++      if (written != (size_t)-1) errno = EIO;
++      if (done) memmove(p->buf, p->buf + done, total - done);
++      p->pos = total - done;
++      return -1;
++    }
++    done += written;
++  }
++  p->pos = 0;
++  return 0;
++}
++
++int
++seekb_buf(BFILE *bp, int64_t offset, int mode)
++{
++  struct BFILE_buf *p = (struct BFILE_buf *)bp;
++  if (p->read) {
++    size_t unread;
++    if (p->pos > p->cur) { errno = EINVAL; return -1; }
++    unread = p->cur - p->pos + (p->unget >= 0 ? 1 : 0);
++    if (mode == 1 && bfile_subtract(offset, unread, &offset) < 0) return -1;
++  } else {
++    /* Do not flush buffered data merely to discover an unseekable pipe. */
++    int capability = seekableb(p->bfile);
++    if (capability <= 0) { if (!capability) errno = ESPIPE; return -1; }
++    if (flush_for_seek_buf(p) < 0) return -1;
++  }
++  if (seekb(p->bfile, offset, mode) < 0) return -1;
++  p->unget = -1;
++  p->pos = p->cur = 0;
++  p->read = 0;
++  return 0;
++}
++
++int64_t
++tellb_buf(BFILE *bp)
++{
++  struct BFILE_buf *p = (struct BFILE_buf *)bp;
++  int64_t position;
++  if (!p->read && p->pos) {
++    int capability = seekableb(p->bfile);
++    if (capability <= 0) { if (!capability) errno = ESPIPE; return -1; }
++    /* An append-mode descriptor writes at EOF, not necessarily its current
++     * offset. Flush and observe the actual position instead of guessing. */
++    if (flush_for_seek_buf(p) < 0) return -1;
++  }
++  position = tellb(p->bfile);
++  if (position < 0) return -1;
++  if (p->read) {
++    if (p->pos > p->cur) { errno = EINVAL; return -1; }
++    return bfile_position(position, p->cur - p->pos + (p->unget >= 0 ? 1 : 0));
++  }
++  return position;
++}
++
+@@ -1614,0 +1954,7 @@
++int
++seekableb_buf(BFILE *bp)
++{
++  struct BFILE_buf *p = (struct BFILE_buf *)bp;
++  return seekableb(p->bfile);
++}
++
+@@ -1621,0 +1968,3 @@
++  p->mets.seekb = 0;
++  p->mets.seekableb = 0;
++  p->mets.tellb = 0;
+@@ -1630,0 +1980,12 @@
++  p->mets.seekb = seekb_buf;
++  p->mets.tellb = tellb_buf;
++  p->mets.seekableb = seekableb_buf;
++#if WANT_UTF8
++  /* The byte buffer must be below decoding. Above UTF8 its uint8_t cache
++   * counts decoded characters, so byte-position arithmetic is invalid. */
++  if (file->getb == getb_utf8) {
++    p->mets.seekb = 0;
++    p->mets.tellb = 0;
++    p->mets.seekableb = 0;
++  }
++#endif
+@@ -1740,0 +2102,3 @@
++  p->mets.seekb = 0;
++  p->mets.seekableb = 0;
++  p->mets.tellb = 0;
+@@ -1967,0 +2332,3 @@
++  p->mets.seekb = 0;
++  p->mets.seekableb = 0;
++  p->mets.tellb = 0;
+@@ -1996,0 +2364,3 @@
++  p->mets.seekb = 0;
++  p->mets.seekableb = 0;
++  p->mets.tellb = 0;
+@@ -2302,0 +2673,3 @@
++  p->mets.seekb = 0;
++  p->mets.seekableb = 0;
++  p->mets.tellb = 0;
+@@ -2338,0 +2712,3 @@
++  p->mets.seekb = 0;
++  p->mets.seekableb = 0;
++  p->mets.tellb = 0;
+--- src/runtime/eval.c.orig
++++ src/runtime/eval.c
+@@ -8755,0 +8756 @@
++from_t mhs_seekableb(int s) { return mhs_from_Int(s, 1, seekableb(mhs_to_Ptr(s, 0))); }
+@@ -8757,0 +8759,2 @@
++from_t mhs_seekb(int s) { return mhs_from_Int(s, 3, seekb(mhs_to_Ptr(s, 0), mhs_to_Int64(s, 1), mhs_to_Int(s, 2))); }
++from_t mhs_tellb(int s) { return mhs_from_Int64(s, 1, tellb(mhs_to_Ptr(s, 0))); }
+@@ -9146,0 +9150 @@
++  { "seekableb", 1, mhs_seekableb},
+@@ -9148,0 +9153,2 @@
++  { "seekb", 3, mhs_seekb},
++  { "tellb", 1, mhs_tellb},
+--- src/MicroHs/FFI.hs.orig
++++ src/MicroHs/FFI.hs
+@@ -275 +275 @@
+-  "cos", "exp", "flushb", "fopen", "free", "getb", "getenv", "isattyb", "filesizeb", "islinux", "ismacos", "iswindows", "log", "malloc",
++  "cos", "exp", "flushb", "fopen", "free", "getb", "getenv", "isattyb", "filesizeb", "seekb", "tellb", "seekableb", "islinux", "ismacos", "iswindows", "log", "malloc",
+--- lib/System/IO/Transducers.hs.orig
++++ lib/System/IO/Transducers.hs
+@@ -13 +13 @@
+-foreign import ccall add_buf        :: Int -> Ptr BFILE -> IO (Ptr BFILE)
++foreign import ccall add_buf        :: Ptr BFILE -> Int -> IO (Ptr BFILE)
+@@ -41,2 +41,2 @@
+-addBuffer LineBuffering h = addTransducer (add_buf (-defaultBufSize)) h
+-addBuffer (BlockBuffering mb) h = addTransducer (add_buf (fromMaybe defaultBufSize mb)) h
++addBuffer LineBuffering h = addTransducer (\p -> add_buf p (-defaultBufSize)) h
++addBuffer (BlockBuffering mb) h = addTransducer (\p -> add_buf p (fromMaybe defaultBufSize mb)) h

@@ -1,0 +1,213 @@
+--- a/libgcc/Makefile.in
++++ b/libgcc/Makefile.in
+@@ -31,6 +31,7 @@
+ exec_prefix = @exec_prefix@
+ libdir = @libdir@
+ shlib_slibdir = @slibdir@
++includedir= @includedir@
+ 
+ SHELL = @SHELL@
+ 
+@@ -53,7 +54,6 @@
+ thread_header = @thread_header@
+ 
+ host_noncanonical = @host_noncanonical@
+-real_host_noncanonical = @real_host_noncanonical@
+ target_noncanonical = @target_noncanonical@
+ 
+ # List of extra object files that should be compiled for this target machine.
+@@ -109,7 +109,7 @@
+ 	"prefix=$(prefix)" \
+ 	"exec_prefix=$(exec_prefix)" \
+ 	"libdir=$(libdir)" \
+-	"libsubdir=$(libsubdir)" \
++	"includedir=$(includedir)" \
+ 	"tooldir=$(tooldir)"
+ 
+ # Dependencies for "all" are set later in the file.
+@@ -199,8 +199,6 @@
+ STRIP = @STRIP@
+ STRIP_FOR_TARGET = $(STRIP)
+ 
+-# Directory in which the compiler finds libraries etc.
+-libsubdir = $(libdir)/gcc/$(real_host_noncanonical)/$(version)@accel_dir_suffix@
+ # Used to install the shared libgcc.
+ slibdir = @slibdir@
+ # Maybe used for DLLs on Windows targets.
+@@ -222,7 +220,6 @@
+ export NM_FOR_TARGET
+ export STRIP_FOR_TARGET
+ export RANLIB_FOR_TARGET
+-export libsubdir
+ export slibdir
+ export toolexecdir
+ export toolexeclibdir
+@@ -310,7 +307,7 @@
+ MULTIOSDIR := $(shell $(CC) $(CFLAGS) -print-multi-os-directory)
+ 
+ MULTIOSSUBDIR := $(shell if test "$(MULTIOSDIR)" != .; then echo /$(MULTIOSDIR); fi)
+-inst_libdir = $(libsubdir)$(MULTISUBDIR)
++inst_libdir = $(libdir)$(MULTISUBDIR)
+ inst_slibdir = $(slibdir)$(MULTIOSSUBDIR)
+ 
+ gcc_compile_bare = $(CC) $(INTERNAL_CFLAGS) $(CFLAGS-$(<F))
+@@ -1137,14 +1134,14 @@
+ # This is however useful for "install-no-fixincludes" case, when only the gcc
+ # internal headers are copied by gcc's install.
+ install-unwind_h:
+-	$(mkinstalldirs) $(DESTDIR)$(libsubdir)/include
+-	$(INSTALL_DATA) unwind.h $(DESTDIR)$(libsubdir)/include
++	$(mkinstalldirs) $(DESTDIR)$(includedir)
++	$(INSTALL_DATA) unwind.h $(DESTDIR)$(includedir)
+ 
+ all: install-unwind_h-forbuild
+ 
+ install-gcov_h:
+-	$(mkinstalldirs) $(DESTDIR)$(libsubdir)/include
+-	$(INSTALL_DATA) $(srcdir)/gcov.h $(DESTDIR)$(libsubdir)/include
++	$(mkinstalldirs) $(DESTDIR)$(includedir)
++	$(INSTALL_DATA) $(srcdir)/gcov.h $(DESTDIR)$(includedir)
+ 
+ # Documentation targets (empty).
+ .PHONY: info html dvi pdf install-info install-html install-pdf
+--- a/libgcc/config/t-slibgcc-vms
++++ b/libgcc/config/t-slibgcc-vms
+@@ -5,7 +5,7 @@
+ SHLIB_OBJS = @shlib_objs@
+ SHLIB_NAME = @shlib_base_name@.exe
+ SHLIB_MULTILIB =
+-SHLIB_INSTALL = $(INSTALL_DATA) $(SHLIB_NAME) $(DESTDIR)$(libsubdir)/$(SHLIB_NAME)
++SHLIB_INSTALL = $(INSTALL_DATA) $(SHLIB_NAME) $(DESTDIR)$(libdir)/$(SHLIB_NAME)
+ SHLIB_SYMVEC = \
+   grep -F -e "\$$BSS\$$" -e "\$$DATA\$$" -e " sdata " -e " data.rel " -e " data.rel.ro " -e " sbss " \
+         -e "\$$LINK\$$" -e "\$$READONLY\$$" | \
+--- a/libgcc/configure
++++ b/libgcc/configure
+@@ -604,8 +604,6 @@
+ set_have_cc_tls
+ vis_hide
+ solaris_ld_v2_maps
+-real_host_noncanonical
+-accel_dir_suffix
+ use_tm_clone_registry
+ force_explicit_eh_registry
+ CET_FLAGS
+@@ -2461,6 +2459,8 @@
+ { $as_echo "$as_me:${as_lineno-$LINENO}: result: $version_specific_libs" >&5
+ $as_echo "$version_specific_libs" >&6; }
+ 
++orig_libdir=$libdir
++
+ 
+ # Check whether --with-toolexeclibdir was given.
+ if test "${with_toolexeclibdir+set}" = set; then :
+@@ -2483,7 +2483,7 @@
+   withval=$with_slibdir; slibdir="$with_slibdir"
+ else
+   if test "${version_specific_libs}" = yes; then
+-  slibdir='$(libsubdir)'
++  slibdir='$(libdir)'
+ elif test -n "$with_cross_host" && test x"$with_cross_host" != x"no"; then
+   case ${with_toolexeclibdir} in
+     no)
+@@ -2494,7 +2494,7 @@
+       ;;
+   esac
+ else
+-  slibdir='$(libdir)'
++  slibdir=$orig_libdir
+ fi
+ fi
+ 
+@@ -2730,7 +2730,7 @@
+     # Need the gcc compiler version to know where to install libraries
+     # and header files if --enable-version-specific-runtime-libs option
+     # is selected.
+-    toolexecdir='$(libdir)/gcc/$(target_noncanonical)'
++    toolexecdir=$orig_libdir'/gcc/$(target_noncanonical)'
+     toolexeclibdir='$(toolexecdir)/$(gcc_version)$(MULTISUBDIR)'
+     ;;
+   no)
+@@ -2747,8 +2747,8 @@
+ 	  ;;
+       esac
+     else
+-      toolexecdir='$(libdir)/gcc-lib/$(target_noncanonical)'
+-      toolexeclibdir='$(libdir)'
++      toolexecdir=$orig_libdir'/gcc-lib/$(target_noncanonical)'
++      toolexeclibdir=$orig_libdir
+     fi
+     multi_os_directory=`$CC -print-multi-os-directory`
+     case $multi_os_directory in
+@@ -5291,8 +5291,9 @@
+   accel_dir_suffix=/accel/${target_noncanonical}
+   real_host_noncanonical=${enable_as_accelerator_for}
+ fi
+-
+-
++# Directory in which the compiler finds libraries etc.
++libdir=${orig_libdir}/gcc/${real_host_noncanonical}/'$(version)'${accel_dir_suffix}
++includedir=${libdir}/include
+ 
+ if test x"$enable_offload_targets" != x; then
+   extra_parts="${extra_parts} crtoffloadbegin.o crtoffloadend.o"
+--- a/libgcc/configure.ac
++++ b/libgcc/configure.ac
+@@ -109,13 +109,15 @@
+ [version_specific_libs=no])
+ AC_MSG_RESULT($version_specific_libs)
+ 
++orig_libdir=$libdir
++
+ GCC_WITH_TOOLEXECLIBDIR
+ 
+ AC_ARG_WITH(slibdir,
+ [  --with-slibdir=DIR      shared libraries in DIR [LIBDIR]],
+ slibdir="$with_slibdir",
+ [if test "${version_specific_libs}" = yes; then
+-  slibdir='$(libsubdir)'
++  slibdir='$(libdir)'
+ elif test -n "$with_cross_host" && test x"$with_cross_host" != x"no"; then
+   case ${with_toolexeclibdir} in
+     no)
+@@ -126,7 +128,7 @@
+       ;;
+   esac
+ else
+-  slibdir='$(libdir)'
++  slibdir=$orig_libdir
+ fi])
+ AC_SUBST(slibdir)
+ 
+@@ -177,7 +179,7 @@
+     # Need the gcc compiler version to know where to install libraries
+     # and header files if --enable-version-specific-runtime-libs option
+     # is selected.
+-    toolexecdir='$(libdir)/gcc/$(target_noncanonical)'
++    toolexecdir=$orig_libdir'/gcc/$(target_noncanonical)'
+     toolexeclibdir='$(toolexecdir)/$(gcc_version)$(MULTISUBDIR)'
+     ;;
+   no)
+@@ -194,8 +196,8 @@
+ 	  ;;
+       esac
+     else
+-      toolexecdir='$(libdir)/gcc-lib/$(target_noncanonical)'
+-      toolexeclibdir='$(libdir)'
++      toolexecdir=$orig_libdir'/gcc-lib/$(target_noncanonical)'
++      toolexeclibdir=$orig_libdir
+     fi
+     multi_os_directory=`$CC -print-multi-os-directory`
+     case $multi_os_directory in
+@@ -477,8 +479,9 @@
+   accel_dir_suffix=/accel/${target_noncanonical}
+   real_host_noncanonical=${enable_as_accelerator_for}
+ fi
+-AC_SUBST(accel_dir_suffix)
+-AC_SUBST(real_host_noncanonical)
++# Directory in which the compiler finds libraries etc.
++libdir=${orig_libdir}/gcc/${real_host_noncanonical}/'$(version)'${accel_dir_suffix}
++includedir=${libdir}/include
+ 
+ if test x"$enable_offload_targets" != x; then
+   extra_parts="${extra_parts} crtoffloadbegin.o crtoffloadend.o"

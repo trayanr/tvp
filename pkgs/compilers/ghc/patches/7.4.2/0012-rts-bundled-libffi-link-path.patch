@@ -1,0 +1,23 @@
+GHC7.4.2: declare the bundled RTS dependency's GNU link-time search path.
+
+Shared RTS libraries correctly need the bundled libffi.so.5, but the
+selected GNU linker does not infer its link-time search directory from
+the installed RUNPATH when using the declared libc sysroot. Carry that
+directory in the owning RTS package metadata, for both build-tree and
+installed consumers. Preserve the static RTS archive's embedded libffi
+objects; adding an unconditional -lffi would require an uninstalled
+libffi.a for static consumers.
+
+manual-package-config.mk joins adjacent quoted strings through its
+original s/""//g normalization. Keep the path a single ld-options token.
+
+--- a/rts/package.conf.in
++++ b/rts/package.conf.in
+@@ -61,0 +62,7 @@
++#if defined(linux_HOST_OS)
++#ifdef INSTALLING
++           "-Wl,-rpath-link,"LIB_DIR,
++#else
++           "-Wl,-rpath-link,"TOP"/rts/dist/build",
++#endif
++#endif

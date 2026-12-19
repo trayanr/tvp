@@ -122,7 +122,18 @@ let
     inherit pname versionTable;
 
     source = tvp.lib.sources.archive {
-      url = version: "https://mirrors.kernel.org/gnu/gcc/gcc-${version}/gcc-${version}.tar.xz";
+      url = version: "https://ftp.gnu.org/gnu/gcc/gcc-${version}/gcc-${version}.tar.xz";
+      fetch =
+        { version, sha256 }:
+        tvp.lib.sources.fetchMirrors {
+          certificates = tvp.packages.ca-certificates;
+          urls = [
+            "https://ftp.gnu.org/gnu/gcc/gcc-${version}/gcc-${version}.tar.xz"
+            "https://gcc.gnu.org/pub/gcc/releases/gcc-${version}/gcc-${version}.tar.xz"
+            "https://mirrors.kernel.org/gnu/gcc/gcc-${version}/gcc-${version}.tar.xz"
+          ];
+          inherit sha256;
+        };
       discovery = {
         type = "directory-index";
         url = "https://gcc.gnu.org/pub/gcc/releases/";

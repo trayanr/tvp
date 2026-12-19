@@ -1,0 +1,116 @@
+--- a/tools/llvm-config/CMakeLists.txt
++++ b/tools/llvm-config/CMakeLists.txt
+@@ -11,11 +11,22 @@
+ # Compute the substitution values for various items.
+ get_property(SUPPORT_SYSTEM_LIBS TARGET LLVMSupport PROPERTY LLVM_SYSTEM_LIBS)
+ get_property(WINDOWSMANIFEST_SYSTEM_LIBS TARGET LLVMWindowsManifest PROPERTY LLVM_SYSTEM_LIBS)
+-foreach(l ${SUPPORT_SYSTEM_LIBS} ${WINDOWSMANIFEST_SYSTEM_LIBS})
++set(TVP_LLVM_SDK_SYSTEM_LIBS ${SUPPORT_SYSTEM_LIBS} ${WINDOWSMANIFEST_SYSTEM_LIBS})
++if(LLVM_ENABLE_FFI)
++  list(APPEND TVP_LLVM_SDK_SYSTEM_LIBS "${FFI_LIBRARY_PATH}")
++endif()
++if(HAVE_LIBEDIT)
++  list(APPEND TVP_LLVM_SDK_SYSTEM_LIBS "${TVP_LLVM_LIBEDIT_LIBRARY}")
++endif()
++if(LLVM_USE_OPROFILE)
++  list(APPEND TVP_LLVM_SDK_SYSTEM_LIBS "${TVP_LLVM_OPROFILE_LIBRARY}")
++endif()
++list(REMOVE_DUPLICATES TVP_LLVM_SDK_SYSTEM_LIBS)
++foreach(l ${TVP_LLVM_SDK_SYSTEM_LIBS})
+   if(MSVC)
+     set(SYSTEM_LIBS ${SYSTEM_LIBS} "${l}.lib")
+   else()
+-    if (l MATCHES "^-")
++    if (l MATCHES "^-" OR IS_ABSOLUTE "${l}")
+       # If it's an option, pass it without changes.
+       set(SYSTEM_LIBS ${SYSTEM_LIBS} "${l}")
+     else()
+@@ -29,8 +40,11 @@
+ # Fetch target specific compile options, e.g. RTTI option
+ get_property(COMPILE_FLAGS TARGET llvm-config PROPERTY COMPILE_FLAGS)
+ 
++# Preserve the actual expensive-check C++ ABI for installed SDK consumers.
++set(LLVM_DEFINITIONS "${LLVM_DEFINITIONS} ${TVP_LLVM_EXPORTED_FLAGS}")
++
+ # Use configure_file to create BuildVariables.inc.
+-set(LLVM_SRC_ROOT ${LLVM_MAIN_SRC_DIR})
++set(LLVM_SRC_ROOT "${CMAKE_INSTALL_PREFIX}/share/llvm/source")
+ set(LLVM_OBJ_ROOT ${LLVM_BINARY_DIR})
+ set(LLVM_CPPFLAGS "${CMAKE_CPP_FLAGS} ${CMAKE_CPP_FLAGS_${uppercase_CMAKE_BUILD_TYPE}} ${LLVM_DEFINITIONS}")
+ set(LLVM_CFLAGS "${CMAKE_C_FLAGS} ${CMAKE_C_FLAGS_${uppercase_CMAKE_BUILD_TYPE}} ${LLVM_DEFINITIONS}")
+--- a/cmake/modules/LLVMConfig.cmake.in
++++ b/cmake/modules/LLVMConfig.cmake.in
+@@ -72,7 +72,7 @@
+ set(LLVM_INCLUDE_DIR "@LLVM_CONFIG_INCLUDE_DIRS@")
+ set(LLVM_LIBRARY_DIR "@LLVM_CONFIG_LIBRARY_DIRS@")
+ 
+-set(LLVM_DEFINITIONS "@LLVM_DEFINITIONS@")
++set(LLVM_DEFINITIONS "@LLVM_DEFINITIONS@" @TVP_LLVM_EXPORTED_DEFINITIONS@)
+ set(LLVM_CMAKE_DIR "@LLVM_CONFIG_CMAKE_DIR@")
+ set(LLVM_BINARY_DIR "@LLVM_CONFIG_BINARY_DIR@")
+ set(LLVM_TOOLS_BINARY_DIR "@LLVM_CONFIG_TOOLS_BINARY_DIR@")
+--- a/lib/Support/CMakeLists.txt
++++ b/lib/Support/CMakeLists.txt
+@@ -1,7 +1,7 @@
+ set(system_libs)
+ if ( LLVM_ENABLE_ZLIB AND HAVE_LIBZ )
+-  set(system_libs ${system_libs} ${ZLIB_LIBRARIES})
++  set(system_libs ${system_libs} "${TVP_LLVM_ZLIB_LIBRARY}")
+ endif()
+ if( MSVC OR MINGW )
+   # libuuid required for FOLDERID_Profile usage in lib/Support/Windows/Path.inc.
+   # advapi32 required for CryptAcquireContextW in lib/Support/Windows/Path.inc.
+@@ -23,7 +23,12 @@
+   endif()
+   if(LLVM_ENABLE_TERMINFO)
+     if(HAVE_TERMINFO)
+-      set(system_libs ${system_libs} ${TERMINFO_LIBS})
++      find_library(TVP_LLVM_TERMINFO_LIBRARY NAMES ${TERMINFO_LIBS}
++        PATHS "${TVP_LLVM_TERMINFO_LIBDIR}" NO_DEFAULT_PATH)
++      if(NOT TVP_LLVM_TERMINFO_LIBRARY)
++        message(FATAL_ERROR "Declared terminfo provider did not supply the configured library")
++      endif()
++      set(system_libs ${system_libs} "${TVP_LLVM_TERMINFO_LIBRARY}")
+     endif()
+   endif()
+   if( LLVM_ENABLE_THREADS AND HAVE_LIBATOMIC )
+--- a/lib/WindowsManifest/CMakeLists.txt
++++ b/lib/WindowsManifest/CMakeLists.txt
+@@ -1,7 +1,7 @@
+ set(system_libs)
+ if( CMAKE_HOST_UNIX )
+   if( LLVM_LIBXML2_ENABLED )
+-    set(system_libs ${system_libs} ${LIBXML2_LIBS})
++    set(system_libs ${system_libs} "${LIBXML2_LIBRARY}")
+   endif()
+ endif()
+ 
+--- a/lib/LineEditor/CMakeLists.txt
++++ b/lib/LineEditor/CMakeLists.txt
+@@ -1,5 +1,5 @@
+ if(HAVE_LIBEDIT)
+-  set(link_libs edit)
++  set(link_libs "${TVP_LLVM_LIBEDIT_LIBRARY}")
+ endif()
+ 
+ add_llvm_library(LLVMLineEditor
+--- a/lib/ExecutionEngine/OProfileJIT/CMakeLists.txt
++++ b/lib/ExecutionEngine/OProfileJIT/CMakeLists.txt
+@@ -4,4 +4,6 @@
+ add_llvm_library(LLVMOProfileJIT
+   OProfileJITEventListener.cpp
+   OProfileWrapper.cpp
++
++  LINK_LIBS "${TVP_LLVM_OPROFILE_LIBRARY}"
+   )
+--- a/tools/llvm-exegesis/lib/CMakeLists.txt
++++ b/tools/llvm-exegesis/lib/CMakeLists.txt
+@@ -43,7 +43,7 @@
+   )
+ 
+ if(LLVM_ENABLE_LIBPFM AND HAVE_LIBPFM)
+-  list(APPEND libs pfm)
++  list(APPEND libs "${TVP_LLVM_LIBPFM_LIBRARY}")
+ endif()
+ 
+ target_link_libraries(LLVMExegesis ${libs})

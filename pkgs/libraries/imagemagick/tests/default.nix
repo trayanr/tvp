@@ -280,7 +280,17 @@ context.mkSuite {
       tools = [ package.specification.perl ];
       script = ''
         export PERL5LIB="${package}/${perlModuleDirectory}"
-        perl -MImage::Magick -e '
+        perl -MImage::Magick -e '${
+          lib.optionalString
+            (lib.elem package.version [
+              "7.1.2.13"
+              "7.1.2.14"
+              "7.1.2.15"
+            ])
+            ''
+              die "default quantum loader was replaced" unless Image::Magick->isa("Image::Magick::Q${toString buildFeatures.quantumDepth}${lib.optionalString buildFeatures.hdri "HDRI"}");
+            ''
+        }
           my $image = Image::Magick->new(size => "3x2");
           my $error = $image->Read("xc:red");
           die $error if $error;

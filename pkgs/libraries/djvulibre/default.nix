@@ -19,6 +19,18 @@ let
       url =
         version:
         "https://downloads.sourceforge.net/project/djvu/DjVuLibre/${version}/djvulibre-${version}.tar.gz";
+      discovery = {
+        type = "directory-index";
+        url = "https://djvu.sourceforge.net/";
+        pattern = ''href="[^"]*djvulibre-[0-9][0-9.]*[.]tar[.]gz"'';
+        normalise =
+          raw:
+          let
+            match = builtins.match ''href="[^"]*djvulibre-([0-9]+([.][0-9]+)+)[.]tar[.]gz"'' raw;
+          in
+          if match == null then null else builtins.head match;
+        scope = "Current stable source release linked by the official homepage; historical releases are not enumerated.";
+      };
     };
     tests = import ./tests;
   };

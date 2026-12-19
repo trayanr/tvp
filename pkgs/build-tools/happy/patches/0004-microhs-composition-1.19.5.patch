@@ -1,0 +1,46 @@
+--- src/ProduceGLRCode.lhs
++++ src/ProduceGLRCode.lhs
+@@ -147,2 +147,2 @@
+->    = str ("{-# OPTIONS " ++ opts ++ " #-}")    .nl
+->    . str (unlines $ maybe [] fst header_parts) .nl
++>    = str ("{-# OPTIONS " ++ opts ++ " #-}")    . nl
++>    . str (unlines $ maybe [] fst header_parts) . nl
+@@ -150,2 +150,2 @@
+->    . str (comment "data")                      .nl .nl
+->    . str ("module " ++ data_mod ++ " where")   .nl
++>    . str (comment "data")                      . nl . nl
++>    . str ("module " ++ data_mod ++ " where")   . nl
+@@ -154 +154 @@
+->     . maybestr (fmap (unlines.snd) header_parts) .nl
++>     . maybestr (fmap (unlines . snd) header_parts) . nl
+@@ -156 +156 @@
+->     . str base_defs .nl
++>     . str base_defs . nl
+@@ -173,2 +173,2 @@
+->       .nl
+->       .nl
++>       . nl
++>       . nl
+@@ -180 +180 @@
+->     . mkGSymbols g     .nl
++>     . mkGSymbols g     . nl
+@@ -182 +182 @@
+->     . sem_def          .nl
++>     . sem_def          . nl
+@@ -184 +184 @@
+->     . mkSemObjects  options (monad_sub g) sem_info      .nl
++>     . mkSemObjects  options (monad_sub g) sem_info      . nl
+@@ -186 +186 @@
+->     . mkDecodeUtils options (monad_sub g) sem_info      .nl
++>     . mkDecodeUtils options (monad_sub g) sem_info      . nl
+@@ -188 +188 @@
+->     . user_def_token_code (token_type g)                .nl
++>     . user_def_token_code (token_type g)                . nl
+@@ -336 +336 @@
+->  = interleave "\n" (map str $ filter (not.null) mkLines)
++>  = interleave "\n" (map str $ filter (not . null) mkLines)
+--- src/Lexer.lhs
++++ src/Lexer.lhs
+@@ -143 +143 @@
+->                               takeWhile (not.isSpace) s) s
++>                               takeWhile (not . isSpace) s) s

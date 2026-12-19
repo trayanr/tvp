@@ -1,0 +1,21 @@
+--- lib/Mhs/MutArr.hs
++++ lib/Mhs/MutArr.hs
+@@ -4 +4 @@
+-import Primitives(Int, IO, IOArray, primArrAlloc, primArrSize, primArrRead, primArrWrite, primArrCopy, primArrTrunc)
++import Primitives(Int, IO, IOArray, primArrAlloc, primArrSize, primArrRead, primArrWrite, primArrCopy, primArrTrunc, primArrEQ)
+@@ -9,0 +10,3 @@
++
++instance Eq (IOArray a) where
++  (==) = primArrEQ
+@@ -31,0 +35 @@
++  deriving (Eq)
+--- lib/Mhs/MutUArr.hs
++++ lib/Mhs/MutUArr.hs
+@@ -22,0 +23 @@
++import Mhs.Builtin
+@@ -24,0 +26 @@
++  deriving (Eq)
+@@ -39,0 +42,3 @@
++instance Eq (MutIOUArr a) where
++  MutIOUArr a == MutIOUArr b = sameByteString a b
++

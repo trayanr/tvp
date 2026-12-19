@@ -1,0 +1,15 @@
+GHC7.4.2: bind the LLVM backend to the declared compatible provider.
+
+LLVM3.0 is qualified for this source era. Do not select unrelated opt/llc
+from an ambient PATH; retain the upstream explicit -pgmlo/-pgmlc overrides.
+
+--- a/compiler/main/SysTools.lhs
++++ b/compiler/main/SysTools.lhs
+@@ -252,3 +252,4 @@
+-        -- We just assume on command line
+-        ; let lc_prog = "llc"
+-              lo_prog = "opt"
++        -- Bind the compatible LLVM source-era provider; -pgmlc/-pgmlo
++        -- remain available as explicit command-line overrides.
++        ; let lc_prog = "@TVP_LLVM_LLC@"
++              lo_prog = "@TVP_LLVM_OPT@"

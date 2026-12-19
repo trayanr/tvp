@@ -1,0 +1,45 @@
+--- src/Text/PrettyPrint/HughesPJ.hs
++++ src/Text/PrettyPrint/HughesPJ.hs
+@@ -89 +89 @@
+-#if __GLASGOW_HASKELL__ >= 803
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 803
+@@ -92 +92 @@
+-#if __GLASGOW_HASKELL__ >= 800
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 800
+@@ -98,0 +99 @@
++#ifdef __GLASGOW_HASKELL__
+@@ -99,0 +101 @@
++#endif
+@@ -133 +135 @@
+-#if __GLASGOW_HASKELL__ >= 800
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 800
+--- src/Text/PrettyPrint/Annotated/HughesPJ.hs
++++ src/Text/PrettyPrint/Annotated/HughesPJ.hs
+@@ -87 +87 @@
+-#if __GLASGOW_HASKELL__ >= 803
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 803
+@@ -90 +90 @@
+-#if __GLASGOW_HASKELL__ >= 800
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 800
+@@ -96,0 +97 @@
++#ifdef __GLASGOW_HASKELL__
+@@ -97,0 +99 @@
++#endif
+@@ -261 +263,3 @@
+-#if __GLASGOW_HASKELL__ >= 701
++#if defined(__MHS__)
++                 deriving (Show, Eq)
++#elif __GLASGOW_HASKELL__ >= 701
+@@ -266 +270 @@
+-#if __GLASGOW_HASKELL__ >= 800
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 800
+@@ -931 +935,3 @@
+-#if __GLASGOW_HASKELL__ >= 701
++#if defined(__MHS__)
++  deriving (Show, Eq)
++#elif __GLASGOW_HASKELL__ >= 701
+@@ -952 +958,3 @@
+-#if __GLASGOW_HASKELL__ >= 701
++#if defined(__MHS__)
++          deriving (Show, Eq)
++#elif __GLASGOW_HASKELL__ >= 701

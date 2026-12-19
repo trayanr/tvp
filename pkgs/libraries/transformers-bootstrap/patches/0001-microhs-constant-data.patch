@@ -1,0 +1,23 @@
+--- Data/Functor/Constant.hs.orig
++++ Data/Functor/Constant.hs
+@@ -2 +2,4 @@
+-#if __GLASGOW_HASKELL__ >= 800
++#if defined(__MHS__)
++{-# LANGUAGE PolyKinds, StandaloneKindSignatures #-}
++#endif
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 800
+@@ -32,0 +36,3 @@
++#if defined(__MHS__)
++import Data.Kind (Type)
++#endif
+@@ -54 +60 @@
+-#if __GLASGOW_HASKELL__ >= 800
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 800
+@@ -61,0 +68,4 @@
++#if defined(__MHS__)
++-- Match the polymorphic phantom kind used by the upstream GHC profile.
++type Constant :: forall k. Type -> k -> Type
++#endif
+@@ -64 +74 @@
+-#if __GLASGOW_HASKELL__ >= 800
++#if defined(__MHS__) || __GLASGOW_HASKELL__ >= 800

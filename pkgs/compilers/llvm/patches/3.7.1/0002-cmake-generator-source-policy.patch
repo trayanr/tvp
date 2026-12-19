@@ -1,0 +1,33 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -14,8 +14,6 @@
+ if (POLICY CMP0051)
+-  # CMake 3.1 and higher include generator expressions of the form
+-  # $<TARGETLIB:obj> in the SOURCES property.  These need to be
+-  # stripped everywhere that access the SOURCES property, so we just
+-  # defer to the OLD behavior of not including generator expressions
+-  # in the output for now.
+-  cmake_policy(SET CMP0051 OLD)
++  # Preserve object-library dependencies in target SOURCES. AddLLVM filters
++  # their generator expressions only in local source-property inspections;
++  # modern CMake has removed the previous CMP0051 OLD behavior.
++  cmake_policy(SET CMP0051 NEW)
+ endif()
+--- a/cmake/modules/AddLLVM.cmake
++++ b/cmake/modules/AddLLVM.cmake
+@@ -3,6 +3,7 @@
+ 
+ function(llvm_update_compile_flags name)
+   get_property(sources TARGET ${name} PROPERTY SOURCES)
++  string(REGEX REPLACE "\\$<TARGET_OBJECTS:[^>]*>" "" sources "${sources}")
+   if("${sources}" MATCHES "\\.c(;|$)")
+     set(update_src_props ON)
+   endif()
+@@ -111,6 +112,7 @@
+   set_target_properties(${target_name}_exports PROPERTIES FOLDER "Misc")
+ 
+   get_property(srcs TARGET ${target_name} PROPERTY SOURCES)
++  string(REGEX REPLACE "\\$<TARGET_OBJECTS:[^>]*>" "" srcs "${srcs}")
+   foreach(src ${srcs})
+     get_filename_component(extension ${src} EXT)
+     if(extension STREQUAL ".cpp")

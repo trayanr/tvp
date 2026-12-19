@@ -1,0 +1,9 @@
+--- Data/Array/Base.hs
++++ Data/Array/Base.hs
+@@ -285 +285,5 @@
+-  unsafeAt (UArray _ _ a) i = error "XXX unimplemented" -- unsafeReadUArr a q .&. 1
++  unsafeAt (UArray _ _ a) i =
++    let (q, r) = quotRem i _wordSize
++        cast :: UArr Bool -> UArr Word
++        cast = coerce
++    in (unsafeReadUArr (cast a) q .&. (1 `unsafeShiftL` r)) /= 0

@@ -1,0 +1,90 @@
+--- a/tools/llvm-config/CMakeLists.txt
++++ b/tools/llvm-config/CMakeLists.txt
+@@ -10,8 +10,23 @@
+ 
+ # Compute the substitution values for various items.
+ get_property(LLVM_SYSTEM_LIBS_LIST TARGET LLVMSupport PROPERTY LLVM_SYSTEM_LIBS)
++# Interpreter/LineEditor/JIT-event providers also belong to the component SDK.
++if(LLVM_ENABLE_FFI)
++  list(APPEND LLVM_SYSTEM_LIBS_LIST "${FFI_LIBRARY_PATH}")
++endif()
++if(HAVE_LIBEDIT)
++  list(APPEND LLVM_SYSTEM_LIBS_LIST "${TVP_LLVM_LIBEDIT_LIBRARY}")
++endif()
++if(LLVM_USE_OPROFILE)
++  list(APPEND LLVM_SYSTEM_LIBS_LIST "${TVP_LLVM_OPROFILE_LIBRARY}")
++endif()
++list(REMOVE_DUPLICATES LLVM_SYSTEM_LIBS_LIST)
+ foreach(l ${LLVM_SYSTEM_LIBS_LIST})
+-  set(SYSTEM_LIBS ${SYSTEM_LIBS} "-l${l}")
++  if(IS_ABSOLUTE "${l}")
++    set(SYSTEM_LIBS ${SYSTEM_LIBS} "${l}")
++  else()
++    set(SYSTEM_LIBS ${SYSTEM_LIBS} "-l${l}")
++  endif()
+ endforeach()
+ string(REPLACE ";" " " SYSTEM_LIBS "${SYSTEM_LIBS}")
+ 
+@@ -19,7 +34,7 @@
+ get_property(COMPILE_FLAGS TARGET llvm-config PROPERTY COMPILE_FLAGS)
+ 
+ # Use configure_file to create BuildVariables.inc.
+-set(LLVM_SRC_ROOT ${LLVM_MAIN_SRC_DIR})
++set(LLVM_SRC_ROOT "${CMAKE_INSTALL_PREFIX}/share/llvm/source")
+ set(LLVM_OBJ_ROOT ${LLVM_BINARY_DIR})
+ set(LLVM_CPPFLAGS "${CMAKE_CPP_FLAGS} ${CMAKE_CPP_FLAGS_${uppercase_CMAKE_BUILD_TYPE}} ${LLVM_DEFINITIONS}")
+ set(LLVM_CFLAGS "${CMAKE_C_FLAGS} ${CMAKE_C_FLAGS_${uppercase_CMAKE_BUILD_TYPE}} ${LLVM_DEFINITIONS}")
+--- a/cmake/modules/LLVMConfig.cmake.in
++++ b/cmake/modules/LLVMConfig.cmake.in
+@@ -46,7 +46,7 @@
+ 
+ set(LLVM_INCLUDE_DIRS "@LLVM_CONFIG_INCLUDE_DIRS@")
+ set(LLVM_LIBRARY_DIRS "@LLVM_CONFIG_LIBRARY_DIRS@")
+-set(LLVM_DEFINITIONS "-D__STDC_LIMIT_MACROS" "-D__STDC_CONSTANT_MACROS")
++set(LLVM_DEFINITIONS "-D__STDC_LIMIT_MACROS" "-D__STDC_CONSTANT_MACROS" @TVP_LLVM_EXPORTED_DEFINITIONS@)
+ set(LLVM_CMAKE_DIR "@LLVM_CONFIG_CMAKE_DIR@")
+ set(LLVM_TOOLS_BINARY_DIR "@LLVM_CONFIG_TOOLS_BINARY_DIR@")
+ 
+--- a/lib/Support/CMakeLists.txt
++++ b/lib/Support/CMakeLists.txt
+@@ -11,7 +11,12 @@
+     endif()
+     if(LLVM_ENABLE_TERMINFO)
+       if(HAVE_TERMINFO)
+-        set(system_libs ${system_libs} ${TERMINFO_LIBS})
++        find_library(TVP_LLVM_TERMINFO_LIBRARY NAMES ${TERMINFO_LIBS}
++          PATHS "${TVP_LLVM_TERMINFO_LIBDIR}" NO_DEFAULT_PATH)
++        if(NOT TVP_LLVM_TERMINFO_LIBRARY)
++          message(FATAL_ERROR "Declared terminfo provider did not supply the configured library")
++        endif()
++        set(system_libs ${system_libs} "${TVP_LLVM_TERMINFO_LIBRARY}")
+       endif()
+     endif()
+     if( LLVM_ENABLE_THREADS AND HAVE_LIBATOMIC )
+@@ -21,7 +26,7 @@
+       set(system_libs ${system_libs} pthread)
+     endif()
+     if ( LLVM_ENABLE_ZLIB AND HAVE_LIBZ )
+-      set(system_libs ${system_libs} z)
++      set(system_libs ${system_libs} "${TVP_LLVM_ZLIB_LIBRARY}")
+     endif()
+     set(system_libs ${system_libs} m)
+   endif( MINGW )
+--- a/lib/LineEditor/CMakeLists.txt
++++ b/lib/LineEditor/CMakeLists.txt
+@@ -1,5 +1,5 @@
+ if(HAVE_LIBEDIT)
+-  set(link_libs edit)
++  set(link_libs "${TVP_LLVM_LIBEDIT_LIBRARY}")
+ endif()
+ 
+ add_llvm_library(LLVMLineEditor
+--- a/lib/ExecutionEngine/OProfileJIT/CMakeLists.txt
++++ b/lib/ExecutionEngine/OProfileJIT/CMakeLists.txt
+@@ -4,4 +4,6 @@
+ add_llvm_library(LLVMOProfileJIT
+   OProfileJITEventListener.cpp
+   OProfileWrapper.cpp
++
++  LINK_LIBS "${TVP_LLVM_OPROFILE_LIBRARY}"
+   )

@@ -1,0 +1,25 @@
+Happy1.18.6: retain all developer and GLR debug interfaces on native GHC6.12.3.
+
+The active DEBUG code still lacks the later upstream LR-item Show instances,
+imports unused System.IOExts, and GLR debug refers to old Pretty without
+hPutStr/stderr imports. Bind those real supplied interfaces. Ordinary debug
+aliases and optimized GLR primitive imports are already fixed in this release
+and remain unchanged.
+
+--- a/src/Grammar.lhs
++++ b/src/Grammar.lhs
+@@ -37 +36,0 @@
+-> import System.IOExts
+--- a/src/LALR.lhs
++++ b/src/LALR.lhs
+@@ -35 +35 @@
+->       deriving (Eq,Ord)
++>       deriving (Eq,Ord,Show)
+@@ -37,0 +38 @@
++>       deriving Show
+--- a/templates/GLR_Lib.hs
++++ b/templates/GLR_Lib.hs
+@@ -56 +56,2 @@
+-import Pretty
++import System.IO (hPutStr, stderr)
++import Text.PrettyPrint

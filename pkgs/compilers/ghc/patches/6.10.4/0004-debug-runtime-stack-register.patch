@@ -1,0 +1,17 @@
+GHC6.10.4: keep the x86_64 stack-register ABI in the debug C bridge.
+
+StgCRun.c includes Stg.h with real global registers, reserving rbp for Sp.
+The ordinary GhcRtsCcOpts supplies -fomit-frame-pointer, but the debug-way
+assignment replaces it with -g -O0. Modern GCC then needs rbp for a C frame
+pointer and rejects the bridge. Restore the required flag for this one
+x86_64 source file. Keep debug information, -O0, all RTS ways and other C
+files' frame-pointer policy unchanged.
+
+--- a/rts/Makefile
++++ b/rts/Makefile
+@@ -225,0 +226,5 @@
++ifeq "$(HostArch_CPP)" "x86_64"
++# StgCRun reserves rbp for Sp even when debug ways select -g -O0.
++StgCRun_CC_OPTS += -fomit-frame-pointer
++endif
++

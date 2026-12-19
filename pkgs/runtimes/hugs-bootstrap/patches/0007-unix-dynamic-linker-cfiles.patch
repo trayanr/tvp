@@ -1,0 +1,7 @@
+--- packages/unix/System/Posix/DynamicLinker/Prim.hsc.orig
++++ packages/unix/System/Posix/DynamicLinker/Prim.hsc
+@@ -35,0 +36,4 @@
++#ifdef __HUGS__
++{-# CFILES cbits/HsUnix.c #-}
++#endif
++

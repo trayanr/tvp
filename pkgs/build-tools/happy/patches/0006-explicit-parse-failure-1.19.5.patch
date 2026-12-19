@@ -1,0 +1,21 @@
+--- src/ParseMonad.hs
++++ src/ParseMonad.hs
+@@ -13,0 +14,3 @@
++failP :: String -> P a
++failP msg = ReaderT (\_ -> Left msg)
++
+--- src/AttrGrammarParser.ly
++++ src/AttrGrammarParser.ly
+@@ -67 +67 @@
+-> happyError = fail ("Parse error\n")
++> happyError = failP ("Parse error\n")
+--- src/Parser.ly
++++ src/Parser.ly
+@@ -145 +145 @@
+-> happyError = lineP >>= \l -> fail (show l ++ ": Parse error\n")
++> happyError = lineP >>= \l -> failP (show l ++ ": Parse error\n")
+--- src/Lexer.lhs
++++ src/Lexer.lhs
+@@ -240 +240 @@
+-> lexError err = runP (lineP >>= \l -> fail (show l ++ ": " ++ err ++ "\n"))
++> lexError err = runP (lineP >>= \l -> failP (show l ++ ": " ++ err ++ "\n"))

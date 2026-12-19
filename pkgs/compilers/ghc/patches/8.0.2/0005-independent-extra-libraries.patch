@@ -1,0 +1,28 @@
+GHC8.0.2: select compatible standalone libraries independently of DPH.
+
+The release manifest tags random1.1, primitive0.6.1.0 and vector0.11.0.0 as
+"dph", although they are independent libraries. ghc.mk excludes every such
+entry when BUILD_DPH=NO or the compiler is profiled. Their pinned release
+sources support this compiler and are declared installed interfaces in TVP.
+
+Use the existing "extra" tag so BUILD_EXTRA_PKGS selects these three through
+upstream's ordinary stage2 configuration/dependency/install sequence for all
+host profiles. Keep libraries/dph tagged "dph" and disabled: its source ABI
+constraint remains separately tracked. No dependency bounds are relaxed.
+CI526's completed installation contains parallel/STM but none of these three;
+the retained32-package inventory and actual installed consumers are the gates.
+
+--- a/packages
++++ b/packages
+@@ -63,8 +63,8 @@
+ nofib                        nofib       -                               -
+ libraries/parallel           extra       -                               ssh://git@github.com/haskell/parallel.git
+ libraries/stm                extra       -                               -
+-libraries/random             dph         -                               https://github.com/haskell/random.git
+-libraries/primitive          dph         -                               https://github.com/haskell/primitive.git
+-libraries/vector             dph         -                               https://github.com/haskell/vector.git
++libraries/random             extra         -                               https://github.com/haskell/random.git
++libraries/primitive          extra         -                               https://github.com/haskell/primitive.git
++libraries/vector             extra         -                               https://github.com/haskell/vector.git
+ libraries/dph                dph         -                               -
+ .                            -           ghc.git                         -

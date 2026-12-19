@@ -310,6 +310,9 @@ rec {
           }
           // lib.optionalAttrs (sourceDescriptor && selectedSource.discovery != null) {
             upstream = selectedSource.discovery;
+          }
+          // lib.optionalAttrs (sourceDescriptor && (selectedSource.discoveryException or null) != null) {
+            upstreamDiscoveryException = selectedSource.discoveryException;
           };
 
         builder = import recipe.builder;

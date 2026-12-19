@@ -1,0 +1,25 @@
+GHC 6.12.3: keep event descriptors consistent with the wire payload and emit
+the beginning of a non-threaded collection as well as its end.
+
+The EventThreadID correction is the upstream fix by Simon Marlow:
+https://github.com/ghc/ghc/commit/1106d27996b3961b7666d289a50290b1fcc15947
+"Switch EventThreadID back to 32 bits." (2009-11-12). postThreadID already
+writes 32 bits; the 64-bit typedef incorrectly advertises larger event payloads.
+
+The scheduler correction moves the existing EVENT_GC_START emission outside
+THREADED_RTS, matching the unconditional EVENT_GC_END and GarbageCollect calls.
+It preserves both collectors and does not change the tracing enablement policy.
+Installed checks request scheduler events explicitly with +RTS -ls and retain
+their full framing, capability, scheduling and GC-start/end assertions.
+
+--- a/includes/rts/EventLogFormat.h
++++ b/includes/rts/EventLogFormat.h
+@@ -145 +145 @@
+-typedef StgWord64 EventThreadID;
++typedef StgWord32 EventThreadID;
+--- a/rts/Schedule.c
++++ b/rts/Schedule.c
+@@ -1476,2 +1476,2 @@
+-#if defined(THREADED_RTS)
+     traceSchedEvent(cap, EVENT_GC_START, 0, 0);
++#if defined(THREADED_RTS)
