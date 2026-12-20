@@ -7,6 +7,7 @@ let
   # The8.8 source era uses the same complete, qualified native GCC9 ABI.
   ghc884Base = tvp.bases.gcc_9.full;
   ghc902Base = tvp.bases.gcc_9.full;
+  ghc948Base = tvp.bases.gcc_9.full;
   versionTable = tvp.lib.packages.mkTable [
     {
       def = {
@@ -648,6 +649,28 @@ let
       };
       releases."9.0.2" = "140e42b96346322d1a39eb17602bcdc76e292028ad4a69286b230bab188a9197";
     }
+    {
+      def = {
+        builder = ./build-9.4.8.nix;
+        base = ghc948Base;
+        deps = {
+          bootGhc = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "The release's Make procedure requires a GHC 9.0 bootstrap compiler to build its in-tree ghc-cabal; source-built 9.0.2 was qualified by CI568.";
+          } tvp.packages.ghc_9_0_2;
+          gmp = tvp.packages.gmp_6;
+          ncurses = tvp.packages.ncurses_6;
+          numactl = tvp.packages.numactl_2;
+          bfd = tvp.packages.binutils_2;
+          ffi = tvp.packages.libffi_3;
+          llvm = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "GHC 9.4.8 configure accepts LLVM majors 10 through 14. LLVM 11.1.0 is a source-built complete SDK with matching opt, llc and clang.";
+          } tvp.packages.llvm_11_1_0;
+        };
+      };
+      releases."9.4.8" = "0bf407eb67fe3e3c24b0f4c8dea8cb63e07f63ca0f76cf2058565143507ab85e";
+    }
   ];
   family = tvp.lib.packages.mkFamily {
     inherit pname versionTable;
@@ -661,6 +684,7 @@ let
               "8.0.2"
               "8.8.4"
               "9.0.2"
+              "9.4.8"
             ]
           then
             "xz"
@@ -697,6 +721,11 @@ let
       profiles.nativeBignum = {
         base = ghc902Base;
         versions."9.0.2".opts.backend = "native";
+        versions."9.4.8".opts.backend = "native";
+      };
+      profiles.libffiAdjustors = {
+        base = ghc948Base;
+        versions."9.4.8".opts.libffiAdjustors = true;
       };
       profiles.splitObjects = {
         base = ghc884Base;
@@ -722,6 +751,10 @@ let
         versions."8.0.2".opts.profile = "profiled-compiler";
         versions."8.8.4".opts.profile = "profiled-compiler";
         versions."9.0.2".opts = {
+          dynamicCompiler = false;
+          profiledCompiler = true;
+        };
+        versions."9.4.8".opts = {
           dynamicCompiler = false;
           profiledCompiler = true;
         };
@@ -828,6 +861,7 @@ let
         versions."9.0.2".opts = {
           unregisterised = true;
         };
+        versions."9.4.8".opts.unregisterised = true;
       };
       profiles.unregisterisedIntegerSimple = {
         base = family.versionTable."7.4.2".def.base;
@@ -964,6 +998,7 @@ let
         versions."9.0.2".opts = {
           dynamicCompiler = false;
         };
+        versions."9.4.8".opts.dynamicCompiler = false;
       };
       profiles.staticCompilerIntegerSimple = {
         base = family.versionTable."7.8.4".def.base;
@@ -1117,7 +1152,7 @@ let
       };
     }
   );
-  # Profiles span older source eras too. Rebind these two source eras through
+  # Profiles span older source eras too. Rebind these source eras through
   # the owned API so their GNU9 base cannot inherit an older profile's base.
   variants = builtins.mapAttrs (
     _: packages:
@@ -1137,6 +1172,12 @@ let
     // (
       if packages ? ghc_9_0_2 then
         { ghc_9_0_2 = packages.ghc_9_0_2.override { base = ghc902Base; }; }
+      else
+        { }
+    )
+    // (
+      if packages ? ghc_9_4_8 then
+        { ghc_9_4_8 = packages.ghc_9_4_8.override { base = ghc948Base; }; }
       else
         { }
     )
