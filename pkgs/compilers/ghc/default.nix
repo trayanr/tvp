@@ -718,6 +718,49 @@ let
       };
       releases."9.12.4" = "02d1ee5080acf00e135b93b238f09015b06ff27254cde59669cf57c42c2bee43";
     }
+    {
+      def = {
+        builder = ./build-9.12.4.nix;
+        base = ghc912Base;
+        opts = {
+          bootstrapVersion = "9.12.4";
+          bootstrapPlan = ./hadrian/plan-bootstrap-9_12_4.json;
+          bignumRegistration = "ghc-internal-9.1402.0";
+        };
+        deps = {
+          bootGhc = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "GHC 9.14.2 ships an offline Hadrian plan for GHC 9.12.4, qualified from source by CI576.";
+          } tvp.packages.ghc_9_12_4;
+          alex = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Regenerate the authored lexers using the native Alex 3.2.7.4 within the release's supported Alex range, qualified by CI573.";
+          } tvp.packages.alex_3_2_7_4;
+          happy = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Use the source-built Happy 1.20.1.1 identified by the shipped parser sources and qualified by CI573.";
+          } tvp.packages.happy_1_20_1_1;
+          gmp = tvp.packages.gmp_6;
+          ncurses = tvp.packages.ncurses_6;
+          numactl = tvp.packages.numactl_2;
+          bfd = tvp.packages.binutils_2;
+          ffi = tvp.packages.libffi_3;
+          zstd = tvp.packages.zstd_1;
+          llvm = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "GHC 9.14.2 supports LLVM 13 through 23. LLVM 14.0.6 supplies matching native opt, llc and clang.";
+          } tvp.packages.llvm_14_0_6;
+          autoconf = tvp.packages.autoconf;
+          automake = tvp.packages.automake;
+          m4 = tvp.packages.m4;
+          localeData = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Use glibc 2.39 locale data matching the GCC 9 base so Happy can read the UTF-8 GHC grammar in the sandbox.";
+          } tvp.packages.glibc_2_39;
+        };
+      };
+      releases."9.14.2" = "1cefc8d44479043590e2a1d6d7693f71ba6a77fa99df0e0530717a0fe370c7b4";
+    }
   ];
   family = tvp.lib.packages.mkFamily {
     inherit pname versionTable;
@@ -733,6 +776,7 @@ let
               "9.0.2"
               "9.4.8"
               "9.12.4"
+              "9.14.2"
             ]
           then
             "xz"
@@ -771,11 +815,13 @@ let
         versions."9.0.2".opts.backend = "native";
         versions."9.4.8".opts.backend = "native";
         versions."9.12.4".opts.backend = "native";
+        versions."9.14.2".opts.backend = "native";
       };
       profiles.libffiAdjustors = {
         base = ghc948Base;
         versions."9.4.8".opts.libffiAdjustors = true;
         versions."9.12.4".opts.libffiAdjustors = true;
+        versions."9.14.2".opts.libffiAdjustors = true;
       };
       profiles.splitObjects = {
         base = ghc884Base;
@@ -809,6 +855,10 @@ let
           profiledCompiler = true;
         };
         versions."9.12.4".opts = {
+          dynamicCompiler = false;
+          profiledCompiler = true;
+        };
+        versions."9.14.2".opts = {
           dynamicCompiler = false;
           profiledCompiler = true;
         };
@@ -917,6 +967,7 @@ let
         };
         versions."9.4.8".opts.unregisterised = true;
         versions."9.12.4".opts.unregisterised = true;
+        versions."9.14.2".opts.unregisterised = true;
       };
       profiles.unregisterisedIntegerSimple = {
         base = family.versionTable."7.4.2".def.base;
@@ -1055,6 +1106,7 @@ let
         };
         versions."9.4.8".opts.dynamicCompiler = false;
         versions."9.12.4".opts.dynamicCompiler = false;
+        versions."9.14.2".opts.dynamicCompiler = false;
       };
       profiles.staticCompilerIntegerSimple = {
         base = family.versionTable."7.8.4".def.base;
@@ -1240,6 +1292,12 @@ let
     // (
       if packages ? ghc_9_12_4 then
         { ghc_9_12_4 = packages.ghc_9_12_4.override { base = ghc912Base; }; }
+      else
+        { }
+    )
+    // (
+      if packages ? ghc_9_14_2 then
+        { ghc_9_14_2 = packages.ghc_9_14_2.override { base = ghc912Base; }; }
       else
         { }
     )

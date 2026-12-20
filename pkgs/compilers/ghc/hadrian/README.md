@@ -10,3 +10,8 @@ order. Nix fetches the 25 Hackage release archives and their 25 exact Cabal
 revisions by SHA-256. Hadrian's official `bootstrap.py --bootstrap-sources`
 then verifies and consumes the staged inputs without network access. The three
 local components come from the verified GHC 9.12.4 source archive.
+
+The GHC 9.14.2 build uses the unchanged `plan-bootstrap-9_12_4.json` from its
+official source archive. Its 28 builtin package versions match the verified
+GHC 9.12.4 installation. The same staging procedure supplies the 16 pinned
+Hackage archives and their 16 Cabal revisions.

@@ -18,6 +18,9 @@
   automake,
   m4,
   localeData,
+  bootstrapPlan ? ./hadrian/plan-bootstrap-9_4_8.json,
+  bootstrapVersion ? "9.4.8",
+  bignumRegistration ? "ghc-bignum-1.3",
   libdw ? null,
   sphinx ? null,
   tex ? null,
@@ -34,7 +37,6 @@ let
   withGmp = final.backend == "gmp";
   gmpArgs = lib.optionalString withGmp "--with-gmp-includes=${final.gmp}/include --with-gmp-libraries=${final.gmp}/lib";
   cFlags = "-std=gnu11 -fwrapv -fno-strict-aliasing -D_GNU_SOURCE";
-  bootstrapPlan = ./hadrian/plan-bootstrap-9_4_8.json;
   stageHadrianSources = import ./hadrian/stage-sources.nix {
     inherit lib;
     plan = bootstrapPlan;
@@ -192,15 +194,18 @@ assert !(dynamicCompiler && profiledCompiler);
     })
     (command "ghc.source-inputs" ''
       test "$(cat VERSION)" = '${final.version}'
-      test "$(${final.bootGhc}/bin/ghc --numeric-version)" = '9.4.8'
-      # Apply the reference's narrow base-4.17 bootstrap adaptations.
-      for file in configure configure.ac; do
-        grep -Fx 'MinBootGhcVersion="9.6"' "$file"
-        sed -i 's/^MinBootGhcVersion="9[.]6"$/MinBootGhcVersion="9.4"/' "$file"
-      done
-      patch --batch --fuzz=0 -p1 < ${./patches/9.12.4/th-liftA2-base-4.17.patch}
-      patch --batch --fuzz=0 -p1 < ${./patches/9.12.4/parser-foldable1-base-4.17.patch}
-      patch --batch --fuzz=0 -p1 < ${./patches/9.12.4/ghci-gnu-runtime-dso.patch}
+      test "$(${final.bootGhc}/bin/ghc --numeric-version)" = '${bootstrapVersion}'
+      ${
+        lib.optionalString (bootstrapVersion == "9.4.8") ''
+          # Apply the reference's narrow base-4.17 bootstrap adaptations.
+          for file in configure configure.ac; do
+            grep -Fx 'MinBootGhcVersion="9.6"' "$file"
+            sed -i 's/^MinBootGhcVersion="9[.]6"$/MinBootGhcVersion="9.4"/' "$file"
+          done
+          patch --batch --fuzz=0 -p1 < ${./patches/9.12.4/th-liftA2-base-4.17.patch}
+          patch --batch --fuzz=0 -p1 < ${./patches/9.12.4/parser-foldable1-base-4.17.patch}
+        ''
+      }patch --batch --fuzz=0 -p1 < ${./patches/9.12.4/ghci-gnu-runtime-dso.patch}
       patch --batch --fuzz=0 -p1 < ${./patches/9.12.4/hadrian-autoreconf-shebang.patch}
       patch --batch --fuzz=0 -p1 < ${./patches/9.0.2/0003-haddock-utf8-diagnostics.patch}
       # This Binutils provider ships a static libbfd. Keep its link
@@ -383,7 +388,7 @@ assert !(dynamicCompiler && profiledCompiler);
         test "''${#terminfo[@]}" = 1
         addRuntimeSearchPath "''${terminfo[0]}" '${final.ncurses}/lib'
         ${lib.optionalString withGmp ''
-          bignum=( "$db"/ghc-bignum-1.3*.conf )
+          bignum=( "$db"/${bignumRegistration}*.conf )
           test "''${#bignum[@]}" = 1
           addRuntimeSearchPath "''${bignum[0]}" '${final.gmp}/lib'
         ''}
