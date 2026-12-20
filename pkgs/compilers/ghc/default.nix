@@ -658,6 +658,14 @@ let
             category = "construction";
             reason = "The release's Make procedure requires a GHC 9.0 bootstrap compiler to build its in-tree ghc-cabal; source-built 9.0.2 was qualified by CI568.";
           } tvp.packages.ghc_9_0_2;
+          alex = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "GHC 9.4.8's genprimopcode and compiler Cabal metadata require Alex >=3.2.6. Use the source-built 3.2.7.4 within the configure-supported 3.x range.";
+          } tvp.packages.alex_3_2_7_4;
+          happy = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "GHC 9.4.8's genprimopcode, compiler and HPC Cabal metadata require Happy >=1.20.0. Use the source-built 1.20.1.1 within the configure-supported 1.20.x range.";
+          } tvp.packages.happy_1_20_1_1;
           gmp = tvp.packages.gmp_6;
           ncurses = tvp.packages.ncurses_6;
           numactl = tvp.packages.numactl_2;

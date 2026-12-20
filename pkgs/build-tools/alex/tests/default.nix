@@ -1,6 +1,8 @@
 args@{ package, context, ... }:
 if package.specification.buildFeatures.nativeGhc or false then
-  if package.version == "3.2.5" then
+  if package.version == "3.2.7.4" then
+    import ./3.2.7.4.nix args
+  else if package.version == "3.2.5" then
     import ./3.2.5/default.nix args
   else if package.version == "3.1.3" then
     import ./3.1.3/default.nix args

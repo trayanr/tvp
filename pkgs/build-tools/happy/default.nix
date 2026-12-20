@@ -229,6 +229,47 @@ let
     }
     {
       def = {
+        builder = ./build-1.20.1.1.nix;
+        base = tvp.bases.gcc_9.full;
+        # The Hackage archive ships generated parsers and templates. This
+        # release tag also contains the authored grammars and source templates.
+        source = tvp.lib.sources.archive {
+          url = "https://codeload.github.com/haskell/happy/tar.gz/b7aea886857e812ec17b2c007ca74994a31b78fb";
+          discovery = {
+            type = "json-index";
+            url = "https://hackage.haskell.org/package/happy.json";
+            selector = "keys[]";
+            include = version: builtins.match "[0-9]+(\\.[0-9]+)*" version != null;
+          };
+        };
+        deps = {
+          ghc = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "The Happy release lists GHC 9.0.2 as tested. Use that qualified source-built compiler and its bundled mtl to prepare GHC 9.4 and later.";
+          } tvp.packages.ghc_9_0_2;
+          bootstrapHappy = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Use source-built Happy 1.19.12 to generate the authored grammars before native self-regeneration.";
+          } tvp.packages.happy_1_19_12;
+          cpphs = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Reuse the qualified cpphs 1.20.9 template procedure for the unchanged gen-happy-sdist preprocessor options.";
+          } tvp.packages.cpphs_1_20_9;
+          gmp = tvp.packages.ghc_9_0_2.tvp.declaredDependencies.gmp;
+        };
+        opts.releaseComparisonSource =
+          (tvp.lib.sources.archive {
+            url = "https://hackage.haskell.org/package/happy-1.20.1.1/happy-1.20.1.1.tar.gz";
+          })
+            {
+              version = "1.20.1.1";
+              sha256 = "8b4e7dc5a6c5fd666f8f7163232931ab28746d0d17da8fa1cbd68be9e878881b";
+            };
+      };
+      releases."1.20.1.1" = "8360a1b96932a73530c5225615ec7029d2ae28f0c6b975951a4132817e3ca3bd";
+    }
+    {
+      def = {
         builder = ./build-1.21.0.nix;
         patches = [
           {

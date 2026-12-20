@@ -5,6 +5,8 @@
   src,
   version,
   bootGhc,
+  alex,
+  happy,
   gmp,
   ncurses,
   numactl,
@@ -65,6 +67,8 @@ assert !(dynamicCompiler && profiledCompiler);
     src
     version
     bootGhc
+    alex
+    happy
     gmp
     ncurses
     numactl
@@ -111,6 +115,8 @@ assert !(dynamicCompiler && profiledCompiler);
       runtimeTools
       ++ [
         final.bootGhc
+        final.alex
+        final.happy
         tools.bash
         tools.gnumake
         tools.gnutar
@@ -139,8 +145,8 @@ assert !(dynamicCompiler && profiledCompiler);
     (command "ghc.source-inputs" ''
       test "$(cat VERSION)" = '${final.version}'
       test "$(${final.bootGhc}/bin/ghc --numeric-version)" = 9.0.2
-      # The release Make procedure compiles the sdist's generated Haskell.
-      # Upstream gives the corresponding grammars .source suffixes.
+      # Make uses the generated Haskell from the release. Cabal still checks
+      # the declared generator versions when configuring the packages.
       for grammar in compiler/GHC/Parser compiler/GHC/Parser/Lexer \
         compiler/GHC/Parser/HaddockLex compiler/GHC/Cmm/Parser compiler/GHC/Cmm/Lexer; do
         test -s "$grammar.hs"
@@ -175,6 +181,7 @@ assert !(dynamicCompiler && profiledCompiler);
       ./configure --prefix="$out" \
         --build=x86_64-unknown-linux --host=x86_64-unknown-linux --target=x86_64-unknown-linux \
         GHC=${final.bootGhc}/bin/ghc GHC_PKG=${final.bootGhc}/bin/ghc-pkg \
+        ALEX=${final.alex}/bin/alex HAPPY=${final.happy}/bin/happy \
         LLC=${final.llvm}/bin/llc OPT=${final.llvm}/bin/opt \
         AR=${tools.binutils}/bin/ar LD=${tools.binutils}/bin/ld RANLIB=${tools.binutils}/bin/ranlib \
         --enable-bfd-debug --enable-numa \
