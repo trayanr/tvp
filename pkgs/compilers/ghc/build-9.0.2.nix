@@ -318,14 +318,31 @@ assert !(dynamicCompiler && profiledCompiler);
           esac
         done
 
-        # Upstream lists -lnuma but omits its search path in the installed
-        # RTS registration. Native consumers link through that registration.
-        rtsConf="$out/${final.sourceLayout.packageDatabase}/rts.conf"
+        # The package registrations supply -l flags to native consumers.
+        # Library directories resolve those flags at link time. Record the
+        # corresponding search paths for the resulting ELF executables.
+        db="$out/${final.sourceLayout.packageDatabase}"
+        addRuntimeSearchPath() {
+          local registration=$1 directory=$2
+          if ! grep -q '^ld-options:' "$registration"; then
+            printf '\nld-options:\n' >> "$registration"
+          fi
+          test "$(grep -c '^ld-options:' "$registration")" = 1
+          ${tools.sed}/bin/sed -i \
+            "s|^ld-options:[[:space:]]*|ld-options: \"-Wl,-rpath,$directory\" |" "$registration"
+        }
+
+        # Upstream lists -lnuma but omits its link-time directory.
+        rtsConf="$db/rts.conf"
         test "$(grep -c '^library-dirs:' "$rtsConf")" = 1
-        test "$(grep -c '^ld-options:' "$rtsConf")" = 1
         ${tools.sed}/bin/sed -i \
-          -e 's|^library-dirs:[[:space:]]*|library-dirs: "${final.numactl}/lib" |' \
-          -e 's|^ld-options:[[:space:]]*|ld-options: "-Wl,-rpath,${final.numactl}/lib" |' "$rtsConf"
+          -e 's|^library-dirs:[[:space:]]*|library-dirs: "${final.numactl}/lib" |' "$rtsConf"
+        addRuntimeSearchPath "$rtsConf" '${final.numactl}/lib'
+        addRuntimeSearchPath "$rtsConf" '${final.ffi}/lib'
+        addRuntimeSearchPath "$db/terminfo-0.4.1.5.conf" '${final.ncurses}/lib'
+        ${lib.optionalString withGmp ''
+          addRuntimeSearchPath "$db/ghc-bignum-1.1.conf" '${final.gmp}/lib'
+        ''}
         "$out/bin/ghc-pkg" --global recache
         "$out/bin/ghc-pkg" --global check
       ''

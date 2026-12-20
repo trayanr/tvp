@@ -29,7 +29,11 @@ context.mkSuite {
         bounded ${ghcPkg} field ghc-bignum extra-libraries --simple-output > bignum.txt
         ${
           if features.backend == "gmp" then
-            "${tools.grep}/bin/grep -w gmp bignum.txt >&2"
+            ''
+              ${tools.grep}/bin/grep -w gmp bignum.txt >&2
+              bounded ${ghcPkg} field ghc-bignum ld-options --simple-output > bignum-link.txt
+              ${tools.grep}/bin/grep -F -- '-Wl,-rpath,${spec.gmp}/lib' bignum-link.txt >&2
+            ''
           else
             ''
               if ${tools.grep}/bin/grep -w gmp bignum.txt >&2; then
