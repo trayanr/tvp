@@ -86,13 +86,14 @@ context.mkSuite {
         cat > Documented.hs <<'HASKELL'
         -- | Installed Haddock fixture.
         module Documented (answer) where
-        -- | A documented answer.
+        -- | A documented answer. The identifier 'δMissing' is deliberately out of scope.
         answer :: Int
         answer = 42
         HASKELL
         mkdir html
         bounded ${package}/bin/haddock --html --hyperlinked-source --quickjump --built-in-themes \
-          -o html Documented.hs >&2
+          -o html Documented.hs > haddock.log 2>&1 || { cat haddock.log >&2; exit 1; }
+        ${tools.grep}/bin/grep -F "Warning: 'δMissing' is out of scope." haddock.log >&2
         test -s html/doc-index.json
         test -s html/linuwial.css
         test -s html/src/Documented.html

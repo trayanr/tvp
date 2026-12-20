@@ -148,6 +148,7 @@ assert !(dynamicCompiler && profiledCompiler);
       test -s compiler/GHC/Parser/Lexer.hs
       patch --batch --fuzz=0 -p1 < ${./patches/9.0.2/0001-ghci-gnu-runtime-dso.patch}
       patch --batch --fuzz=0 -p1 < ${./patches/9.0.2/0002-visible-native-preprocessor-options.patch}
+      patch --batch --fuzz=0 -p1 < ${./patches/9.0.2/0003-haddock-utf8-diagnostics.patch}
       find compiler libraries utils rts -type f \
         \( -name '*.o' -o -name '*.hi' -o -name '*.a' -o -name '*.dyn_o' -o -name '*.dyn_hi' \) -delete
 
