@@ -10,6 +10,8 @@
   bootstrapAlex,
   happy,
   gmp,
+  ffi,
+  numactl,
   taggedSource,
   ghcLexerSource,
   sphinx ? null,
@@ -30,6 +32,8 @@ in
     bootstrapAlex
     happy
     gmp
+    ffi
+    numactl
     taggedSource
     ghcLexerSource
     sphinx
@@ -91,7 +95,12 @@ in
   };
   runtime = {
     shell = tools.bash;
-    libraries = [ final.gmp ];
+    # The static Haskell archives still link against the RTS's system libraries.
+    libraries = [
+      final.gmp
+      final.ffi
+      final.numactl
+    ];
   };
   plan = steps.sequence [
     (steps.unpack {

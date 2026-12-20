@@ -256,6 +256,8 @@ let
             reason = "Reuse the qualified cpphs 1.20.9 template procedure for the unchanged gen-happy-sdist preprocessor options.";
           } tvp.packages.cpphs_1_20_9;
           gmp = tvp.packages.ghc_9_0_2.tvp.declaredDependencies.gmp;
+          ffi = tvp.packages.ghc_9_0_2.tvp.declaredDependencies.ffi;
+          numactl = tvp.packages.ghc_9_0_2.tvp.declaredDependencies.numactl;
         };
         opts.releaseComparisonSource =
           (tvp.lib.sources.archive {

@@ -196,6 +196,8 @@ let
             reason = "Generate the authored boot parser with the qualified Happy 1.19.12 seed. Its grammar only uses the supported token, monad and lexer declarations.";
           } tvp.packages.happy_1_19_12;
           gmp = tvp.packages.gmp_6;
+          ffi = tvp.packages.ghc_9_0_2.tvp.declaredDependencies.ffi;
+          numactl = tvp.packages.ghc_9_0_2.tvp.declaredDependencies.numactl;
         };
         opts = {
           taggedSource =
