@@ -1,0 +1,31 @@
+Keep the strict GLR pattern prefix adjacent to its operand for GHC 9.
+
+--- a/templates/GLR_Lib.hs
++++ b/templates/GLR_Lib.hs
+@@ -70,7 +70,7 @@
+ #define HAPPY_ENDIF #endif
+ #define HAPPY_DEFINE #define
+ #define ILIT(n) n#
+-#define BANG !
++#define STRICT_IBOX(n) !(I# (n))
+ #define IBOX(n) (I# (n))
+ #define FAST_INT Int#
+
+@@ -94,7 +94,7 @@
+ #else
+
+ #define ILIT(n) (n)
+-#define BANG
++#define STRICT_IBOX(n) (n)
+ #define IBOX(n) (n)
+ #define FAST_INT Int
+ #define ULT(n,m) (n < m)
+@@ -427,7 +427,7 @@
+    | IBOX(st) <- nub (map (\s -> IBOX(top s)) stks)
+    , let ch  = concat  [ x | TS st2 _ _ x <- stks, UEQ(st,st2) ]
+          ss  = mkss    [ s | TS st2 _ s _ <- stks, UEQ(st,st2) ]
+-         (BANG IBOX(id)) = head [ IBOX(i) | TS st2 i _ _ <- stks, UEQ(st,st2) ]
++         (STRICT_IBOX(id)) = head [ IBOX(i) | TS st2 i _ _ <- stks, UEQ(st,st2) ]
+           -- reuse of id is ok, since merge discards old stacks
+    ]
+    where

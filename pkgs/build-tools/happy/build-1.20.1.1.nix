@@ -207,6 +207,7 @@ in
         install -d templates data "$out/bin"
         cp "$out/share/doc/happy/templates/GLR_Lib.hs" templates/
         patch --batch --fuzz=0 -p1 < ${./patches/0018-defer-glr-primops-1.19.12.patch}
+        patch --batch --fuzz=0 -p1 < ${./patches/0019-glr-prefix-bang-1.20.1.1.patch}
         ${final.cpphs}/bin/cpphs --linepragma -DHAPPY_GHC=1 templates/GLR_Lib.hs -Odata/GLR_Lib-ghc
         ${final.cpphs}/bin/cpphs --linepragma -DHAPPY_GHC=1 -DHAPPY_DEBUG=1 \
           templates/GLR_Lib.hs -Odata/GLR_Lib-ghc-debug
@@ -216,6 +217,8 @@ in
         done
         install -m644 ${./patches/0018-defer-glr-primops-1.19.12.patch} \
           "$out/share/doc/happy/defer-glr-primops.patch"
+        install -m644 ${./patches/0019-glr-prefix-bang-1.20.1.1.patch} \
+          "$out/share/doc/happy/glr-prefix-bang.patch"
         cat > "$out/bin/happy" <<EOF
         #!${final.runtime.shell}/bin/bash
         export HAPPY_DATADIR="$out/${final.sourceLayout.templateDirectory}"
