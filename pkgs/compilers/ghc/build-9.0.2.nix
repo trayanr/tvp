@@ -318,6 +318,14 @@ assert !(dynamicCompiler && profiledCompiler);
           esac
         done
 
+        # Upstream lists -lnuma but omits its search path in the installed
+        # RTS registration. Native consumers link through that registration.
+        rtsConf="$out/${final.sourceLayout.packageDatabase}/rts.conf"
+        test "$(grep -c '^library-dirs:' "$rtsConf")" = 1
+        test "$(grep -c '^ld-options:' "$rtsConf")" = 1
+        ${tools.sed}/bin/sed -i \
+          -e 's|^library-dirs:[[:space:]]*|library-dirs: "${final.numactl}/lib" |' \
+          -e 's|^ld-options:[[:space:]]*|ld-options: "-Wl,-rpath,${final.numactl}/lib" |' "$rtsConf"
         "$out/bin/ghc-pkg" --global recache
         "$out/bin/ghc-pkg" --global check
       ''

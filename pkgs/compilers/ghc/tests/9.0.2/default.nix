@@ -21,6 +21,8 @@ context.mkSuite {
         test "$(bounded ${ghc} --numeric-version)" = '9.0.2'
         test "$(bounded ${ghc} --print-libdir)" = '${package}/${spec.sourceLayout.topDirectory}'
         bounded ${ghcPkg} --global check >&2
+        bounded ${ghcPkg} field rts library-dirs --simple-output > rts-library-dirs.txt
+        ${tools.grep}/bin/grep -F '${spec.numactl}/lib' rts-library-dirs.txt >&2
         for id in base-4.15.1.0 ghc-bignum-1.1 integer-gmp Cabal-3.4.1.0 ghc-9.0.2; do
           test -n "$(bounded ${ghcPkg} --simple-output list "$id")"
         done
