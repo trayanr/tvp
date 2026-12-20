@@ -8,6 +8,7 @@ let
   ghc884Base = tvp.bases.gcc_9.full;
   ghc902Base = tvp.bases.gcc_9.full;
   ghc948Base = tvp.bases.gcc_9.full;
+  ghc912Base = tvp.bases.gcc_9.full;
   versionTable = tvp.lib.packages.mkTable [
     {
       def = {
@@ -679,6 +680,40 @@ let
       };
       releases."9.4.8" = "0bf407eb67fe3e3c24b0f4c8dea8cb63e07f63ca0f76cf2058565143507ab85e";
     }
+    {
+      def = {
+        builder = ./build-9.12.4.nix;
+        base = ghc912Base;
+        deps = {
+          bootGhc = tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "The pinned offline Hadrian plan and base 4.17 compatibility patches let verified source-built GHC 9.4.8 bootstrap GHC 9.12.4.";
+          } tvp.packages.ghc_9_4_8;
+          alex = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Regenerate the authored lexers using the native Alex 3.2.7.4 within the release's supported Alex range, qualified by CI573.";
+          } tvp.packages.alex_3_2_7_4;
+          happy = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Use the source-built Happy 1.20.1.1 identified by the shipped parser sources and qualified by CI573.";
+          } tvp.packages.happy_1_20_1_1;
+          gmp = tvp.packages.gmp_6;
+          ncurses = tvp.packages.ncurses_6;
+          numactl = tvp.packages.numactl_2;
+          bfd = tvp.packages.binutils_2;
+          ffi = tvp.packages.libffi_3;
+          zstd = tvp.packages.zstd_1;
+          llvm = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "GHC 9.12.4 supports LLVM 13 through 19. LLVM 14.0.6 supplies matching native opt, llc and clang.";
+          } tvp.packages.llvm_14_0_6;
+          autoconf = tvp.packages.autoconf;
+          automake = tvp.packages.automake;
+          m4 = tvp.packages.m4;
+        };
+      };
+      releases."9.12.4" = "02d1ee5080acf00e135b93b238f09015b06ff27254cde59669cf57c42c2bee43";
+    }
   ];
   family = tvp.lib.packages.mkFamily {
     inherit pname versionTable;
@@ -693,6 +728,7 @@ let
               "8.8.4"
               "9.0.2"
               "9.4.8"
+              "9.12.4"
             ]
           then
             "xz"
@@ -730,10 +766,12 @@ let
         base = ghc902Base;
         versions."9.0.2".opts.backend = "native";
         versions."9.4.8".opts.backend = "native";
+        versions."9.12.4".opts.backend = "native";
       };
       profiles.libffiAdjustors = {
         base = ghc948Base;
         versions."9.4.8".opts.libffiAdjustors = true;
+        versions."9.12.4".opts.libffiAdjustors = true;
       };
       profiles.splitObjects = {
         base = ghc884Base;
@@ -763,6 +801,10 @@ let
           profiledCompiler = true;
         };
         versions."9.4.8".opts = {
+          dynamicCompiler = false;
+          profiledCompiler = true;
+        };
+        versions."9.12.4".opts = {
           dynamicCompiler = false;
           profiledCompiler = true;
         };
@@ -870,6 +912,7 @@ let
           unregisterised = true;
         };
         versions."9.4.8".opts.unregisterised = true;
+        versions."9.12.4".opts.unregisterised = true;
       };
       profiles.unregisterisedIntegerSimple = {
         base = family.versionTable."7.4.2".def.base;
@@ -1007,6 +1050,7 @@ let
           dynamicCompiler = false;
         };
         versions."9.4.8".opts.dynamicCompiler = false;
+        versions."9.12.4".opts.dynamicCompiler = false;
       };
       profiles.staticCompilerIntegerSimple = {
         base = family.versionTable."7.8.4".def.base;
@@ -1186,6 +1230,12 @@ let
     // (
       if packages ? ghc_9_4_8 then
         { ghc_9_4_8 = packages.ghc_9_4_8.override { base = ghc948Base; }; }
+      else
+        { }
+    )
+    // (
+      if packages ? ghc_9_12_4 then
+        { ghc_9_12_4 = packages.ghc_9_12_4.override { base = ghc912Base; }; }
       else
         { }
     )

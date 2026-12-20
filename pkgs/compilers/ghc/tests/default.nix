@@ -1,5 +1,7 @@
 args@{ package, context, ... }:
-if package.version == "9.4.8" then
+if package.version == "9.12.4" then
+  import ./9.12.4/default.nix args
+else if package.version == "9.4.8" then
   import ./9.4.8/default.nix args
 else if package.version == "9.0.2" then
   import ./9.0.2/default.nix args
