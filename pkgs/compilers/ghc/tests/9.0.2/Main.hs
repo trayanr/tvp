@@ -3,7 +3,7 @@ module Main where
 
 import Control.Concurrent (forkIO, newEmptyMVar, putMVar, takeMVar)
 import Control.Exception (bracket)
-import Foreign.C.Types (CInt)
+import Foreign.C.Types (CInt (..))
 import Foreign.Ptr (FunPtr, freeHaskellFunPtr)
 
 type Callback = CInt -> IO CInt

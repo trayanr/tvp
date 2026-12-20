@@ -236,6 +236,9 @@ assert !(dynamicCompiler && profiledCompiler);
       export SHELL=${tools.bash}/bin/bash CONFIG_SHELL=${tools.bash}/bin/bash
       export TMPDIR="$PWD/compiler-tmp"
       make -j"$NIX_BUILD_CORES" all
+      # The hsc2hs template install writes directly to topdir. Create it
+      # before Make runs independent install targets in parallel.
+      install -d "$out/${final.sourceLayout.topDirectory}"
       make -j"$NIX_BUILD_CORES" install
       test -x "$out/bin/ghc"
       test -x "$out/bin/ghc-pkg"
