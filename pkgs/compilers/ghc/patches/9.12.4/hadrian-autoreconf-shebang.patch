@@ -1,0 +1,15 @@
+Run the declared autoreconf executable with its own interpreter.
+
+--- a/hadrian/src/Builder.hs
++++ b/hadrian/src/Builder.hs
+@@ -326,9 +326,7 @@
+
+                 Ar Unpack _ -> cmd' [Cwd output] [path] buildArgs buildOptions
+
+-                Autoreconf dir -> do
+-                  bash <- bashPath
+-                  cmd' [Cwd dir] [bash, path] buildArgs buildOptions
++                Autoreconf dir -> cmd' [Cwd dir] [path] buildArgs buildOptions
+
+                 Configure  dir -> do
+                     -- Inject /bin/bash into `libtool`, instead of /bin/sh,

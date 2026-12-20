@@ -17,6 +17,7 @@
   autoconf,
   automake,
   m4,
+  localeData,
   libdw ? null,
   sphinx ? null,
   tex ? null,
@@ -50,6 +51,7 @@ let
     else
       lib.optionalString (final.tex == null) "--docs=no-sphinx-pdfs";
   nativeEnvironment = ''
+    export LOCPATH=${final.localeData}/lib/locale
     export LC_ALL=C.UTF-8 LANG=C.UTF-8 TZ=UTC0
     export HOME="$PWD/build-home" TMPDIR="$PWD/compiler-tmp"
     mkdir -p "$HOME" "$TMPDIR"
@@ -110,6 +112,7 @@ assert !(dynamicCompiler && profiledCompiler);
     autoconf
     automake
     m4
+    localeData
     libdw
     sphinx
     tex
@@ -198,6 +201,7 @@ assert !(dynamicCompiler && profiledCompiler);
       patch --batch --fuzz=0 -p1 < ${./patches/9.12.4/th-liftA2-base-4.17.patch}
       patch --batch --fuzz=0 -p1 < ${./patches/9.12.4/parser-foldable1-base-4.17.patch}
       patch --batch --fuzz=0 -p1 < ${./patches/9.12.4/ghci-gnu-runtime-dso.patch}
+      patch --batch --fuzz=0 -p1 < ${./patches/9.12.4/hadrian-autoreconf-shebang.patch}
       patch --batch --fuzz=0 -p1 < ${./patches/9.0.2/0003-haddock-utf8-diagnostics.patch}
       # This Binutils provider ships a static libbfd. Keep its link
       # dependencies in the installed RTS registration as well as the probe.

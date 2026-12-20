@@ -710,6 +710,10 @@ let
           autoconf = tvp.packages.autoconf;
           automake = tvp.packages.automake;
           m4 = tvp.packages.m4;
+          localeData = tvp.lib.packages.withConstraint {
+            category = "compatibility";
+            reason = "Use glibc 2.39 locale data matching the GCC 9 base so Happy can read the UTF-8 GHC grammar in the sandbox.";
+          } tvp.packages.glibc_2_39;
         };
       };
       releases."9.12.4" = "02d1ee5080acf00e135b93b238f09015b06ff27254cde59669cf57c42c2bee43";
