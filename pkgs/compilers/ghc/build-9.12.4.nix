@@ -199,6 +199,10 @@ assert !(dynamicCompiler && profiledCompiler);
       patch --batch --fuzz=0 -p1 < ${./patches/9.12.4/parser-foldable1-base-4.17.patch}
       patch --batch --fuzz=0 -p1 < ${./patches/9.12.4/ghci-gnu-runtime-dso.patch}
       patch --batch --fuzz=0 -p1 < ${./patches/9.0.2/0003-haddock-utf8-diagnostics.patch}
+      # This Binutils provider ships a static libbfd. Keep its link
+      # dependencies in the installed RTS registration as well as the probe.
+      grep -Fx '         extra-libraries: bfd iberty' rts/rts.cabal
+      sed -i 's/^         extra-libraries: bfd iberty$/         extra-libraries: bfd iberty sframe z zstd/' rts/rts.cabal
 
       # Restore the authored grammars and set aside the generated sources.
       find compiler utils/genprimopcode utils/hpc libraries/Cabal -type f \
@@ -263,27 +267,32 @@ assert !(dynamicCompiler && profiledCompiler);
     (command "ghc.build-install" (
       nativeEnvironment
       + ''
-        hadrian/_build/bin/hadrian -j"$NIX_BUILD_CORES" --flavour='${flavour}' \
-        'stage1.rts.cabal.configure.opts+=--extra-include-dirs=${final.bfd}/include' \
-        'stage1.rts.cabal.configure.opts+=--extra-lib-dirs=${final.bfd}/lib' \
-        ${docFlags} binary-dist-dir
-        (
-          cd _build/bindist/ghc-${final.version}-*
-          # Hadrian generates this script after the source shebang pass.
-          "$CONFIG_SHELL" ./configure --prefix="$out"
-          make -j"$NIX_BUILD_CORES" install
-        )
-        test -x "$out/bin/ghc"
-        test -x "$out/bin/ghc-pkg"
-        test -s "$out/${final.sourceLayout.topDirectory}/settings"
-        rm "$out/${final.sourceLayout.packageDatabase}/package.cache"
-        install -Dm644 LICENSE "$out/share/licenses/ghc/LICENSE"
-        find libraries -name LICENSE -type f | while IFS= read -r file; do
-          install -Dm644 "$file" "$out/share/licenses/ghc/$file"
-        done
-        install -Dm644 ${../../../bootstrap/haskell/COPYING.ghc-bootstrap} \
-          "$out/share/licenses/ghc/COPYING.ghc-bootstrap"
-        install -Dm644 ${bootstrapPlan} "$out/share/doc/ghc/hadrian-bootstrap-plan.json"
+        LIBS='-lsframe -lz -lzstd' hadrian/_build/bin/hadrian -j"$NIX_BUILD_CORES" --flavour='${flavour}' \
+          'stage1.rts.cabal.configure.opts+=--extra-include-dirs=${final.bfd}/include' \
+          'stage1.rts.cabal.configure.opts+=--extra-lib-dirs=${final.bfd}/lib' \
+          ${
+            lib.concatMapStringsSep " " (
+              p: "'stage1.rts.cabal.configure.opts+=--extra-lib-dirs=${p}/lib'"
+            ) final.bfd.development.libraries
+          } \
+          ${docFlags} binary-dist-dir
+          (
+            cd _build/bindist/ghc-${final.version}-*
+            # Hadrian generates this script after the source shebang pass.
+            "$CONFIG_SHELL" ./configure --prefix="$out"
+            make -j"$NIX_BUILD_CORES" install
+          )
+          test -x "$out/bin/ghc"
+          test -x "$out/bin/ghc-pkg"
+          test -s "$out/${final.sourceLayout.topDirectory}/settings"
+          rm "$out/${final.sourceLayout.packageDatabase}/package.cache"
+          install -Dm644 LICENSE "$out/share/licenses/ghc/LICENSE"
+          find libraries -name LICENSE -type f | while IFS= read -r file; do
+            install -Dm644 "$file" "$out/share/licenses/ghc/$file"
+          done
+          install -Dm644 ${../../../bootstrap/haskell/COPYING.ghc-bootstrap} \
+            "$out/share/licenses/ghc/COPYING.ghc-bootstrap"
+          install -Dm644 ${bootstrapPlan} "$out/share/doc/ghc/hadrian-bootstrap-plan.json"
       ''
     ))
     (steps.split "ghc.finalize")
@@ -362,7 +371,8 @@ assert !(dynamicCompiler && profiledCompiler);
 
         rts=( "$db"/rts-*.conf )
         test "''${#rts[@]}" = 1
-        for directory in '${final.numactl}/lib' '${final.ffi}/lib' '${final.zstd}/lib' '${final.bfd}/lib'; do
+        for directory in '${final.numactl}/lib' '${final.ffi}/lib' '${final.bfd}/lib' \
+          ${lib.concatMapStringsSep " " (p: "'${p}/lib'") final.bfd.development.libraries}; do
           addRuntimeSearchPath "''${rts[0]}" "$directory"
         done
         terminfo=( "$db"/terminfo-0.4.1.7*.conf )

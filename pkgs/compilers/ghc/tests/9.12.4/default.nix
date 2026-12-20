@@ -42,6 +42,9 @@ context.mkSuite {
         bounded ${ghcPkg} field rts extra-libraries --simple-output > rts-libraries.txt
         grep -w numa rts-libraries.txt >&2
         grep -w ffi rts-libraries.txt >&2
+        for library in bfd iberty sframe z zstd; do
+          grep -w "$library" rts-libraries.txt >&2
+        done
         ${
           if features.ipeDataCompression then
             ''
@@ -73,7 +76,7 @@ context.mkSuite {
     consumers = {
       tools = [ tools.grep ];
       script = env + ''
-        for way in vanilla profiled dynamic; do
+        for way in vanilla profiled dynamic debug; do
           mkdir "$way"
           (
             cd "$way"
@@ -83,6 +86,7 @@ context.mkSuite {
             case "$way" in
               profiled) flags=(-prof -fprof-auto); rts=(-p) ;;
               dynamic) flags=(-dynamic) ;;
+              debug) flags=(-debug) ;;
             esac
             bounded ${ghc} --make -O -threaded -rtsopts "''${flags[@]}" Main.hs -o main >&2
             test "$(bounded ./main +RTS "''${rts[@]}" --numa=1 ${
