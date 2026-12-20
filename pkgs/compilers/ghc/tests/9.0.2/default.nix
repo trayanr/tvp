@@ -98,6 +98,16 @@ context.mkSuite {
         test -s html/linuwial.css
         test -s html/src/Documented.html
         ${tools.grep}/bin/grep -oF 'A documented answer' html/Documented.html >&2
+        test "$(bounded ${package}/bin/hpc version)" = 'hpc tools, version 0.68'
+        mkdir heap-postscript
+        (
+          cd heap-postscript
+          cp ${../8.8.4/HeapProfile.hp} profile.hp
+          bounded ${package}/bin/hp2ps profile.hp >&2
+          ${tools.grep}/bin/grep -Fx '%!PS-Adobe-2.0' profile.ps >&2
+          ${tools.grep}/bin/grep -Fx '%%Title: TVP heap profile' profile.ps >&2
+          ${tools.grep}/bin/grep -Fx showpage profile.ps >&2
+        )
         # Native foreign-C preprocessing must retain #16737's forwarded
         # macros/headers while exposing their ordinary driver spellings to
         # the active hardening policy. Unknown forwarding stays rejected.

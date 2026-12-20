@@ -258,6 +258,8 @@ assert !(dynamicCompiler && profiledCompiler);
         "bin/runghc-${final.version}"
         "bin/haddock-ghc-${final.version}"
         "bin/hsc2hs"
+        "bin/hpc"
+        "bin/hp2ps"
         "${final.sourceLayout.topDirectory}/settings"
         final.sourceLayout.packageDatabase
       ];
