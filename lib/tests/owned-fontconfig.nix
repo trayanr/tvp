@@ -3,7 +3,7 @@ let
   inherit (pkgs) lib;
   inherit (tvp.builder) steps;
   p = tvp.canonical.fontconfig_2_18_3;
-  variant = tvp.variants.build-steps.fontconfig_2_18_3;
+  variant = tvp.packages.fontconfig_2_18_3.variants.build-steps;
   # The source-built construction Expat gives the runtime edit a distinct
   # provider with the same installed SONAME as canonical Expat.
   compatible = (import ../../bootstrap/source-gcc-graphviz-tests.nix { }).packages.expat;

@@ -6,7 +6,7 @@
 | 0.12.0 | Source-built CLI and Haskell library, with README, changelog, license and `shellcheck(1)`. The `development` profile also installs the `shellcheck-dev` CLI and exposes `ShellCheck.Debug`. |
 
 Use `packages.shellcheck_0_12_0` in the TVP package set for the standard
-profile and `variants.development.shellcheck_0_12_0` for the development
+profile and `packages.shellcheck_0_12_0.variants.development` for the development
 profile. Each profile registers the library and its dependencies in
 `lib/package.conf.d`. Consumers use the matching TVP GHC 9.14.2 compiler with
 `-package-db PATH/lib/package.conf.d -package ShellCheck`.

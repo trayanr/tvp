@@ -6,7 +6,7 @@ let
   step = name: p: lib.findFirst (s: s.name == name) (throw "missing step ${name}") p.buildSteps;
   families = name: lib.hasPrefix "ruby_" name || lib.hasPrefix "bundler_" name;
   canonical = lib.filterAttrs (name: _: families name) tvp.canonical;
-  variants = lib.mapAttrs (_: lib.filterAttrs (name: _: families name)) tvp.variants;
+  variants = lib.mapAttrs (_: lib.filterAttrs (name: _: families name)) tvp.__variantIndex;
   inventory = tvp.lib.recipeSplits.inventory { inherit canonical variants; };
   all =
     builtins.attrValues canonical ++ lib.concatMap builtins.attrValues (builtins.attrValues variants);

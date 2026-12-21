@@ -48,12 +48,12 @@ Compiler host linkage and target registration are independent choices.
 
 | Target / compiler host | integer-gmp selection | integer-simple selection |
 |---|---|---|
-| Registered / ordinary | `ghc_7_4_2` | `variants.integerSimple.ghc_7_4_2` |
-| Registered / profiled | `variants.profiledCompiler.ghc_7_4_2` | `variants.profiledCompilerIntegerSimple.ghc_7_4_2` |
-| Registered / dynamic | `variants.dynamicCompiler.ghc_7_4_2` | `variants.dynamicCompilerIntegerSimple.ghc_7_4_2` |
-| Unregisterised / ordinary | `variants.unregisterised.ghc_7_4_2` | `variants.unregisterisedIntegerSimple.ghc_7_4_2` |
-| Unregisterised / profiled | `variants.unregisterisedProfiledCompiler.ghc_7_4_2` | `variants.unregisterisedProfiledCompilerIntegerSimple.ghc_7_4_2` |
-| Unregisterised / dynamic | `variants.unregisterisedDynamicCompiler.ghc_7_4_2` | `variants.unregisterisedDynamicCompilerIntegerSimple.ghc_7_4_2` |
+| Registered / ordinary | `ghc_7_4_2` | `packages.ghc_7_4_2.variants.integerSimple` |
+| Registered / profiled | `packages.ghc_7_4_2.variants.profiledCompiler` | `packages.ghc_7_4_2.variants.profiledCompilerIntegerSimple` |
+| Registered / dynamic | `packages.ghc_7_4_2.variants.dynamicCompiler` | `packages.ghc_7_4_2.variants.dynamicCompilerIntegerSimple` |
+| Unregisterised / ordinary | `packages.ghc_7_4_2.variants.unregisterised` | `packages.ghc_7_4_2.variants.unregisterisedIntegerSimple` |
+| Unregisterised / profiled | `packages.ghc_7_4_2.variants.unregisterisedProfiledCompiler` | `packages.ghc_7_4_2.variants.unregisterisedProfiledCompilerIntegerSimple` |
+| Unregisterised / dynamic | `packages.ghc_7_4_2.variants.unregisterisedDynamicCompiler` | `packages.ghc_7_4_2.variants.unregisterisedDynamicCompilerIntegerSimple` |
 
 `debuggedCompiler` and `compilerAssertions` default to true in every selection;
 overrides can disable either boolean. The first selects `GhcDebugged=YES` and

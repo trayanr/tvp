@@ -88,8 +88,8 @@ in
   inherit (family) instantiate;
   variants.build-steps = pkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
     fontconfig_2_18_3 = tvp.lib.packages.tagSelection {
-      namespace = "variants.build-steps";
-      selector = "fontconfig_2_18_3";
+      namespace = "packages.fontconfig_2_18_3.variants";
+      selector = "build-steps";
       kind = "variant";
       pname = "fontconfig";
       version = "2.18.3";

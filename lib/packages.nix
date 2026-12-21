@@ -345,8 +345,8 @@ rec {
           // currentExtraArgs
         );
         selection = {
-          namespace = if variant == null then "canonical" else "variants.${variant}";
-          selector = attr;
+          namespace = if variant == null then "canonical" else "packages.${attr}.variants";
+          selector = if variant == null then attr else variant;
           kind = if variant == null then "exact" else "variant";
           inherit pname version;
           canonical = attr;
@@ -543,11 +543,11 @@ rec {
         );
       in
       lib.mapAttrs (
-        _: package:
+        name: package:
         tagSelection
           {
-            namespace = "variants.${profileName}";
-            selector = versions.attrName args.pname package.version;
+            namespace = "packages.${name}.variants";
+            selector = profileName;
             kind = "variant";
             pname = args.pname;
             version = package.version;

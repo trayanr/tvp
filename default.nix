@@ -110,7 +110,6 @@ let
       bases
       canonical
       packages
-      variants
       checks
       testBatches
       latestTests
@@ -134,6 +133,7 @@ let
     php = import ./pkgs/runtimes/php/catalogue.nix { inherit tvp pkgs; };
     # Internal compatibility only; ordinary packages use the public bases above.
     __legacyBases = legacyBases;
+    __variantIndex = variants;
     __testBuilders = testBuilders;
     inherit (testSet) cataloguePlan;
     builder = import ./lib/builder.nix { inherit (pkgs) lib; };

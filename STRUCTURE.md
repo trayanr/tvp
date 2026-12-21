@@ -678,7 +678,8 @@ choice, rather than once for every release that uses it.
 
 Two views of the canonical builds: `canonical` is exact and round-trips through
 `attrName`; `packages` is what a user types, and there an alias wins. Both reference the
-same derivations. Explicit alternative builds live separately under `variants`.
+same derivations. Explicit alternative builds live under the selected package's
+`variants` attribute.
 
 ```
 nix build .#openssl_1_1_1             → 1.1.1w   the newest 1.1.1x
@@ -718,9 +719,10 @@ nix build .#canonical.openssl_1_1_1   → 1.1.1    the 2018 release, exactly
 Named package builds live alongside canonical definitions in each package's
 `default.nix`. `mkVariants` reuses that package's version table and builder, with an
 explicit base and per-version dependency or option overrides. A profile cannot change
-the source hash, builder or patches. The indexes merge these builds with duplicate-name
-checks into `tvp.variants.<profile>.<exact-package-name>`; there are no generated aliases.
-Variants carry `tvp.canonical = false` and their profile name in `tvp.variant`.
+the source hash, builder or patches. The indexes check duplicate names and expose
+each variant under `tvp.packages.<exact-package-name>.variants.<profile>`. The
+profile belongs to that release. Variants carry `tvp.canonical = false` and their
+profile name in `tvp.variant`.
 
 ```nix
 variants = tvpLib.packages.mkVariants (packageArgs // {
@@ -733,7 +735,7 @@ variants = tvpLib.packages.mkVariants (packageArgs // {
 ```
 
 ```sh
-nix build .#variants.ncurses64.readline_8_3 --no-link
+nix build .#readline_8_3.variants.ncurses64 --no-link
 nix build .#testBatches.x86_64-linux.variant-ncurses64-readline_8_3 --no-link
 ```
 

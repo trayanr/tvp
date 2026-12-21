@@ -13,7 +13,7 @@ let
       tvp.packages.diffutils
     ];
   };
-  pilot = tvp.variants.build-steps.json-c_0_19;
+  pilot = tvp.packages.json-c_0_19.variants.build-steps;
   inherit (tvp.packages) bash coreutils;
   lookup = fixture {
     name = "json-c-lookup-directory";
