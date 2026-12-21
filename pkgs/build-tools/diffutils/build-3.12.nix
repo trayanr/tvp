@@ -33,11 +33,35 @@ let
         "man"
         "po"
       ];
-  checkpoint = "nix-support/diffutils-build-tree";
   environment = final.base.environment final.environment;
   command = steps.command {
     environment = final.environment;
   };
+  buildPlan = [
+    (steps.unpack {
+      src = final.src;
+    })
+    (steps.prepareAutotools {
+      name = "diffutils.prepare";
+      base = final.base;
+    })
+    (steps.shebangs {
+      name = "diffutils.source-shells";
+      paths = [ "build-aux" ];
+      names = [
+        "sh"
+        "bash"
+      ];
+      interpreter = "${final.bash}/bin/bash";
+    })
+    (command "diffutils.configure" ''
+      export CONFIG_SHELL=${final.bash}/bin/bash FORCE_UNSAFE_CONFIGURE=1
+      export PR_PROGRAM=${final.helperCoreutils}/bin/pr
+      ./configure --prefix="$out" --enable-nls
+      grep '^#define ENABLE_NLS 1' lib/config.h
+    '')
+    (command "diffutils.build" (productionMake "all"))
+  ];
 in
 {
   pname = "diffutils";
@@ -73,24 +97,23 @@ in
     ordinaryControls = false;
     hasNls = true;
   };
-  upstreamPlan = artifact: [
-    (steps.restoreCheckpoint {
-      name = "diffutils.restore-build-tree";
-      checkpoint = "${artifact}/${checkpoint}";
-    })
-
-    {
-      name = "diffutils.upstream-frontends";
-      tools = [
-        tools.python
-        tools.perl
-      ];
-      run = ''
-        cd "$(cat "$TVP_SOURCE_ROOT/tree-path")"
-        ${tools.python}/bin/python3 -B ${../ordinary-text-upstream-source.py} ${final.bash}/bin/bash ${tools.perl}/bin/perl '${builtins.toJSON [ "tests" ]}'
-      '';
-    }
-  ];
+  upstreamPlan =
+    _:
+    buildPlan
+    ++ [
+      {
+        name = "diffutils.upstream-frontends";
+        cwd = "source";
+        tools = [
+          tools.python
+          tools.perl
+        ];
+        run = ''
+          ${tools.python}/bin/python3 -B ${../ordinary-text-upstream-source.py} ${final.bash}/bin/bash ${tools.perl}/bin/perl '${builtins.toJSON [ "tests" ]}'
+          printf '%s\n' "$PWD" > "$TVP_SOURCE_ROOT/tree-path"
+        '';
+      }
+    ];
   upstreamCheck =
     (command "diffutils.check" ''
       ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" check
@@ -99,32 +122,7 @@ in
       enabled = final.doCheck;
     };
   plan = steps.sequence [
-    (steps.unpack {
-      src = final.src;
-
-    })
-    (steps.prepareAutotools {
-      name = "diffutils.prepare";
-
-      base = final.base;
-    })
-    (steps.shebangs {
-      name = "diffutils.source-shells";
-
-      paths = [ "build-aux" ];
-      names = [
-        "sh"
-        "bash"
-      ];
-      interpreter = "${final.bash}/bin/bash";
-    })
-    (command "diffutils.configure" ''
-      export CONFIG_SHELL=${final.bash}/bin/bash FORCE_UNSAFE_CONFIGURE=1
-      export PR_PROGRAM=${final.helperCoreutils}/bin/pr
-      ./configure --prefix="$out" --enable-nls
-      grep '^#define ENABLE_NLS 1' lib/config.h
-    '')
-    (command "diffutils.build" (productionMake "all"))
+    buildPlan
     (command "diffutils.install" ''
       ${productionMake "install"}
       mkdir -p "$out/nix-support"
@@ -132,19 +130,8 @@ in
       cp lib/config.h "$out/nix-support/config.h"
       grep -Ex 'gt_cv_func_gnugettext[0-9]+_libc=yes' config.log > "$out/nix-support/gettext-libc"
     '')
-
-    {
-      name = "diffutils.save-build-tree";
-      tools = [ tools.python ];
-      run = ''${tools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/${checkpoint}"'';
-    }
     (steps.split "diffutils.finalize")
     (outputs.copyArtifacts { coreutils = final.coreutils; })
-    {
-      name = "diffutils.drop-build-tree";
-      tools = [ tools.coreutils ];
-      run = ''${tools.coreutils}/bin/rm -rf -- "$out/${checkpoint}"'';
-    }
 
     {
       name = "diffutils.relocate";
