@@ -43,7 +43,9 @@ let
       selected = a;
       inherit broken;
     };
-    variants = { profile.test = a; };
+    variants = {
+      profile.selected = a;
+    };
     bases = {
       real = {
         name = "real";
@@ -99,25 +101,26 @@ let
       canonical.roots."packages.broken".drv == null
       && canonical.roots."packages.broken".status.reason == "fixture";
     brokenRootExcludedFromGroup = canonical.groups.canonical == [ "packages.selected" ];
-    allGroups = builtins.attrNames all.roots == [
-      "bases.alias"
-      "bases.real"
-      "bootstrap.real.seed"
-      "bootstrapBases.earlier"
-      "bootstrapComponents.earlier.c"
-      "bootstrapConsumers.earlier.p"
-      "bootstrapStages.earlier.seed"
-      "bootstrapVariants.profile.p"
-      "checks.fixture"
-      "components.real.compiler"
-      "compositions.fixture"
-      "consumers.real.runtime"
-      "packages.broken"
-      "packages.selected"
-      "smoke.fixture"
-      "tools.fixture"
-      "variants.profile.test"
-    ];
+    allGroups =
+      builtins.attrNames all.roots == [
+        "bases.alias"
+        "bases.real"
+        "bootstrap.real.seed"
+        "bootstrapBases.earlier"
+        "bootstrapComponents.earlier.c"
+        "bootstrapConsumers.earlier.p"
+        "bootstrapStages.earlier.seed"
+        "bootstrapVariants.profile.p"
+        "checks.fixture"
+        "components.real.compiler"
+        "compositions.fixture"
+        "consumers.real.runtime"
+        "packages.broken"
+        "packages.selected"
+        "packages.selected.variants.profile"
+        "smoke.fixture"
+        "tools.fixture"
+      ];
     namedOutput =
       (select
         (allContext // { canonical.selected = a // { outputName = "dev"; }; })
@@ -127,11 +130,29 @@ let
       "out"
       "dev"
     ];
-    invalidRoot = rejects [ "packages.missing" ] && rejects [ "packages" ] && rejects [ "@unknown" ];
+    variantRoot =
+      let
+        label = "packages.selected.variants.profile";
+        exact = select (context // { variants = allContext.variants // { unrelated = poison; }; }) [ label ];
+        group = select allContext [ "@variants" ];
+      in
+      builtins.attrNames exact.roots == [ label ]
+      && exact.roots.${label}.scope == "variants"
+      && exact.roots.${label}.drv == a.drvPath
+      && group.groups.variants == [ label ]
+      && group.roots == exact.roots;
+    invalidRoot =
+      rejects [ "packages.missing" ]
+      && rejects [ "packages" ]
+      && rejects [ "@unknown" ]
+      && rejects [ "variants.profile.selected" ]
+      && rejects [ "packages.selected.variants.missing" ];
     repeatedLabels =
       project (select context [ "packages.selected" "packages.selected" ]) == project focused;
   };
   failed = builtins.filter (name: !contracts.${name}) (builtins.attrNames contracts);
 in
-assert failed == [ ] || throw "Focused dependency selection contracts: ${lib.concatStringsSep ", " failed}";
+assert
+  failed == [ ]
+  || throw "Focused dependency selection contracts: ${lib.concatStringsSep ", " failed}";
 contracts

@@ -3,7 +3,7 @@ let
   inherit (pkgs) lib;
   inherit (tvp.builder) steps;
   p = tvp.canonical.ruby_4_0_6;
-  pilot = tvp.variants.build-steps.ruby_4_0_6;
+  pilot = tvp.packages.ruby_4_0_6.variants.build-steps;
   compatibleZlib = tvp.packages.zlib_1_3_1;
   runtime = p.editRuntime (r: r // { zlib = compatibleZlib; });
   off = p.override {

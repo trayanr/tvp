@@ -3,7 +3,7 @@ let
   inherit (pkgs) lib;
   helpers = import ../native-steps.nix { inherit lib; };
   steps = import ../build-steps.nix;
-  p = tvp.variants.build-steps.fontconfig_2_18_3;
+  p = tvp.packages.fontconfig_2_18_3.variants.build-steps;
   # Wrappers retain the selected owned tools and record actual subprocess use.
   traceTool =
     name: tool:

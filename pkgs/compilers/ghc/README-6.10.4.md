@@ -26,7 +26,7 @@ qualified Happy EOF repair; no generator-version difference is silently waived.
 | Selection | Compiler executable |
 |---|---|
 | `ghc_6_10_4` | Registered, threaded compiler |
-| `variants.profiledCompiler.ghc_6_10_4` | Registered, profiled nonthreaded compiler without the incompatible interpreter |
+| `packages.ghc_6_10_4.variants.profiledCompiler` | Registered, profiled nonthreaded compiler without the incompatible interpreter |
 
 Upstream rejects a compiler executable that is both threaded and profiled
 (`compiler/Makefile:27–28`). Both selections retain compatible target libraries

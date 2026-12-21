@@ -174,11 +174,11 @@ let
       "jdk"
     ];
     variant-json-c = [
-      "variants.build-steps.json-c_0_19"
+      "packages.json-c_0_19.variants.build-steps"
       "bash"
     ];
     variant-zstd = [
-      "variants.build-steps.zstd_1_5_7"
+      "packages.zstd_1_5_7.variants.build-steps"
       "zlib"
     ];
   };

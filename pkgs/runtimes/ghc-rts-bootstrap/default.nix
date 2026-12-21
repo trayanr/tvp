@@ -25,7 +25,7 @@ let
           genapply = tvp.lib.packages.withConstraint {
             category = "construction";
             reason = "Regenerate the complete AutoApply.hc with the actual source-built GHC6.2.2 generator's separately qualified NO_REGS profile and real Pretty provider.";
-          } tvp.variants.unregistered.genapply_6_2_2;
+          } tvp.packages.genapply_6_2_2.variants.unregistered;
           gmp = tvp.lib.packages.withConstraint {
             category = "compatibility";
             reason = "GHC6.2.2 represents Integer results as GMP-owned limb arrays in its collected heap. GMP6.2's lazy zero allocation is incompatible with that ownership; retain the reference's last compatible6.1.2 ABI and header.";

@@ -22,7 +22,6 @@ let
   };
   namespaces = {
     packages = namespace "canonical" canonical false;
-    variants = namespace "variants" variants false;
     compositions = namespace "composition" compositions false;
     bases = namespace "bases" (lib.mapAttrs (_: base: base.stdenv) bases) false;
     components = namespace "bases" (baseTree "components") false;
@@ -65,6 +64,14 @@ let
       outputs = if ns.allOutputs then value.outputs or [ "out" ] else [ (value.outputName or "out") ];
       evidence = "evaluated selected TVP recipe definition";
     };
+  variantNamespace = namespace "variants" { } false;
+  variantRoots = lib.concatMapAttrs (
+    profile:
+    lib.mapAttrs' (
+      name: value:
+      lib.nameValuePair "packages.${name}.variants.${profile}" (root variantNamespace value)
+    )
+  ) variants;
   walk =
     ns: prefix: value:
     if broken value || lib.isDerivation value then
@@ -82,6 +89,8 @@ let
       in
       if !(builtins.elem scope scopes) then
         throw "Unknown dependency root group: ${label}"
+      else if scope == "variants" then
+        variantRoots
       else
         lib.concatMapAttrs (
           prefix: ns: if ns.scope == scope then walk ns prefix ns.values else { }
@@ -91,9 +100,12 @@ let
         parts = lib.splitString "." label;
         prefix = builtins.head parts;
         path = builtins.tail parts;
-        ns = namespaces.${prefix} or null;
+        variant = builtins.match "packages[.]([^.]+)[.]variants[.]([^.]+)" label;
+        ns = if variant == null then namespaces.${prefix} or null else variantNamespace;
         value =
-          if ns != null && lib.hasAttrByPath path ns.values then
+          if variant != null then
+            variants.${builtins.elemAt variant 1}.${builtins.elemAt variant 0} or null
+          else if ns != null && lib.hasAttrByPath path ns.values then
             lib.getAttrFromPath path ns.values
           else
             null;

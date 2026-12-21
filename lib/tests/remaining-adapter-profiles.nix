@@ -14,8 +14,8 @@ let
   ];
   canonical = lib.genAttrs canonicalNames (n: tvp.canonical.${n});
   variants = {
-    ncurses64.readline_8_3 = tvp.variants.ncurses64.readline_8_3;
-    build-steps.fontconfig_2_18_3 = tvp.variants.build-steps.fontconfig_2_18_3;
+    ncurses64.readline_8_3 = tvp.packages.readline_8_3.variants.ncurses64;
+    build-steps.fontconfig_2_18_3 = tvp.packages.fontconfig_2_18_3.variants.build-steps;
   };
   inventory = tvp.lib.recipeSplits.inventory { inherit canonical variants; };
   report = tvp.lib.recipeSplits.validate {

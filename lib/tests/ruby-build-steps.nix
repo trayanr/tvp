@@ -1,7 +1,7 @@
 { pkgs, tvp }:
 let
   inherit (pkgs) lib;
-  p = tvp.variants.build-steps.ruby_4_0_6;
+  p = tvp.packages.ruby_4_0_6.variants.build-steps;
   steps = import ../build-steps.nix;
   rejects = value: !(builtins.tryEval (builtins.deepSeq value true)).success;
   off = p.override {

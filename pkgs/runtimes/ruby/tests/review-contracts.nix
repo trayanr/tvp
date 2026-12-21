@@ -35,7 +35,7 @@ let
 in
 {
   canonicalGnusedOverride = overrideContract tvp.canonical.ruby_4_0_6;
-  variantGnusedOverride = overrideContract tvp.variants.build-steps.ruby_4_0_6;
+  variantGnusedOverride = overrideContract tvp.packages.ruby_4_0_6.variants.build-steps;
   constructionOpenSSLExpectation =
     runtime.artifact.drvPath == construction.artifact.drvPath
     && runtime.drvPath != construction.drvPath

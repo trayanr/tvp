@@ -49,12 +49,11 @@
         };
 
         # legacyPackages, not a bare output: `packages.<system>.<name>` must be
-        # derivations and these are nested. Resolves as `.#canonical.<attr>` or
-        # `.#variants.<profile>.<attr>`.
+        # derivations and these are nested. Exact packages also resolve as
+        # `.#canonical.<attr>`.
         legacyPackages = {
           inherit (tvp)
             canonical
-            variants
             android
             php
             graph
@@ -134,7 +133,8 @@
 
         testCatalogues = import ./lib/test-catalogue.nix {
           pkgs = testPkgs;
-          inherit (tvp) canonical packages variants;
+          inherit (tvp) canonical packages;
+          variants = tvp.__variantIndex;
           batches = tvp.testBatches;
           source = self.outPath;
           revision = self.rev or self.dirtyRev or null;

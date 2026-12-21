@@ -22,6 +22,20 @@ example, `openssl_1_1_1` follows the 1.1.1 letter releases). Aliases (`ruby_2_7`
 `ruby`) follow the latest packaged, non-broken release in that line. Pin the TVP commit
 in your flake lock to fix the dependencies and build environment too.
 
+Select a named build through the package version.
+
+```sh
+nix build github:trayanr/tvp#ghc_9_14_2.variants.nativeBignum
+```
+
+In a downstream flake, use
+`tvp.packages.${system}.ghc_9_14_2.variants.nativeBignum`. Evaluate the
+package's `variants` attribute to list the profiles available for that version.
+
+```sh
+nix eval --json .#ghc_9_14_2.variants --apply builtins.attrNames
+```
+
 To list what is available:
 
 ```sh

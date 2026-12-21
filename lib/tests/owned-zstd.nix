@@ -12,7 +12,7 @@ let
       tvp.packages.diffutils
     ];
   };
-  pilot = tvp.variants.build-steps.zstd_1_5_7;
+  pilot = tvp.packages.zstd_1_5_7.variants.build-steps;
   zlib = tvp.packages.zlib_1_3_1;
   xz = tvp.packages.xz_5_6_4;
   runtime = p.editRuntime (_: {

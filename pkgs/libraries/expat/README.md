@@ -11,14 +11,14 @@ Each registered release also has three independently selectable profiles:
 | Selection | Callback characters | Library | Installed tools |
 | --- | --- | --- | --- |
 | `packages.expat_2_11_0` | UTF-8 `char` | shared `libexpat` | `xmlwf` and manpage |
-| `variants.static.expat_2_11_0` | UTF-8 `char` | static `libexpat` | `xmlwf` and manpage |
-| `variants.utf16.expat_2_11_0` | UTF-16 `unsigned short` | shared `libexpatw` | unsupported upstream |
-| `variants.utf16-static.expat_2_11_0` | UTF-16 `unsigned short` | static `libexpatw` | unsupported upstream |
+| `packages.expat_2_11_0.variants.static` | UTF-8 `char` | static `libexpat` | `xmlwf` and manpage |
+| `packages.expat_2_11_0.variants.utf16` | UTF-16 `unsigned short` | shared `libexpatw` | unsupported upstream |
+| `packages.expat_2_11_0.variants.utf16-static` | UTF-16 `unsigned short` | static `libexpatw` | unsupported upstream |
 
 Replace `2_11_0` with `2_9_0` for the older release. For example:
 
 ```sh
-nix build .#variants.utf16.expat_2_11_0
+nix build .#expat_2_11_0.variants.utf16
 ```
 
 UTF-16 consumers define `XML_UNICODE` before including `expat.h`. This is the

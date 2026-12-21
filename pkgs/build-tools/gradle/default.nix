@@ -11,8 +11,8 @@ let
           unzip = tvp.packages.unzip;
           findutils = tvp.packages.findutils;
           sed = tvp.packages.gnused;
-          ncurses5 = tvp.variants.termlib.ncurses_5_9;
-          ncurses6 = tvp.variants.termlib.ncurses_6_6;
+          ncurses5 = tvp.packages.ncurses_5_9.variants.termlib;
+          ncurses6 = tvp.packages.ncurses_6_6.variants.termlib;
           runtimeCompiler = tvp.packages.gcc_16;
         };
         blob = {

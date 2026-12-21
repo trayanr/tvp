@@ -28,9 +28,9 @@ comparison-data delta; generator-version differences never waive a mismatch.
 | Selection | Installed compiler / integer ABI |
 |---|---|
 | `ghc_6_12_3` | Registered threaded compiler, integer-gmp |
-| `variants.integerSimple.ghc_6_12_3` | Registered threaded compiler, integer-simple |
-| `variants.profiledCompiler.ghc_6_12_3` | Profiled compiler, integer-gmp |
-| `variants.profiledCompilerIntegerSimple.ghc_6_12_3` | Profiled compiler, integer-simple |
+| `packages.ghc_6_12_3.variants.integerSimple` | Registered threaded compiler, integer-simple |
+| `packages.ghc_6_12_3.variants.profiledCompiler` | Profiled compiler, integer-gmp |
+| `packages.ghc_6_12_3.variants.profiledCompilerIntegerSimple` | Profiled compiler, integer-simple |
 
 The integer backends cannot share one base ABI/package database. Each selection
 retains compatible vanilla, profiling and shared libraries, both DPH backends,

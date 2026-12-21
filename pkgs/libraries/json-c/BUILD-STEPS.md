@@ -1,5 +1,5 @@
 Canonical JSON-C 0.19 uses the source-GNU candidate base and an explicit
-package-owned test context. `variants.build-steps.json-c_0_19` remains an explicit
+package-owned test context. `packages.json-c_0_19.variants.build-steps` remains an explicit
 named tool-profile choice over the same family. Duplicate old factories are removed.
 Both use `tvp.builder`. The native procedure adds explicit Findutils for source
 epoch discovery and otherwise preserves the existing CMake procedure. Customize arguments with `.override`, specification data

@@ -38,13 +38,19 @@ let
     else
       "bases";
   roots =
-    lib.mapAttrs (
+    lib.mapAttrs' (
       name: value:
       let
         status = owners.${name}.status or null;
         broken = (status.level or "ok") == "broken";
+        variant = builtins.match "variants[.]([^.]+)[.](.+)" name;
+        label =
+          if variant == null then
+            name
+          else
+            "packages.${builtins.elemAt variant 1}.variants.${builtins.elemAt variant 0}";
       in
-      {
+      lib.nameValuePair label {
         scope = scope name;
         inherit status;
         drv = if broken then null else value.drv;
