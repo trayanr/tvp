@@ -37,31 +37,6 @@ let
   command = steps.command {
     environment = final.environment;
   };
-  buildPlan = [
-    (steps.unpack {
-      src = final.src;
-    })
-    (steps.prepareAutotools {
-      name = "diffutils.prepare";
-      base = final.base;
-    })
-    (steps.shebangs {
-      name = "diffutils.source-shells";
-      paths = [ "build-aux" ];
-      names = [
-        "sh"
-        "bash"
-      ];
-      interpreter = "${final.bash}/bin/bash";
-    })
-    (command "diffutils.configure" ''
-      export CONFIG_SHELL=${final.bash}/bin/bash FORCE_UNSAFE_CONFIGURE=1
-      export PR_PROGRAM=${final.helperCoreutils}/bin/pr
-      ./configure --prefix="$out" --enable-nls
-      grep '^#define ENABLE_NLS 1' lib/config.h
-    '')
-    (command "diffutils.build" (productionMake "all"))
-  ];
 in
 {
   pname = "diffutils";
@@ -97,32 +72,30 @@ in
     ordinaryControls = false;
     hasNls = true;
   };
-  upstreamPlan =
-    _:
-    buildPlan
-    ++ [
-      {
-        name = "diffutils.upstream-frontends";
-        cwd = "source";
-        tools = [
-          tools.python
-          tools.perl
-        ];
-        run = ''
-          ${tools.python}/bin/python3 -B ${../ordinary-text-upstream-source.py} ${final.bash}/bin/bash ${tools.perl}/bin/perl '${builtins.toJSON [ "tests" ]}'
-          printf '%s\n' "$PWD" > "$TVP_SOURCE_ROOT/tree-path"
-        '';
-      }
-    ];
-  upstreamCheck =
-    (command "diffutils.check" ''
-      ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" check
+  plan = [
+    (steps.unpack {
+      src = final.src;
+    })
+    (steps.prepareAutotools {
+      name = "diffutils.prepare";
+      base = final.base;
+    })
+    (steps.shebangs {
+      name = "diffutils.source-shells";
+      paths = [ "build-aux" ];
+      names = [
+        "sh"
+        "bash"
+      ];
+      interpreter = "${final.bash}/bin/bash";
+    })
+    (command "diffutils.configure" ''
+      export CONFIG_SHELL=${final.bash}/bin/bash FORCE_UNSAFE_CONFIGURE=1
+      export PR_PROGRAM=${final.helperCoreutils}/bin/pr
+      ./configure --prefix="$out" --enable-nls
+      grep '^#define ENABLE_NLS 1' lib/config.h
     '')
-    // {
-      enabled = final.doCheck;
-    };
-  plan = steps.sequence [
-    buildPlan
+    (command "diffutils.build" (productionMake "all"))
     (command "diffutils.install" ''
       ${productionMake "install"}
       mkdir -p "$out/nix-support"
@@ -179,6 +152,36 @@ in
       elfKinds = [ "runtime" ];
     })
   ];
+
+  upstreamPlan =
+    _:
+    let
+      buildIndex = lib.lists.findFirstIndex (
+        step: step.name == "diffutils.build"
+      ) (throw "Diffutils upstream tests require the diffutils.build step") final.plan;
+    in
+    lib.take (buildIndex + 1) final.plan
+    ++ [
+      {
+        name = "diffutils.upstream-frontends";
+        cwd = "source";
+        tools = [
+          tools.python
+          tools.perl
+        ];
+        run = ''
+          ${tools.python}/bin/python3 -B ${../ordinary-text-upstream-source.py} ${final.bash}/bin/bash ${tools.perl}/bin/perl '${builtins.toJSON [ "tests" ]}'
+          printf '%s\n' "$PWD" > "$TVP_SOURCE_ROOT/tree-path"
+        '';
+      }
+    ];
+  upstreamCheck =
+    (command "diffutils.check" ''
+      ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" check
+    '')
+    // {
+      enabled = final.doCheck;
+    };
   meta = {
     description = "GNU diffutils utilities";
     license = lib.licenses.gpl3Plus;
