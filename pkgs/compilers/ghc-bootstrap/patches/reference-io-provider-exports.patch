@@ -1,0 +1,33 @@
+GHC entry IO facade: reuse the declared MicroHs IO interfaces.
+
+MicroHs already implements EOF, seeking and file sizing. Reexport the same
+entities instead of redundant reference helpers/stubs, so Binary can import
+both IO and System.IO without ambiguous values.
+
+--- a/bootstrap-reference/ghc622/shims/IO.hs
++++ b/bootstrap-reference/ghc622/shims/IO.hs
+@@ -1,2 +1,2 @@
+--- Haskell 98's IO module (ghc622/shims-h98/IO.hs re-exports MicroHs's
+--- System.IO), plus what GHC 6.2.2's Binary.hs uses and MicroHs's System.IO lacks.
++-- Haskell 98's IO facade over the declared MicroHs System.IO provider.
++-- EOF, seeking and file sizing use that provider's actual implementations.
+@@ -24 +24 @@
+-          hIsEOF, hSeek, hFileSize, catch, try, bracket, bracket_) where
++          catch, try, bracket, bracket_) where
+@@ -29,16 +28,0 @@
+-
+--- MicroHs has hLookAhead but no hIsEOF; the former fails with an EOF error
+--- exactly when the latter would say True.
+-hIsEOF :: Handle -> IO Bool
+-hIsEOF h = (hLookAhead h >> return False) `catchIOError` \ e ->
+-  if isEOFError e then return True else ioError e
+-
+--- MicroHs's System.IO has neither. Binary.hs uses hSeek for its file-backed
+--- BinIO handles, which the compiler never creates, and hFileSize in
+--- readBinMem's original branch, which patch 0026 replaces under __MHS__.
+--- StringBuffer.lhs's use is shadowed by ghc622/shims/StringBuffer.hs.
+-hSeek :: Handle -> SeekMode -> Integer -> IO ()
+-hSeek _ _ _ = ioError (userError "hSeek: MicroHs handles cannot seek")
+-
+-hFileSize :: Handle -> IO Integer
+-hFileSize _ = ioError (userError "hFileSize: not available in MicroHs")

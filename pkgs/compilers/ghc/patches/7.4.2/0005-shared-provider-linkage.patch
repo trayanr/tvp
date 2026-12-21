@@ -1,0 +1,20 @@
+GHC7.4.2: forward declared native dependencies into custom shared links.
+
+Carry package/component linker options, provider search paths and RPATH
+into the original shared RTS and Haskell-library rules. Retain the new
+upstream rts/dist/build libffi shared-library path and dependencies.
+Per-way debug RTS providers remain explicit in the owning build settings.
+
+--- a/rts/ghc.mk
++++ b/rts/ghc.mk
+@@ -183 +183,3 @@
+-	  -no-auto-link-packages -Lrts/dist/build -lffi `cat rts/libs.depend` $$(rts_$1_OBJS) \
++	  -no-auto-link-packages -Lrts/dist/build -lffi \
++	  $$(addprefix -optl,$$(rts_dist_DIST_LD_OPTS) $$(rts_dist_$1_LD_OPTS)) \
++	  `cat rts/libs.depend` $$(rts_$1_OBJS) \
+--- a/rules/build-package-way.mk
++++ b/rules/build-package-way.mk
+@@ -77,0 +78,3 @@
++         $$(addprefix -optl,$$($1_$2_DIST_LD_OPTS) \
++           $$(addprefix -L,$$($1_$2_EXTRA_LIBDIRS)) \
++           $$(addprefix -l,$$($1_$2_EXTRA_LIBRARIES))) \

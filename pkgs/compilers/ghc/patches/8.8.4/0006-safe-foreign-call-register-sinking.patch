@@ -1,0 +1,54 @@
+GHC8.8.4: keep virtual-global reads before safe foreign-call suspension.
+
+Backport the CmmSink semantic repair from upstream GHC #19237:
+https://github.com/ghc/ghc/commit/f192e623f579e09b7b5442cc707a40482b76e81e
+Sylvain Henry, 2021-05-14; upstream GHC license.
+
+GHC8.8 lowers suspension to an ordinary ForeignTarget with an exact external
+RTS label. Recognize that existing representation instead of introducing the
+later MO_SuspendThread primop and changing the parser/back-end protocol. Apply
+the upstream conflict predicate to every virtual global register on any target.
+Keep Cmm sinking, optimization levels, compiler assertions and all profiles.
+The focused installed SafeForeignCall check adapts upstream T19237.
+
+--- a/compiler/cmm/CmmSink.hs
++++ b/compiler/cmm/CmmSink.hs
+@@ -6,6 +6,9 @@
+ import GhcPrelude
+
+ import Cmm
++import CLabel (mkForeignLabel, ForeignLabelSource(..))
++import BasicTypes (FunctionOrData(..))
++import FastString (fsLit)
+ import CmmOpt
+ import CmmLive
+ import CmmUtils
+@@ -602,8 +605,27 @@
+   -- (6) native calls clobber any memory
+   | CmmCall{} <- node, memConflicts addr AnyMem                   = True
+
+-  -- (7) otherwise, no conflict
++  -- (7) suspendThread releases the capability. Virtual global registers
++  -- live in its register table, so they must be read before suspension.
++  -- Generic foreign-call memory clobbering misses these register reads
++  -- (exprMem classifies them as NoMem). See GHC #19237.
++  | CmmUnsafeForeignCall target _ _ <- node
++  , isSuspendThread target
++  , foldRegsUsed dflags
++      (\b reg -> isNothing (globalRegMaybe (targetPlatform dflags) reg) || b)
++      False rhs                                                = True
++
++  -- (8) otherwise, no conflict
+   | otherwise = False
++
++-- Match the exact RTS label emitted by CmmLayoutStack.callSuspendThread.
++-- This is the GHC8.8 representation of the later MO_SuspendThread primop;
++-- retain this era's Cmm grammar and all back-end calling conventions.
++isSuspendThread :: ForeignTarget -> Bool
++isSuspendThread (ForeignTarget (CmmLit (CmmLabel label)) _) =
++    label == mkForeignLabel (fsLit "suspendThread") Nothing
++                 ForeignLabelInExternalPackage IsFunction
++isSuspendThread _ = False
+
+ -- Returns True if node defines any global registers that are used in the
+ -- Cmm expression

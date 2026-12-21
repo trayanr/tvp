@@ -1,0 +1,30 @@
+GHC6.10.4: bind process execution to TVP's declared runtime shell.
+
+The 6.10 process package owns ShellCommand. Preserve the command and argv
+semantics while replacing the implicit host /bin/sh with the declared Bash.
+On GNU libc use its provided execvpe declaration/implementation rather than
+defining a conflicting legacy prototype. Keep unix's separate timer-disabling
+entry point: it shares this source file and is still used by executeFile.
+The fallback implementation remains available on other Unix systems and
+also uses the declared shell.
+
+--- a/libraries/process/System/Process/Internals.hs
++++ b/libraries/process/System/Process/Internals.hs
+@@ -440 +440 @@
+-commandToProcess (ShellCommand string) = ("/bin/sh", ["-c", string])
++commandToProcess (ShellCommand string) = ("@TVP_BASH@", ["-c", string])
+--- a/libraries/unix/include/execvpe.h
++++ b/libraries/unix/include/execvpe.h
+@@ -21,0 +22 @@
++#if !defined(__GLIBC__)
+@@ -22,0 +24 @@
++#endif
+--- a/libraries/unix/cbits/execvpe.c
++++ b/libraries/unix/cbits/execvpe.c
+@@ -59,0 +60 @@
++#if !defined(__GLIBC__)
+@@ -136 +137 @@
+-		    (void) execve("/bin/sh", ap, envp);
++		    (void) execve("@TVP_BASH@", ap, envp);
+@@ -160,0 +162 @@
++#endif /* !__GLIBC__ */

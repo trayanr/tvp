@@ -1,0 +1,22 @@
+GHC8.0.2: enable explicit-main RTS options for the GHC7.8-built stage1.
+
+RtsConfig.rts_opts_enabled exists in the declared GHC7.8.4 boot provider.
+Only the newer defaults/stack-overflow hook fields require the711 guard.
+Preserve the real stack budget instead of dropping GHCRTS or its assertions.
+
+--- a/ghc/hschooks.c
++++ b/ghc/hschooks.c
+@@ -53,9 +53,12 @@
+ int main (int argc, char *argv[])
+ {
+     RtsConfig conf = defaultRtsConfig;
++    /* Stage1 is linked by GHC7.8, whose RtsConfig already has this field.
++       -rtsopts is ineffective with our explicit C main (-no-hs-main).
++       Keep the build's GHCRTS stack budget usable before the newer hooks. */
++    conf.rts_opts_enabled = RtsOptsAll;
+ #if __GLASGOW_HASKELL__ >= 711
+     conf.defaultsHook = defaultsHook;
+-    conf.rts_opts_enabled = RtsOptsAll;
+     conf.stackOverflowHook = StackOverflowHook;
+ #endif
+     extern StgClosure ZCMain_main_closure;

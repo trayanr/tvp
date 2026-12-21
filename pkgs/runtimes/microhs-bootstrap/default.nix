@@ -79,10 +79,6 @@ let
             reason = "Provide genuine hSeek/hTell/hIsSeekable through the actual FILE/descriptor/buffer/UTF8 stream layers, preserving logical positions and typed errors for GHC interface-file backpatching without a throwing IO shim.";
           }
           {
-            file = ./patches/0019-suseconds-storable.patch;
-            reason = "Supply the missing Storable instance for the declared Int-backed CSUSeconds type, checking its actual GNU LP64 suseconds_t layout and native/serialized behavior while preserving old-time's timeval consumer.";
-          }
-          {
             file = ./patches/0020-scoped-allocation-cleanup.patch;
             reason = "Release scoped native allocations and C strings on callback exceptions through the existing masked bracket implementation, preserving Directory stat errors and their original metadata without leaking its buffers.";
           }
@@ -97,6 +93,10 @@ let
           {
             file = ./patches/0023-checked-raw-block-io.patch;
             reason = "Preserve actual raw bytes and checked transfer/finalization errors in the existing buffer IO APIs required by GHC's pretty-printer and interface-file construction, with matching native and serialized runtime entries.";
+          }
+          {
+            file = ./patches/0024-checked-eof-probe.patch;
+            reason = "Provide GHC Binary's missing hIsEOF host interface through a checked nonconsuming stream probe, preserving unread bytes, text lookahead, codec state and typed native errors in both native and serialized execution.";
           }
         ];
         deps.hugs = tvp.lib.packages.withConstraint {

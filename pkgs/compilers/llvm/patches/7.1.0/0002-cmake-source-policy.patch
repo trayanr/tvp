@@ -1,0 +1,21 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -11,7 +11,7 @@
+ # stripped everywhere that access the SOURCES property, so we just
+ # defer to the OLD behavior of not including generator expressions
+ # in the output for now.
+-cmake_policy(SET CMP0051 OLD)
++cmake_policy(SET CMP0051 NEW)
+ 
+ cmake_policy(SET CMP0056 NEW)
+ 
+--- a/cmake/modules/AddLLVM.cmake
++++ b/cmake/modules/AddLLVM.cmake
+@@ -4,6 +4,7 @@
+ 
+ function(llvm_update_compile_flags name)
+   get_property(sources TARGET ${name} PROPERTY SOURCES)
++  string(REGEX REPLACE "\\$<TARGET_OBJECTS:[^>]*>" "" sources "${sources}")
+   if("${sources}" MATCHES "\\.c(;|$)")
+     set(update_src_props ON)
+   endif()

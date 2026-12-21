@@ -1,0 +1,13 @@
+GHC 6.6: preserve registered via-C entry labels with modern GCC.
+
+GCC identical-function folding can introduce references to entry/return
+labels that the assembly mangler eliminates in favor of adjacent info tables.
+Disable only function folding for x86_64 generated C undergoing mangling,
+retaining optimization levels, ordinary C and the native backend.
+
+--- a/compiler/main/DynFlags.hs
++++ b/compiler/main/DynFlags.hs
+@@ -1314,0 +1315,3 @@
++		 "-fno-ipa-icf-functions",
++			-- The mangler removes entry/return labels; GCC must not
++			-- redirect equivalent function bodies to those labels.

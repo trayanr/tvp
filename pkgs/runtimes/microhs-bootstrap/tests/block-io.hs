@@ -31,6 +31,13 @@ position name h expected = do
   actual <- hTell h
   check name (actual == expected)
 
+eof :: String -> Handle -> Bool -> IO ()
+eof name h expected = do
+  first <- hIsEOF h
+  again <- hIsEOF h
+  check (name ++ " repeated EOF probes preserve unread input")
+    (first == expected && again == expected)
+
 errorMatches :: String -> IOErrorType -> Handle -> IOError -> Bool
 errorMatches operation typ h e =
   ioeGetErrorType e == typ && ioeGetHandle e == Just h
@@ -103,14 +110,18 @@ outerBufferChecks = do
     putBytes h [0,255,128,192,128]
     hPutChar h '\x03bb'
   bracket (buffered (openFile name ReadMode)) hClose $ \h -> do
+    eof "buffer above UTF8 before Unicode input" h False
     ahead <- hLookAhead h
     check "buffer above UTF8 preserves full Unicode lookahead" (ahead == '\x03bb')
+    eof "buffer above UTF8 with decoded lookahead" h False
     getBytes "buffer above UTF8 replays the original first Unicode byte" h 1 [206]
+    eof "buffer above UTF8 with split Unicode bytes" h False
     getBytes "buffer above UTF8 retains a split continuation byte" h 1 [187]
     getBytes "buffer above UTF8 preserves raw NUL and invalid UTF8 bytes"
       h 5 [0,255,128,192,128]
     after <- hGetChar h
     check "buffer above UTF8 keeps text decoding after raw input" (after == '\x03bb')
+    eof "buffer above UTF8 at end" h True
     getBytes "buffer above UTF8 reports actual raw EOF" h 1 []
   actual <- B.readFile name
   check "buffer above UTF8 emits actual Unicode and raw bytes without narrowing"
@@ -130,8 +141,13 @@ transducerChecks = mapM_ roundTripCodec
       bracket (openBinaryFile name WriteMode >>= transform) hClose $ \h ->
         putBytes h bytes
       bracket (openBinaryFile name ReadMode >>= transform) hClose $ \h -> do
+        eof (label ++ " before transformed input") h False
+        ahead <- hLookAhead h
+        check (label ++ " decoded lookahead keeps the first logical byte") (ahead == '\0')
+        eof (label ++ " with transformed lookahead") h False
         getBytes (label ++ " keeps its logical transformation for raw buffer IO")
           h 521 bytes
+        eof (label ++ " at transformed end") h True
         getBytes (label ++ " ends at actual transformed-stream EOF") h 1 []
       removeFile name
 
@@ -166,7 +182,11 @@ blockIOPipeChecks :: IO ()
 blockIOPipeChecks = do
   putStrLn "block-io-pipe-ready"
   hFlush stdout
+  eof "nonseekable pipe with raw NUL input" stdin False
   getBytes "partial pipe reads accumulate the full raw request" stdin 4 [0,128,255,1]
+  eof "nonseekable pipe after writer close" stdin True
+  standardEOF <- isEOF
+  check "isEOF checks the same stdin pipe" standardEOF
   getBytes "pipe EOF returns zero after its exact final raw bytes" stdin 3 []
   putStrLn "block-io-pipe-ok"
   hFlush stdout
@@ -184,9 +204,12 @@ roundTrip label name open = do
     hSeek h AbsoluteSeek 1
     putBytes h [90,255]
     hSeek h AbsoluteSeek 0
+    eof (label ++ " before raw input") h False
+    position (label ++ " EOF probe leaves the logical byte position unchanged") h 0
     getBytes (label ++ " raw block read preserves all 8192 bytes and its canaries")
       h 8201 patched
     position (label ++ " short EOF return records the actual byte count") h 8192
+    eof (label ++ " after exact raw input") h True
     getBytes (label ++ " EOF returns zero without touching memory") h 5 []
     hSeek h AbsoluteSeek 1
     next <- hGetChar h
@@ -212,6 +235,7 @@ textWriteChecks label name open = do
     position (label ++ " text output still encodes Unicode before a raw write") h 2
     putBytes h [0,255,128]
     hPutChar h '\x03bb'
+    eof (label ++ " at end after pending output") h True
     position (label ++ " text output still encodes Unicode after a raw write") h 7
     hSeek h AbsoluteSeek 0
     before <- hGetChar h
@@ -230,6 +254,7 @@ utf8Checks label openText = do
   let name = "block-io.pending"
   B.writeFile name (B.pack [0,192,128,206,187,226,130,65,66])
   bracket (openText name) hClose $ \h -> do
+    eof (label ++ " before raw NUL") h False
     rawNul <- hLookAhead h
     position (label ++ " raw NUL lookahead retains byte position") h 0
     getBytes (label ++ " block input replays a pending raw NUL exactly") h 1 [0]
@@ -238,21 +263,29 @@ utf8Checks label openText = do
     getBytes (label ++ " block input preserves modified NUL's two raw bytes") h 2 [192,128]
     lambda <- hLookAhead h
     position (label ++ " decoded lookahead stays logically unread") h 3
+    eof (label ++ " with decoded Unicode lookahead") h False
+    position (label ++ " EOF probe preserves decoded lookahead position") h 3
     zero <- hGetBuf h nullPtr 0
     position (label ++ " zero read preserves decoded lookahead") h 3
     getBytes (label ++ " partial block input splits a pending Unicode character by bytes")
       h 1 [206]
     position (label ++ " partial raw read advances by one byte") h 4
+    eof (label ++ " with a pending continuation byte") h False
     getBytes (label ++ " the remaining original continuation byte is retained") h 1 [187]
     position (label ++ " complete raw replay accounts for both UTF8 bytes") h 5
     check (label ++ " ordinary text decoding remains intact before raw input")
       (rawNul == '\0' && modifiedNul == '\0' && lambda == '\x03bb' && zero == 0)
+    eof (label ++ " before malformed UTF8") h False
+    position (label ++ " EOF probe does not decode or consume malformed bytes") h 5
     rejected (label ++ " malformed lookahead keeps its typed decoding error")
       "" InvalidArgument h (hLookAhead h)
     position (label ++ " failed decoding consumes only its first malformed byte") h 6
+    eof (label ++ " with malformed decoder pending bytes") h False
+    position (label ++ " EOF probe preserves malformed decoder pending position") h 6
     getBytes (label ++ " raw input preserves malformed decoder pending bytes and read-ahead")
       h 8 [130,65,66]
     position (label ++ " pending raw bytes end at their actual file offset") h 9
+    eof (label ++ " after text and raw input") h True
     getBytes (label ++ " raw EOF remains distinct from malformed input") h 1 []
     hSeek h AbsoluteSeek 3
     lambdaAgain <- hGetChar h
@@ -298,14 +331,18 @@ handleStateChecks = do
   B.writeFile name B.empty
   withBytes [165] $ \p -> do
     bracket (openBinaryFile name WriteMode) hClose $ \h -> do
+      rejected "EOF probe on an output handle is typed" "hIsEOF" IllegalOperation h (hIsEOF h)
       rejected "read on an output handle is typed" "hGetBuf" IllegalOperation h (hGetBuf h p 1)
       zero <- hGetBuf h nullPtr 0
       check "zero read does not inspect an output handle" (zero == 0)
     bracket (openBinaryFile name ReadMode) hClose $ \h -> do
+      eof "empty readable file" h True
       rejected "write on an input handle is typed" "hPutBuf" IllegalOperation h (hPutBuf h p 1)
       hPutBuf h nullPtr 0
     closed <- openBinaryFile name ReadMode
     hClose closed
+    rejected "closed EOF probe is typed before touching released stream memory"
+      "hIsEOF" IllegalOperation closed (hIsEOF closed)
     rejected "closed read is typed before touching released stream memory"
       "hGetBuf" IllegalOperation closed (hGetBuf closed p 1)
     rejected "closed write is typed before touching released stream memory"
@@ -316,6 +353,7 @@ handleStateChecks = do
     semi <- openBinaryFile name ReadMode
     contents <- hGetContents semi
     check "empty lazy input reaches the existing semi-closed state" (null contents)
+    rejected "semi-closed EOF probe is typed" "hIsEOF" IllegalOperation semi (hIsEOF semi)
     rejected "semi-closed read is typed" "hGetBuf" IllegalOperation semi (hGetBuf semi p 1)
     rejected "semi-closed write is typed" "hPutBuf" IllegalOperation semi (hPutBuf semi p 1)
     hClose semi
@@ -329,6 +367,10 @@ handleStateChecks = do
 directoryChecks :: String -> IO Handle -> IO ()
 directoryChecks label openDirectory = bracket openDirectory hClose $ \h ->
   withBytes [165] $ \p -> do
+    nativeRejected (label ++ " EOF probe reports EISDIR instead of EOF")
+      "hIsEOF" InappropriateType eISDIR h (hIsEOF h)
+    nativeRejected (label ++ " repeated EOF probe preserves the actual read error")
+      "hIsEOF" InappropriateType eISDIR h (hIsEOF h)
     nativeRejected (label ++ " directory read reports EISDIR instead of EOF")
       "hGetBuf" InappropriateType eISDIR h (hGetBuf h p 1)
     nativeRejected (label ++ " a repeated native read failure stays distinct from EOF")

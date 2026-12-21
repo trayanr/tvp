@@ -103,6 +103,7 @@ glibc.testContext.mkSuite {
       expected = "ok";
     };
     output-layout = {
+      tools = testTools ++ [ spec.diffutils ];
       script = ''
         test "$(readlink ${glibc}/lib64)" = lib
         test ! -e ${glibc}/bin
@@ -115,8 +116,11 @@ glibc.testContext.mkSuite {
         done
         test -d ${glibc}/lib/locale/C.utf8
         test "$(readlink ${glibc.bin}/bin/ld.so)" = '${glibc}/${glibc.platform.dynamicLinker}'
+        # NAR transfer preserves bytes and behavior, not cross-output inodes.
         for name in POSIX_V6_LP64_OFF64 XBS5_LP64_OFF64 POSIX_V7_LP64_OFF64; do
-          test ${glibc.bin}/bin/getconf -ef ${glibc}/libexec/getconf/$name
+          cmp ${glibc.bin}/bin/getconf ${glibc}/libexec/getconf/$name
+          test "$(${glibc}/libexec/getconf/$name GNU_LIBC_VERSION)" = 'glibc ${glibc.version}'
+          test "$(${glibc.bin}/bin/getconf -v "$name" GNU_LIBC_VERSION)" = 'glibc ${glibc.version}'
         done
         for file in bin/ld.so bin/ldd bin/mtrace bin/getconf bin/localedef bin/locale bin/iconv \
           bin/sprof bin/pldd bin/tzselect bin/zdump sbin/ldconfig sbin/iconvconfig sbin/nscd sbin/zic; do

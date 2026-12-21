@@ -1,0 +1,17 @@
+The official GHC6.6 extralibs archive and release notes identify arrows0.2.
+The retained Make/package metadata still declares0.1 and exposes the removed
+Control.Sequence module. Match arrows.cabal's0.2 identity and module list;
+base now supplies Control.Applicative instead. No interface is fabricated.
+
+--- a/libraries/arrows/Makefile
++++ b/libraries/arrows/Makefile
+@@ -12 +12 @@
+-VERSION		:= 0.1
++VERSION		:= 0.2
+--- a/libraries/arrows/package.conf.in
++++ b/libraries/arrows/package.conf.in
+@@ -2 +2 @@
+-version:	0.1
++version:	0.2
+@@ -19 +18,0 @@
+-	Control.Sequence,

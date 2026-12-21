@@ -31,10 +31,6 @@ let
             file = ./patches/0007-unix-dynamic-linker-cfiles.patch;
             reason = "Link unix's existing cbits/HsUnix.c provider into the Hugs DynamicLinker.Prim module, as its Process module already does, so both RTLD helpers have out-of-line definitions at -O0.";
           }
-          {
-            file = ./patches/0008-time-primitive-errors.patch;
-            reason = "Preserve the Hugs Int ABI while checking native clock narrowing, calendar NULL results and timezone-adjusted mktime ranges; use calendar normalization to distinguish valid signed -1 seconds from mktime failure for the complete old-time primitive profile.";
-          }
         ];
       };
       releases."2006.09" = "sha256-qvrKnKVEVy6+9wu+hrXrCrql18EcC3ZtfbcqRrAivtU=";

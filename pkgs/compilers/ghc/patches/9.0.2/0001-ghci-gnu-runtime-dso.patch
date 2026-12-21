@@ -1,0 +1,15 @@
+--- a/compiler/GHC/Runtime/Linker.hs
++++ b/compiler/GHC/Runtime/Linker.hs
+@@ -1545,7 +1545,11 @@
+                          full     = dllpath $ search lib_so_name lib_dirs
+                          gcc name = liftM (fmap Archive) $ search name lib_dirs
+                          files    = import_libs ++ arch_files
+-                         dlls     = [short, full]
++                         -- GNU ld accepts the sysroot-relative libc.so script.
++                         -- The interpreter needs a real runtime object for dlopen.
++                         runtime  = [dllpath (search "libc.so.6" [])
++                                    | os == OSLinux && lib == "c"]
++                         dlls     = runtime ++ [short, full]
+                          archives = map gcc files
+                      in apply $
+ #if defined(CAN_LOAD_DLL)

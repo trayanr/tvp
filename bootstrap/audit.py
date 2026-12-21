@@ -54,6 +54,20 @@ def audit_graph(raw, sources, provenance, stage0_pins, early_outputs=()):
         if builder == "builtin:fetchurl":
             url = env.get("url")
             expected = pins.get(url)
+            if not expected and url and url.startswith("file://"):
+                source = url[7:]
+                declared = inputs.get("srcs", node.get("inputSrcs", []))
+                if (source == executable_root(source)
+                        and source in map(store_path, declared) and Path(source).is_file()):
+                    data = Path(source).read_bytes()
+                    for pin in provenance["archives"]:
+                        if "vendoredPath" not in pin:
+                            continue
+                        owned = ROOT / pin["vendoredPath"]
+                        if (owned.is_file() and owned.read_bytes() == data
+                                and hashlib.sha256(data).hexdigest() in hash_forms(pin["hash"])):
+                            expected = pin["hash"]
+                            break
             # Nix serializes outputHash as hexadecimal or SRI depending on version.
             actual = env.get("outputHash", "")
             if not expected or actual not in hash_forms(expected):

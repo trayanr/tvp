@@ -1,0 +1,394 @@
+GHC8.0.2: preserve native provider ABIs and complete supported library ways.
+
+Port only source-confirmed toolchain/linker/installation boundaries. Upstream
+GOTPCRELX, execvpe guards, libc-first dlopen and BFD macros are unchanged.
+Keep libffi3.2.1 sync workaround while preserving the original make jobserver.
+Expose external interpreter helpers for profiled compiler hosts; retain
+profiling suffixes when loading combined profiled/dynamic objects/libraries.
+
+--- a/compiler/main/DynFlags.hs
++++ b/compiler/main/DynFlags.hs
+@@ -4638,7 +4638,7 @@
+       -- http://ghc.haskell.org/trac/ghc/wiki/Commentary/PositionIndependentCode
+        | gopt Opt_PIC dflags || WayDyn `elem` ways dflags ->
+           ["-fPIC", "-U__PIC__", "-D__PIC__"]
+-       | otherwise                             -> []
++       | otherwise                             -> ["-fno-pie"]
+ 
+ picPOpts :: DynFlags -> [String]
+ picPOpts dflags
+--- a/rts/package.conf.in
++++ b/rts/package.conf.in
+@@ -45,7 +45,7 @@
+ #endif
+                               , "pthread"   /* for pthread_getthreadid_np, pthread_create, etc. */
+ #if defined(DEBUG) && defined(HAVE_LIBBFD)
+-                              ,"bfd", "iberty"  /* for debugging */
++                              ,"bfd", "sframe", "iberty", "z", "zstd"  /* for debugging */
+ #endif
+ #ifdef HAVE_LIBMINGWEX
+ # ifndef INSTALLING                             /* Bundled Mingw is behind */
+@@ -65,9 +65,16 @@
+ 
+ includes:               Stg.h
+ hugs-options:
+-cc-options:
++cc-options: "-std=gnu11", "-fwrapv", "-fno-strict-aliasing", "-fcommon", "-fno-ipa-icf-functions", "-D_GNU_SOURCE", "-Wno-error=implicit-function-declaration", "-Wno-error=implicit-int", "-Wno-error=int-conversion", "-Wno-error=incompatible-pointer-types"
+ 
+ ld-options:
++#if defined(linux_HOST_OS)
++#ifdef INSTALLING
++           "-Wl,-rpath-link,"LIB_DIR"/rts",
++#else
++           "-Wl,-rpath-link,"TOP"/rts/dist/build",
++#endif
++#endif
+ #ifdef LEADING_UNDERSCORE
+            "-Wl,-u,_ghczmprim_GHCziTypes_Izh_static_info"
+          , "-Wl,-u,_ghczmprim_GHCziTypes_Czh_static_info"
+--- a/libraries/process/System/Process/Posix.hs
++++ b/libraries/process/System/Process/Posix.hs
+@@ -71,7 +71,7 @@
+ -}
+ 
+ commandToProcess :: CmdSpec -> (FilePath, [String])
+-commandToProcess (ShellCommand string) = ("/bin/sh", ["-c", string])
++commandToProcess (ShellCommand string) = ("@TVP_BASH@", ["-c", string])
+ commandToProcess (RawCommand cmd args) = (cmd, args)
+ 
+ translateInternal :: String -> String
+--- a/libraries/unix/cbits/execvpe.c
++++ b/libraries/unix/cbits/execvpe.c
+@@ -147,7 +147,7 @@
+ 
+ 		    ap[0] = "sh";
+ 		    ap[1] = bp;
+-		    (void) execve("/bin/sh", ap, envp);
++		    (void) execve("@TVP_BASH@", ap, envp);
+ 		    free(ap);
+ 		}
+ 		goto done;
+--- a/libraries/Cabal/Cabal/Distribution/Simple/Program/Script.hs
++++ b/libraries/Cabal/Cabal/Distribution/Simple/Program/Script.hs
+@@ -41,7 +41,7 @@
+     progInvokeCwd   = mcwd,
+     progInvokeInput = minput
+   } = unlines $
+-          [ "#!/bin/sh" ]
++          [ "#!@TVP_BASH@" ]
+        ++ concatMap setEnv envExtra
+        ++ [ "cd " ++ quote cwd | cwd <- maybeToList mcwd ]
+        ++ [ (case minput of
+--- a/libffi/ghc.mk
++++ b/libffi/ghc.mk
+@@ -88,6 +88,7 @@
+ #   some platforms it defaults to .../lib64/ rather than .../lib/.
+ 	cd libffi && \
+ 	    cd build && \
++	    env -u SHELLOPTS \
+ 	    CC=$(CC_STAGE1) \
+ 	    CXX=$(CC_STAGE1) \
+ 	    LD=$(LD) \
+@@ -112,11 +113,11 @@
+ 
+ $(libffi_STAMP_BUILD): $(libffi_STAMP_CONFIGURE) $(TOUCH_DEP)
+ 	# Use 'sync' as a temporary solution for #11960 (parallelisation bug).
+-	sync; $(MAKE) -C libffi/build MAKEFLAGS=
++	sync; $(MAKE) -C libffi/build
+ 	"$(TOUCH_CMD)" $@
+ 
+ $(libffi_STAMP_INSTALL): $(libffi_STAMP_BUILD) $(TOUCH_DEP)
+-	$(MAKE) -C libffi/build MAKEFLAGS= install
++	$(MAKE) -C libffi/build install
+ 	"$(TOUCH_CMD)" $@
+ 
+ $(libffi_STATIC_LIB): $(libffi_STAMP_INSTALL)
+--- a/compiler/ghc.mk
++++ b/compiler/ghc.mk
+@@ -404,7 +404,6 @@
+ # their absence when we register the package. So for now, we just
+ # leave the vanilla libraries enabled.
+ # compiler_stage2_CONFIGURE_OPTS += --disable-library-vanilla
+-compiler_stage2_CONFIGURE_OPTS += --ghc-pkg-option=--force
+ endif
+ 
+ compiler_stage3_CONFIGURE_OPTS := $(compiler_stage2_CONFIGURE_OPTS)
+--- a/utils/ghctags/ghc.mk
++++ b/utils/ghctags/ghc.mk
+@@ -13,6 +13,8 @@
+ utils/ghctags_USES_CABAL                   = YES
+ utils/ghctags_PACKAGE                      = ghctags
+ utils/ghctags_dist-install_PROGNAME        = ghctags
+-utils/ghctags_dist-install_INSTALL         = NO
++utils/ghctags_dist-install_INSTALL         = YES
++utils/ghctags_dist-install_SHELL_WRAPPER   = YES
++utils/ghctags_dist-install_INSTALL_SHELL_WRAPPER_NAME = ghctags
+ utils/ghctags_dist-install_INSTALL_INPLACE = YES
+ $(eval $(call build-prog,utils/ghctags,dist-install,2))
+--- /dev/null
++++ b/utils/ghctags/ghctags.wrapper
+@@ -0,0 +1,2 @@
++# Main.hs selects the first --topdir; retain explicit caller overrides.
++exec "$executablename" ${1+"$@"} --topdir "$topdir"
+--- a/utils/hsc2hs/ghc.mk
++++ b/utils/hsc2hs/ghc.mk
+@@ -48,6 +48,7 @@
+ 
+ .PHONY: install_utils/hsc2hs_dist_install
+ install_utils/hsc2hs_dist_install: utils/hsc2hs/template-hsc.h
++	$(INSTALL_DIR) "$(DESTDIR)$(topdir)"
+ 	$(INSTALL_HEADER) $(INSTALL_OPTS) $< "$(DESTDIR)$(topdir)"
+ 
+ BINDIST_EXTRAS += utils/hsc2hs/template-hsc.h
+--- a/utils/haddock/ghc.mk
++++ b/utils/haddock/ghc.mk
+@@ -65,7 +65,7 @@
+ 	    $(call make-command,$(INSTALL_DATA) $(INSTALL_OPTS) utils/haddock/haddock-api/resources/$i "$(DESTDIR)$(ghclibdir)/$(dir $i)"))
+ 
+ .PHONY: install_utils/haddock_link
+-install_utils/haddock_link:
++install_utils/haddock_link: | install_utils/haddock_dist_wrapper
+ 	$(call removeFiles,"$(DESTDIR)$(bindir)/haddock")
+ 	$(LN_S) $(utils/haddock_dist_INSTALL_SHELL_WRAPPER_NAME) "$(DESTDIR)$(bindir)/haddock"
+ 
+--- a/compiler/main/DriverPipeline.hs
++++ b/compiler/main/DriverPipeline.hs
+@@ -1822,7 +1822,7 @@
+     let
+         debug_opts | WayDebug `elem` ways dflags = [
+ #if defined(HAVE_LIBBFD)
+-                        "-lbfd", "-liberty"
++                        "-lbfd", "-lsframe", "-liberty", "-lz", "-lzstd"
+ #endif
+                          ]
+                    | otherwise            = []
+--- a/rts/ghc.mk
++++ b/rts/ghc.mk
+@@ -229,7 +229,9 @@
+ $$(rts_$1_LIB) : $$(rts_$1_OBJS) $$(rts_$1_DTRACE_OBJS) rts/dist/libs.depend $$(rts_dist_FFI_SO)
+ 	"$$(RM)" $$(RM_OPTS) $$@
+ 	"$$(rts_dist_HC)" -this-unit-id rts -shared -dynamic -dynload deploy \
+-	  -no-auto-link-packages $$(LIBFFI_LIBS) `cat rts/dist/libs.depend` $$(rts_$1_OBJS) \
++	  -no-auto-link-packages $$(LIBFFI_LIBS) \
++	  $$(addprefix -optl,$$(rts_dist_DIST_LD_OPTS) $$(rts_dist_$1_LD_OPTS)) \
++	  `cat rts/dist/libs.depend` $$(rts_$1_OBJS) \
+           $$(rts_dist_$1_GHC_LD_OPTS) \
+ 	  $$(rts_$1_DTRACE_OBJS) -o $$@
+ endif
+--- a/rules/build-package-way.mk
++++ b/rules/build-package-way.mk
+@@ -60,7 +60,7 @@
+ $1_$2_$3_NON_HS_OBJS = $$($1_$2_$3_CMM_OBJS) $$($1_$2_$3_C_OBJS)  $$($1_$2_$3_S_OBJS) $$($1_$2_EXTRA_OBJS)
+ $1_$2_$3_ALL_OBJS = $$($1_$2_$3_HS_OBJS) $$($1_$2_$3_NON_HS_OBJS)
+ 
+-ifeq "$3" "dyn"
++ifneq "$(findstring dyn,$3)" ""
+ 
+ ifneq "$$($1_$2_dll0_MODULES)" ""
+ $$($1_$2_$3_LIB)  : $1/$2/dll-split.stamp
+@@ -76,7 +76,7 @@
+ # Link a dynamic library
+ # On windows we have to supply the extra libs this one links to when building it.
+ ifeq "$$(HostOS_CPP)" "mingw32"
+-$$($1_$2_$3_LIB) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$($1_$2_$3_DEPS_LIBS)
++$$($1_$2_$3_LIB) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$$$($1_$2_$3_DEPS_LIBS)
+ ifneq "$$($1_$2_$3_LIB0)" ""
+ 	$$(call build-dll,$1,$2,$3,-L$1/$2/build -l$$($1_$2_$3_LIB0_ROOT),$$(filter-out $$($1_$2_dll0_HS_OBJS),$$($1_$2_$3_HS_OBJS)) $$($1_$2_$3_NON_HS_OBJS),$$@)
+ else
+@@ -85,16 +85,17 @@
+ 
+ ifneq "$$($1_$2_$3_LIB0)" ""
+ $$($1_$2_$3_LIB) : $$($1_$2_$3_LIB0)
+-$$($1_$2_$3_LIB0) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$($1_$2_$3_DEPS_LIBS)
++$$($1_$2_$3_LIB0) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$$$($1_$2_$3_DEPS_LIBS)
+ 	$$(call build-dll,$1,$2,$3,,$$($1_$2_dll0_HS_OBJS) $$($1_$2_$3_NON_HS_OBJS),$$($1_$2_$3_LIB0))
+ endif
+ 
+ else # ifneq "$$(HostOS_CPP)" "mingw32"
+-$$($1_$2_$3_LIB) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$($1_$2_$3_DEPS_LIBS)
++$$($1_$2_$3_LIB) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$$$($1_$2_$3_DEPS_LIBS)
+ 	$$(call cmd,$1_$2_HC) $$($1_$2_$3_ALL_HC_OPTS) $$($1_$2_$3_GHC_LD_OPTS) $$($1_$2_$3_ALL_OBJS) \
+          -shared -dynamic -dynload deploy \
+ 	 $$(addprefix -l,$$($1_$2_EXTRA_LIBRARIES)) $$(addprefix -L,$$($1_$2_EXTRA_LIBDIRS)) \
+          -no-auto-link-packages \
++         $$(addprefix -optl,$$($1_$2_DIST_LD_OPTS)) \
+          -o $$@
+ endif # "$$(HostOS_CPP)" "mingw32"
+ 
+--- a/rules/distdir-way-opts.mk
++++ b/rules/distdir-way-opts.mk
+@@ -169,7 +169,7 @@
+  $$(if $$(findstring YES,$$($1_$2_SplitSections)),$$(if $$(findstring dyn,$3),,-split-sections),) \
+  $$(if $$(findstring YES,$$($1_$2_DYNAMIC_TOO)),$$(if $$(findstring v,$3),-dynamic-too))
+ 
+-ifeq "$3" "dyn"
++ifneq "$(findstring dyn,$3)" ""
+ ifeq "$$(HostOS_CPP)" "mingw32"
+ ifneq "$$($1_$2_dll0_MODULES)" ""
+ $1_$2_$3_ALL_HC_OPTS += -dll-split $1/$2/dll-split
+@@ -213,7 +213,7 @@
+  $$($1_$2_$3_AS_OPTS) \
+  $$(EXTRA_AS_OPTS)
+ 
+-ifeq "$3" "dyn"
++ifneq "$(findstring dyn,$3)" ""
+ ifneq "$4" "0"
+ ifeq "$$(TargetElf)" "YES"
+ $1_$2_$3_GHC_LD_OPTS += \
+--- a/rules/build-package.mk
++++ b/rules/build-package.mk
+@@ -141,7 +141,7 @@
+ # conservatively make them depend on both, to keep things simple.
+ # If dyn libs are not being built then $$($1_$2_dyn_LIB) will just
+ # expand to the empty string, and be ignored.
+-$1_$2_PROGRAM_DEP_LIB = $$($1_$2_v_LIB) $$($1_$2_dyn_LIB)
++$1_$2_PROGRAM_DEP_LIB = $$($1_$2_v_LIB) $$($1_$2_p_LIB) $$($1_$2_dyn_LIB) $$($1_$2_p_dyn_LIB)
+ $$($1_$2_COMPONENT_ID)_$2_PROGRAM_DEP_LIB = $$($1_$2_PROGRAM_DEP_LIB)
+ 
+ # See Note [inconsistent distdirs] in rules/build-package-way.mk.
+--- a/ghc/ghc.mk
++++ b/ghc/ghc.mk
+@@ -64,7 +64,7 @@
+ endif
+ 
+ ifeq "$(GhcProfiled)" "YES"
+-ghc_stage2_PROGRAM_WAY = p
++ghc_stage2_PROGRAM_WAY = $(if $(filter YES,$(GhcDynamic)),p_dyn,p)
+ endif
+ 
+ ghc_stage1_PROGNAME = ghc-stage1
+@@ -76,6 +76,11 @@
+ ghc_stage3_SHELL_WRAPPER = YES
+ ghc_stage1_SHELL_WRAPPER_NAME = ghc/ghc.wrapper
+ ghc_stage2_SHELL_WRAPPER_NAME = ghc/ghc.wrapper
++ifeq "$(GhcProfiled)" "YES"
++define ghc_stage2_SHELL_WRAPPER_EXTRA
++echo 'external_interpreter="-fexternal-interpreter"' >> "$(WRAPPER)"
++endef
++endif
+ ghc_stage3_SHELL_WRAPPER_NAME = ghc/ghc.wrapper
+ ghc_stage1_INSTALL_INPLACE = YES
+ ghc_stage2_INSTALL_INPLACE = YES
+--- a/ghc/ghc.wrapper
++++ b/ghc/ghc.wrapper
+@@ -1 +1 @@
+-exec "$executablename" -B"$topdir" ${1+"$@"}
++exec "$executablename" -B"$topdir" ${external_interpreter:+$external_interpreter} ${1+"$@"}
+--- a/compiler/main/Packages.hs
++++ b/compiler/main/Packages.hs
+@@ -1255,6 +1255,9 @@
+             = panic ("Don't understand library name " ++ x)
+ 
+         addSuffix rts@"HSrts"    = rts       ++ (expandTag rts_tag)
++        addSuffix c_lib
++          | "C" `isPrefixOf` c_lib
++          , WayDyn `elem` ways dflags = c_lib
+         addSuffix other_lib      = other_lib ++ (expandTag tag)
+ 
+         expandTag t | null t = ""
+--- a/libraries/Cabal/Cabal/Distribution/Simple/GHC.hs
++++ b/libraries/Cabal/Cabal/Distribution/Simple/GHC.hs
+@@ -1133,6 +1133,12 @@
+   whenProf    $ copyModuleFiles "p_hi"
+   whenShared  $ copyModuleFiles "dyn_hi"
+ 
++  -- Combined ways are produced by GHC source builds, not ordinary Cabal.
++  haveProfiledShared <- doesFileExist (builtDir </> profiledSharedLibName)
++  when (hasLib && withSharedLib lbi && withProfLib lbi && haveProfiledShared) $ do
++    copyModuleFiles "p_dyn_hi"
++    installShared builtDir dynlibTargetDir profiledSharedLibName
++
+   -- copy the built library files over:
+   whenVanilla $ installOrdinary builtDir targetDir       vanillaLibName
+   whenProf    $ installOrdinary builtDir targetDir       profileLibName
+@@ -1165,6 +1171,7 @@
+     profileLibName = mkProfLibName          libName
+     ghciLibName    = Internal.mkGHCiLibName libName
+     sharedLibName  = (mkSharedLibName cid)  libName
++    profiledSharedLibName = mkSharedLibName cid (mkUnitId (display libName ++ "_p"))
+ 
+     hasLib    = not $ null (libModules lib)
+                    && null (cSources (libBuildInfo lib))
+--- a/compiler/ghci/Linker.hs
++++ b/compiler/ghci/Linker.hs
+@@ -880,11 +880,13 @@
+                       -- need to make -l flags to link against the dynamic
+                       -- libraries, so we need to add WayDyn to ways.
+                       --
+-                      -- Even if we're e.g. profiling, we still want
+-                      -- the vanilla dynamic libraries, so we set the
+-                      -- ways / build tag to be just WayDyn.
+-                      ways = [WayDyn],
+-                      buildTag = mkBuildTag [WayDyn],
++                      -- External profiled interpreters must load profiled
++                      -- code/libraries even when linking a temporary DSO.
++                      -- Ordinary internal interpreters retain vanilla DSOs.
++                      ways = if interpreterProfiled dflags
++                               then [WayProf, WayDyn] else [WayDyn],
++                      buildTag = mkBuildTag (if interpreterProfiled dflags
++                                             then [WayProf, WayDyn] else [WayDyn]),
+                       outputFile = Just soFile
+                   }
+     -- link all "loaded packages" so symbols in those can be resolved
+@@ -1322,7 +1324,7 @@
+      dflags = hsc_dflags hsc_env
+ 
+      obj_file     = lib <.> "o"
+-     dyn_obj_file = lib <.> "dyn_o"
++     dyn_obj_file = lib <.> (if loading_profiled_hs_libs then "p_dyn_o" else "dyn_o")
+      arch_file = "lib" ++ lib ++ lib_tag <.> "a"
+      lib_tag = if is_hs && loading_profiled_hs_libs then "_p" else ""
+ 
+@@ -1331,7 +1333,7 @@
+ 
+      import_libs  = [lib <.> "lib", "lib" ++ lib <.> "lib", "lib" ++ lib <.> "dll.a"]
+ 
+-     hs_dyn_lib_name = lib ++ '-':programName dflags ++ projectVersion dflags
++     hs_dyn_lib_name = lib ++ lib_tag ++ '-':programName dflags ++ projectVersion dflags
+      hs_dyn_lib_file = mkHsSOName platform hs_dyn_lib_name
+ 
+      so_name     = mkSOName platform lib
+--- a/rules/cmm-suffix-rules.mk
++++ b/rules/cmm-suffix-rules.mk
+@@ -21,16 +21,16 @@
+ ifneq "$$(CLEANING)" "YES"
+ 
+ $1/$2/build/%.$$($3_osuf) : $1/%.cmm $$(rts_H_FILES) $$(includes_H_FILES) $$(includes_DERIVEDCONSTANTS) $$(LAX_DEPS_FOLLOW) $$$$($1_$2_HC_DEP) | $$$$(dir $$$$@)/.
+-	$$(call cmd,$1_$2_HC) $$($1_$2_$3_MOST_HC_OPTS) -c $$< -o $$@
++	$$(call cmd,$1_$2_HC) $$($1_$2_$3_MOST_HC_OPTS) -hisuf $$($3_hisuf) -osuf $$($3_osuf) -hcsuf $$($3_hcsuf) -c $$< -o $$@
+ 
+ $1/$2/build/%.$$($3_osuf) : $1/$2/build/%.cmm $$(rts_H_FILES) $$(includes_H_FILES) $$(includes_DERIVEDCONSTANTS) $$(LAX_DEPS_FOLLOW) $$$$($1_$2_HC_DEP) | $$$$(dir $$$$@)/.
+-	$$(call cmd,$1_$2_HC) $$($1_$2_$3_MOST_HC_OPTS) -c $$< -o $$@
++	$$(call cmd,$1_$2_HC) $$($1_$2_$3_MOST_HC_OPTS) -hisuf $$($3_hisuf) -osuf $$($3_osuf) -hcsuf $$($3_hcsuf) -c $$< -o $$@
+ 
+ $1/$2/build/%.$$($3_hcsuf) : $1/%.cmm $$(rts_H_FILES) $$(includes_H_FILES) $$(includes_DERIVEDCONSTANTS) $$(LAX_DEPS_FOLLOW) $$$$($1_$2_HC_DEP) | $$$$(dir $$$$@)/.
+-	$$(call cmd,$1_$2_HC) $$($1_$2_$3_MOST_HC_OPTS) -C $$< -o $$@
++	$$(call cmd,$1_$2_HC) $$($1_$2_$3_MOST_HC_OPTS) -hisuf $$($3_hisuf) -osuf $$($3_osuf) -hcsuf $$($3_hcsuf) -C $$< -o $$@
+ 
+ $1/$2/build/%.$$($3_hcsuf) : $1/$2/build/%.cmm $$(rts_H_FILES) $$(includes_H_FILES) $$(includes_DERIVEDCONSTANTS) $$(LAX_DEPS_FOLLOW) $$$$($1_$2_HC_DEP) | $$$$(dir $$$$@)/.
+-	$$(call cmd,$1_$2_HC) $$($1_$2_$3_MOST_HC_OPTS) -C $$< -o $$@
++	$$(call cmd,$1_$2_HC) $$($1_$2_$3_MOST_HC_OPTS) -hisuf $$($3_hisuf) -osuf $$($3_osuf) -hcsuf $$($3_hcsuf) -C $$< -o $$@
+ 
+ # XXX
+ # When we started using "| $$$$(dir $$$$@)/." for directory deps, these
+--- a/ghc.mk
++++ b/ghc.mk
+@@ -815,6 +815,8 @@
+ $(foreach way, $(GhcLibWays),$(eval \
+ libraries/vector/dist-install/build/Data/Vector/Fusion/Stream/Monadic.$($(way)_osuf): \
+     $(libraries/primitive_dist-install_$(GHCI_lib_way)_LIB) \
++    $(foreach providerWay,$(GhcLibWays),$(libraries/primitive_dist-install_$(providerWay)_LIB)) \
++    $(ghc-iserv_INPLACE) $(ghc-iserv-prof_INPLACE) $(ghc-iserv-dyn_INPLACE) \
+   ))
+ endif
+ 
+--- a/compiler/nativeGen/X86/Ppr.hs
++++ b/compiler/nativeGen/X86/Ppr.hs
+@@ -122,6 +122,7 @@
+ pprDatas :: (Alignment, CmmStatics) -> SDoc
+ pprDatas (align, (Statics lbl dats))
+  = vcat (pprAlign align : pprLabel lbl : map pprData dats)
++   $$ pprSizeDecl lbl
+  -- TODO: could remove if align == 1
+ 
+ pprData :: CmmStatic -> SDoc

@@ -1,0 +1,21 @@
+GHC8.0.2: preserve the orphan-interface dependency invariant (#14128).
+
+Backport upstream db3a8e168ad81f54ec58eebc4c75a0eaad889daf (D3892)
+from DsUsage.mkDependencies to its8.0 Desugar location. SOURCE/hs-boot
+orphan cycles can otherwise serialize the current module as its own orphan
+dependency, triggering RnNames.calculateAvails when a later module imports it.
+Retain8.0 canonical sorting, all other dependencies and renamer assertions.
+Do not change dep_finsts; upstream treated that as a separate question.
+
+--- a/compiler/deSugar/Desugar.hs
++++ b/compiler/deSugar/Desugar.hs
+@@ -103,7 +103,8 @@
+
+       return Deps { dep_mods   = sortBy (stableModuleNameCmp `on` fst) dep_mods,
+                     dep_pkgs   = dep_pkgs',
+-                    dep_orphs  = sortBy stableModuleCmp (imp_orphs  imports),
++                    dep_orphs  = sortBy stableModuleCmp
++                                   (filter (/= mod) (imp_orphs imports)),
+                     dep_finsts = sortBy stableModuleCmp (imp_finsts imports) }
+                     -- sort to get into canonical order
+                     -- NB. remember to use lexicographic ordering

@@ -1,0 +1,102 @@
+GHC7.8.4: use the supported combined profiling/dynamic way coherently.
+
+Both compiler and RTS support p_dyn. The library rule must link all dyn
+ways as shared ELF libraries, rather than ar archives with a .so name.
+Profiled dynamic compiler hosting names that same p_dyn object/interface
+way; ordinary/static/profiled/dynamic hosts keep their selections.
+Defer per-way shared-library prerequisites until all package aliases exist;
+GHC includes optional stage2 rules before their stage1 providers.
+Retain Cabal1.18's LibraryName constructor while adding the profiling
+suffix to its contained name; shared-library naming takes the typed value.
+Keep nonstatic C-library names independent of Haskell profiling tags:
+bundled Cffi maps to the real libffi.so, while static Cffi_p.a and
+profiled Haskell/RTS libraries retain their upstream way-specific names.
+
+--- a/rules/build-package-way.mk
++++ b/rules/build-package-way.mk
+@@ -57 +57 @@
+-ifeq "$3" "dyn"
++ifneq "$(findstring dyn,$3)" ""
+@@ -73 +73 @@
+-$$($1_$2_$3_LIB) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$($1_$2_$3_DEPS_LIBS)
++$$($1_$2_$3_LIB) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$$$($1_$2_$3_DEPS_LIBS)
+@@ -82 +82 @@
+-$$($1_$2_$3_LIB0) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$($1_$2_$3_DEPS_LIBS)
++$$($1_$2_$3_LIB0) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$$$($1_$2_$3_DEPS_LIBS)
+@@ -88 +88 @@
+-$$($1_$2_$3_LIB) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$($1_$2_$3_DEPS_LIBS)
++$$($1_$2_$3_LIB) : $$($1_$2_$3_ALL_OBJS) $$(ALL_RTS_LIBS) $$$$($1_$2_$3_DEPS_LIBS)
+--- a/ghc/ghc.mk
++++ b/ghc/ghc.mk
+@@ -69,7 +69,7 @@
+ endif
+ 
+ ifeq "$(GhcProfiled)" "YES"
+-ghc_stage2_PROGRAM_WAY = p
++ghc_stage2_PROGRAM_WAY = $(if $(filter YES,$(GhcDynamic)),p_dyn,p)
+ endif
+ 
+ ghc_stage1_PROGNAME = ghc-stage1
+--- a/rules/distdir-way-opts.mk
++++ b/rules/distdir-way-opts.mk
+@@ -123,7 +123,7 @@
+  $$(if $$(findstring YES,$$($1_$2_SplitObjs)),$$(if $$(findstring dyn,$3),,-split-objs),) \
+  $$(if $$(findstring YES,$$($1_$2_DYNAMIC_TOO)),$$(if $$(findstring v,$3),-dynamic-too))
+ 
+-ifeq "$3" "dyn"
++ifneq "$(findstring dyn,$3)" ""
+ ifeq "$$(HostOS_CPP)" "mingw32"
+ ifneq "$$($1_$2_dll0_MODULES)" ""
+ $1_$2_$3_ALL_HC_OPTS += -dll-split $1/$2/dll-split
+@@ -165,7 +165,7 @@
+  $$($1_$2_$3_AS_OPTS) \
+  $$(EXTRA_AS_OPTS)
+ 
+-ifeq "$3" "dyn"
++ifneq "$(findstring dyn,$3)" ""
+ ifneq "$4" "0"
+ ifeq "$$(TargetElf)" "YES"
+ $1_$2_$3_GHC_LD_OPTS += \
+--- a/rules/build-package.mk
++++ b/rules/build-package.mk
+@@ -132,7 +132,7 @@
+ # conservatively make them depend on both, to keep things simple.
+ # If dyn libs are not being built then $$($1_$2_dyn_LIB) will just
+ # expand to the empty string, and be ignored.
+-$1_$2_PROGRAM_DEP_LIB = $$($1_$2_v_LIB) $$($1_$2_dyn_LIB)
++$1_$2_PROGRAM_DEP_LIB = $$($1_$2_v_LIB) $$($1_$2_p_LIB) $$($1_$2_dyn_LIB) $$($1_$2_p_dyn_LIB)
+ $$($1_PACKAGE)-$$($1_$2_VERSION)_$2_PROGRAM_DEP_LIB = $$($1_$2_PROGRAM_DEP_LIB)
+ 
+ # C and S files are possibly built the "dyn" way.
+--- a/compiler/main/Packages.lhs
++++ b/compiler/main/Packages.lhs
+@@ -913,2 +913,5 @@
+         addSuffix rts@"HSrts"    = rts       ++ (expandTag rts_tag)
++        addSuffix c_lib
++          | "C" `isPrefixOf` c_lib
++          , not (gopt Opt_Static dflags) = c_lib
+         addSuffix other_lib      = other_lib ++ (expandTag tag)
+--- a/libraries/Cabal/Cabal/Distribution/Simple/GHC.hs
++++ b/libraries/Cabal/Cabal/Distribution/Simple/GHC.hs
+@@ -1281,6 +1281,13 @@
+   whenProf    $ copyModuleFiles "p_hi"
+   whenShared  $ copyModuleFiles "dyn_hi"
+ 
++  -- GHC source builds can produce the combined profiled/shared way.
++  -- Ordinary Cabal builds do not, so detect the actual produced libraries.
++  haveProfiledShared <- and `fmap` mapM (doesFileExist . (builtDir </>)) profiledSharedLibNames
++  when (hasLib && withSharedLib lbi && withProfLib lbi && haveProfiledShared) $ do
++    copyModuleFiles "p_dyn_hi"
++    mapM_ (copyShared builtDir dynlibTargetDir) profiledSharedLibNames
++
+   -- copy the built library files over:
+   whenVanilla $ mapM_ (copy builtDir targetDir)             vanillaLibNames
+   whenProf    $ mapM_ (copy builtDir targetDir)             profileLibNames
+@@ -1300,6 +1307,7 @@
+     profileLibNames = map mkProfLibName         libNames
+     ghciLibNames    = map mkGHCiLibName         libNames
+     sharedLibNames  = map (mkSharedLibName cid) libNames
++    profiledSharedLibNames = [mkSharedLibName cid (LibraryName (name ++ "_p")) | LibraryName name <- libNames]
+ 
+     hasLib    = not $ null (libModules lib)
+                    && null (cSources (libBuildInfo lib))

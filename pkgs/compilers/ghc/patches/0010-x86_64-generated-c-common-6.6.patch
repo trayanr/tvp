@@ -1,0 +1,14 @@
+GHC6.6: preserve writable generated-C scratch variables with GCC10+.
+
+Modern GCC defaults to -fno-common. The historical x86_64 mangler treats
+ordinary labels as text, so uninitialised Cmm globals such as mp_tmp_w
+end up read-only and gcdIntzh_fast segfaults on its first store.
+Restore the historical .comm representation only for x86_64 generated C
+undergoing mangling; retain ordinary C and native-backend behavior.
+
+--- a/compiler/main/DynFlags.hs
++++ b/compiler/main/DynFlags.hs
+@@ -1317,0 +1318,3 @@
++		 "-fcommon",
++			-- Uninitialised generated-C globals must use .comm; the
++			-- historical mangler classifies ordinary labels as code.

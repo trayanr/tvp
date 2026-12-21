@@ -1,0 +1,31 @@
+GHC6.10.4: propagate recursive Make errors with modern jobserver flags.
+
+The legacy detector searches the whole MFLAGS string for i/k after -r.
+Modern long options and jobserver paths then masquerade as ignore-errors
+or keep-going flags, so a failed RTS way can return success and the build
+continues into all libraries. Inspect only GNU Make's compact option word.
+Exclude a leading dashed word when no compact word exists. Preserve genuine
+short or long -i/-k selections, and stop normal recursive failures promptly.
+The outer recipe's independent failed-command log check remains in place.
+
+--- a/Makefile
++++ b/Makefile
+@@ -123 +123 @@
+-	@case '${MFLAGS}' in *-[ik]*) x_on_err=0;; *-r*[ik]*) x_on_err=0;; *) x_on_err=1;; esac; \
++	@case '$(filter-out -%,$(firstword $(MAKEFLAGS)))' in *[ik]*) x_on_err=0;; *) x_on_err=1;; esac; \
+@@ -214 +214 @@
+-	@case '${MFLAGS}' in *-[ik]*) x_on_err=0;; *-r*[ik]*) x_on_err=0;; *) x_on_err=1;; esac; \
++	@case '$(filter-out -%,$(firstword $(MAKEFLAGS)))' in *[ik]*) x_on_err=0;; *) x_on_err=1;; esac; \
+@@ -261 +261 @@
+-	@case '${MFLAGS}' in *-[ik]*) x_on_err=0;; *-r*[ik]*) x_on_err=0;; *) x_on_err=1;; esac; \
++	@case '$(filter-out -%,$(firstword $(MAKEFLAGS)))' in *[ik]*) x_on_err=0;; *) x_on_err=1;; esac; \
+--- a/mk/target.mk
++++ b/mk/target.mk
+@@ -670 +670 @@
+-	case '${MFLAGS}' in *-[ik]*) x_on_err=0;; *-r*[ik]*) x_on_err=0;; *) x_on_err=1;; esac; \
++	case '$(filter-out -%,$(firstword $(MAKEFLAGS)))' in *[ik]*) x_on_err=0;; *) x_on_err=1;; esac; \
+--- a/mk/recurse.mk
++++ b/mk/recurse.mk
+@@ -70 +70 @@
+-	@case '${MFLAGS}' in *-[ik]*) x_on_err=0;; *-r*[ik]*) x_on_err=0;; *) x_on_err=1;; esac; \
++	@case '$(filter-out -%,$(firstword $(MAKEFLAGS)))' in *[ik]*) x_on_err=0;; *) x_on_err=1;; esac; \

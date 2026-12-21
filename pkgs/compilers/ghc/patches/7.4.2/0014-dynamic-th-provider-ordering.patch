@@ -1,0 +1,57 @@
+GHC7.4.2: wait for the providers executed by ANN and Template Haskell.
+
+A dynamic compiler loads primitive's shared library for vector's ANN, while
+static compilers load the normal GHCi object/archive. Wait for the format
+actually loaded; a vanilla archive does not order primitive's .so link.
+
+The pinned DPH ghc-7.4 tree executes TH.Repr in ScalarInstances/PDataInstances,
+not the older PArray/Base splice targets alone. GHC7.4's Linker.getLinkDeps
+loads the transitive home-module object closure, always the normal .o way.
+Wait for that audited closure and the selected package libraries before
+running either splice. Interfaces are emitted before object completion and
+cannot provide that execution barrier. Preserve all ways and assertions.
+
+--- a/ghc.mk
++++ b/ghc.mk
+@@ -715,7 +715,9 @@
+ ghc/stage2/build/tmp/$(ghc_stage2_PROG) : $(GHCI_LIBS)
+ endif
+ 
+-ifeq "$(UseArchivesForGhci)" "YES"
++ifeq "$(GhcDynamic)" "YES"
++GHCI_lib_way = dyn
++else ifeq "$(UseArchivesForGhci)" "YES"
+ GHCI_lib_way = v
+ else
+ GHCI_lib_way = GHCI
+--- a/libraries/dph/ghc.mk
++++ b/libraries/dph/ghc.mk
+@@ -60,8 +60,28 @@
+ # building in the vanilla way then we need to be sure that the vanilla
+ # object files exist. These deps take care of that for us.
+ #
++# The current pinned DPH sources execute TH.Repr in ScalarInstances and
++# PDataInstances. The interface dependency emitted by GHC is insufficient:
++# a .hi can be written before the matching .o is complete. GHC7.4 loads the
++# normal-way object closure even for a dynamic or profiled target way.
++DPH_COPY_TH_PROVIDER_OBJS = $(addprefix libraries/dph/dph-lifted-copy/dist-install/build/,$(addsuffix .o,\
++    Data/Array/Parallel/Lifted/TH/Repr \
++    Data/Array/Parallel/Lifted/PArray \
++    Data/Array/Parallel/Lifted/Unboxed \
++    Data/Array/Parallel/PArray/Base \
++    Data/Array/Parallel/PArray/PData \
++    Data/Array/Parallel/PArray/PRepr \
++    Data/Array/Parallel/PArray/Scalar))
++
+ define dph_th_deps
+ # $1 = way
++libraries/dph/dph-lifted-copy/dist-install/build/Data/Array/Parallel/PArray/ScalarInstances.$$($1_osuf) \
++libraries/dph/dph-lifted-copy/dist-install/build/Data/Array/Parallel/PArray/PDataInstances.$$($1_osuf): \
++    $$(DPH_COPY_TH_PROVIDER_OBJS) \
++    $$(libraries/dph/dph-base_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB) \
++    $$(libraries/dph/dph-prim-par_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB) \
++    $$(libraries/dph/dph-prim-seq_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB) \
++    $$(libraries/dph/dph-prim-interface_dist-install_$$(DPH_GHCI_LIB_WAY)_LIB)
+ ifneq "$1" "v"
+ libraries/dph/dph-lifted-copy/dist-install/build/Data/Array/Parallel/Lifted/TH/Repr.$$($1_osuf): libraries/dph/dph-lifted-copy/dist-install/build/Data/Array/Parallel/Lifted/TH/Repr.o
+ libraries/dph/dph-lifted-copy/dist-install/build/Data/Array/Parallel/Lifted/PArray.$${$1_osuf} : libraries/dph/dph-lifted-copy/dist-install/build/Data/Array/Parallel/Lifted/PArray.$${v_osuf}

@@ -1,0 +1,23 @@
+GHC6.12.3: export the word-based floating encoders used by integer-simple.
+
+Backport Ian Lynagh's upstream repair from 2013-05-19:
+https://github.com/ghc/ghc/commit/e20dfbcdaaa4c735d5adc235442716fc9597e4fd
+"Expose __word_encode{Float,Double}; fixes integer-simple build".
+
+integer-simple calls these RTS functions from a separate Haskell library.
+Their private-header declarations make them hidden in the shared RTS under
+modern GCC, leaving integer-simple's dynamic library with unresolvable imports.
+Move their declarations to the existing public floating-point header. The
+definitions, signatures and arithmetic are unchanged; other private helpers
+retain their visibility.
+
+--- a/includes/rts/PrimFloat.h
++++ b/includes/rts/PrimFloat.h
+@@ -16,0 +17,2 @@
++StgDouble __word_encodeDouble (W_ j, I_ e);
++StgFloat  __word_encodeFloat (W_ j, I_ e);
+--- a/rts/StgPrimFloat.h
++++ b/rts/StgPrimFloat.h
+@@ -18,2 +17,0 @@
+-StgDouble __word_encodeDouble (W_ j, I_ e);
+-StgFloat  __word_encodeFloat (W_ j, I_ e);

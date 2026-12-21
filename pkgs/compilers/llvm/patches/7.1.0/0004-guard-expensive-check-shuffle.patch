@@ -1,0 +1,66 @@
+Backport LLVM35bf23e965508a6ca00009ca45ba882d1ba7808c (D98167, PR37652).
+Retain randomized expensive checks while avoiding libstdc++9 self-swap assertions.
+The later helper is kept verbatim; only its placement and four7.1 callsites differ.
+
+--- a/include/llvm/ADT/STLExtras.h
++++ b/include/llvm/ADT/STLExtras.h
+@@ -821,6 +821,23 @@
+   return array_pod_sort_comparator<T>;
+ }
+ 
++// Guarded shuffle backported from LLVM commit35bf23e965508a6ca00009ca45ba882d1ba7808c.
++// The helper is Apache-2.0 WITH LLVM-exception; see the installed backport license.
++template <class Iterator, class RNG>
++void shuffle(Iterator first, Iterator last, RNG &&g) {
++  // It would be better to use a std::uniform_int_distribution,
++  // but that would be stdlib dependent.
++  typedef
++      typename std::iterator_traits<Iterator>::difference_type difference_type;
++  for (auto size = last - first; size > 1; ++first, (void)--size) {
++    difference_type offset = g() % size;
++    // Avoid self-assignment due to incorrect assertions in libstdc++
++    // containers (https://gcc.gnu.org/bugzilla/show_bug.cgi?id=85828).
++    if (offset != difference_type(0))
++      std::iter_swap(first, first + offset);
++  }
++}
++
+ /// array_pod_sort - This sorts an array with the specified start and end
+ /// extent.  This is just like std::sort, except that it calls qsort instead of
+ /// using an inlined template.  qsort is slightly slower than std::sort, but
+@@ -843,7 +860,7 @@
+   if (NElts <= 1) return;
+ #ifdef EXPENSIVE_CHECKS
+   std::mt19937 Generator(std::random_device{}());
+-  std::shuffle(Start, End, Generator);
++  llvm::shuffle(Start, End, Generator);
+ #endif
+   qsort(&*Start, NElts, sizeof(*Start), get_array_pod_sort_comparator(*Start));
+ }
+@@ -860,7 +877,7 @@
+   if (NElts <= 1) return;
+ #ifdef EXPENSIVE_CHECKS
+   std::mt19937 Generator(std::random_device{}());
+-  std::shuffle(Start, End, Generator);
++  llvm::shuffle(Start, End, Generator);
+ #endif
+   qsort(&*Start, NElts, sizeof(*Start),
+         reinterpret_cast<int (*)(const void *, const void *)>(Compare));
+@@ -872,7 +889,7 @@
+ inline void sort(IteratorTy Start, IteratorTy End) {
+ #ifdef EXPENSIVE_CHECKS
+   std::mt19937 Generator(std::random_device{}());
+-  std::shuffle(Start, End, Generator);
++  llvm::shuffle(Start, End, Generator);
+ #endif
+   std::sort(Start, End);
+ }
+@@ -881,7 +898,7 @@
+ inline void sort(IteratorTy Start, IteratorTy End, Compare Comp) {
+ #ifdef EXPENSIVE_CHECKS
+   std::mt19937 Generator(std::random_device{}());
+-  std::shuffle(Start, End, Generator);
++  llvm::shuffle(Start, End, Generator);
+ #endif
+   std::sort(Start, End, Comp);
+ }

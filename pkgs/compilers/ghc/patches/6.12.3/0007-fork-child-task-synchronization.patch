@@ -1,0 +1,22 @@
+GHC6.12.3: reset copied task synchronization before fork-child cleanup.
+
+Backport Edsko de Vries's upstream repair from 2014-07-13:
+https://github.com/ghc/ghc/commit/39630ab15cc0607103dc4ef3d9089de44ef17c2d
+"Avoid deadlock in freeTask (called by forkProcess)".
+
+GHC6.12's new Task/InCall ownership frees the vanished parent tasks after
+fork. Modern pthread_cond_destroy can wait forever on the copied waiter
+count. Reinitialize the copied task condition and mutex in this child-only
+cleanup path, as upstream does. Normal task destruction remains unchanged.
+GHC6.10 uses resetTaskManagerAfterFork and lacks this destruction path.
+
+--- a/rts/Task.c
++++ b/rts/Task.c
+@@ -291,0 +292,7 @@
++#if defined(THREADED_RTS)
++            // Only the calling OS thread survives fork. Reset synchronization
++            // objects copied from vanished parent threads before destroying
++            // them; destroying a condition with waiters can block forever.
++            initCondition(&task->cond);
++            initMutex(&task->lock);
++#endif

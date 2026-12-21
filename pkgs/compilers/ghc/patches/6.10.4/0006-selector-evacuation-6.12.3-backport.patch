@@ -1,0 +1,25 @@
+GHC6.10.4: backport selector evacuation fixes from official GHC6.12.3.
+
+Source: https://downloads.haskell.org/~ghc/6.12.3/ghc-6.12.3-src.tar.bz2
+SHA256: 6cbdbe415011f2c7d15e4d850758d8d393f70617b88cb3237d2c602bb60e5e68
+Upstream owner: rts/sm/Evac.c, GHC Team; existing BSD license is retained.
+
+Profiling temporarily restores selector info for LDV accounting. Restore the
+WHITEHOLE lock for threaded RTS, matching acquisition and the unchanged
+unchain_thunk_selectors assertion; retain BLACKHOLE for nonthreaded RTS.
+The parallel forwarding test must examine the atomically fetched info word,
+not the aligned closure address, before treating it as an info-table pointer.
+These are the corresponding changes in the verified official next-era source.
+Keep debug assertions, threaded/profiling modes and existing collector logic.
+
+--- a/rts/sm/Evac.c
++++ b/rts/sm/Evac.c
+@@ -886 +886 @@
+-        if (IS_FORWARDING_PTR(p) || 
++        if (IS_FORWARDING_PTR(info_ptr) ||
+@@ -958,0 +959,3 @@
++#if defined(THREADED_RTS)
++              SET_INFO(p, &stg_WHITEHOLE_info);
++#else
+@@ -959,0 +963 @@
++#endif

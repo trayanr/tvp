@@ -1,0 +1,50 @@
+GHC8.8.4: expose ordinary foreign-C preprocessor options to its native driver.
+
+Preserve #16737 forwarding and exact macro/include operand order while using
+identical native GCC-driver spellings for joined or paired -D/-U/-I and paired
+-include. Do not hide these options behind -Xpreprocessor from the declared
+hardening policy. Unknown/raw CPP options retain upstream forwarding and its
+existing policy rejection. Response-file operands are not reinterpreted.
+Generated Haskell via-C handling and the shared hardening provider are unchanged.
+
+--- a/compiler/main/DriverPipeline.hs
++++ b/compiler/main/DriverPipeline.hs
+@@ -72,7 +72,7 @@
+ import System.FilePath
+ import System.IO
+ import Control.Monad
+-import Data.List        ( isInfixOf, isSuffixOf, intercalate )
++import Data.List        ( isInfixOf, isPrefixOf, isSuffixOf, intercalate )
+ import Data.Maybe
+ import Data.Version
+ import Data.Either      ( partitionEithers )
+@@ -1218,11 +1218,24 @@
+         -- (#16737). Doing it in this way is simpler and also enable the C
+         -- compiler to performs preprocessing and parsing in a single pass,
+         -- but it may introduce inconsistency if a different pgm_P is specified.
+-        let more_preprocessor_opts = concat
+-              [ ["-Xpreprocessor", i]
+-              | not hcc
+-              , i <- getOpts dflags opt_P
+-              ]
++        -- Keep ordinary macro/include options visible to the native GCC
++        -- driver. In particular its policy adapter must inspect -D/-U;
++        -- forwarding these through -Xpreprocessor hides their semantics.
++        -- Preserve the upstream raw-CPP route for every other option.
++        let more_preprocessor_opts
++              | hcc = []
++              | otherwise = visibleCppOpts (getOpts dflags opt_P)
++            visibleCppOpts [] = []
++            visibleCppOpts (option : operand : rest)
++              | option `elem` ["-D", "-U", "-I", "-include"]
++              , not ("@" `isPrefixOf` operand)
++              = option : operand : visibleCppOpts rest
++            visibleCppOpts (option : rest)
++              | any (\prefix -> prefix `isPrefixOf` option && option /= prefix)
++                    ["-D", "-U", "-I"]
++              = option : visibleCppOpts rest
++              | otherwise
++              = "-Xpreprocessor" : option : visibleCppOpts rest
+
+         let gcc_extra_viac_flags = extraGccViaCFlags dflags
+         let pic_c_flags = picCCOpts dflags

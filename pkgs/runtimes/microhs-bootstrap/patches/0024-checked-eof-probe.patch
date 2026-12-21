@@ -1,0 +1,85 @@
+--- lib/System/IO/Base.hs.orig
++++ lib/System/IO/Base.hs
+@@ -8,0 +9 @@
++  hIsEOF, isEOF,
+@@ -73,0 +75 @@
++foreign import ccall "eofb"         c_eofb         ::                 Ptr BFILE -> IO Int
+@@ -135,0 +138,15 @@
++
++-- Probe for bytes without consuming input or decoding an incomplete/invalid
++-- text character. A pipe may block until input arrives or its writer closes.
++hIsEOF :: Handle -> IO Bool
++hIsEOF h = loop
++  where
++    loop = do
++      -- An interrupted call can yield to a signal callback that closes h.
++      -- Recheck the state before each native retry instead of retaining p.
++      (atEnd, interrupted) <- withBufferHandle "hIsEOF" True h $ \p ->
++        bufferStep "hIsEOF" h p (c_eofb p)
++      if interrupted then loop else return (atEnd /= 0)
++
++isEOF :: IO Bool
++isEOF = hIsEOF stdin
+--- src/runtime/bfile.c.orig
++++ src/runtime/bfile.c
+@@ -592 +592 @@
+-  ungetc(c, p->file);
++  if (ungetc(c, p->file) == EOF) bfile_error(bp, EIO);
+@@ -2949,0 +2950,46 @@
++/* Checked, non-consuming EOF probe. UTF8 must inspect the underlying bytes:
++ * decoding here would lose malformed input or require a complete character
++ * when a byte is already available. Preserve existing decoder/buffer lookahead.
++ */
++static intptr_t
++eofb(BFILE *bp)
++{
++  if (bfile_failed(bp)) return -1;
++  if (bp->getb == getb_utf8) {
++    struct BFILE_utf8 *p = (struct BFILE_utf8 *)bp;
++    if (p->unget >= 0 || p->npend) return 0;
++    return eofb(p->bfile);
++  }
++#if WANT_BUF
++  if (bp->getb == getb_buf) {
++    struct BFILE_buf *p = (struct BFILE_buf *)bp;
++    if (!p->read) {
++      if (flush_for_seek_buf(p) < 0) return -1;
++      p->pos = p->cur = 0;
++      p->read = 1;
++    }
++    if (p->unget >= 0 || p->pos < p->cur) return 0;
++    return eofb(p->bfile);
++  }
++#endif
++  if (!bp->getb || !bp->ungetb) {
++    bfile_error(bp, EBADF);
++    return -1;
++  }
++  int c = getb(bp);
++  /* Keep a produced item even when its native read also deferred an error. */
++  if (c >= 0) ungetb(c, bp);
++  if (bp->status->error) {
++    /* Stateful codecs cannot replay a partially transformed item on EINTR. */
++#if WANT_STDIO
++    if (bp->getb != getb_file)
++#endif
++#if WANT_FD
++      if (bp->getb != getb_fd)
++#endif
++        bfile_unretryable(bp);
++    return -1;
++  }
++  return c < 0;
++}
++
+--- src/MicroHs/FFI.hs.orig
++++ src/MicroHs/FFI.hs
+@@ -275 +275 @@
+-  "cos", "exp", "flushb", "fopen", "free", "getb", "getenv", "isattyb", "filesizeb", "seekb", "tellb", "seekableb", "islinux", "ismacos", "iswindows", "log", "malloc",
++  "cos", "exp", "flushb", "fopen", "free", "getb", "eofb", "getenv", "isattyb", "filesizeb", "seekb", "tellb", "seekableb", "islinux", "ismacos", "iswindows", "log", "malloc",
+--- src/runtime/eval.c.orig
++++ src/runtime/eval.c
+@@ -9038,0 +9039 @@
++from_t mhs_eofb(int s) { return mhs_from_Int(s, 1, eofb(mhs_to_Ptr(s, 0))); }
+@@ -9439,0 +9441 @@
++  { "eofb", 1, mhs_eofb},

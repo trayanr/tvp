@@ -1,0 +1,26 @@
+#include "Cmm.h"
+
+// Adapted for 8.8 from GHC's T27447. An ordinary C call replaces the
+// register that holds the current node. The stack check creates a
+// continuation, which must retain that replacement.
+tvp_stack_map_roundtrip (W_ node)
+{
+    W_ tag, previous;
+again:
+    tag = W_[node];
+    switch [0 .. 2] (tag) {
+    case 0: {
+        return (W_[node + WDS(2)]);
+    }
+    case 1: {
+        previous = node;
+        (node) = ccall tvp_stack_map_next(node);
+        W_[previous] = 0;
+        goto again;
+    }
+    case 2: {
+        STK_CHK_GEN();
+        goto again;
+    }
+    }
+}

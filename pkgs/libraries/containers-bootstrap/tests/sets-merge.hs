@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 module Main where
 
 import Control.DeepSeq (rnf, liftRnf)
@@ -9,14 +8,12 @@ import qualified Data.IntSet as IntSet
 import qualified Data.IntSet.Internal as IntSetInternal
 import qualified Data.IntSet.Internal.IntTreeCommons as IntTree
 import qualified Data.Containers.ListUtils as ListUtils
-#ifdef TVP_CONTAINERS_SET_MERGE
 import Data.Functor.Identity (Identity(..))
 import qualified Data.Set.Merge as MergeSet
 import qualified Data.Map as Map
 import qualified Data.Map.Merge.Set.Lazy as MergeMapSet
 import qualified Data.Map.Merge.Set.Strict as StrictMergeMapSet
 import qualified Data.Map.Merge.Set.Internal as InternalMergeMapSet
-#endif
 import System.IO (hPutStrLn, stderr)
 
 check :: String -> Bool -> IO ()
@@ -50,11 +47,7 @@ main = do
       && IntSet.toAscList (IntSet.intersection ints others) == [-1, 64]
       && IntSet.toAscList (IntSet.difference others ints) == [1]
       && IntSetInternal.size ints == 7 && IntTree.branchMask 1 9 == 8
-#ifdef TVP_CONTAINERS_SET_MERGE
       && IntTree.unPrefix (IntTree.mask 9 8) == 8
-#else
-      && IntTree.mask 9 8 == 0
-#endif
       && IntTree.i2w (-1) > IntTree.i2w 0)
   check "IntSet ranges and strict bitmap folds retain extreme keys"
     (IntSet.toAscList (IntSet.fromRange (minBound, minBound + 2))
@@ -76,7 +69,6 @@ main = do
   check "IntSet Data preserves its abstract constructor and list view"
     (reflect ints == "fromList"
       && gmapQ reflect ints == [reflect (IntSet.toList ints)])
-#ifdef TVP_CONTAINERS_SET_MERGE
   let symmetric = MergeSet.merge MergeSet.preserveMissing MergeSet.preserveMissing
         MergeSet.dropMatched left right
   check "0.8.1 Set.Merge tactics select the symmetric difference"
@@ -103,5 +95,4 @@ main = do
         (MergeSet.filterAMatched (\_ -> Just False)) left right
   check "0.8.1 applicative Set merge preserves its effect"
     (fmap Set.toAscList effectful == Just [1, 2, 7, 8])
-#endif
   putStrLn "containers-sets-merge-ok"

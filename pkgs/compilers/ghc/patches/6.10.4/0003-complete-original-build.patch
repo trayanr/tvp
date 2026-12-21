@@ -1,0 +1,31 @@
+GHC6.10.4: retain complete source-owned library installation and core budget.
+
+The top-level AR includes its archive operation; libffi's configure/libtool
+requires a plain declared archiver and ranlib. Its nested make deliberately
+clears MAKEFLAGS, so pass NIX_BUILD_CORES explicitly after that boundary.
+
+Require every selected package configuration to succeed rather than silently
+skipping an optional source-bundled library. Install the four helper libraries
+that are already built against stage1's GHC6.10 target ABI. ghc-mtl is hidden
+by TVP finalization to preserve normal mtl module selection; its explicit
+package interface remains selectable. No GHC6.6 bootstrapping library is
+promoted by this change.
+
+--- a/libffi/Makefile
++++ b/libffi/Makefile
+@@ -87 +87 @@
+-	    CC=$(WhatGccIsCalled) $(SHELL) configure \
++	    CC=$(WhatGccIsCalled) AR=@TVP_AR@ RANLIB=@TVP_RANLIB@ $(SHELL) configure \
+@@ -97 +97 @@
+-	$(MAKE) -C build MAKEFLAGS=
++	$(MAKE) -C build MAKEFLAGS= -j$(NIX_BUILD_CORES)
+--- a/libraries/Makefile
++++ b/libraries/Makefile
+@@ -83,2 +83,2 @@
+-# We don't install the new-in-6.10.3 bootlibs
+-SUBDIRS_INSTALL = $(filter-out ghc-mtl utf8-string terminfo haskeline,$(SUBDIRS))
++# Install the selected target-ABI libraries, including GHCi helpers.
++SUBDIRS_INSTALL = $(SUBDIRS)
+@@ -221 +221 @@
+-	      && touch $@ || touch $*/unbuildable
++	      && touch $@ || { touch $*/unbuildable; exit 1; }

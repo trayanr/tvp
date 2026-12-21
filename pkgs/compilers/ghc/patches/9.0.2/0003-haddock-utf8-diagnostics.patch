@@ -1,0 +1,16 @@
+Keep Haddock's Unicode diagnostics printable in the release build's C locale.
+
+--- a/utils/haddock/driver/Main.hs
++++ b/utils/haddock/driver/Main.hs
+@@ -3,5 +3,10 @@
+ import Documentation.Haddock (haddock)
+ import GHC.ResponseFile (getArgsWithResponseFiles)
++import System.IO (hSetEncoding, stderr, stdout, utf8)
+
+ main :: IO ()
+-main = getArgsWithResponseFiles >>= haddock
++main = do
++  -- Source identifiers in diagnostics can contain Unicode.
++  hSetEncoding stdout utf8
++  hSetEncoding stderr utf8
++  getArgsWithResponseFiles >>= haddock

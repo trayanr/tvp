@@ -7,6 +7,8 @@
 let
   s = package.specification;
   tools = s.base.tools;
+  sourceBuilt = s.installedInterface.sourceBuilt or false;
+  devMode = s.installedInterface.devMode or false;
 in
 context.mkSuite {
   inherit package;
@@ -71,6 +73,8 @@ context.mkSuite {
       '';
       expected = "sources-ok";
     };
+  }
+  // lib.optionalAttrs (!sourceBuilt) {
     payload = {
       tools = [ tools.python ];
       script = ''
@@ -79,6 +83,42 @@ context.mkSuite {
         }
       '';
       expected = "payload-preserved";
+    };
+  }
+  // lib.optionalAttrs sourceBuilt {
+    library = {
+      tools = [ s.ghc ];
+      script = ''
+        unset GHC_ENVIRONMENT GHC_PACKAGE_PATH
+        for way in static dynamic; do
+          mkdir "$way"
+          ${tools.coreutils}/bin/timeout --kill-after=5s 120s \
+            ${s.ghc}/bin/ghc -v0 -package-env - -no-user-package-db \
+            -package-db ${package}/${s.installedInterface.packageDatabase} \
+            -hide-all-packages -package base -package ShellCheck \
+            ${lib.optionalString devMode "-DTVP_SHELLCHECK_DEV"} \
+            "-$way" -outputdir "$way" ${./tests/library.hs} -o "$way/library-probe"
+          test "$("$way/library-probe")" = library-ok
+        done
+        [[ $(<${package}/share/licenses/shellcheck/LICENSE) == *'GNU GENERAL PUBLIC LICENSE'* ]]
+        [[ $(<${package}/share/doc/shellcheck/README.md) == *ShellCheck* ]]
+        [[ $(<${package}/${s.installedInterface.manualPage}) == *shellcheck* ]]
+        ${lib.optionalString (!devMode) ''
+          test ! -e ${package}/bin/shellcheck-dev
+        ''}
+        printf library-ok
+      '';
+      expected = "library-ok";
+    };
+  }
+  // lib.optionalAttrs devMode {
+    developer = {
+      script = ''
+        ast=$(${package}/bin/shellcheck-dev ast 'echo tvp_ast_probe')
+        [[ "$ast" == *Inner_T_SimpleCommand* && "$ast" == *'Inner_T_Literal "tvp_ast_probe"'* ]]
+        printf developer-ok
+      '';
+      expected = "developer-ok";
     };
   }
   // lib.optionalAttrs s.installedInterface.editorConfig {

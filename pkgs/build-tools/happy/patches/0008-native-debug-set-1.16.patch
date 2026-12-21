@@ -1,0 +1,19 @@
+Happy already adapts the pre-6.3 Set API here. Render its ascending elements
+for developer diagnostics, using the real old Set representation/interface.
+
+--- a/src/Set.hs
++++ b/src/Set.hs
+@@ -7,8 +7,13 @@
+ import Prelude hiding ( null, filter )
+ import Data.Set
+
+ #if defined(__GLASGOW_HASKELL__) && __GLASGOW_HASKELL__ < 603
++#ifdef DEBUG
++instance Show a => Show (Set a) where
++  showsPrec p set = showsPrec p (setToList set)
++#endif
++
+ null :: Set a -> Bool
+ null = isEmptySet
+
+ member :: Ord a => a -> Set a -> Bool

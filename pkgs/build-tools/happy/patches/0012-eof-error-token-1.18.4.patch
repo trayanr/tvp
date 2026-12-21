@@ -1,0 +1,26 @@
+Backport Happy's upstream EOF error-handling repair (fixed in1.18.7).
+
+Preserve the saved real-token opcode before invoking the error callback,
+so %monad parsers without %lexer report EOF as an empty suffix instead of
+prepending the synthetic placeholder. The same source repair is already
+qualified for1.16; retain all grammar productions and error assertions.
+
+--- a/src/ProduceCode.lhs
++++ b/src/ProduceCode.lhs
+@@ -397 +397,2 @@
+->       . str "happyError_ tk tks = happyError' (tk:tks)\n";
++>       . str "happyError_ " . eofTok . str " tk tks = happyError' tks\n"
++>       . str "happyError_ _ tk tks = happyError' (tk:tks)\n";
+@@ -412 +413,2 @@
+->       . str "happyError_ tk = happyError' tk\n";
++>       . str "happyError_ " . eofTok . str " tk = happyError' tk\n"
++>       . str "happyError_ _ tk = happyError' tk\n";
+--- a/templates/GenericTemplate.hs
++++ b/templates/GenericTemplate.hs
+@@ -260 +260,2 @@
+-happyFail  ERROR_TOK tk old_st _ stk =
++happyFail  ERROR_TOK tk old_st _ stk@(x `HappyStk` _) =
++     let i = GET_ERROR_TOKEN(x) in
+@@ -262 +263 @@
+-    	happyError_ tk
++    	happyError_ i tk

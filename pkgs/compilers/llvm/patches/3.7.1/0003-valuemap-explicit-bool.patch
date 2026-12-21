@@ -1,0 +1,17 @@
+LLVM 3.7.1's metadata map is a std::unique_ptr, whose Boolean conversion
+must be explicit in a return statement. Preserve the allocation-presence
+predicate, including an allocated but empty map, without changing storage.
+
+Historical report: https://bugs.webkit.org/show_bug.cgi?id=185461
+
+--- a/include/llvm/IR/ValueMap.h
++++ b/include/llvm/IR/ValueMap.h
+@@ -99,7 +99,7 @@
+   explicit ValueMap(const ExtraData &Data, unsigned NumInitBuckets = 64)
+       : Map(NumInitBuckets), Data(Data) {}
+ 
+-  bool hasMD() const { return MDMap; }
++  bool hasMD() const { return bool(MDMap); }
+   MDMapT &MD() {
+     if (!MDMap)
+       MDMap.reset(new MDMapT);

@@ -1,0 +1,41 @@
+Keep macro and include arguments visible to the native C driver.
+
+--- a/compiler/GHC/Driver/Pipeline/Execute.hs
++++ b/compiler/GHC/Driver/Pipeline/Execute.hs
+@@ -42,7 +42,7 @@
+ import GHC.Utils.Logger
+ import GHC.Utils.TmpFs
+ import GHC.Platform
+-import Data.List (intercalate, isInfixOf)
++import Data.List (intercalate, isInfixOf, isPrefixOf)
+ import GHC.Unit.Env
+ import GHC.SysTools.Info
+ import GHC.Utils.Error
+@@ -372,11 +372,22 @@
+   let opts = getOpts dflags opt_P
+       aug_imports = augmentImports dflags opts
+
+-      more_preprocessor_opts = concat
+-        [ ["-Xpreprocessor", i]
+-        | not hcc
+-        , i <- aug_imports
+-        ]
++      -- Keep ordinary macro/include options visible to the native GCC
++      -- driver so its policy adapter can inspect them.
++      more_preprocessor_opts
++        | hcc = []
++        | otherwise = visibleCppOpts aug_imports
++      visibleCppOpts [] = []
++      visibleCppOpts (option : operand : rest)
++        | option `elem` ["-D", "-U", "-I", "-include"]
++        , not ("@" `isPrefixOf` operand)
++        = option : operand : visibleCppOpts rest
++      visibleCppOpts (option : rest)
++        | any (\prefix -> prefix `isPrefixOf` option && option /= prefix)
++              ["-D", "-U", "-I"]
++        = option : visibleCppOpts rest
++        | otherwise
++        = "-Xpreprocessor" : option : visibleCppOpts rest
+
+   let gcc_extra_viac_flags = extraGccViaCFlags dflags
+   let pic_c_flags = picCCOpts dflags

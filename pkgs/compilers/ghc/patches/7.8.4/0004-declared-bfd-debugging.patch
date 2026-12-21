@@ -1,0 +1,105 @@
+GHC7.8.4: link BFD debugging against its actual declared providers.
+
+The active consumer uses bfd_init, not the removed uncompress probe.
+Keep authored/release-generated configure consistent, provide BFD
+translation-unit identity and link sframe/iberty/zlib/zstd explicitly.
+
+--- a/compiler/main/DriverPipeline.hs
++++ b/compiler/main/DriverPipeline.hs
+@@ -1880,7 +1880,7 @@
+     let
+         debug_opts | WayDebug `elem` ways dflags = [
+ #if defined(HAVE_LIBBFD)
+-                        "-lbfd", "-liberty"
++                        "-lbfd", "-lsframe", "-liberty", "-lz", "-lzstd"
+ #endif
+                          ]
+                    | otherwise            = []
+--- a/rts/package.conf.in
++++ b/rts/package.conf.in
+@@ -45,7 +45,7 @@
+                               , "pthread" /* for pthread_getthreadid_np() */
+ #endif
+ #if defined(DEBUG) && defined(HAVE_LIBBFD)
+-                              ,"bfd", "iberty"  /* for debugging */
++                              ,"bfd", "sframe", "iberty", "z", "zstd"  /* for debugging */
+ #endif
+ #ifdef HAVE_LIBMINGWEX
+ # ifndef INSTALLING                             /* Bundled Mingw is behind */
+--- a/rts/Printer.c
++++ b/rts/Printer.c
+@@ -795,6 +795,12 @@
+ */
+ #ifdef USING_LIBBFD
+ 
++#ifndef PACKAGE
++#define PACKAGE "ghc"
++#endif
++#ifndef PACKAGE_VERSION
++#define PACKAGE_VERSION "7.8.4"
++#endif
+ #include <bfd.h>
+ 
+ /* Fairly ad-hoc piece of code that seems to filter out a lot of
+--- a/configure.ac
++++ b/configure.ac
+@@ -926,7 +926,7 @@
+ dnl ** check whether this machine has BFD and libiberty installed (used for debugging)
+ dnl    the order of these tests matters: bfd needs libiberty
+ AC_CHECK_LIB(iberty, xmalloc)
+-AC_CHECK_LIB(bfd,    bfd_uncompress_section_contents)
++AC_CHECK_LIB(bfd,    bfd_init)
+ 
+ dnl ################################################################
+ dnl Check for libraries
+--- a/configure
++++ b/configure
+@@ -10591,9 +10591,9 @@
+ 
+ fi
+ 
+-{ $as_echo "$as_me:${as_lineno-$LINENO}: checking for bfd_uncompress_section_contents in -lbfd" >&5
+-$as_echo_n "checking for bfd_uncompress_section_contents in -lbfd... " >&6; }
+-if ${ac_cv_lib_bfd_bfd_uncompress_section_contents+:} false; then :
++{ $as_echo "$as_me:${as_lineno-$LINENO}: checking for bfd_init in -lbfd" >&5
++$as_echo_n "checking for bfd_init in -lbfd... " >&6; }
++if ${ac_cv_lib_bfd_bfd_init+:} false; then :
+   $as_echo_n "(cached) " >&6
+ else
+   ac_check_lib_save_LIBS=$LIBS
+@@ -10607,27 +10607,27 @@
+ #ifdef __cplusplus
+ extern "C"
+ #endif
+-char bfd_uncompress_section_contents ();
++char bfd_init ();
+ int
+ main ()
+ {
+-return bfd_uncompress_section_contents ();
++return bfd_init ();
+   ;
+   return 0;
+ }
+ _ACEOF
+ if ac_fn_c_try_link "$LINENO"; then :
+-  ac_cv_lib_bfd_bfd_uncompress_section_contents=yes
+-else
+-  ac_cv_lib_bfd_bfd_uncompress_section_contents=no
++  ac_cv_lib_bfd_bfd_init=yes
++else
++  ac_cv_lib_bfd_bfd_init=no
+ fi
+ rm -f core conftest.err conftest.$ac_objext \
+     conftest$ac_exeext conftest.$ac_ext
+ LIBS=$ac_check_lib_save_LIBS
+ fi
+-{ $as_echo "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_bfd_bfd_uncompress_section_contents" >&5
+-$as_echo "$ac_cv_lib_bfd_bfd_uncompress_section_contents" >&6; }
+-if test "x$ac_cv_lib_bfd_bfd_uncompress_section_contents" = xyes; then :
++{ $as_echo "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_bfd_bfd_init" >&5
++$as_echo "$ac_cv_lib_bfd_bfd_init" >&6; }
++if test "x$ac_cv_lib_bfd_bfd_init" = xyes; then :
+   cat >>confdefs.h <<_ACEOF
+ #define HAVE_LIBBFD 1
+ _ACEOF

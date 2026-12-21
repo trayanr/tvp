@@ -1,0 +1,19 @@
+GHC 8.8.4: invalidate stale stack locations for foreign-call results.
+
+Backport upstream #27447:
+https://github.com/ghc/ghc/commit/3f00f234d0d5b3b3b2a23a5dc70ce372eb9bbdb4
+
+The 8.8 stack layout pass has the same missing middle-node case. Results
+of an unsafe foreign call overwrite local registers just like ordinary
+assignments. Forget prior stack locations so subsequent procedure splits
+save the new values.
+
+--- a/compiler/cmm/CmmLayoutStack.hs
++++ b/compiler/cmm/CmmLayoutStack.hs
+@@ -403,4 +403,6 @@
+      CmmAssign (CmmLocal r) _other
+        -> sm { sm_regs = delFromUFM (sm_regs sm) r }
++     CmmUnsafeForeignCall _ results _
++       -> sm { sm_regs = delListFromUFM (sm_regs sm) results }
+      _other
+        -> sm

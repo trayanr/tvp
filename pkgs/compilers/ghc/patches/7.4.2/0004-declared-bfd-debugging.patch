@@ -1,0 +1,62 @@
+GHC7.4.2: link the BFD debugger to all declared native providers.
+
+Binutils2.42 BFD needs libsframe/libiberty and zlib/zstd. Give the BFD
+translation unit its own package identity after RTS configuration removes
+the generic PACKAGE macros. Keep static debug executable linkage explicit.
+Probe bfd_init, the actual RTS consumer API, instead of the obsolete
+bfd_uncompress_section_contents entry point absent from Binutils2.42.
+Keep the authored and release-generated configure/cache logic consistent.
+
+--- a/compiler/main/DriverPipeline.hs
++++ b/compiler/main/DriverPipeline.hs
+@@ -1718 +1718 @@
+-                        "-lbfd", "-liberty"
++                        "-lbfd", "-lsframe", "-liberty", "-lz", "-lzstd"
+--- a/rts/package.conf.in
++++ b/rts/package.conf.in
+@@ -40 +40 @@
+-			      ,"bfd", "iberty"	/* for debugging */
++			      ,"bfd", "sframe", "iberty", "z", "zstd"	/* for debugging */
+--- a/rts/Printer.c
++++ b/rts/Printer.c
+@@ -793,0 +794,6 @@
++#ifndef PACKAGE
++#define PACKAGE "ghc"
++#endif
++#ifndef PACKAGE_VERSION
++#define PACKAGE_VERSION "7.4.2"
++#endif
+--- a/configure.ac
++++ b/configure.ac
+@@ -676 +676 @@
+-AC_CHECK_LIB(bfd,    bfd_uncompress_section_contents)
++AC_CHECK_LIB(bfd,    bfd_init)
+--- a/configure
++++ b/configure
+@@ -8913,3 +8913,3 @@
+-{ $as_echo "$as_me:${as_lineno-$LINENO}: checking for bfd_uncompress_section_contents in -lbfd" >&5
+-$as_echo_n "checking for bfd_uncompress_section_contents in -lbfd... " >&6; }
+-if test "${ac_cv_lib_bfd_bfd_uncompress_section_contents+set}" = set; then :
++{ $as_echo "$as_me:${as_lineno-$LINENO}: checking for bfd_init in -lbfd" >&5
++$as_echo_n "checking for bfd_init in -lbfd... " >&6; }
++if test "${ac_cv_lib_bfd_bfd_init+set}" = set; then :
+@@ -8929 +8929 @@
+-char bfd_uncompress_section_contents ();
++char bfd_init ();
+@@ -8933 +8933 @@
+-return bfd_uncompress_section_contents ();
++return bfd_init ();
+@@ -8939,3 +8939,3 @@
+-  ac_cv_lib_bfd_bfd_uncompress_section_contents=yes
+-else
+-  ac_cv_lib_bfd_bfd_uncompress_section_contents=no
++  ac_cv_lib_bfd_bfd_init=yes
++else
++  ac_cv_lib_bfd_bfd_init=no
+@@ -8947,3 +8947,3 @@
+-{ $as_echo "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_bfd_bfd_uncompress_section_contents" >&5
+-$as_echo "$ac_cv_lib_bfd_bfd_uncompress_section_contents" >&6; }
+-if test "x$ac_cv_lib_bfd_bfd_uncompress_section_contents" = x""yes; then :
++{ $as_echo "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_bfd_bfd_init" >&5
++$as_echo "$ac_cv_lib_bfd_bfd_init" >&6; }
++if test "x$ac_cv_lib_bfd_bfd_init" = x""yes; then :
