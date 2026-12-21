@@ -169,7 +169,11 @@ assert builtins.all (
 
       ${lib.concatMapStrings buildDependency plan.dependencies}
       ${stageCabalFile root}
-      configurePackage ${lib.escapeShellArg (renderFlags modeFlags)} ${renderDependencies root.dependencies} --
+      # Template Haskell records the compile-time library paths in the
+      # self-recompilation data of .hi files. Installed interfaces are consumed
+      # by other packages and no longer need to rebuild their original source.
+      configurePackage ${lib.escapeShellArg (renderFlags modeFlags)} ${renderDependencies root.dependencies} -- \
+        --ghc-option=-fno-write-if-self-recomp
       buildPackage
       test -x "$out/bin/shellcheck"
       ${
