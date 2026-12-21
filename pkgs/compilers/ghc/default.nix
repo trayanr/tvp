@@ -726,6 +726,7 @@ let
           bootstrapVersion = "9.12.4";
           bootstrapPlan = ./hadrian/plan-bootstrap-9_12_4.json;
           bignumRegistration = "ghc-internal-9.1402.0";
+          textSimdutf = true;
         };
         deps = {
           bootGhc = tvp.lib.packages.withConstraint {

@@ -29,6 +29,7 @@
   profiledCompiler ? false,
   unregisterised ? false,
   libffiAdjustors ? false,
+  textSimdutf ? false,
 }:
 final:
 let
@@ -46,7 +47,8 @@ let
     + lib.optionalString (!withGmp) "+native_bignum"
     + lib.optionalString (!final.dynamicCompiler) "+no_dynamic_ghc"
     + lib.optionalString final.profiledCompiler "+profiled_ghc"
-    + lib.optionalString final.unregisterised "+no_split_sections";
+    + lib.optionalString final.unregisterised "+no_split_sections"
+    + lib.optionalString final.textSimdutf "+text_simdutf";
   docFlags =
     if final.sphinx == null then
       "--docs=no-sphinx"
@@ -123,6 +125,7 @@ assert !(dynamicCompiler && profiledCompiler);
     profiledCompiler
     unregisterised
     libffiAdjustors
+    textSimdutf
     ;
   inherit (tools) bash coreutils;
   sourceLayout = {
@@ -138,6 +141,7 @@ assert !(dynamicCompiler && profiledCompiler);
       profiledCompiler
       unregisterised
       libffiAdjustors
+      textSimdutf
       ;
     externalInterpreter = true;
     profiledLibraries = true;
@@ -299,7 +303,11 @@ assert !(dynamicCompiler && profiledCompiler);
           find libraries -name LICENSE -type f | while IFS= read -r file; do
             install -Dm644 "$file" "$out/share/licenses/ghc/$file"
           done
-          install -Dm644 ${../../../bootstrap/haskell/COPYING.ghc-bootstrap} \
+          ${lib.optionalString final.textSimdutf ''
+            for file in libraries/text/simdutf/LICENSE-APACHE libraries/text/simdutf/LICENSE-MIT; do
+              install -Dm644 "$file" "$out/share/licenses/ghc/$file"
+            done
+          ''}install -Dm644 ${../../../bootstrap/haskell/COPYING.ghc-bootstrap} \
             "$out/share/licenses/ghc/COPYING.ghc-bootstrap"
           install -Dm644 ${bootstrapPlan} "$out/share/doc/ghc/hadrian-bootstrap-plan.json"
       ''

@@ -1,4 +1,9 @@
-{ package, context, ... }:
+{
+  package,
+  context,
+  lib,
+  ...
+}:
 let
   spec = package.specification;
   tools = spec.base.tools;
@@ -116,6 +121,14 @@ context.mkSuite {
           bounded ${ghc} --make -package system-cxx-std-lib Main.hs answer.o -o main >&2
           test "$(bounded ./main)" = 42
         )
+        ${lib.optionalString features.textSimdutf ''
+          mkdir simdutf
+          (
+            cd simdutf
+            bounded ${ghc} --make -package text ${./SimdUtf.hs} -outputdir . -o validate >&2
+            bounded ./validate
+          )
+        ''}
         ${
           if features.ipeDataCompression then
             ''
