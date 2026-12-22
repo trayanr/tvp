@@ -738,25 +738,11 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
       }
       "ghc.runtime-drivers"
       ''
-        for script in "$out/bin/"*; do
-          test -f "$script" && test ! -L "$script" || continue
-          first=$(head -c 128 "$script" | tr -d '\000' | head -n1)
-          case "$first" in
-            '#!${final.runtime.shell}/bin/bash'*) language=bash ;;
-            '#!${final.runtime.perl}/bin/perl'*) language=perl ;;
-            *) continue ;;
-          esac
-          {
-            head -n1 "$script"
-            case "$language" in
-              bash) printf 'export PATH="%s:%s"\n' "$out/bin" '${runtimePath}' ;;
-              perl) printf '$ENV{PATH} = "%s:%s";\n' "$out/bin" '${runtimePath}' ;;
-            esac
-            tail -n+2 "$script"
-          } > "$script.bound"
-          chmod --reference="$script" "$script.bound"
-          mv "$script.bound" "$script"
-        done
+        ${(import ./bind-launcher-path.nix { inherit lib; }).bashAndPerl {
+          bash = final.runtime.shell;
+          perl = final.runtime.perl;
+          inherit runtimePath;
+        }}
         ${tools.grep}/bin/grep -F -- 'exec "$executablename" -B"$topdir" -l"$topdir"' "$out/bin/haddock"
         ${tools.grep}/bin/grep -F -- 'tflag="--template=$topdir/template-hsc.h"' "$out/bin/hsc2hs"
         # GHC's dynamic package SONAMEs live in versioned package directories.

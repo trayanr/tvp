@@ -411,25 +411,11 @@ in
       }
       "ghc-installed-bootstrap.runtime-drivers"
       ''
-        for script in "$out/bin/"*; do
-          test -f "$script" && test ! -L "$script" || continue
-          first=$(head -c 128 "$script" | tr -d '\000' | head -n1)
-          case "$first" in
-            '#!${final.runtime.shell}/bin/bash'*) language=bash ;;
-            '#!${final.runtime.perl}/bin/perl'*) language=perl ;;
-            *) continue ;;
-          esac
-          {
-            head -n1 "$script"
-            case "$language" in
-              bash) printf 'export PATH="%s:%s"\n' "$out/bin" '${runtimePath}' ;;
-              perl) printf '$ENV{PATH} = "%s:%s";\n' "$out/bin" '${runtimePath}' ;;
-            esac
-            tail -n+2 "$script"
-          } > "$script.bound"
-          chmod --reference="$script" "$script.bound"
-          mv "$script.bound" "$script"
-        done
+        ${(import ../ghc/bind-launcher-path.nix { inherit lib; }).bashAndPerl {
+          bash = final.runtime.shell;
+          perl = final.runtime.perl;
+          inherit runtimePath;
+        }}
         # No x86_64 loader exists in this source era; do not advertise a dead GHCi.
         rm -f "$out/bin/ghci" "$out/bin/ghci-6.2.2"
         if ${tools.grep}/bin/grep -a -r -l -F "$TVP_ARTIFACT_ROOT" "$out"; then

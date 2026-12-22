@@ -292,19 +292,10 @@ assert !(dynamicCompiler && profiledCompiler);
       }
       "ghc.bind-installed-toolchain"
       ''
-        for script in "$out/bin/"*; do
-          test -f "$script" && test ! -L "$script" || continue
-          case "$(head -c 128 "$script" | tr -d '\000' | head -n1)" in
-            '#!${tools.bash}/bin/bash'*|'#!/bin/sh'*) ;;
-            *) continue ;;
-          esac
-          {
-            printf '%s\n' '#!${tools.bash}/bin/bash' 'export PATH="${runtimePath}"'
-            tail -n+2 "$script"
-          } > "$script.bound"
-          chmod --reference="$script" "$script.bound"
-          mv "$script.bound" "$script"
-        done
+        ${(import ./bind-launcher-path.nix { inherit lib; }).bashOnly {
+          inherit (tools) bash;
+          inherit runtimePath;
+        }}
 
         top="$out/${final.sourceLayout.topDirectory}"
         find "$top" -type f -name 'libHS*.so' -printf '%h\n' | sort -u > library-dirs
