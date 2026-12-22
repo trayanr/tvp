@@ -5,8 +5,6 @@
   gmp,
   sourceLayout,
   buildFeatures,
-  integerLibrary,
-  version,
 }:
 {
   verifyGmpConfiguration = ''
@@ -16,51 +14,6 @@
     ${grep}/bin/grep -F -x 'GMP_INCLUDE_DIRS = ${gmp}/include' "$gmpConfig"
     ${grep}/bin/grep -F -x 'GMP_LIB_DIRS = ${gmp}/lib' "$gmpConfig"
     sha256sum "$gmpConfig" >> configured-inputs.sha256
-  '';
-
-  verifyInstalledCompiler = lib.removeSuffix "\n" ''
-    test -x "$out/${sourceLayout.nativeExecutable}"
-    test -x "$out/${sourceLayout.nativePackageManager}"
-    test -s "$out/${sourceLayout.packageDatabase}/package.cache"
-    test -s "$out/${sourceLayout.hsc2hsTemplate}"
-    test -s "$out/${sourceLayout.haddockDataDirectory}/html/Ocean.theme/ocean.css"
-    test -x "$out/${sourceLayout.externalInterpreter}"
-    test -x "$out/${sourceLayout.externalInterpreterProfiling}"
-    test -x "$out/${sourceLayout.externalInterpreterDynamic}"
-    test -x "$out/${sourceLayout.externalInterpreterProfilingDynamic}"
-    for way in ${lib.concatStringsSep " " buildFeatures.runtimeWays}; do
-      case "$way" in
-        v) suffix=.a ;;
-        *dyn) prefix=''${way%_dyn}; test "$way" != dyn || prefix=; suffix="''${prefix:+_$prefix}-ghc${version}.so" ;;
-        *) suffix="_$way.a" ;;
-      esac
-      test -s "$out/${sourceLayout.rtsDirectory}/libHSrts$suffix" || {
-        printf 'ghc: missing installed RTS way %s at %s\n' "$way" "$out/${sourceLayout.rtsDirectory}/libHSrts$suffix" >&2
-        exit 1
-      }
-    done
-    # Cabal's original install does not know the new combined p_dyn way.
-    # Its source-owned extension must install both module interfaces and DSOs.
-    for name in base ${integerLibrary} ghc; do
-      "$out/bin/ghc-pkg" field "$name" import-dirs --simple-output > import-directories.txt
-      found=0
-      for directory in $(cat import-directories.txt); do
-        if test -d "$directory" && test -n "$(find "$directory" -name '*.p_dyn_hi' -print -quit)"; then
-          found=1
-        fi
-      done
-      test "$found" = 1
-      for library in $("$out/bin/ghc-pkg" field "$name" hs-libraries --simple-output); do
-        test -n "$(find "$out/${sourceLayout.topDirectory}" -name "lib''${library}_p-ghc8.8.4.so" -print -quit)"
-      done
-    done
-    test -x "$out/bin/ghctags"
-    for name in ${lib.concatStringsSep " " buildFeatures.enabledPackages}; do
-      "$out/bin/ghc-pkg" --simple-output list "$name" | ${grep}/bin/grep -E "(^| )$name-[0-9]" >&2 || {
-        printf 'ghc: missing installed package %s\n' "$name" >&2
-        exit 1
-      }
-    done
   '';
 
   installBuildEvidence = lib.removeSuffix "\n" ''

@@ -149,16 +149,20 @@ context.mkSuite {
               if ${tools.grep}/bin/grep -w gmp integer-libraries.txt; then exit 1; fi
             ''
         }
-        find "$top" -type f > installed-files.txt
         for way in ${builtins.concatStringsSep " " features.runtimeWays}; do
           case "$way" in
-            v) suffix='[.]a' ;;
-            dyn) suffix='-ghc8[.]8[.]4[.]so' ;;
-            *_dyn) suffix="_''${way%_dyn}-ghc8[.]8[.]4[.]so" ;;
-            *) suffix="_$way[.]a" ;;
+            v) suffix=.a ;;
+            dyn) suffix=-ghc8.8.4.so ;;
+            *_dyn) suffix="_''${way%_dyn}-ghc8.8.4.so" ;;
+            *) suffix="_$way.a" ;;
           esac
-          ${tools.grep}/bin/grep -E "/libHSrts$suffix$" installed-files.txt >&2
+          rtsLibrary="$rtsDirectory/libHSrts$suffix"
+          test -s "$rtsLibrary" || {
+            printf 'ghc: missing installed RTS way %s at %s\n' "$way" "$rtsLibrary" >&2
+            exit 1
+          }
         done
+        find "$top" -type f > installed-files.txt
         for way in ${builtins.concatStringsSep " " features.libraryWays}; do
           case "$way" in
             v) suffix='[.]a'; interfaceSuffix=hi ;;
@@ -873,6 +877,7 @@ context.mkSuite {
         )
         (
           cd documentation
+          test -s '${package}/${layout.haddockDataDirectory}/html/Ocean.theme/ocean.css'
           cp ${./Documented.hs} Documented.hs
           bounded ${package}/${layout.haddock} --version > version.txt
           ${tools.grep}/bin/grep -F 'Haddock version 2.23.0' version.txt >&2

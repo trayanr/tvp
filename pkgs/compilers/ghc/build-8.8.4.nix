@@ -52,9 +52,9 @@ let
   inherit (tvp.builder.forBase final.base) steps outputs tools;
   command = steps.command { environment = final.environment; };
   buildEvidence = import ./build-evidence-8.8.4.nix {
-    inherit lib version;
+    inherit lib;
     inherit (tools) grep;
-    inherit (final) gmp sourceLayout buildFeatures integerLibrary;
+    inherit (final) gmp sourceLayout buildFeatures;
   };
   profiledCompiler = builtins.elem final.profile [
     "profiled-compiler"
@@ -653,7 +653,6 @@ assert lib.assertMsg (networkSource == null)
       checked build ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" all
       ${lib.optionalString usesGmp buildEvidence.verifyGmpConfiguration}
       checked install ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" install
-      ${buildEvidence.verifyInstalledCompiler}
       ${buildEvidence.installBuildEvidence}
       # Binary cache is rebuilt from the relocated text registrations.
       rm "$out/${final.sourceLayout.packageDatabase}/package.cache"
