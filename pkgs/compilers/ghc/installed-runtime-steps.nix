@@ -55,6 +55,25 @@ in
       '') packageRuntimeLibraries
     );
 
+  preparePackageDatabaseForRelocation =
+    {
+      packageDatabase,
+      requireNonemptyCache ? false,
+      retainEmptyLock ? false,
+    }:
+    trim ''
+      # Binary cache is rebuilt from the relocated text registrations.
+      ${lib.optionalString requireNonemptyCache ''
+        test -s "$out/${packageDatabase}/package.cache"
+      ''}rm "$out/${packageDatabase}/package.cache"
+      ${lib.optionalString retainEmptyLock ''
+        # GHC8.8 keeps an empty lock file for read-only database access.
+        # Preserve that installed interface while rejecting other non-text state.
+        test -f "$out/${packageDatabase}/package.cache.lock"
+        test ! -s "$out/${packageDatabase}/package.cache.lock"
+      ''}test -z "$(find "$out/${packageDatabase}" -type f ! -name '*.conf'${lib.optionalString retainEmptyLock " ! -name package.cache.lock"} -print)"
+    '';
+
   rejectArtifactPrefix =
     {
       grep,

@@ -668,9 +668,6 @@ assert lib.assertMsg (networkSource == null)
         sha256sum "$gmpConfig" >> configured-inputs.sha256
       ''}
       checked install ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" install
-      ${buildEvidence.prepareGeneratedComparison {
-        directory = final.sourceLayout.sourceComparisonDirectory;
-      }}
       ${buildEvidence.collectGeneratedSources {
         directory = final.sourceLayout.sourceComparisonDirectory;
         sources = final.buildFeatures.generatedSources;
@@ -683,22 +680,16 @@ assert lib.assertMsg (networkSource == null)
         ];
         compareWithShipped = true;
       }}
-      cp generated-inputs.sha256 "$out/share/doc/ghc/"
       printf '%s\n' 'Native Happy1.19.12 installed templates used unchanged; Alex3.2.5 grammars reconstructed from verified authored sources.' > "$out/share/doc/ghc/generator-provenance.txt"
-      ${buildEvidence.copyLogsAndConfig}
-      cp bootstrap-reference/ghc88/default.nix "$out/share/doc/ghc/REFERENCE-ghc88.nix"
-      cp -r docs "$out/share/doc/ghc/authored-manuals"
-      cp LICENSE "$out/share/licenses/ghc/GHC-LICENSE"
-      cp ${./README-8.8.4.md} "$out/share/doc/ghc/TVP.md"
-      cp bootstrap-reference/LICENSE "$out/share/licenses/ghc/Andrea-Bedini-BSD-3-Clause"
-      ${buildEvidence.installLibraryLicenses { }}
-      # Binary cache is rebuilt from the relocated text registrations.
-      rm "$out/${final.sourceLayout.packageDatabase}/package.cache"
-      # GHC8.8 keeps an empty lock file for read-only database access.
-      # Preserve that installed interface while rejecting other non-text state.
-      test -f "$out/${final.sourceLayout.packageDatabase}/package.cache.lock"
-      test ! -s "$out/${final.sourceLayout.packageDatabase}/package.cache.lock"
-      test -z "$(find "$out/${final.sourceLayout.packageDatabase}" -type f ! -name '*.conf' ! -name package.cache.lock -print)"
+      ${buildEvidence.installBuildDocumentation {
+        referenceRecipe = "bootstrap-reference/ghc88/default.nix";
+        referenceName = "REFERENCE-ghc88.nix";
+        readme = ./README-8.8.4.md;
+      }}
+      ${runtimeSteps.preparePackageDatabaseForRelocation {
+        inherit (final.sourceLayout) packageDatabase;
+        retainEmptyLock = true;
+      }}
     '')
     (steps.split "ghc.finalize")
     (outputs.copyArtifacts { })

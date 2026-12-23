@@ -444,12 +444,7 @@ assert builtins.elem integerLibrary [
       # Original top-level phases own ordering; recursive ghc.mk/module rules
       # and bundled libffi inherit GNU Make's Nix-sized jobserver budget.
       checked build ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" all
-      ${lib.optionalString usesGmp ''
-        ${tools.grep}/bin/grep -E '^[[:space:]]*HaveLibGmp[[:space:]]*=[[:space:]]*YES$' libraries/integer-gmp/gmp/config.mk
-        ${tools.grep}/bin/grep -F -x 'GMP_INCLUDE_DIRS = ${final.gmp}/include' libraries/integer-gmp/gmp/config.mk
-        ${tools.grep}/bin/grep -F -x 'GMP_LIB_DIRS = ${final.gmp}/lib' libraries/integer-gmp/gmp/config.mk
-        sha256sum libraries/integer-gmp/gmp/config.mk >> configured-inputs.sha256
-      ''}
+      ${lib.optionalString usesGmp (buildEvidence.verifyGeneratedGmp final.gmp)}
       checked install ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" install
       test -x "$out/${final.sourceLayout.nativeExecutable}"
       test -x "$out/${final.sourceLayout.nativePackageManager}"
@@ -468,9 +463,6 @@ assert builtins.elem integerLibrary [
         "$out/bin/ghc-pkg" --simple-output list "$name" | ${tools.grep}/bin/grep -E "(^| )$name-[0-9]" >&2
       done
       "$out/bin/ghc-pkg" --simple-output list base-3.0.3.2 | ${tools.grep}/bin/grep -F base-3.0.3.2 >&2
-      ${buildEvidence.prepareGeneratedComparison {
-        directory = final.sourceLayout.sourceComparisonDirectory;
-      }}
       ${buildEvidence.collectGeneratedSources {
         directory = final.sourceLayout.sourceComparisonDirectory;
         sources = final.buildFeatures.generatedSources;
@@ -481,16 +473,13 @@ assert builtins.elem integerLibrary [
           "utils/haddock"
         ];
       }}
-      cp generated-inputs.sha256 "$out/share/doc/ghc/"
-      ${buildEvidence.copyLogsAndConfig}
-      cp bootstrap-reference/ghc612/default.nix "$out/share/doc/ghc/REFERENCE-ghc612.nix"
-      cp -r docs "$out/share/doc/ghc/authored-manuals"
-      cp LICENSE "$out/share/licenses/ghc/GHC-LICENSE"
-      cp bootstrap-reference/LICENSE "$out/share/licenses/ghc/Andrea-Bedini-BSD-3-Clause"
-      ${buildEvidence.installLibraryLicenses { }}
-      # Binary cache is rebuilt from the relocated text registrations.
-      rm "$out/${final.sourceLayout.packageDatabase}/package.cache"
-      test -z "$(find "$out/${final.sourceLayout.packageDatabase}" -type f ! -name '*.conf' -print)"
+      ${buildEvidence.installBuildDocumentation {
+        referenceRecipe = "bootstrap-reference/ghc612/default.nix";
+        referenceName = "REFERENCE-ghc612.nix";
+      }}
+      ${installedRuntime.preparePackageDatabaseForRelocation {
+        inherit (final.sourceLayout) packageDatabase;
+      }}
     '')
     (steps.split "ghc.finalize")
     (outputs.copyArtifacts { })

@@ -5,7 +5,7 @@
 let
   trim = lib.removeSuffix "\n";
 in
-{
+rec {
   checkedMake =
     {
       staged ? false,
@@ -34,6 +34,13 @@ in
         if ${grep}/bin/grep -nE '\*\*\* (\[|No rule)' "build-logs/$name.log"; ${failure}
       }
     '';
+
+  verifyGeneratedGmp = gmp: ''
+    ${grep}/bin/grep -E '^[[:space:]]*HaveLibGmp[[:space:]]*=[[:space:]]*YES$' libraries/integer-gmp/gmp/config.mk
+    ${grep}/bin/grep -F -x 'GMP_INCLUDE_DIRS = ${gmp}/include' libraries/integer-gmp/gmp/config.mk
+    ${grep}/bin/grep -F -x 'GMP_LIB_DIRS = ${gmp}/lib' libraries/integer-gmp/gmp/config.mk
+    sha256sum libraries/integer-gmp/gmp/config.mk >> configured-inputs.sha256
+  '';
 
   prepareGeneratedComparison =
     {
@@ -64,6 +71,7 @@ in
       reference = if compareWithShipped then ''"shipped/$generated"'' else ''"$actual"'';
     in
     trim ''
+      ${prepareGeneratedComparison { inherit directory; }}
       normalize_generated() {
         ${grep}/bin/grep -v -E -e '^[[:space:]]*$' \
           -e '^\{-# LINE [0-9]+ "[^"]*" #-\}$' \
@@ -97,12 +105,30 @@ in
         install -Dm644 "shipped/$generated" "$out/${directory}/shipped/$generated"
         install -Dm644 "$actual" "$out/${directory}/regenerated/$generated"
       done
+      cp generated-inputs.sha256 "$out/share/doc/ghc/"
     '';
 
-  copyLogsAndConfig = trim ''
-    cp -r build-logs "$out/share/doc/ghc/"
-    cp mk/config.mk mk/build.mk "$out/share/doc/ghc/"
-  '';
+  installBuildDocumentation =
+    {
+      referenceRecipe,
+      referenceName,
+      authoredManuals ? true,
+      readme ? null,
+    }:
+    trim ''
+      cp -r build-logs "$out/share/doc/ghc/"
+      cp mk/config.mk mk/build.mk "$out/share/doc/ghc/"
+      cp ${lib.escapeShellArg referenceRecipe} "$out/share/doc/ghc/${referenceName}"
+      ${lib.optionalString authoredManuals ''
+        cp -r docs "$out/share/doc/ghc/authored-manuals"
+      ''}cp LICENSE "$out/share/licenses/ghc/GHC-LICENSE"
+      ${
+        lib.optionalString (readme != null) ''
+          cp ${readme} "$out/share/doc/ghc/TVP.md"
+        ''
+      }cp bootstrap-reference/LICENSE "$out/share/licenses/ghc/Andrea-Bedini-BSD-3-Clause"
+      ${installLibraryLicenses { }}
+    '';
 
   installLibraryLicenses =
     {

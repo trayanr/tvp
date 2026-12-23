@@ -452,11 +452,11 @@ assert builtins.elem profile [
       done
       cp generated-inputs.sha256 "$out/share/doc/ghc/"
       cp bootstrap-reference/ghc66/cmp-generated.sh "$out/${final.sourceLayout.sourceComparisonDirectory}/"
-      ${buildEvidence.copyLogsAndConfig}
-      cp bootstrap-reference/ghc66/ghc.nix "$out/share/doc/ghc/REFERENCE-ghc.nix"
-      cp LICENSE "$out/share/licenses/ghc/GHC-LICENSE"
-      cp bootstrap-reference/LICENSE "$out/share/licenses/ghc/Andrea-Bedini-BSD-3-Clause"
-      ${buildEvidence.installLibraryLicenses { }}
+      ${buildEvidence.installBuildDocumentation {
+        referenceRecipe = "bootstrap-reference/ghc66/ghc.nix";
+        referenceName = "REFERENCE-ghc.nix";
+        authoredManuals = false;
+      }}
     '')
     (steps.split "ghc.finalize")
     (outputs.copyArtifacts { })
