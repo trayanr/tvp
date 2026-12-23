@@ -408,6 +408,11 @@ flag transformation stays explicit. `restoreCheckpoint` uses the selected Python
 and the shared restoration implementation. Saving a production checkpoint remains
 separate; editing its test-side reader does not alter the production procedure.
 
+`steps.makeInDirectories` renders one Make command per directory in the order
+listed in the recipe. Call it with a target such as `"all"` or `"install"` inside
+the corresponding step. Use `beforeTarget` and `afterTarget` for directory-specific
+shell argument fragments such as `afterTarget."." = "SUBDIRS=."`.
+
 Archive trackers with literal prefix/suffix parsing can use
 `tvp.lib.versions.fromArchiveName { prefix = "m4-"; suffixes = [ ".tar.gz" ]; }`.
 It only extracts the version. `include` retains release/prerelease policy, and

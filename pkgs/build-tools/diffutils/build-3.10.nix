@@ -15,24 +15,18 @@ let
   context = tvp.builder.forBase final.base;
   inherit (context) steps outputs tools;
 
-  productionMake =
-    target:
-    lib.concatMapStringsSep "\n"
-      (
-        directory:
-        let
-          noTestRecursion = lib.optionalString (directory == ".") " SUBDIRS=.";
-        in
-        ''${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" -C ${lib.escapeShellArg directory} SHELL=${final.bash}/bin/bash ${target}${noTestRecursion}''
-      )
-      [
-        "."
-        "lib"
-        "src"
-        "doc"
-        "man"
-        "po"
-      ];
+  productionMake = steps.makeInDirectories {
+    bash = final.bash;
+    directories = [
+      "."
+      "lib"
+      "src"
+      "doc"
+      "man"
+      "po"
+    ];
+    afterTarget."." = "SUBDIRS=.";
+  };
   checkpoint = "nix-support/diffutils-build-tree";
   environment = final.base.environment final.environment;
   command = steps.command {

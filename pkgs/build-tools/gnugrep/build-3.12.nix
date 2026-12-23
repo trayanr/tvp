@@ -15,23 +15,17 @@ let
   context = tvp.builder.forBase final.base;
   inherit (context) steps outputs tools;
 
-  productionMake =
-    target:
-    lib.concatMapStringsSep "\n"
-      (
-        directory:
-        let
-          noTestRecursion = lib.optionalString (directory == ".") " SUBDIRS=.";
-        in
-        ''${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" -C ${lib.escapeShellArg directory} SHELL=${final.bash}/bin/bash ${target}${noTestRecursion}''
-      )
-      [
-        "."
-        "po"
-        "lib"
-        "doc"
-        "src"
-      ];
+  productionMake = steps.makeInDirectories {
+    bash = final.bash;
+    directories = [
+      "."
+      "po"
+      "lib"
+      "doc"
+      "src"
+    ];
+    afterTarget."." = "SUBDIRS=.";
+  };
   checkpoint = "nix-support/gnugrep-build-tree";
   command =
     name:

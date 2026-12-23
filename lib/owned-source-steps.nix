@@ -12,6 +12,30 @@
     in
     name: run: selected // { inherit name run cwd; };
 
+  # Render a Make command per directory in the caller's order. Extra arguments
+  # are shell fragments keyed by directory, on either side of the target.
+  makeInDirectories =
+    {
+      gnumake,
+      bash,
+      directories,
+      beforeTarget ? { },
+      afterTarget ? { },
+    }:
+    target:
+    let
+      arguments =
+        directory: flags:
+        let
+          fragment = flags.${directory} or "";
+        in
+        lib.optionalString (fragment != "") " ${fragment}";
+    in
+    lib.concatMapStringsSep "\n" (
+      directory:
+      ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" -C ${lib.escapeShellArg directory} SHELL=${bash}/bin/bash${arguments directory beforeTarget} ${lib.escapeShellArg target}${arguments directory afterTarget}''
+    ) directories;
+
   # Test-side restoration never participates in the production checkpoint.
   restoreCheckpoint =
     {

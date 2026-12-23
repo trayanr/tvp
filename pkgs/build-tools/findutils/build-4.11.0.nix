@@ -15,36 +15,28 @@ let
   context = tvp.builder.forBase final.base;
   inherit (context) steps outputs tools;
 
-  productionMake =
-    target:
-    lib.concatMapStringsSep "\n"
-      (
-        directory:
-        let
-          noTestRecursion = lib.optionalString (
-            directory == "."
-            || builtins.elem directory [
-              "find"
-              "xargs"
-              "locate"
-            ]
-          ) " SUBDIRS=.";
-          noTestPrograms = lib.optionalString (directory == "find") " noinst_PROGRAMS=";
-        in
-        ''${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" -C ${lib.escapeShellArg directory} SHELL=${final.bash}/bin/bash${noTestPrograms} ${target}${noTestRecursion}''
-      )
-      [
-        "."
-        "gl"
-        "build-aux"
-        "lib"
-        "find"
-        "xargs"
-        "locate"
-        "doc"
-        "po"
-        "m4"
-      ];
+  productionMake = steps.makeInDirectories {
+    bash = final.bash;
+    directories = [
+      "."
+      "gl"
+      "build-aux"
+      "lib"
+      "find"
+      "xargs"
+      "locate"
+      "doc"
+      "po"
+      "m4"
+    ];
+    beforeTarget.find = "noinst_PROGRAMS=";
+    afterTarget = lib.genAttrs [
+      "."
+      "find"
+      "xargs"
+      "locate"
+    ] (_: "SUBDIRS=.");
+  };
   checkpoint = "nix-support/findutils-build-tree";
   environment = final.base.environment final.environment;
   command = steps.command {

@@ -34,23 +34,18 @@ let
     python
     patchelf
     ;
-  productionMake =
-    target:
-    lib.concatMapStringsSep "\n"
-      (
-        directory:
-        let
-          noTestRecursion = lib.optionalString (directory == ".") " SUBDIRS=.";
-        in
-        ''${final.gnumake}/bin/make -j"$NIX_BUILD_CORES" -C ${lib.escapeShellArg directory} SHELL=${final.bash}/bin/bash ${target}${noTestRecursion}''
-      )
-      [
-        "src"
-        "magic"
-        "doc"
-        "python"
-        "."
-      ];
+  productionMake = steps.makeInDirectories {
+    bash = final.bash;
+    gnumake = final.gnumake;
+    directories = [
+      "src"
+      "magic"
+      "doc"
+      "python"
+      "."
+    ];
+    afterTarget."." = "SUBDIRS=.";
+  };
   command = steps.command {
     environment = final.environment;
   };
