@@ -678,7 +678,19 @@ assert builtins.elem integerLibrary [
           '') final.installedInterface.packageRuntimeLibraries
         )}
         "$pkg" --global --global-conf="$db" check
-        if ${tools.grep}/bin/grep -a -r -l -F "$TVP_ARTIFACT_ROOT" "$out"; then
+        ${lib.optionalString (final.unregisterised && !usesGmp && final.profile == "registered") ''
+          # The unregisterised integer-simple linker log can insert whitespace
+          # into a store basename. Relocate its hash even when the path is split.
+          artifactName=''${TVP_ARTIFACT_ROOT##*/}
+          artifactHash=''${artifactName%%-*}
+          outputName=''${out##*/}
+          outputHash=''${outputName%%-*}
+          ${tools.sed}/bin/sed -i "s|$artifactHash|$outputHash|g" "$out/${final.sourceLayout.buildLogs}/build.log"
+          if ${tools.grep}/bin/grep -a -r -l -F "$artifactHash" "$out"; then
+            printf '%s\n' 'GHC output retains the internal artifact hash.' >&2
+            exit 1
+          fi
+        ''}if ${tools.grep}/bin/grep -a -r -l -F "$TVP_ARTIFACT_ROOT" "$out"; then
           printf '%s\n' 'GHC output retains an internal artifact prefix.' >&2
           exit 1
         fi
