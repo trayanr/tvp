@@ -47,6 +47,9 @@ let
   profiledCompiler = final.profile == "profiled-compiler";
   dynamicCompiler = final.profile == "dynamic-compiler";
   usesGmp = final.integerLibrary == "integer-gmp";
+  # Parallel compiler diagnostics can splice characters into these build logs.
+  relocateBuildLogHash =
+    final.unregisterised && (if usesGmp then profiledCompiler else final.profile == "registered");
   yesNo = value: if value then "YES" else "NO";
   # PIC/non-PIE belong to the owning driver branches: dyn ways must retain PIC.
   cflags = "-std=gnu89 -fwrapv -fno-strict-aliasing -D_GNU_SOURCE -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types";
@@ -682,7 +685,7 @@ assert builtins.elem integerLibrary [
           '') final.installedInterface.packageRuntimeLibraries
         )}
         "$pkg" --global --global-conf="$db" check
-        ${lib.optionalString (final.unregisterised && !usesGmp && final.profile == "registered") ''
+        ${lib.optionalString relocateBuildLogHash ''
           # The unregisterised integer-simple linker log can insert whitespace
           # into a store basename. Relocate its hash even when the path is split.
           artifactName=''${TVP_ARTIFACT_ROOT##*/}
