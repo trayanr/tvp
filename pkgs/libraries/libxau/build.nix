@@ -82,32 +82,12 @@ in
           ""
       }'';
     }
-    (outputs.shebangs {
-      paths = [ "lib" ];
-      names = [
-        "sh"
-        "bash"
-      ];
-      interpreter = "${final.bash}/bin/bash";
-    })
-    (outputs.strip {
-      paths = [ "lib" ];
-      elfKinds = [ "runtime" ];
-    })
-    (outputs.stripArchives {
-      paths = [ "lib" ];
-    })
-    (outputs.rpaths {
-      libraries = final.runtime.libraries;
-      paths = [ "lib" ];
-      elfKinds = [ "runtime" ];
-    })
-    (outputs.checkPaths {
-      paths = [ "lib" ];
-      elfKinds = [ "runtime" ];
-    })
-    (outputs.development {
-      libraries = [ final.xorgproto ];
+    (xorg.finish {
+      base = final.base;
+      bash = final.bash;
+      libraryDirectory = "lib";
+      runtimeLibraries = final.runtime.libraries;
+      developmentLibraries = [ final.xorgproto ];
     })
   ];
   tvp.features = {
