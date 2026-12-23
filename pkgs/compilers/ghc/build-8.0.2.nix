@@ -55,7 +55,8 @@ let
   ];
   usesGmp = final.integerLibrary == "integer-gmp";
   prepareHsc2hsTemplateDirectory =
-    final.unregisterised && (final.profile == "profiled-compiler" || (usesGmp && final.profile != "dynamic-compiler"));
+    final.unregisterised
+    && (final.profile == "profiled-compiler" || (usesGmp && final.profile != "dynamic-compiler"));
   yesNo = value: if value then "YES" else "NO";
   # PIC/non-PIE belong to the owning driver branches: dyn ways must retain PIC.
   cflags = "-std=gnu11 -fwrapv -fno-strict-aliasing -D_GNU_SOURCE -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types";
@@ -607,48 +608,6 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
         # Prepare topdir before any of the parallel install targets run.
         install -d "$out/${final.sourceLayout.topDirectory}"
       ''}checked install ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" install
-      test -x "$out/${final.sourceLayout.nativeExecutable}"
-      test -x "$out/${final.sourceLayout.nativePackageManager}"
-      test -s "$out/${final.sourceLayout.packageDatabase}/package.cache"
-      test -s "$out/${final.sourceLayout.hsc2hsTemplate}"
-      test -s "$out/${final.sourceLayout.haddockDataDirectory}/html/Ocean.std-theme/ocean.css"
-      test -x "$out/${final.sourceLayout.externalInterpreter}"
-      test -x "$out/${final.sourceLayout.externalInterpreterProfiling}"
-      test -x "$out/${final.sourceLayout.externalInterpreterDynamic}"
-      test -x "$out/${final.sourceLayout.externalInterpreterProfilingDynamic}"
-      for way in ${lib.concatStringsSep " " final.buildFeatures.runtimeWays}; do
-        case "$way" in
-          v) suffix=.a ;;
-          *dyn) prefix=''${way%_dyn}; test "$way" != dyn || prefix=; suffix="''${prefix:+_$prefix}-ghc${version}.so" ;;
-          *) suffix="_$way.a" ;;
-        esac
-        test -s "$out/${final.sourceLayout.rtsDirectory}/libHSrts$suffix" || {
-          printf 'ghc: missing installed RTS way %s at %s\n' "$way" "$out/${final.sourceLayout.rtsDirectory}/libHSrts$suffix" >&2
-          exit 1
-        }
-      done
-      # Cabal's original install does not know the new combined p_dyn way.
-      # Its source-owned extension must install both module interfaces and DSOs.
-      for name in base ${final.integerLibrary} ghc; do
-        "$out/bin/ghc-pkg" field "$name" import-dirs --simple-output > import-directories.txt
-        found=0
-        for directory in $(cat import-directories.txt); do
-          if test -d "$directory" && test -n "$(find "$directory" -name '*.p_dyn_hi' -print -quit)"; then
-            found=1
-          fi
-        done
-        test "$found" = 1
-        for library in $("$out/bin/ghc-pkg" field "$name" hs-libraries --simple-output); do
-          test -n "$(find "$out/${final.sourceLayout.topDirectory}" -name "lib''${library}_p-ghc8.0.2.so" -print -quit)"
-        done
-      done
-      test -x "$out/bin/ghctags"
-      for name in ${lib.concatStringsSep " " final.buildFeatures.enabledPackages}; do
-        "$out/bin/ghc-pkg" --simple-output list "$name" | ${tools.grep}/bin/grep -E "(^| )$name-[0-9]" >&2 || {
-          printf 'ghc: missing installed package %s\n' "$name" >&2
-          exit 1
-        }
-      done
       install -d "$out/share/doc/ghc" "$out/share/licenses/ghc" \
         "$out/${final.sourceLayout.sourceComparisonDirectory}/shipped" \
         "$out/${final.sourceLayout.sourceComparisonDirectory}/regenerated"
@@ -698,6 +657,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
         install -Dm644 "$file" "$out/share/licenses/ghc/$file"
       done
       # Binary cache is rebuilt from the relocated text registrations.
+      test -s "$out/${final.sourceLayout.packageDatabase}/package.cache"
       rm "$out/${final.sourceLayout.packageDatabase}/package.cache"
       test -z "$(find "$out/${final.sourceLayout.packageDatabase}" -type f ! -name '*.conf' -print)"
     '')

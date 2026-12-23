@@ -175,13 +175,6 @@ assert builtins.all (
       configurePackage ${lib.escapeShellArg (renderFlags modeFlags)} ${renderDependencies root.dependencies} -- \
         --ghc-option=-fno-write-if-self-recomp
       buildPackage
-      test -x "$out/bin/shellcheck"
-      ${
-        if final.devMode then
-          ''test -x "$out/bin/shellcheck-dev"''
-        else
-          ''test ! -e "$out/bin/shellcheck-dev"''
-      }
     '')
     (command "shellcheck.install-documentation" ''
       install -Dm644 README.md "$out/share/doc/shellcheck/README.md"
@@ -190,7 +183,6 @@ assert builtins.all (
       install -d "$out/share/man/man1"
       tar --extract --xz --to-stdout --file=${final.manualArchive} \
         'shellcheck-v${final.version}/shellcheck.1' > "$out/${final.installedInterface.manualPage}"
-      test -s "$out/${final.installedInterface.manualPage}"
     '')
     (steps.split "shellcheck.finalize")
     (outputs.copyArtifacts { })
@@ -221,7 +213,6 @@ assert builtins.all (
         done
         db="$out/${final.installedInterface.packageDatabase}"
         ${packageManager} --global --no-user-package-db --package-db="$db" recache
-        ${packageManager} --global --no-user-package-db --package-db="$db" check
       '';
     }
     (outputs.checkPaths {

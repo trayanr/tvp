@@ -90,11 +90,14 @@ context.mkSuite {
       tools = [ s.ghc ];
       script = ''
         unset GHC_ENVIRONMENT GHC_PACKAGE_PATH
+        db=${package}/${s.installedInterface.packageDatabase}
+        ${tools.coreutils}/bin/timeout --kill-after=5s 120s \
+          ${s.ghc}/bin/ghc-pkg --global --no-user-package-db --package-db="$db" check >&2
         for way in static dynamic; do
           mkdir "$way"
           ${tools.coreutils}/bin/timeout --kill-after=5s 120s \
             ${s.ghc}/bin/ghc -v0 -package-env - -no-user-package-db \
-            -package-db ${package}/${s.installedInterface.packageDatabase} \
+            -package-db "$db" \
             -hide-all-packages -package base -package ShellCheck \
             ${lib.optionalString devMode "-DTVP_SHELLCHECK_DEV"} \
             "-$way" -outputdir "$way" ${./tests/library.hs} -o "$way/library-probe"

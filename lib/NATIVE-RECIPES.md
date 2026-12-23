@@ -361,6 +361,8 @@ compilation and installation produce the artifact. Output
 relocation, stripping, interpreter/RPATH repair, wrappers and audits produce the
 final package in a fresh workspace. A failed upstream test must not block either
 production stage; its acceptance leaf still keeps the normal test batch red.
+Check installed interfaces in the package's named tests. Keep source validation,
+checks that protect later build steps, and output integrity checks in the recipe.
 
 Single and named outputs share this boundary. Pass `outputs = final.outputs` to
 `outputs.copyArtifacts`. Installed helpers accept `output = "bin"`, defaulting to
