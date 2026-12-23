@@ -528,7 +528,11 @@ assert builtins.elem integerLibrary [
         ${tools.grep}/bin/grep -F -x 'GMP_LIB_DIRS = ${final.gmp}/lib' libraries/integer-gmp/gmp/config.mk
         sha256sum libraries/integer-gmp/gmp/config.mk >> configured-inputs.sha256
       ''}
-      checked install ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" install
+      ${lib.optionalString (final.unregisterised && profiledCompiler) ''
+        # hsc2hs copies its template into topdir without creating the directory.
+        # Prepare topdir before any of the parallel install targets run.
+        install -d "$out/${final.sourceLayout.topDirectory}"
+      ''}checked install ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" install
       test -x "$out/${final.sourceLayout.nativeExecutable}"
       test -x "$out/${final.sourceLayout.nativePackageManager}"
       test -s "$out/${final.sourceLayout.packageDatabase}/package.cache"

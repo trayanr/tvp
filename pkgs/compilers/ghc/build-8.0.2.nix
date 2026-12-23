@@ -54,6 +54,8 @@ let
     "profiled-dynamic-compiler"
   ];
   usesGmp = final.integerLibrary == "integer-gmp";
+  prepareHsc2hsTemplateDirectory =
+    final.unregisterised && (final.profile == "profiled-compiler" || (usesGmp && final.profile != "dynamic-compiler"));
   yesNo = value: if value then "YES" else "NO";
   # PIC/non-PIE belong to the owning driver branches: dyn ways must retain PIC.
   cflags = "-std=gnu11 -fwrapv -fno-strict-aliasing -D_GNU_SOURCE -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types";
@@ -600,7 +602,11 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
         ${tools.grep}/bin/grep -F -x 'GMP_LIB_DIRS = ${final.gmp}/lib' libraries/integer-gmp/gmp/config.mk
         sha256sum libraries/integer-gmp/gmp/config.mk >> configured-inputs.sha256
       ''}
-      checked install ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" install
+      ${lib.optionalString prepareHsc2hsTemplateDirectory ''
+        # hsc2hs copies its template into topdir without creating the directory.
+        # Prepare topdir before any of the parallel install targets run.
+        install -d "$out/${final.sourceLayout.topDirectory}"
+      ''}checked install ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" install
       test -x "$out/${final.sourceLayout.nativeExecutable}"
       test -x "$out/${final.sourceLayout.nativePackageManager}"
       test -s "$out/${final.sourceLayout.packageDatabase}/package.cache"
