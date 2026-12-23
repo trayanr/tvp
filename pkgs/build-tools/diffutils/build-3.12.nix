@@ -155,12 +155,7 @@ in
 
   upstreamPlan =
     _:
-    let
-      buildIndex = lib.lists.findFirstIndex (
-        step: step.name == "diffutils.build"
-      ) (throw "Diffutils upstream tests require the diffutils.build step") final.plan;
-    in
-    lib.take (buildIndex + 1) final.plan
+    steps.through "diffutils.build" final.plan
     ++ [
       {
         name = "diffutils.upstream-frontends";

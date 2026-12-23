@@ -321,6 +321,14 @@ Do not infer universal checkpoint reuse from ordinary index adoption.
 Procedures remain complete independent files. They receive resolved
 `src`, `version`, providers and helpers and return `final: { ... }` specification
 data. Their ordered `plan` contains named records and one `steps.split` marker.
+Keep production order visible in one list. Name package-specific configuration or
+shell fragments when that makes a step easier to read.
+
+When a private upstream test rebuilds a contiguous production prefix, use
+`steps.through "package.build" final.plan` and append test-only preparation and
+checks. The helper includes the named step. Keep the artifact split at the
+production output boundary.
+
 Keep a coherent source/build/install era in its own builder instead of repeating
 the same feature and layout switches in every recipe record. MPFR's
 [`build-2.4.2.nix`](../pkgs/libraries/mpfr/build-2.4.2.nix) owns the older layout,

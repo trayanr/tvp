@@ -12,14 +12,7 @@ let
 
   steps = import ../../../../lib/build-steps.nix;
   environment = d.base.environment d.environment;
-  prefix = (steps.partition package.buildSteps).first;
-  production = builtins.filter (
-    s:
-    !(builtins.elem s.name [
-      "fontconfig.install"
-      "fontconfig.receipt"
-    ])
-  ) prefix;
+  production = steps.through "fontconfig.build" package.buildSteps;
   private = map (
     s:
     if s.name == "fontconfig.configure" then

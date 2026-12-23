@@ -13,14 +13,7 @@ let
   steps = import ../../../../lib/build-steps.nix;
   environment = d.base.environment d.environment;
   make = ''${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${d.bash}/bin/bash'';
-  prefix = (steps.partition package.buildSteps).first;
-  production = builtins.filter (
-    s:
-    !(builtins.elem s.name [
-      "libcups.install"
-      "libcups.receipt"
-    ])
-  ) prefix;
+  production = steps.through "libcups.build" package.buildSteps;
   private = [
     (
       environment

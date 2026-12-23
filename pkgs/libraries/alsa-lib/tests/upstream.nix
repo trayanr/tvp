@@ -13,15 +13,7 @@ let
   steps = import ../../../../lib/build-steps.nix;
   environment = d.base.environment d.environment;
   make = ''${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${d.bash}/bin/bash'';
-  prefix = (steps.partition package.buildSteps).first;
-  production = builtins.filter (
-    s:
-    !(builtins.elem s.name [
-      "alsa-lib.install"
-      "alsa-lib.receipt"
-    ])
-  ) prefix;
-  private = production;
+  production = steps.through "alsa-lib.build" package.buildSteps;
 in
 (context.mkTest {
   inherit package;
@@ -34,7 +26,7 @@ in
     s
     // {
       outputs = d.outputs;
-      plan = (private) ++ [
+      plan = production ++ [
         (
           environment
           // {

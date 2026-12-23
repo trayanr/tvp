@@ -4,14 +4,7 @@
 let
   s = package.specification;
   steps = import ../../../../lib/build-steps.nix;
-  prepared = builtins.filter (
-    x:
-    !(builtins.elem x.name [
-      "nodejs.configure"
-      "nodejs.build"
-      "nodejs.install"
-    ])
-  ) (steps.partition package.buildSteps).first;
+  prepared = steps.through "nodejs.source-shell" package.buildSteps;
   environment = s.base.environment (s.environment // { tools = s.environment.tools; });
   enabled = s.doCheck or true;
   raw =
