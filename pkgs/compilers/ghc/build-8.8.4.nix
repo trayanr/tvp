@@ -51,10 +51,14 @@ final:
 let
   inherit (tvp.builder.forBase final.base) steps outputs tools;
   command = steps.command { environment = final.environment; };
-  buildEvidence = import ./build-evidence-8.8.4.nix {
+  buildEvidence = import ./make-build-evidence.nix {
     inherit lib;
     inherit (tools) grep;
-    inherit (final) gmp sourceLayout buildFeatures;
+  };
+  runtimeSteps = import ./installed-runtime-steps.nix { inherit lib; };
+  bindPackageLibraries = import ./bind-ghc8-package-libraries.nix {
+    inherit lib;
+    inherit (tools) grep sed;
   };
   profiledCompiler = builtins.elem final.profile [
     "profiled-compiler"
@@ -511,8 +515,12 @@ assert lib.assertMsg (networkSource == null)
       }
       BuildSharedLibs = YES
       GhcLibHcOpts = ${lib.optionalString (!final.unregisterised) "-O2 "}${hcflags}
-      GhcStage1HcOpts = ${lib.optionalString (!final.unregisterised) "-O "}${hcflags} ${lib.optionalString final.compilerAssertions "-DDEBUG"}
-      GhcStage2HcOpts = ${lib.optionalString (!final.unregisterised) "-O2 "}${hcflags} ${lib.optionalString final.compilerAssertions "-DDEBUG"}
+      GhcStage1HcOpts = ${
+        lib.optionalString (!final.unregisterised) "-O "
+      }${hcflags} ${lib.optionalString final.compilerAssertions "-DDEBUG"}
+      GhcStage2HcOpts = ${
+        lib.optionalString (!final.unregisterised) "-O2 "
+      }${hcflags} ${lib.optionalString final.compilerAssertions "-DDEBUG"}
       SRC_CC_OPTS += ${cflags}
       # Each package owns its language extensions. In particular, XHTML's
       # infix attribute operator must retain its Haskell98 parsing rules.
@@ -651,9 +659,39 @@ assert lib.assertMsg (networkSource == null)
       # Original top-level phases own ordering; recursive ghc.mk/module rules
       # and bundled libffi inherit GNU Make's Nix-sized jobserver budget.
       checked build ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" all
-      ${lib.optionalString usesGmp buildEvidence.verifyGmpConfiguration}
+      ${lib.optionalString usesGmp ''
+        # Match the generated Cabal config that integer-gmp/ghc.mk includes.
+        gmpConfig=libraries/integer-gmp/dist-install/build/config.mk
+        ${tools.grep}/bin/grep -E '^[[:space:]]*HaveLibGmp[[:space:]]*=[[:space:]]*YES$' "$gmpConfig"
+        ${tools.grep}/bin/grep -F -x 'GMP_INCLUDE_DIRS = ${final.gmp}/include' "$gmpConfig"
+        ${tools.grep}/bin/grep -F -x 'GMP_LIB_DIRS = ${final.gmp}/lib' "$gmpConfig"
+        sha256sum "$gmpConfig" >> configured-inputs.sha256
+      ''}
       checked install ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" install
-      ${buildEvidence.installBuildEvidence}
+      ${buildEvidence.prepareGeneratedComparison {
+        directory = final.sourceLayout.sourceComparisonDirectory;
+      }}
+      ${buildEvidence.collectGeneratedSources {
+        directory = final.sourceLayout.sourceComparisonDirectory;
+        sources = final.buildFeatures.generatedSources;
+        components = [
+          "compiler"
+          "utils/hpc"
+          "utils/genprimopcode"
+          "utils/haddock"
+          "libraries/Cabal"
+        ];
+        compareWithShipped = true;
+      }}
+      cp generated-inputs.sha256 "$out/share/doc/ghc/"
+      printf '%s\n' 'Native Happy1.19.12 installed templates used unchanged; Alex3.2.5 grammars reconstructed from verified authored sources.' > "$out/share/doc/ghc/generator-provenance.txt"
+      ${buildEvidence.copyLogsAndConfig}
+      cp bootstrap-reference/ghc88/default.nix "$out/share/doc/ghc/REFERENCE-ghc88.nix"
+      cp -r docs "$out/share/doc/ghc/authored-manuals"
+      cp LICENSE "$out/share/licenses/ghc/GHC-LICENSE"
+      cp ${./README-8.8.4.md} "$out/share/doc/ghc/TVP.md"
+      cp bootstrap-reference/LICENSE "$out/share/licenses/ghc/Andrea-Bedini-BSD-3-Clause"
+      ${buildEvidence.installLibraryLicenses { }}
       # Binary cache is rebuilt from the relocated text registrations.
       rm "$out/${final.sourceLayout.packageDatabase}/package.cache"
       # GHC8.8 keeps an empty lock file for read-only database access.
@@ -713,58 +751,16 @@ assert lib.assertMsg (networkSource == null)
         }}
         ${tools.grep}/bin/grep -F -- 'exec "$executablename" -B"$topdir" -l"$topdir"' "$out/bin/haddock"
         ${tools.grep}/bin/grep -F -- 'tflag="--template=$topdir/template-hsc.h"' "$out/bin/hsc2hs"
-        # GHC's dynamic package SONAMEs live in versioned package directories.
-        # Bind the complete installed provider set for dynamic hosts and GHCi.
-        selfPaths="$out/${final.sourceLayout.topDirectory}"
-        find "$out/${final.sourceLayout.topDirectory}" -type f -name 'libHS*.so' -printf '%h\n' | sort -u > haskell-library-directories.txt
-        test -s haskell-library-directories.txt
-        while IFS= read -r directory; do
-          test "$directory" = "$out/${final.sourceLayout.topDirectory}" || selfPaths="$selfPaths:$directory"
-        done < haskell-library-directories.txt
+        ${runtimeSteps.haskellLibraryPaths final.sourceLayout.topDirectory}
         # Bind the actual bundled FFI SONAME installed alongside RTS.
-        find "$out/lib" -type f -print0 | while IFS= read -r -d "" file; do
-          case "$(head -c 4 "$file")" in
-            $'\177ELF')
-              if rpath=$(${tools.patchelf}/bin/patchelf --print-rpath "$file" 2>/dev/null); then
-                ${tools.patchelf}/bin/patchelf --set-rpath "$selfPaths''${rpath:+:$rpath}" "$file"
-              fi
-              ;;
-          esac
-        done
+        ${runtimeSteps.prependLibraryRpaths { inherit (tools) patchelf; }}
         test -s "$out/${final.sourceLayout.rtsDirectory}/libffi.so.7"
-        db="$out/${final.sourceLayout.packageDatabase}"
-        pkg="$out/${final.sourceLayout.packageManager}"
-        "$pkg" --global --global-package-db="$db" recache
-        ${lib.concatStringsSep "\n" (
-          lib.mapAttrsToList (name: libraries: ''
-            "$pkg" --global --global-package-db="$db" describe ${name} > ${name}.original
-            # GHC8 omits an empty ld-options field when rendering a package.
-            # Restore that empty field before prepending declared providers;
-            # read errors and duplicate fields must still fail validation.
-            ldOptions=$(${tools.grep}/bin/grep -c '^ld-options:' ${name}.original) || {
-              ldOptionsStatus=$?
-              test "$ldOptionsStatus" = 1
-              test "$ldOptions" = 0
-            }
-            if test "$ldOptions" = 0; then
-              printf '\nld-options:\n' >> ${name}.original
-            fi
-            test "$(${tools.grep}/bin/grep -c '^ld-options:' ${name}.original)" = 1
-            test "$(${tools.grep}/bin/grep -c '^library-dirs:' ${name}.original)" = 1
-            ${tools.sed}/bin/sed -e 's|^library-dirs:[[:space:]]*|library-dirs: ${
-              lib.concatMapStrings (p: ''"${p}/lib" '') libraries
-            }|' -e 's|^ld-options:[[:space:]]*|ld-options: ${
-              lib.concatMapStrings (p: ''"-L${p}/lib" "-Wl,-rpath,${p}/lib" '') libraries
-            }|' \
-              ${name}.original > ${name}.bound
-            "$pkg" --global --global-package-db="$db" update ${name}.bound
-          '') final.installedInterface.packageRuntimeLibraries
-        )}
-        "$pkg" --global --global-package-db="$db" check
-        if ${tools.grep}/bin/grep -a -r -l -F "$TVP_ARTIFACT_ROOT" "$out"; then
-          printf '%s\n' 'GHC output retains an internal artifact prefix.' >&2
-          exit 1
-        fi
+        ${bindPackageLibraries {
+          inherit (final) sourceLayout;
+          inherit (final.installedInterface) packageRuntimeLibraries;
+          linkerFlagsFor = p: ''"-L${p}/lib" "-Wl,-rpath,${p}/lib" '';
+        }}
+        ${runtimeSteps.rejectArtifactPrefix { inherit (tools) grep; }}
       ''
     )
     (outputs.checkPaths {

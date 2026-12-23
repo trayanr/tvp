@@ -45,6 +45,15 @@ final:
 let
   inherit (tvp.builder.forBase final.base) steps outputs tools;
   command = steps.command { environment = final.environment; };
+  buildEvidence = import ./make-build-evidence.nix {
+    inherit lib;
+    inherit (tools) grep;
+  };
+  runtimeSteps = import ./installed-runtime-steps.nix { inherit lib; };
+  bindPackageLibraries = import ./bind-ghc8-package-libraries.nix {
+    inherit lib;
+    inherit (tools) grep sed;
+  };
   profiledCompiler = builtins.elem final.profile [
     "profiled-compiler"
     "profiled-dynamic-compiler"
@@ -584,16 +593,7 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
       # The boot compiler supports GHCRTS; package-config.mk enables RTS
       # options for ordinary tools, and mk/build.mk covers bootstrap ghc-cabal.
       export GHCRTS=-K50M
-      checked() {
-        name=$1; shift
-        set +e
-        "$@" 2>&1 | tee "build-logs/$name.log"
-        status=("''${PIPESTATUS[@]}")
-        set -e
-        test "''${status[0]}" = 0
-        test "''${status[1]}" = 0
-        if ${tools.grep}/bin/grep -nE '\*\*\* (\[|No rule)' "build-logs/$name.log"; then exit 1; fi
-      }
+      ${buildEvidence.checkedMake { }}
       # Original top-level phases own ordering; recursive ghc.mk/module rules
       # and bundled libffi inherit GNU Make's Nix-sized jobserver budget.
       checked build ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" all
@@ -608,54 +608,28 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
         # Prepare topdir before any of the parallel install targets run.
         install -d "$out/${final.sourceLayout.topDirectory}"
       ''}checked install ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" install
-      install -d "$out/share/doc/ghc" "$out/share/licenses/ghc" \
-        "$out/${final.sourceLayout.sourceComparisonDirectory}/shipped" \
-        "$out/${final.sourceLayout.sourceComparisonDirectory}/regenerated"
-      cp source-inputs.sha256 reference-inputs.sha256 configured-inputs.sha256 \
-        grammar-inputs.txt lexer-inputs.txt hsc-inputs.txt "$out/share/doc/ghc/"
-      : > generated-inputs.sha256
-      normalize_generated() {
-        ${tools.grep}/bin/grep -v -E -e '^[[:space:]]*$' \
-          -e '^\{-# LINE [0-9]+ "[^"]*" #-\}$' \
-          -e '^# [0-9]+ "[^"]*"( [0-9]+)*$' "$1"
-      }
-      for generated in ${lib.concatStringsSep " " final.buildFeatures.generatedSources}; do
-        case "$generated" in
-          compiler/*) component=compiler ;;
-          utils/hpc/*) component=utils/hpc ;;
-          utils/genprimopcode/*) component=utils/genprimopcode ;;
-          utils/haddock/*) component=utils/haddock ;;
-          *) exit 1 ;;
-        esac
-        basename=''${generated##*/}
-        find "$component" -type f -path "*/build/*" -name "$basename" | sort > generated-candidates.txt
-        if test ! -s generated-candidates.txt; then
-          find "$component" -type f -name "$basename" | sort > generated-candidates.txt
-        fi
-        test -s generated-candidates.txt
-        actual=$(head -n1 generated-candidates.txt)
-        normalize_generated "shipped/$generated" > generated-reference.normalized
-        normalize_generated "$actual" > generated-candidate.normalized
-        cmp generated-reference.normalized generated-candidate.normalized
-        while IFS= read -r candidate; do
-          normalize_generated "$candidate" > generated-candidate.normalized
-          cmp generated-reference.normalized generated-candidate.normalized
-        done < generated-candidates.txt
-        sha256sum "$actual" >> generated-inputs.sha256
-        install -Dm644 "shipped/$generated" "$out/${final.sourceLayout.sourceComparisonDirectory}/shipped/$generated"
-        install -Dm644 "$actual" "$out/${final.sourceLayout.sourceComparisonDirectory}/regenerated/$generated"
-      done
+      ${buildEvidence.prepareGeneratedComparison {
+        directory = final.sourceLayout.sourceComparisonDirectory;
+      }}
+      ${buildEvidence.collectGeneratedSources {
+        directory = final.sourceLayout.sourceComparisonDirectory;
+        sources = final.buildFeatures.generatedSources;
+        components = [
+          "compiler"
+          "utils/hpc"
+          "utils/genprimopcode"
+          "utils/haddock"
+        ];
+        compareWithShipped = true;
+      }}
       cp generated-inputs.sha256 "$out/share/doc/ghc/"
       cp compiler-tmp/happy-templates/tvp-preparation.json "$out/share/doc/ghc/happy-template-preparation.json"
-      cp -r build-logs "$out/share/doc/ghc/"
-      cp mk/config.mk mk/build.mk "$out/share/doc/ghc/"
+      ${buildEvidence.copyLogsAndConfig}
       cp bootstrap-reference/ghc80/default.nix "$out/share/doc/ghc/REFERENCE-ghc80.nix"
       cp -r docs "$out/share/doc/ghc/authored-manuals"
       cp LICENSE "$out/share/licenses/ghc/GHC-LICENSE"
       cp bootstrap-reference/LICENSE "$out/share/licenses/ghc/Andrea-Bedini-BSD-3-Clause"
-      find libraries -name LICENSE -type f | while IFS= read -r file; do
-        install -Dm644 "$file" "$out/share/licenses/ghc/$file"
-      done
+      ${buildEvidence.installLibraryLicenses { }}
       # Binary cache is rebuilt from the relocated text registrations.
       test -s "$out/${final.sourceLayout.packageDatabase}/package.cache"
       rm "$out/${final.sourceLayout.packageDatabase}/package.cache"
@@ -711,58 +685,16 @@ assert !(profile == "profiled-dynamic-compiler" && debuggedCompiler);
         }}
         ${tools.grep}/bin/grep -F -- 'exec "$executablename" -B"$topdir" -l"$topdir"' "$out/bin/haddock"
         ${tools.grep}/bin/grep -F -- 'tflag="--template=$topdir/template-hsc.h"' "$out/bin/hsc2hs"
-        # GHC's dynamic package SONAMEs live in versioned package directories.
-        # Bind the complete installed provider set for dynamic hosts and GHCi.
-        selfPaths="$out/${final.sourceLayout.topDirectory}"
-        find "$out/${final.sourceLayout.topDirectory}" -type f -name 'libHS*.so' -printf '%h\n' | sort -u > haskell-library-directories.txt
-        test -s haskell-library-directories.txt
-        while IFS= read -r directory; do
-          test "$directory" = "$out/${final.sourceLayout.topDirectory}" || selfPaths="$selfPaths:$directory"
-        done < haskell-library-directories.txt
+        ${runtimeSteps.haskellLibraryPaths final.sourceLayout.topDirectory}
         # This source era installs bundled libffi.so.6 alongside RTS in rts/.
-        find "$out/lib" -type f -print0 | while IFS= read -r -d "" file; do
-          case "$(head -c 4 "$file")" in
-            $'\177ELF')
-              if rpath=$(${tools.patchelf}/bin/patchelf --print-rpath "$file" 2>/dev/null); then
-                ${tools.patchelf}/bin/patchelf --set-rpath "$selfPaths''${rpath:+:$rpath}" "$file"
-              fi
-              ;;
-          esac
-        done
+        ${runtimeSteps.prependLibraryRpaths { inherit (tools) patchelf; }}
         test -s "$out/${final.sourceLayout.rtsDirectory}/libffi.so.6"
-        db="$out/${final.sourceLayout.packageDatabase}"
-        pkg="$out/${final.sourceLayout.packageManager}"
-        "$pkg" --global --global-package-db="$db" recache
-        ${lib.concatStringsSep "\n" (
-          lib.mapAttrsToList (name: libraries: ''
-            "$pkg" --global --global-package-db="$db" describe ${name} > ${name}.original
-            # GHC8 omits an empty ld-options field when rendering a package.
-            # Restore that empty field before prepending declared providers;
-            # read errors and duplicate fields must still fail validation.
-            ldOptions=$(${tools.grep}/bin/grep -c '^ld-options:' ${name}.original) || {
-              ldOptionsStatus=$?
-              test "$ldOptionsStatus" = 1
-              test "$ldOptions" = 0
-            }
-            if test "$ldOptions" = 0; then
-              printf '\nld-options:\n' >> ${name}.original
-            fi
-            test "$(${tools.grep}/bin/grep -c '^ld-options:' ${name}.original)" = 1
-            test "$(${tools.grep}/bin/grep -c '^library-dirs:' ${name}.original)" = 1
-            ${tools.sed}/bin/sed -e 's|^library-dirs:[[:space:]]*|library-dirs: ${
-              lib.concatMapStrings (p: ''"${p}/lib" '') libraries
-            }|' -e 's|^ld-options:[[:space:]]*|ld-options: ${
-              lib.concatMapStrings (p: ''"-Wl,-rpath,${p}/lib" '') libraries
-            }|' \
-              ${name}.original > ${name}.bound
-            "$pkg" --global --global-package-db="$db" update ${name}.bound
-          '') final.installedInterface.packageRuntimeLibraries
-        )}
-        "$pkg" --global --global-package-db="$db" check
-        if ${tools.grep}/bin/grep -a -r -l -F "$TVP_ARTIFACT_ROOT" "$out"; then
-          printf '%s\n' 'GHC output retains an internal artifact prefix.' >&2
-          exit 1
-        fi
+        ${bindPackageLibraries {
+          inherit (final) sourceLayout;
+          inherit (final.installedInterface) packageRuntimeLibraries;
+          linkerFlagsFor = p: ''"-Wl,-rpath,${p}/lib" '';
+        }}
+        ${runtimeSteps.rejectArtifactPrefix { inherit (tools) grep; }}
       ''
     )
     (outputs.checkPaths {

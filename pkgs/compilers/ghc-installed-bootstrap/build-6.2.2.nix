@@ -21,6 +21,11 @@ final:
 let
   inherit (tvp.builder.forBase final.base) steps outputs tools;
   command = steps.command { environment = final.environment; };
+
+  buildEvidence = import ../ghc/make-build-evidence.nix {
+    inherit lib;
+    inherit (tools) grep;
+  };
   cflags = "-std=gnu89 -fwrapv -fno-strict-aliasing -fno-pie -D_GNU_SOURCE -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types";
   hcflags = "-optc-std=gnu89 -optc-fwrapv -optc-fno-strict-aliasing -optc-fno-pie -optc-D_GNU_SOURCE -optc-Wno-error=implicit-function-declaration -optc-Wno-error=implicit-int -optc-Wno-error=int-conversion -optc-Wno-error=incompatible-pointer-types -optl-no-pie";
   runtimePath = lib.concatStringsSep ":" (
@@ -344,19 +349,7 @@ in
     '')
     (command "ghc-installed-bootstrap.original-build" ''
       export PATH="$PWD/build-bin:$PATH" TMPDIR="$PWD/compiler-tmp"
-      checked() {
-        name=$1; shift
-        set +e
-        "$@" 2>&1 | tee "build-logs/$name.log"
-        status=("''${PIPESTATUS[@]}")
-        set -e
-        test "''${status[0]}" = 0
-        test "''${status[1]}" = 0
-        if ${tools.grep}/bin/grep -nE '\*\*\* (\[|No rule)' "build-logs/$name.log"; then
-          printf '%s\n' 'An original recursive Make step failed.' >&2
-          exit 1
-        fi
-      }
+      ${buildEvidence.checkedMake { staged = true; }}
       checked boot ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" boot
       # The original all target lists stage1/stage2 as independent prerequisites.
       # Sequence these stage boundaries; preserve parallelism within each stage.

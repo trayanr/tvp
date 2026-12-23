@@ -35,6 +35,8 @@ final:
 let
   inherit (tvp.builder.forBase final.base) steps outputs tools;
   command = steps.command { environment = final.environment; };
+  inherit (import ./make-build-evidence.nix { inherit lib; }) installLibraryLicenses;
+  installedToolchain = import ./installed-toolchain-9.nix { inherit lib tools; };
   withGmp = final.backend == "gmp";
   gmpArgs = lib.optionalString withGmp "--with-gmp-includes=${final.gmp}/include --with-gmp-libraries=${final.gmp}/lib";
   cFlags = "-std=gnu11 -fwrapv -fno-strict-aliasing -D_GNU_SOURCE";
@@ -300,9 +302,7 @@ assert !(dynamicCompiler && profiledCompiler);
           test -s "$out/${final.sourceLayout.topDirectory}/settings"
           rm "$out/${final.sourceLayout.packageDatabase}/package.cache"
           install -Dm644 LICENSE "$out/share/licenses/ghc/LICENSE"
-          find libraries -name LICENSE -type f | while IFS= read -r file; do
-            install -Dm644 "$file" "$out/share/licenses/ghc/$file"
-          done
+          ${installLibraryLicenses { indent = "  "; }}
           ${lib.optionalString final.textSimdutf ''
             for file in libraries/text/simdutf/LICENSE-APACHE libraries/text/simdutf/LICENSE-MIT; do
               install -Dm644 "$file" "$out/share/licenses/ghc/$file"
@@ -343,57 +343,31 @@ assert !(dynamicCompiler && profiledCompiler);
         };
       }
       "ghc.bind-installed-toolchain"
-      ''
-        ${(import ./bind-launcher-path.nix { inherit lib; }).bashOnly {
-          inherit (tools) bash;
+      (
+        installedToolchain.bindPaths {
           inherit runtimePath;
-        }}
-
-        top="$out/${final.sourceLayout.topDirectory}"
-        find "$top" -type f -name 'libHS*.so' -printf '%h\n' | sort -u > library-dirs
-        test -s library-dirs
-        selfPaths=$(paste -sd: library-dirs)
-        find "$out/lib" -type f -print0 | while IFS= read -r -d "" file; do
-          case "$(head -c 4 "$file")" in
-            $'\177ELF')
-              if rpath=$(${tools.patchelf}/bin/patchelf --print-rpath "$file" 2>/dev/null); then
-                ${tools.patchelf}/bin/patchelf --set-rpath "$selfPaths''${rpath:+:$rpath}" "$file"
-              fi
-              ;;
-          esac
-        done
-
-        # The package registrations supply -l flags to native consumers.
-        # Library directories resolve those flags at link time. Record the
-        # corresponding search paths for the resulting ELF executables.
-        db="$out/${final.sourceLayout.packageDatabase}"
-        addRuntimeSearchPath() {
-          local registration=$1 directory=$2
-          if ! grep -q '^ld-options:' "$registration"; then
-            printf '\nld-options:\n' >> "$registration"
-          fi
-          test "$(grep -c '^ld-options:' "$registration")" = 1
-          ${tools.sed}/bin/sed -i \
-            "s|^ld-options:[[:space:]]*|ld-options: \"-Wl,-rpath,$directory\" |" "$registration"
+          inherit (final.sourceLayout) topDirectory packageDatabase;
+          elfDirectory = "$out/lib";
         }
-
-        rts=( "$db"/rts-*.conf )
-        test "''${#rts[@]}" = 1
-        for directory in '${final.numactl}/lib' '${final.ffi}/lib' '${final.bfd}/lib' \
-          ${lib.concatMapStringsSep " " (p: "'${p}/lib'") final.bfd.development.libraries}; do
-          addRuntimeSearchPath "''${rts[0]}" "$directory"
-        done
-        terminfo=( "$db"/terminfo-0.4.1.7*.conf )
-        test "''${#terminfo[@]}" = 1
-        addRuntimeSearchPath "''${terminfo[0]}" '${final.ncurses}/lib'
-        ${lib.optionalString withGmp ''
-          bignum=( "$db"/${bignumRegistration}*.conf )
-          test "''${#bignum[@]}" = 1
-          addRuntimeSearchPath "''${bignum[0]}" '${final.gmp}/lib'
-        ''}
-        "$out/bin/ghc-pkg" --global recache
-        "$out/bin/ghc-pkg" --global check
-      ''
+        + ''
+          rts=( "$db"/rts-*.conf )
+          test "''${#rts[@]}" = 1
+          for directory in '${final.numactl}/lib' '${final.ffi}/lib' '${final.bfd}/lib' \
+            ${lib.concatMapStringsSep " " (p: "'${p}/lib'") final.bfd.development.libraries}; do
+            addRuntimeSearchPath "''${rts[0]}" "$directory"
+          done
+          terminfo=( "$db"/terminfo-0.4.1.7*.conf )
+          test "''${#terminfo[@]}" = 1
+          addRuntimeSearchPath "''${terminfo[0]}" '${final.ncurses}/lib'
+          ${lib.optionalString withGmp ''
+            bignum=( "$db"/${bignumRegistration}*.conf )
+            test "''${#bignum[@]}" = 1
+            addRuntimeSearchPath "''${bignum[0]}" '${final.gmp}/lib'
+          ''}
+          "$out/bin/ghc-pkg" --global recache
+          "$out/bin/ghc-pkg" --global check
+        ''
+      )
     )
     (outputs.checkPaths {
       paths = [

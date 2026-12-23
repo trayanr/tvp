@@ -30,6 +30,12 @@ final:
 let
   inherit (tvp.builder.forBase final.base) steps outputs tools;
   command = steps.command { environment = final.environment; };
+
+  buildEvidence = import ./make-build-evidence.nix {
+    inherit lib;
+    inherit (tools) grep;
+  };
+  installedRuntime = import ./installed-runtime-steps.nix { inherit lib; };
   profiledCompiler = final.profile == "profiled-compiler";
   yesNo = value: if value then "YES" else "NO";
   cflags = "-std=gnu89 -fwrapv -fno-strict-aliasing -fno-pie -D_GNU_SOURCE -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types";
@@ -471,19 +477,7 @@ assert builtins.elem profile [
       export CFLAGS='-O ${cflags}'
       export CPPFLAGS="${includeFlags}''${CPPFLAGS:+ $CPPFLAGS}"
       export LDFLAGS="-no-pie ${libraryFlags}''${LDFLAGS:+ $LDFLAGS}"
-      checked() {
-        name=$1; shift
-        set +e
-        "$@" 2>&1 | tee "build-logs/$name.log"
-        status=("''${PIPESTATUS[@]}")
-        set -e
-        test "''${status[0]}" = 0
-        test "''${status[1]}" = 0
-        if ${tools.grep}/bin/grep -nE '\*\*\* (\[|No rule)' "build-logs/$name.log"; then
-          printf '%s\n' 'An original recursive Make step failed.' >&2
-          exit 1
-        fi
-      }
+      ${buildEvidence.checkedMake { staged = true; }}
       # GHC6.10's libraries/.NOTPARALLEL orders real package prerequisites;
       # each package's original submake and the compiler retain this budget.
       checked stage1 ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" stage1
@@ -503,12 +497,10 @@ assert builtins.elem profile [
         "$out/bin/ghc-pkg" --simple-output list "$name" | ${tools.grep}/bin/grep -E "(^| )$name-[0-9]" >&2
       done
       "$out/bin/ghc-pkg" --simple-output list base-3.0.3.1 | ${tools.grep}/bin/grep -F base-3.0.3.1 >&2
-      install -d "$out/share/doc/ghc" "$out/share/licenses/ghc" \
-        "$out/${final.sourceLayout.sourceComparisonDirectory}/shipped" \
-        "$out/${final.sourceLayout.sourceComparisonDirectory}/regenerated"
-      cp source-inputs.sha256 reference-inputs.sha256 configured-inputs.sha256 \
-        grammar-inputs.txt lexer-inputs.txt hsc-inputs.txt packages "$out/share/doc/ghc/"
-      : > generated-inputs.sha256
+      ${buildEvidence.prepareGeneratedComparison {
+        directory = final.sourceLayout.sourceComparisonDirectory;
+        extraManifests = [ "packages" ];
+      }}
       normalize_generated() {
         # Same narrow normalization as the pinned source comparison: stage
         # output paths in LINE markers and blank lines are not parser tokens.
@@ -546,15 +538,12 @@ assert builtins.elem profile [
       done
       cp generated-inputs.sha256 "$out/share/doc/ghc/"
       cp bootstrap-reference/common/cmp-regenerated.sh "$out/${final.sourceLayout.sourceComparisonDirectory}/"
-      cp -r build-logs "$out/share/doc/ghc/"
-      cp mk/config.mk mk/build.mk "$out/share/doc/ghc/"
+      ${buildEvidence.copyLogsAndConfig}
       cp bootstrap-reference/ghc610/default.nix "$out/share/doc/ghc/REFERENCE-ghc610.nix"
       cp -r docs "$out/share/doc/ghc/authored-manuals"
       cp LICENSE "$out/share/licenses/ghc/GHC-LICENSE"
       cp bootstrap-reference/LICENSE "$out/share/licenses/ghc/Andrea-Bedini-BSD-3-Clause"
-      find libraries -name LICENSE -type f | while IFS= read -r file; do
-        install -Dm644 "$file" "$out/share/licenses/ghc/$file"
-      done
+      ${buildEvidence.installLibraryLicenses { }}
     '')
     (steps.split "ghc.finalize")
     (outputs.copyArtifacts { })
@@ -601,10 +590,10 @@ assert builtins.elem profile [
           -e "-B$out/${final.sourceLayout.haddockDataDirectory} -l$out/${final.sourceLayout.haddockDataDirectory}" \
           -e "-B$out/${final.sourceLayout.haddockDataDirectory}/. -l$out/${final.sourceLayout.haddockDataDirectory}/." "$out/bin/haddock"
           ${tools.grep}/bin/grep -F -- "--template=$out/${final.sourceLayout.hsc2hsTemplate}" "$out/bin/hsc2hs"
-          if ${tools.grep}/bin/grep -a -r -l -F "$TVP_ARTIFACT_ROOT" "$out"; then
-            printf '%s\n' 'GHC output retains an internal artifact prefix.' >&2
-            exit 1
-          fi
+          ${installedRuntime.rejectArtifactPrefix {
+            inherit (tools) grep;
+            indent = "  ";
+          }}
       ''
     )
     (outputs.rpaths {
