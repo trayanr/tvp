@@ -34,13 +34,21 @@ context.mkSuite {
       script = ''
         test "$(pkg-config --modversion cups)" = ${p.version}
         cc $(pkg-config --cflags cups) ${./fixtures/consumer.c} $(pkg-config --libs cups) -o consumer
-        ./consumer
+        ${
+          if d.krb5 == null then
+            "./consumer"
+          else
+            ''
+              LD_BIND_NOW=1 LD_DEBUG=libs ./consumer 2>loaded
+              grep -F 'calling init: ${d.krb5}/lib/libgssapi_krb5.so' loaded >/dev/null
+            ''
+        }
         readelf -d ${p}/lib/libcups.so.2 > dynamic
         for dependency in libssl.so libcrypto.so libz.so libdns_sd.so; do
           grep -F "$dependency" dynamic >/dev/null
         done
         test ! -e ${p}/sbin/cupsd
-        test ! -e ${p}/lib/libcups.a
+        ${if d.installStatic then "test -s ${p}/lib/libcups.a" else "test ! -e ${p}/lib/libcups.a"}
       '';
       expected = p.version;
     };
@@ -55,6 +63,21 @@ context.mkSuite {
       '';
       # Use the installed absolute path after removing the package from PATH.
       expected = "helper-bounded-path";
+    };
+  }
+  // lib.optionalAttrs d.installStatic {
+    static-client = {
+      script = ''
+        test -s ${p}/lib/libcupsimage.a
+        cc $(${p}/bin/cups-config --cflags) ${./fixtures/client-profile.c} \
+          $(${p}/bin/cups-config --ldflags --static --libs) -o static-client
+        readelf -d ./static-client > dynamic
+        if grep -Fq 'libcups.so' dynamic; then
+          exit 1
+        fi
+        ./static-client
+      '';
+      expected = "uri-options-raster";
     };
   };
 }
