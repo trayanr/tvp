@@ -18,7 +18,6 @@ final:
 let
   context = tvp.builder.forBase final.base;
   inherit (context) steps outputs tools;
-  checkpoint = "nix-support/readline-build-tree";
   command =
     name:
     steps.command {
@@ -111,24 +110,11 @@ in
       mkdir -p "$out/nix-support"
       cp "$TVP_SOURCE_ROOT/source-date-epoch" "$out/nix-support/source-date-epoch"
     '')
-    (
-      (command "save-build-tree" ''
-        ${tools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/${checkpoint}"
-      '')
-      // {
-        tools = final.environment.tools ++ [ tools.python ];
-      }
-    )
   ];
   # This historical procedure has no authored automatic upstream protocol.
   plan = final.productionPlan ++ [
     (steps.split "readline.finalize")
     (outputs.copyArtifacts { })
-    {
-      name = "readline.drop-build-tree";
-      tools = [ tools.coreutils ];
-      run = ''${tools.coreutils}/bin/rm -rf -- "$out/${checkpoint}"'';
-    }
     {
       name = "readline.relocate";
       tools = [

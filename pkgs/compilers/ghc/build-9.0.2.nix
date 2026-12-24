@@ -25,6 +25,8 @@ final:
 let
   inherit (tvp.builder.forBase final.base) steps outputs tools;
   command = steps.command { environment = final.environment; };
+  inherit (import ./make-build-evidence.nix { inherit lib; }) installLibraryLicenses;
+  installedToolchain = import ./installed-toolchain-9.nix { inherit lib tools; };
   yesNo = x: if x then "YES" else "NO";
   withGmp = final.backend == "gmp";
   gmpArgs = lib.optionalString withGmp "--with-gmp-includes=${final.gmp}/include --with-gmp-libraries=${final.gmp}/lib";
@@ -247,9 +249,7 @@ assert !(dynamicCompiler && profiledCompiler);
       test -s "$db/package.cache"
       rm "$db/package.cache"
       install -Dm644 LICENSE "$out/share/licenses/ghc/LICENSE"
-      find libraries -name LICENSE -type f | while IFS= read -r file; do
-        install -Dm644 "$file" "$out/share/licenses/ghc/$file"
-      done
+      ${installLibraryLicenses { }}
     '')
     (steps.split "ghc.finalize")
     (outputs.copyArtifacts { })
@@ -289,63 +289,26 @@ assert !(dynamicCompiler && profiledCompiler);
         };
       }
       "ghc.bind-installed-toolchain"
-      ''
-        for script in "$out/bin/"*; do
-          test -f "$script" && test ! -L "$script" || continue
-          case "$(head -c 128 "$script" | tr -d '\000' | head -n1)" in
-            '#!${tools.bash}/bin/bash'*|'#!/bin/sh'*) ;;
-            *) continue ;;
-          esac
-          {
-            printf '%s\n' '#!${tools.bash}/bin/bash' 'export PATH="${runtimePath}"'
-            tail -n+2 "$script"
-          } > "$script.bound"
-          chmod --reference="$script" "$script.bound"
-          mv "$script.bound" "$script"
-        done
-
-        top="$out/${final.sourceLayout.topDirectory}"
-        find "$top" -type f -name 'libHS*.so' -printf '%h\n' | sort -u > library-dirs
-        test -s library-dirs
-        selfPaths=$(paste -sd: library-dirs)
-        find "$top" -type f -print0 | while IFS= read -r -d "" file; do
-          case "$(head -c 4 "$file")" in
-            $'\177ELF')
-              if rpath=$(${tools.patchelf}/bin/patchelf --print-rpath "$file" 2>/dev/null); then
-                ${tools.patchelf}/bin/patchelf --set-rpath "$selfPaths''${rpath:+:$rpath}" "$file"
-              fi
-              ;;
-          esac
-        done
-
-        # The package registrations supply -l flags to native consumers.
-        # Library directories resolve those flags at link time. Record the
-        # corresponding search paths for the resulting ELF executables.
-        db="$out/${final.sourceLayout.packageDatabase}"
-        addRuntimeSearchPath() {
-          local registration=$1 directory=$2
-          if ! grep -q '^ld-options:' "$registration"; then
-            printf '\nld-options:\n' >> "$registration"
-          fi
-          test "$(grep -c '^ld-options:' "$registration")" = 1
-          ${tools.sed}/bin/sed -i \
-            "s|^ld-options:[[:space:]]*|ld-options: \"-Wl,-rpath,$directory\" |" "$registration"
+      (
+        installedToolchain.bindPaths {
+          inherit runtimePath;
+          inherit (final.sourceLayout) topDirectory packageDatabase;
+          elfDirectory = "$top";
         }
-
-        # Upstream lists -lnuma but omits its link-time directory.
-        rtsConf="$db/rts.conf"
-        test "$(grep -c '^library-dirs:' "$rtsConf")" = 1
-        ${tools.sed}/bin/sed -i \
-          -e 's|^library-dirs:[[:space:]]*|library-dirs: "${final.numactl}/lib" |' "$rtsConf"
-        addRuntimeSearchPath "$rtsConf" '${final.numactl}/lib'
-        addRuntimeSearchPath "$rtsConf" '${final.ffi}/lib'
-        addRuntimeSearchPath "$db/terminfo-0.4.1.5.conf" '${final.ncurses}/lib'
-        ${lib.optionalString withGmp ''
-          addRuntimeSearchPath "$db/ghc-bignum-1.1.conf" '${final.gmp}/lib'
-        ''}
-        "$out/bin/ghc-pkg" --global recache
-        "$out/bin/ghc-pkg" --global check
-      ''
+        + installedToolchain.makeRegistrations {
+          inherit (final)
+            numactl
+            ffi
+            ncurses
+            gmp
+            ;
+          bignumRegistration = if withGmp then "ghc-bignum-1.1.conf" else null;
+        }
+        + ''
+          "$out/bin/ghc-pkg" --global recache
+          "$out/bin/ghc-pkg" --global check
+        ''
+      )
     )
     (outputs.checkPaths {
       paths = [

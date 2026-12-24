@@ -35,6 +35,12 @@ final:
 let
   inherit (tvp.builder.forBase final.base) steps outputs tools;
   command = steps.command { environment = final.environment; };
+
+  buildEvidence = import ./make-build-evidence.nix {
+    inherit lib;
+    inherit (tools) grep;
+  };
+  installedRuntime = import ./installed-runtime-steps.nix { inherit lib; };
   profiledCompiler = final.profile == "profiled-compiler";
   usesGmp = final.integerLibrary == "integer-gmp";
   yesNo = value: if value then "YES" else "NO";
@@ -434,25 +440,11 @@ assert builtins.elem integerLibrary [
     (command "ghc.original-build" ''
       export LC_ALL=C LANG=C TZ=UTC0 TMPDIR="$PWD/compiler-tmp"
       export CONFIG_SHELL=${final.runtime.shell}/bin/bash SHELL=${final.runtime.shell}/bin/bash
-      checked() {
-        name=$1; shift
-        set +e
-        "$@" 2>&1 | tee "build-logs/$name.log"
-        status=("''${PIPESTATUS[@]}")
-        set -e
-        test "''${status[0]}" = 0
-        test "''${status[1]}" = 0
-        if ${tools.grep}/bin/grep -nE '\*\*\* (\[|No rule)' "build-logs/$name.log"; then exit 1; fi
-      }
+      ${buildEvidence.checkedMake { }}
       # Original top-level phases own ordering; recursive ghc.mk/module rules
       # and bundled libffi inherit GNU Make's Nix-sized jobserver budget.
       checked build ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" all
-      ${lib.optionalString usesGmp ''
-        ${tools.grep}/bin/grep -E '^[[:space:]]*HaveLibGmp[[:space:]]*=[[:space:]]*YES$' libraries/integer-gmp/gmp/config.mk
-        ${tools.grep}/bin/grep -F -x 'GMP_INCLUDE_DIRS = ${final.gmp}/include' libraries/integer-gmp/gmp/config.mk
-        ${tools.grep}/bin/grep -F -x 'GMP_LIB_DIRS = ${final.gmp}/lib' libraries/integer-gmp/gmp/config.mk
-        sha256sum libraries/integer-gmp/gmp/config.mk >> configured-inputs.sha256
-      ''}
+      ${lib.optionalString usesGmp (buildEvidence.verifyGeneratedGmp final.gmp)}
       checked install ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" install
       test -x "$out/${final.sourceLayout.nativeExecutable}"
       test -x "$out/${final.sourceLayout.nativePackageManager}"
@@ -471,54 +463,23 @@ assert builtins.elem integerLibrary [
         "$out/bin/ghc-pkg" --simple-output list "$name" | ${tools.grep}/bin/grep -E "(^| )$name-[0-9]" >&2
       done
       "$out/bin/ghc-pkg" --simple-output list base-3.0.3.2 | ${tools.grep}/bin/grep -F base-3.0.3.2 >&2
-      install -d "$out/share/doc/ghc" "$out/share/licenses/ghc" \
-        "$out/${final.sourceLayout.sourceComparisonDirectory}/shipped" \
-        "$out/${final.sourceLayout.sourceComparisonDirectory}/regenerated"
-      cp source-inputs.sha256 reference-inputs.sha256 configured-inputs.sha256 \
-        grammar-inputs.txt lexer-inputs.txt hsc-inputs.txt "$out/share/doc/ghc/"
-      : > generated-inputs.sha256
-      normalize_generated() {
-        ${tools.grep}/bin/grep -v -E -e '^[[:space:]]*$' \
-          -e '^\{-# LINE [0-9]+ "[^"]*" #-\}$' \
-          -e '^# [0-9]+ "[^"]*"( [0-9]+)*$' "$1"
-      }
-      for generated in ${lib.concatStringsSep " " final.buildFeatures.generatedSources}; do
-        case "$generated" in
-          compiler/*) component=compiler ;;
-          utils/hpc/*) component=utils/hpc ;;
-          utils/genprimopcode/*) component=utils/genprimopcode ;;
-          utils/haddock/*) component=utils/haddock ;;
-          *) exit 1 ;;
-        esac
-        basename=''${generated##*/}
-        find "$component" -type f -path "*/build/*" -name "$basename" | sort > generated-candidates.txt
-        if test ! -s generated-candidates.txt; then
-          find "$component" -type f -name "$basename" | sort > generated-candidates.txt
-        fi
-        test -s generated-candidates.txt
-        actual=$(head -n1 generated-candidates.txt)
-        normalize_generated "$actual" > generated-reference.normalized
-        while IFS= read -r candidate; do
-          normalize_generated "$candidate" > generated-candidate.normalized
-          cmp generated-reference.normalized generated-candidate.normalized
-        done < generated-candidates.txt
-        sha256sum "$actual" >> generated-inputs.sha256
-        install -Dm644 "shipped/$generated" "$out/${final.sourceLayout.sourceComparisonDirectory}/shipped/$generated"
-        install -Dm644 "$actual" "$out/${final.sourceLayout.sourceComparisonDirectory}/regenerated/$generated"
-      done
-      cp generated-inputs.sha256 "$out/share/doc/ghc/"
-      cp -r build-logs "$out/share/doc/ghc/"
-      cp mk/config.mk mk/build.mk "$out/share/doc/ghc/"
-      cp bootstrap-reference/ghc612/default.nix "$out/share/doc/ghc/REFERENCE-ghc612.nix"
-      cp -r docs "$out/share/doc/ghc/authored-manuals"
-      cp LICENSE "$out/share/licenses/ghc/GHC-LICENSE"
-      cp bootstrap-reference/LICENSE "$out/share/licenses/ghc/Andrea-Bedini-BSD-3-Clause"
-      find libraries -name LICENSE -type f | while IFS= read -r file; do
-        install -Dm644 "$file" "$out/share/licenses/ghc/$file"
-      done
-      # Binary cache is rebuilt from the relocated text registrations.
-      rm "$out/${final.sourceLayout.packageDatabase}/package.cache"
-      test -z "$(find "$out/${final.sourceLayout.packageDatabase}" -type f ! -name '*.conf' -print)"
+      ${buildEvidence.collectGeneratedSources {
+        directory = final.sourceLayout.sourceComparisonDirectory;
+        sources = final.buildFeatures.generatedSources;
+        components = [
+          "compiler"
+          "utils/hpc"
+          "utils/genprimopcode"
+          "utils/haddock"
+        ];
+      }}
+      ${buildEvidence.installBuildDocumentation {
+        referenceRecipe = "bootstrap-reference/ghc612/default.nix";
+        referenceName = "REFERENCE-ghc612.nix";
+      }}
+      ${installedRuntime.preparePackageDatabaseForRelocation {
+        inherit (final.sourceLayout) packageDatabase;
+      }}
     '')
     (steps.split "ghc.finalize")
     (outputs.copyArtifacts { })
@@ -557,50 +518,24 @@ assert builtins.elem integerLibrary [
       }
       "ghc.runtime-drivers"
       ''
-        for script in "$out/bin/"*; do
-          test -f "$script" && test ! -L "$script" || continue
-          first=$(head -c 128 "$script" | tr -d '\000' | head -n1)
-          case "$first" in
-            '#!${final.runtime.shell}/bin/bash'*) language=bash ;;
-            '#!${final.runtime.perl}/bin/perl'*) language=perl ;;
-            *) continue ;;
-          esac
-          {
-            head -n1 "$script"
-            case "$language" in
-              bash) printf 'export PATH="%s:%s"\n' "$out/bin" '${runtimePath}' ;;
-              perl) printf '$ENV{PATH} = "%s:%s";\n' "$out/bin" '${runtimePath}' ;;
-            esac
-            tail -n+2 "$script"
-          } > "$script.bound"
-          chmod --reference="$script" "$script.bound"
-          mv "$script.bound" "$script"
-        done
+        ${(import ./bind-launcher-path.nix { inherit lib; }).bashAndPerl {
+          bash = final.runtime.shell;
+          perl = final.runtime.perl;
+          inherit runtimePath;
+        }}
         ${tools.grep}/bin/grep -F -- 'exec "$executablename" -B"$topdir" -l"$topdir"' "$out/bin/haddock"
         ${tools.grep}/bin/grep -F -- 'tflag="--template=$topdir/template-hsc.h"' "$out/bin/hsc2hs"
         db="$out/${final.sourceLayout.packageDatabase}"
         pkg="$out/${final.sourceLayout.packageManager}"
         "$pkg" --global --global-conf="$db" recache
-        ${lib.concatStringsSep "\n" (
-          lib.mapAttrsToList (name: libraries: ''
-            "$pkg" --global --global-conf="$db" describe ${name} > ${name}.original
-            test "$(${tools.grep}/bin/grep -c '^ld-options:' ${name}.original)" = 1
-            test "$(${tools.grep}/bin/grep -c '^library-dirs:' ${name}.original)" = 1
-            ${tools.sed}/bin/sed -e 's|^library-dirs:[[:space:]]*|library-dirs: ${
-              lib.concatMapStrings (p: ''"${p}/lib" '') libraries
-            }|' -e 's|^ld-options:[[:space:]]*|ld-options: ${
-              lib.concatMapStrings (p: ''"-Wl,-rpath,${p}/lib" '') libraries
-            }|' \
-              ${name}.original > ${name}.bound
-            "$pkg" --global --global-conf="$db" update ${name}.bound
-          '') final.installedInterface.packageRuntimeLibraries
-        )}
+        ${installedRuntime.bindPackageLibraries {
+          inherit (tools) grep sed;
+          databaseFlag = "--global-conf";
+          inherit (final.installedInterface) packageRuntimeLibraries;
+        }}
         "$pkg" --global --global-conf="$db" hide ghc-binary
         "$pkg" --global --global-conf="$db" check
-        if ${tools.grep}/bin/grep -a -r -l -F "$TVP_ARTIFACT_ROOT" "$out"; then
-          printf '%s\n' 'GHC output retains an internal artifact prefix.' >&2
-          exit 1
-        fi
+        ${installedRuntime.rejectArtifactPrefix { inherit (tools) grep; }}
       ''
     )
     (outputs.checkPaths {

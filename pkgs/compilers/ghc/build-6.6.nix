@@ -29,6 +29,12 @@ final:
 let
   inherit (tvp.builder.forBase final.base) steps outputs tools;
   command = steps.command { environment = final.environment; };
+
+  buildEvidence = import ./make-build-evidence.nix {
+    inherit lib;
+    inherit (tools) grep;
+  };
+  installedRuntime = import ./installed-runtime-steps.nix { inherit lib; };
   registered = final.profile == "registered";
   yesNo = value: if value then "YES" else "NO";
   cflags = "-std=gnu89 -fwrapv -fno-strict-aliasing -fno-pie -D_GNU_SOURCE -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-pointer-types";
@@ -415,19 +421,7 @@ assert builtins.elem profile [
     '')
     (command "ghc.original-build" ''
       export LC_ALL=C LANG=C TZ=UTC0 TMPDIR="$PWD/compiler-tmp"
-      checked() {
-        name=$1; shift
-        set +e
-        "$@" 2>&1 | tee "build-logs/$name.log"
-        status=("''${PIPESTATUS[@]}")
-        set -e
-        test "''${status[0]}" = 0
-        test "''${status[1]}" = 0
-        if ${tools.grep}/bin/grep -nE '\*\*\* (\[|No rule)' "build-logs/$name.log"; then
-          printf '%s\n' 'An original recursive Make step failed.' >&2
-          exit 1
-        fi
-      }
+      ${buildEvidence.checkedMake { staged = true; }}
       # Upstream stage1 builds the host compiler, RTS and selected libraries;
       # stage2 is the real same-version compiler/GHCi/development package.
       checked stage1 ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" stage1
@@ -447,12 +441,9 @@ assert builtins.elem profile [
         else
           ""
       }
-      install -d "$out/share/doc/ghc" "$out/share/licenses/ghc" \
-        "$out/${final.sourceLayout.sourceComparisonDirectory}/shipped" \
-        "$out/${final.sourceLayout.sourceComparisonDirectory}/regenerated"
-      cp source-inputs.sha256 reference-inputs.sha256 configured-inputs.sha256 \
-        grammar-inputs.txt lexer-inputs.txt hsc-inputs.txt "$out/share/doc/ghc/"
-      : > generated-inputs.sha256
+      ${buildEvidence.prepareGeneratedComparison {
+        directory = final.sourceLayout.sourceComparisonDirectory;
+      }}
       for generated in ${lib.concatStringsSep " " final.buildFeatures.generatedSources}; do
         test -s "$generated"
         sha256sum "$generated" >> generated-inputs.sha256
@@ -461,14 +452,11 @@ assert builtins.elem profile [
       done
       cp generated-inputs.sha256 "$out/share/doc/ghc/"
       cp bootstrap-reference/ghc66/cmp-generated.sh "$out/${final.sourceLayout.sourceComparisonDirectory}/"
-      cp -r build-logs "$out/share/doc/ghc/"
-      cp mk/config.mk mk/build.mk "$out/share/doc/ghc/"
-      cp bootstrap-reference/ghc66/ghc.nix "$out/share/doc/ghc/REFERENCE-ghc.nix"
-      cp LICENSE "$out/share/licenses/ghc/GHC-LICENSE"
-      cp bootstrap-reference/LICENSE "$out/share/licenses/ghc/Andrea-Bedini-BSD-3-Clause"
-      find libraries -name LICENSE -type f | while IFS= read -r file; do
-        install -Dm644 "$file" "$out/share/licenses/ghc/$file"
-      done
+      ${buildEvidence.installBuildDocumentation {
+        referenceRecipe = "bootstrap-reference/ghc66/ghc.nix";
+        referenceName = "REFERENCE-ghc.nix";
+        authoredManuals = false;
+      }}
     '')
     (steps.split "ghc.finalize")
     (outputs.copyArtifacts { })
@@ -497,31 +485,14 @@ assert builtins.elem profile [
       }
       "ghc.runtime-drivers"
       ''
-        for script in "$out/bin/"*; do
-          test -f "$script" && test ! -L "$script" || continue
-          first=$(head -c 128 "$script" | tr -d '\000' | head -n1)
-          case "$first" in
-            '#!${final.runtime.shell}/bin/bash'*) language=bash ;;
-            '#!${final.runtime.perl}/bin/perl'*) language=perl ;;
-            *) continue ;;
-          esac
-          {
-            head -n1 "$script"
-            case "$language" in
-              bash) printf 'export PATH="%s:%s"\n' "$out/bin" '${runtimePath}' ;;
-              perl) printf '$ENV{PATH} = "%s:%s";\n' "$out/bin" '${runtimePath}' ;;
-            esac
-            tail -n+2 "$script"
-          } > "$script.bound"
-          chmod --reference="$script" "$script.bound"
-          mv "$script.bound" "$script"
-        done
+        ${(import ./bind-launcher-path.nix { inherit lib; }).bashAndPerl {
+          bash = final.runtime.shell;
+          perl = final.runtime.perl;
+          inherit runtimePath;
+        }}
         # Interpreter/TH support exists in this source era and is retained.
         test -x "$out/bin/ghci"
-        if ${tools.grep}/bin/grep -a -r -l -F "$TVP_ARTIFACT_ROOT" "$out"; then
-          printf '%s\n' 'GHC output retains an internal artifact prefix.' >&2
-          exit 1
-        fi
+        ${installedRuntime.rejectArtifactPrefix { inherit (tools) grep; }}
       ''
     )
     (outputs.rpaths {

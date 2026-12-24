@@ -137,6 +137,19 @@ let
   context = builtins.getContext projection;
   expectedContext = builtins.getContext "${tool}${library}${environment}${script}${directory}";
   checks = {
+    throughOrder =
+      names (steps.through "json-c.check" original) == [
+        "json-c.configure"
+        "json-c.build"
+        "json-c.check"
+      ];
+    throughMissing = rejects (steps.through "json-c.missing" original);
+    throughValidatesSuffix = rejects (steps.through "json-c.build" (original ++ original));
+    throughLazy = names (steps.through "lazy.check" afterDisabled) == [ "lazy.check" ];
+    throughContexts =
+      builtins.getContext ((builtins.head (steps.through "contexts.active" contextPlan)).run)
+      == builtins.getContext "${script}/bin/run";
+
     sequenceOrder =
       names (
         steps.sequence [

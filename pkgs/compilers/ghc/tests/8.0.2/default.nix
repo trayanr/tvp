@@ -130,16 +130,20 @@ context.mkSuite {
               if ${tools.grep}/bin/grep -w gmp integer-libraries.txt; then exit 1; fi
             ''
         }
-        find "$top" -type f > installed-files.txt
         for way in ${builtins.concatStringsSep " " features.runtimeWays}; do
           case "$way" in
-            v) suffix='[.]a' ;;
-            dyn) suffix='-ghc8[.]0[.]2[.]so' ;;
-            *_dyn) suffix="_''${way%_dyn}-ghc8[.]0[.]2[.]so" ;;
-            *) suffix="_$way[.]a" ;;
+            v) suffix=.a ;;
+            dyn) suffix=-ghc8.0.2.so ;;
+            *_dyn) suffix="_''${way%_dyn}-ghc8.0.2.so" ;;
+            *) suffix="_$way.a" ;;
           esac
-          ${tools.grep}/bin/grep -E "/libHSrts$suffix$" installed-files.txt >&2
+          rtsLibrary="$rtsDirectory/libHSrts$suffix"
+          [[ -f "$rtsLibrary" && ! -L "$rtsLibrary" && -s "$rtsLibrary" ]] || {
+            printf 'ghc: missing installed RTS way %s at %s\n' "$way" "$rtsLibrary" >&2
+            exit 1
+          }
         done
+        find "$top" -type f > installed-files.txt
         for way in ${builtins.concatStringsSep " " features.libraryWays}; do
           case "$way" in
             v) suffix='[.]a'; interfaceSuffix=hi ;;
@@ -155,6 +159,21 @@ context.mkSuite {
           for modulePath in base-4.9.1.0/Prelude ${integerPackageId}/GHC/Integer ghc-8.0.2/GHC; do
             interface=$(find "$top" -path "*/$modulePath.$interfaceSuffix" -print -quit)
             test -s "$interface"
+          done
+        done
+        # The installed registrations must lead consumers to the combined-way
+        # interfaces and all the corresponding shared Haskell libraries.
+        for name in base ${integerLibrary} ghc; do
+          ${ghcPkg} field "$name" import-dirs --simple-output > import-directories.txt
+          found=0
+          for directory in $(cat import-directories.txt); do
+            if test -d "$directory" && test -n "$(find "$directory" -name '*.p_dyn_hi' -print -quit)"; then
+              found=1
+            fi
+          done
+          test "$found" = 1
+          for library in $(${ghcPkg} field "$name" hs-libraries --simple-output); do
+            test -n "$(find "$top" -name "lib''${library}_p-ghc8.0.2.so" -print -quit)"
           done
         done
         prelude=$(find "$top" -path '*/base-4.9.1.0/Prelude.hi' -print -quit)
@@ -693,6 +712,7 @@ context.mkSuite {
         )
         (
           cd documentation
+          test -s '${package}/${layout.haddockDataDirectory}/html/Ocean.std-theme/ocean.css'
           cp ${./Documented.hs} Documented.hs
           bounded ${package}/${layout.haddock} --version > version.txt
           ${tools.grep}/bin/grep -F 'Haddock version 2.17.3' version.txt >&2

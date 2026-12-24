@@ -321,6 +321,14 @@ Do not infer universal checkpoint reuse from ordinary index adoption.
 Procedures remain complete independent files. They receive resolved
 `src`, `version`, providers and helpers and return `final: { ... }` specification
 data. Their ordered `plan` contains named records and one `steps.split` marker.
+Keep production order visible in one list. Name package-specific configuration or
+shell fragments when that makes a step easier to read.
+
+When a private upstream test rebuilds a contiguous production prefix, use
+`steps.through "package.build" final.plan` and append test-only preparation and
+checks. The helper includes the named step. Keep the artifact split at the
+production output boundary.
+
 Keep a coherent source/build/install era in its own builder instead of repeating
 the same feature and layout switches in every recipe record. MPFR's
 [`build-2.4.2.nix`](../pkgs/libraries/mpfr/build-2.4.2.nix) owns the older layout,
@@ -353,6 +361,8 @@ compilation and installation produce the artifact. Output
 relocation, stripping, interpreter/RPATH repair, wrappers and audits produce the
 final package in a fresh workspace. A failed upstream test must not block either
 production stage; its acceptance leaf still keeps the normal test batch red.
+Check installed interfaces in the package's named tests. Keep source validation,
+checks that protect later build steps, and output integrity checks in the recipe.
 
 Single and named outputs share this boundary. Pass `outputs = final.outputs` to
 `outputs.copyArtifacts`. Installed helpers accept `output = "bin"`, defaulting to
@@ -399,6 +409,11 @@ directory when required. A specialized compiler environment, logging prelude or
 flag transformation stays explicit. `restoreCheckpoint` uses the selected Python
 and the shared restoration implementation. Saving a production checkpoint remains
 separate; editing its test-side reader does not alter the production procedure.
+
+`steps.makeInDirectories` renders one Make command per directory in the order
+listed in the recipe. Call it with a target such as `"all"` or `"install"` inside
+the corresponding step. Use `beforeTarget` and `afterTarget` for directory-specific
+shell argument fragments such as `afterTarget."." = "SUBDIRS=."`.
 
 Archive trackers with literal prefix/suffix parsing can use
 `tvp.lib.versions.fromArchiveName { prefix = "m4-"; suffixes = [ ".tar.gz" ]; }`.

@@ -119,6 +119,20 @@ in
       {
         inherit first second split;
       };
+  # Select a named prefix without evaluating step payloads.
+  through =
+    name: plan:
+    let
+      target = checkName name;
+      checked = validate plan;
+      indices = builtins.genList (i: i) (builtins.length checked);
+      matches = builtins.filter (i: (builtins.elemAt checked i).name == target) indices;
+    in
+    if matches == [ ] then
+      fail "missing target '${target}'"
+    else
+      builtins.genList (builtins.elemAt checked) (builtins.head matches + 1);
+
   # sequence [ record [ record record ] ... ] returns the usual validated plan.
   # Flatten once, preserving records and lazy payloads including string contexts;
   # deeper groups/nonrecords fail through validate. Edits and runner stay unchanged.

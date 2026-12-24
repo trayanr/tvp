@@ -104,32 +104,12 @@ in
           ""
       }'';
     }
-    (outputs.shebangs {
-      paths = [ "lib" ];
-      names = [
-        "sh"
-        "bash"
-      ];
-      interpreter = "${final.bash}/bin/bash";
-    })
-    (outputs.strip {
-      paths = [ "lib" ];
-      elfKinds = [ "runtime" ];
-    })
-    (outputs.stripArchives {
-      paths = [ "lib" ];
-    })
-    (outputs.rpaths {
-      libraries = final.runtime.libraries;
-      paths = [ "lib" ];
-      elfKinds = [ "runtime" ];
-    })
-    (outputs.checkPaths {
-      paths = [ "lib" ];
-      elfKinds = [ "runtime" ];
-    })
-    (outputs.development {
-      libraries = [
+    (xorg.finish {
+      base = final.base;
+      bash = final.bash;
+      libraryDirectory = "lib";
+      runtimeLibraries = final.runtime.libraries;
+      developmentLibraries = [
         final.xorgproto
         final.xtrans
         final.libxcb

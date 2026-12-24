@@ -4,13 +4,7 @@
 let
   s = package.specification;
   steps = import ../../../../lib/build-steps.nix;
-  prepared = builtins.filter (
-    x:
-    !(builtins.elem x.name [
-      "less.build"
-      "less.install"
-    ])
-  ) (steps.partition package.buildSteps).first;
+  prepared = steps.through "less.configure" package.buildSteps;
   environment = s.base.environment (
     s.environment
     // {

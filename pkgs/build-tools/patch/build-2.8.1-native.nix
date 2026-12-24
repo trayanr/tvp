@@ -36,21 +36,16 @@ let
     patchelf
     ;
   environment = final.base.environment final.environment;
-  productionMake =
-    target:
-    lib.concatMapStringsSep "\n"
-      (
-        directory:
-        let
-          noTestRecursion = lib.optionalString (directory == ".") " SUBDIRS=.";
-        in
-        ''${final.gnumake}/bin/make -j"$NIX_BUILD_CORES" -C ${lib.escapeShellArg directory} SHELL=${final.bash}/bin/bash ${target}${noTestRecursion}''
-      )
-      [
-        "lib"
-        "src"
-        "."
-      ];
+  productionMake = steps.makeInDirectories {
+    bash = final.bash;
+    gnumake = final.gnumake;
+    directories = [
+      "lib"
+      "src"
+      "."
+    ];
+    afterTarget."." = "SUBDIRS=.";
+  };
   command = steps.command {
     environment = final.environment;
   };

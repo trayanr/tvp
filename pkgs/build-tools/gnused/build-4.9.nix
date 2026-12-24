@@ -15,20 +15,14 @@ let
   context = tvp.builder.forBase final.base;
   inherit (context) steps outputs tools;
 
-  productionMake =
-    target:
-    lib.concatMapStringsSep "\n"
-      (
-        directory:
-        let
-          noTestRecursion = lib.optionalString (directory == ".") " SUBDIRS=.";
-        in
-        ''${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" -C ${lib.escapeShellArg directory} SHELL=${final.bash}/bin/bash ${target}${noTestRecursion}''
-      )
-      [
-        "po"
-        "."
-      ];
+  productionMake = steps.makeInDirectories {
+    bash = final.bash;
+    directories = [
+      "po"
+      "."
+    ];
+    afterTarget."." = "SUBDIRS=.";
+  };
   checkpoint = "nix-support/gnused-build-tree";
   environment = final.base.environment final.environment;
   command = steps.command {

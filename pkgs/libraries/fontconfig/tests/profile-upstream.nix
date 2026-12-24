@@ -7,13 +7,7 @@
 let
   d = package.specification;
   steps = import ../../../../lib/build-steps.nix;
-  prefix = builtins.filter (
-    s:
-    !(builtins.elem s.name [
-      "fontconfig.install"
-      "fontconfig.receipt"
-    ])
-  ) (steps.partition package.buildSteps).first;
+  prefix = steps.through "fontconfig.build" package.buildSteps;
   raw =
     (package.edit (
       s:

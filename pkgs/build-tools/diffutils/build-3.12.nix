@@ -15,25 +15,18 @@ let
   context = tvp.builder.forBase final.base;
   inherit (context) steps outputs tools;
 
-  productionMake =
-    target:
-    lib.concatMapStringsSep "\n"
-      (
-        directory:
-        let
-          noTestRecursion = lib.optionalString (directory == ".") " SUBDIRS=.";
-        in
-        ''${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" -C ${lib.escapeShellArg directory} SHELL=${final.bash}/bin/bash ${target}${noTestRecursion}''
-      )
-      [
-        "."
-        "lib"
-        "src"
-        "doc"
-        "man"
-        "po"
-      ];
-  checkpoint = "nix-support/diffutils-build-tree";
+  productionMake = steps.makeInDirectories {
+    bash = final.bash;
+    directories = [
+      "."
+      "lib"
+      "src"
+      "doc"
+      "man"
+      "po"
+    ];
+    afterTarget."." = "SUBDIRS=.";
+  };
   environment = final.base.environment final.environment;
   command = steps.command {
     environment = final.environment;
@@ -73,44 +66,16 @@ in
     ordinaryControls = false;
     hasNls = true;
   };
-  upstreamPlan = artifact: [
-    (steps.restoreCheckpoint {
-      name = "diffutils.restore-build-tree";
-      checkpoint = "${artifact}/${checkpoint}";
-    })
-
-    {
-      name = "diffutils.upstream-frontends";
-      tools = [
-        tools.python
-        tools.perl
-      ];
-      run = ''
-        cd "$(cat "$TVP_SOURCE_ROOT/tree-path")"
-        ${tools.python}/bin/python3 -B ${../ordinary-text-upstream-source.py} ${final.bash}/bin/bash ${tools.perl}/bin/perl '${builtins.toJSON [ "tests" ]}'
-      '';
-    }
-  ];
-  upstreamCheck =
-    (command "diffutils.check" ''
-      ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" check
-    '')
-    // {
-      enabled = final.doCheck;
-    };
-  plan = steps.sequence [
+  plan = [
     (steps.unpack {
       src = final.src;
-
     })
     (steps.prepareAutotools {
       name = "diffutils.prepare";
-
       base = final.base;
     })
     (steps.shebangs {
       name = "diffutils.source-shells";
-
       paths = [ "build-aux" ];
       names = [
         "sh"
@@ -132,19 +97,8 @@ in
       cp lib/config.h "$out/nix-support/config.h"
       grep -Ex 'gt_cv_func_gnugettext[0-9]+_libc=yes' config.log > "$out/nix-support/gettext-libc"
     '')
-
-    {
-      name = "diffutils.save-build-tree";
-      tools = [ tools.python ];
-      run = ''${tools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/${checkpoint}"'';
-    }
     (steps.split "diffutils.finalize")
     (outputs.copyArtifacts { coreutils = final.coreutils; })
-    {
-      name = "diffutils.drop-build-tree";
-      tools = [ tools.coreutils ];
-      run = ''${tools.coreutils}/bin/rm -rf -- "$out/${checkpoint}"'';
-    }
 
     {
       name = "diffutils.relocate";
@@ -192,6 +146,31 @@ in
       elfKinds = [ "runtime" ];
     })
   ];
+
+  upstreamPlan =
+    _:
+    steps.through "diffutils.build" final.plan
+    ++ [
+      {
+        name = "diffutils.upstream-frontends";
+        cwd = "source";
+        tools = [
+          tools.python
+          tools.perl
+        ];
+        run = ''
+          ${tools.python}/bin/python3 -B ${../ordinary-text-upstream-source.py} ${final.bash}/bin/bash ${tools.perl}/bin/perl '${builtins.toJSON [ "tests" ]}'
+          printf '%s\n' "$PWD" > "$TVP_SOURCE_ROOT/tree-path"
+        '';
+      }
+    ];
+  upstreamCheck =
+    (command "diffutils.check" ''
+      ${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" check
+    '')
+    // {
+      enabled = final.doCheck;
+    };
   meta = {
     description = "GNU diffutils utilities";
     license = lib.licenses.gpl3Plus;
