@@ -25,6 +25,7 @@ let
       releases = {
         "1.1.16717390" = "sha256-s07Quu7/oqruJyDYJJG5dYNWluLlaEBEkHi+yIVDZWQ=";
         "1.1.16919734" = "sha256-mAN4Td8k1GmZKe7OUZ/6iwZq+pork71YdJs8bSyq7uw=";
+        "1.1.17123800" = "sha256-E1Dk8YIBW4M/Xp6AynzejRT59geNEQ1E+++HshVWyT8=";
       };
     }
   ];
@@ -47,7 +48,7 @@ let
       };
     };
     tests = import ./tests/installed.nix;
-    testDeps = { };
+    testDeps.zip = tvp.packages.zip;
   };
   canonical = tvp.lib.packages.mkVersions family;
 in
