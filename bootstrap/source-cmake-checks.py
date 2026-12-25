@@ -179,10 +179,13 @@ with (evidence / 'tls-server.log').open('w') as log:
             script.write_text('file(DOWNLOAD "https://' + host + ':' + str(port) + '/payload" "' + str((tls / (name + '.data')).resolve()) +
                 '" TIMEOUT 15 TLS_VERIFY ON TLS_CAINFO "' + str((tls / ca).resolve()) + '" STATUS status LOG log)\nmessage(STATUS "${status}\\n${log}")\nlist(GET status 0 code)\nif(NOT code EQUAL 0)\nmessage(FATAL_ERROR "TLS download failed: ${status}")\nendif()\n')
             p = run('tls-' + name, [cmake, '-P', script], env={}, ok=success)
-            assert (p.returncode == 0) == success
-            if not success: assert 'TLS download failed: 60;' in p.stdout
-            if name == 'untrusted': assert 'unable to get local issuer certificate' in p.stdout
-            if name == 'mismatch': assert 'does not match ipv4 address 127.0.0.1' in p.stdout
+            assert (p.returncode == 0) == success, p.stdout
+            if not success:
+                assert 'TLS download failed: 60;' in p.stdout, p.stdout
+            if name == 'untrusted':
+                assert 'unable to get local issuer certificate' in p.stdout, p.stdout
+            if name == 'mismatch':
+                assert 'subjectaltname does not match ipv4 address 127.0.0.1' in p.stdout.lower(), p.stdout
         assert (tls / 'trusted.data').read_text() == 'owned-cmake-tls\n'
     finally:
         server.terminate()

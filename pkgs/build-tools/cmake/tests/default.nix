@@ -80,7 +80,10 @@ context.mkSuite {
   // lib.optionalAttrs (deps ? ncurses) {
     curses = {
       script = ''
-        env -i LD_DEBUG=libs ccmake --version > version 2> loader
+        if ! env -i LD_DEBUG=libs ${package}/bin/ccmake --version > version 2> loader; then
+          cat loader >&2
+          exit 1
+        fi
         grep -Fx 'ccmake version ${package.version}' version >&2
         grep -F 'calling init: ${deps.ncurses}/lib/libncursesw.so' loader >&2
         grep -F 'calling init: ${deps.ncurses}/lib/libformw.so' loader >&2
@@ -92,7 +95,10 @@ context.mkSuite {
   // lib.optionalAttrs (deps ? curl) {
     curl-provider = {
       script = ''
-        env -i LD_DEBUG=libs cmake --version > version 2> loader
+        if ! env -i LD_DEBUG=libs ${package}/bin/cmake --version > version 2> loader; then
+          cat loader >&2
+          exit 1
+        fi
         grep -F 'calling init: ${deps.curl}/lib/libcurl.so' loader >&2
         printf libcurl
       '';
