@@ -71,6 +71,7 @@ builder {
               ${python}/bin/python3 -B ${../../../../bootstrap/source-cmake-checks.py} "$out" "$evidence" ${
                 lib.escapeShellArg (
                   builtins.toJSON {
+                    inherit (cmake) version;
                     cmake = "${cmake}/bin/cmake";
                     ctest = "${cmake}/bin/ctest";
                     cpack = "${cmake}/bin/cpack";
