@@ -69,13 +69,38 @@ context.mkSuite {
     modules = {
       script = ''
         printf 'include(CMakeParseArguments)\nmessage(STATUS "ROOT=''${CMAKE_ROOT}")\n' > probe.cmake
-        env -i ${package}/bin/cmake -P probe.cmake | grep -F '${package}/share/cmake-4.4' >&2
+        env -i ${package}/bin/cmake -P probe.cmake | grep -Fx -- '-- ROOT=${package}/share/cmake-${lib.versions.majorMinor package.version}' >&2
         env -i ${package}/bin/ctest --version >&2
         env -i ${package}/bin/cpack --version >&2
         printf installed
       '';
       expected = "installed";
     };
+  }
+  // lib.optionalAttrs (deps ? ncurses) {
+    curses = {
+      script = ''
+        env -i LD_DEBUG=libs ccmake --version > version 2> loader
+        grep -Fx 'ccmake version ${package.version}' version >&2
+        grep -F 'calling init: ${deps.ncurses}/lib/libncursesw.so' loader >&2
+        grep -F 'calling init: ${deps.ncurses}/lib/libformw.so' loader >&2
+        printf ccmake
+      '';
+      expected = "ccmake";
+    };
+  }
+  // lib.optionalAttrs (deps ? curl) {
+    curl-provider = {
+      script = ''
+        env -i LD_DEBUG=libs cmake --version > version 2> loader
+        grep -F 'calling init: ${deps.curl}/lib/libcurl.so' loader >&2
+        printf libcurl
+      '';
+      expected = "libcurl";
+    };
+  }
+  // lib.optionalAttrs (lib.versionAtLeast package.version "4.5") {
+    apk = import ./apk.nix { inherit package lib; };
   };
 }
 

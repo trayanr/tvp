@@ -10,6 +10,8 @@
   bzip2,
   xz,
   zstd,
+  curl ? null,
+  ncurses ? null,
   binutils,
   patches,
   docDirectory,
@@ -45,6 +47,12 @@ let
     lib.concatStrings (lib.replicate (256 - builtins.stringLength path) "/") + path;
   buildShell = padded "${final.bash}/bin/bash";
   runtimeShell = padded "${final.runtime.shell}/bin/bash";
+  bootstrapLibraries = lib.optionalString (curl != null) " --system-curl";
+  opensslOptionType = lib.optionalString (curl != null) ":BOOL";
+  cursesOptions = lib.optionalString (ncurses != null) (
+    " -DBUILD_CursesDialog:BOOL=ON -DCURSES_NEED_WIDE:BOOL=ON -DCMAKE_USE_SYSTEM_LIBRARY_FORM:BOOL=ON"
+    + " -DCURSES_FORM_INCLUDE_DIR:PATH=${lib.getDev ncurses}/include/ncursesw"
+  );
   environment = final.base.environment final.environment;
   # The selected compiler wrapper is an explicit tool interface. Keep required
   # transitive development paths when callers replace upstream scalar flags or
@@ -133,7 +141,9 @@ in
       bzip2
       xz
       zstd
-    ];
+    ]
+    ++ lib.optional (curl != null) curl
+    ++ lib.optional (ncurses != null) ncurses;
   };
   runtime = {
     libraries = environment.libraries;
@@ -185,7 +195,7 @@ in
       # 4.4.5's bootstrap forces the cache options from its selectors. Keep
       # the bundled default and explicitly exempt the four selected codecs.
       ./bootstrap --prefix="$out" --docdir=${lib.escapeShellArg docDirectory} --parallel="$NIX_BUILD_CORES" --no-system-libs \
-        --system-zlib --system-bzip2 --system-liblzma --system-zstd -- \
+        --system-zlib --system-bzip2 --system-liblzma --system-zstd${bootstrapLibraries} -- \
         -DBUILD_TESTING=OFF \
         -DCMAKE_PREFIX_PATH=${
           lib.escapeShellArg (
@@ -194,28 +204,37 @@ in
             )
           )
         } \
-        -DCMAKE_USE_OPENSSL=ON -DOPENSSL_ROOT_DIR=${openssl} \
+        -DCMAKE_USE_OPENSSL${opensslOptionType}=ON -DOPENSSL_ROOT_DIR=${openssl} \
         -DCMAKE_USE_SYSTEM_ZLIB=ON -DCMAKE_USE_SYSTEM_BZIP2=ON \
-        -DCMAKE_USE_SYSTEM_LIBLZMA=ON -DCMAKE_USE_SYSTEM_ZSTD=ON
+        -DCMAKE_USE_SYSTEM_LIBLZMA=ON -DCMAKE_USE_SYSTEM_ZSTD=ON${cursesOptions}
       cp CMakeCache.txt "$NIX_BUILD_TOP/evidence/"
       cat CMakeCache.txt >&2
       ${helperPython}/bin/python3 -B - <<'PY'
       from pathlib import Path
       cache = Path('CMakeCache.txt').read_text()
       for name in ['ZLIB', 'BZIP2', 'LIBLZMA', 'ZSTD']:
-          assert 'CMAKE_USE_SYSTEM_' + name + ':BOOL=ON' in cache
+          assert 'CMAKE_USE_SYSTEM_' + name + ':BOOL=ON' in cache${
+            lib.optionalString (
+              curl != null
+            ) " or (name == 'ZLIB' and 'CMAKE_USE_SYSTEM_ZLIB:INTERNAL=ON' in cache)"
+          }
       assert 'CMAKE_USE_OPENSSL:BOOL=ON' in cache
       assert 'BUILD_TESTING:BOOL=OFF' in cache
       PY
     '')
     (command "cmake.build" ''${gnumake}/bin/make -j"$NIX_BUILD_CORES"'')
-    (command "cmake.install" ''
-      ${gnumake}/bin/make -j"$NIX_BUILD_CORES" install
-      for document in ${lib.escapeShellArgs bundledLicenseFiles}; do
-        install -Dm644 "$document" "$out/${docDirectory}/''${document#Utilities/}"
-      done
-      install -Dm644 ${./setup-hook.sh} "$out/nix-support/setup-hook"
-    '')
+    (command "cmake.install" (
+      ''
+        ${gnumake}/bin/make -j"$NIX_BUILD_CORES" install
+        for document in ${lib.escapeShellArgs bundledLicenseFiles}; do
+          install -Dm644 "$document" "$out/${docDirectory}/''${document#Utilities/}"
+        done
+        install -Dm644 ${./setup-hook.sh} "$out/nix-support/setup-hook"
+      ''
+      + lib.optionalString (ncurses != null) ''
+        test -x "$out/bin/ccmake"
+      ''
+    ))
     (steps.split "cmake.finalize")
     (outputs.copyArtifacts { coreutils = final.coreutils; })
     {

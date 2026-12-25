@@ -120,6 +120,7 @@ let
               ${python}/bin/python3 -B ${./source-cmake-checks.py} "$out" "$evidence" ${
                 lib.escapeShellArg (
                   builtins.toJSON {
+                    inherit (f.cmake) version;
                     cmake = "${f.cmake}/bin/cmake";
                     ctest = "${f.cmake}/bin/ctest";
                     cpack = "${f.cmake}/bin/cpack";

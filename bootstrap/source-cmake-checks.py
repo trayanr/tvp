@@ -34,13 +34,16 @@ c = json.loads(sys.argv[3])
 (evidence / 'selection.json').write_text(json.dumps(c, indent=2))
 assert all(c['contracts'].values())
 cmake, ctest, cpack = [c[k] for k in ['cmake', 'ctest', 'cpack']]
+version = c['version']
+module_version = '.'.join(version.split('.')[:2])
 for tool in [cmake, ctest, cpack]:
-    assert '4.4.5' in run(Path(tool).name + '-version', [tool, '--version'], env={}).stdout
+    version_line = run(Path(tool).name + '-version', [tool, '--version'], env={}).stdout.splitlines()[0]
+    assert version_line == f'{Path(tool).name} version {version}'
 caps = json.loads(run('capabilities', [cmake, '-E', 'capabilities'], env={}).stdout)
 assert {g['name'] for g in caps['generators']} >= {'Unix Makefiles', 'Ninja'}
 Path('module.cmake').write_text('message(STATUS "ROOT=${CMAKE_ROOT}")\ninclude(CMakeParseArguments)\n')
 root = run('module-root', [cmake, '-P', 'module.cmake'], env={}).stdout
-assert str(Path(cmake).parent.parent / 'share/cmake-4.4') in root
+assert f'-- ROOT={Path(cmake).parent.parent / "share" / ("cmake-" + module_version)}' in root.splitlines()
 for gen, program in [('make', c['make']), ('ninja', c['ninja'])]:
     source = Path(gen + '-source'); source.mkdir()
     for name, path in c['fixture'].items(): shutil.copyfile(path, source / name)
@@ -61,7 +64,7 @@ for gen, program in [('make', c['make']), ('ninja', c['ninja'])]:
     compiler_logs = evidence / (gen + '-compiler')
     compiler_logs.mkdir()
     shutil.copyfile(build / 'CMakeFiles/CMakeConfigureLog.yaml', compiler_logs / 'CMakeConfigureLog.yaml')
-    for metadata in (build / 'CMakeFiles/4.4.5').glob('CMake*Compiler.cmake'):
+    for metadata in (build / 'CMakeFiles' / version).glob('CMake*Compiler.cmake'):
         shutil.copyfile(metadata, compiler_logs / metadata.name)
     if gen == 'make':
         assert 'SHELL = ' + c['shell'] in (build / 'CMakeFiles/answer.dir/build.make').read_text()
@@ -174,7 +177,7 @@ with (evidence / 'tls-server.log').open('w') as log:
                 ('untrusted', 'localhost', 'other.pem', False), ('mismatch', '127.0.0.1', 'ca.pem', False)]:
             script = tls / (name + '.cmake')
             script.write_text('file(DOWNLOAD "https://' + host + ':' + str(port) + '/payload" "' + str((tls / (name + '.data')).resolve()) +
-                '" TLS_VERIFY ON TLS_CAINFO "' + str((tls / ca).resolve()) + '" STATUS status LOG log)\nmessage(STATUS "${status}\\n${log}")\nlist(GET status 0 code)\nif(NOT code EQUAL 0)\nmessage(FATAL_ERROR "TLS download failed: ${status}")\nendif()\n')
+                '" TIMEOUT 15 TLS_VERIFY ON TLS_CAINFO "' + str((tls / ca).resolve()) + '" STATUS status LOG log)\nmessage(STATUS "${status}\\n${log}")\nlist(GET status 0 code)\nif(NOT code EQUAL 0)\nmessage(FATAL_ERROR "TLS download failed: ${status}")\nendif()\n')
             p = run('tls-' + name, [cmake, '-P', script], env={}, ok=success)
             assert (p.returncode == 0) == success
             if not success: assert 'TLS download failed: 60;' in p.stdout
