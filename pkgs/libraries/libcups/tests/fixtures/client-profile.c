@@ -15,17 +15,31 @@ int main(void) {
   cupsFreeOptions(count, options);
   int fd = open("raster", O_CREAT | O_TRUNC | O_RDWR, 0600);
   if (fd < 0) return 4;
-  cups_page_header2_t header; memset(&header,0,sizeof header);
-  header.cupsWidth = 8; header.cupsHeight = 1; header.cupsBitsPerColor = 8;
-  header.cupsBitsPerPixel = 8; header.cupsBytesPerLine = 8;
-  header.cupsColorOrder = CUPS_ORDER_CHUNKED; header.cupsColorSpace = CUPS_CSPACE_W;
-  header.cupsNumColors = 1;
+  cups_page_header2_t header = {
+    .HWResolution = {72, 72},
+    .PageSize = {8, 1},
+    .cupsPageSize = {8.0f, 1.0f},
+    .cupsWidth = 8,
+    .cupsHeight = 1,
+    .cupsBitsPerColor = 8,
+    .cupsBitsPerPixel = 8,
+    .cupsBytesPerLine = 8,
+    .cupsColorOrder = CUPS_ORDER_CHUNKED,
+    .cupsColorSpace = CUPS_CSPACE_W,
+    .cupsNumColors = 1,
+  };
   unsigned char pixels[8] = {0,32,64,96,128,160,192,255}, result[8];
   cups_raster_t *r = cupsRasterOpen(fd, CUPS_RASTER_WRITE);
-  if (!r || !cupsRasterWriteHeader2(r,&header) || cupsRasterWritePixels(r,pixels,8) != 8) return 5;
+  if (!r || !cupsRasterWriteHeader2(r,&header) || cupsRasterWritePixels(r,pixels,8) != 8) {
+    const char *error = cupsRasterErrorString();
+    fprintf(stderr, "writing CUPS raster: %s\n", error ? error : "short write");
+    return 5;
+  }
   cupsRasterClose(r); lseek(fd,0,SEEK_SET);
   r = cupsRasterOpen(fd, CUPS_RASTER_READ);
-  if (!r || !cupsRasterReadHeader2(r,&header) || header.cupsWidth != 8 || cupsRasterReadPixels(r,result,8) != 8 || memcmp(result,pixels,8)) return 6;
+  if (!r || !cupsRasterReadHeader2(r,&header) || header.cupsWidth != 8 ||
+      header.cupsHeight != 1 || header.HWResolution[0] != 72 || header.HWResolution[1] != 72 ||
+      cupsRasterReadPixels(r,result,8) != 8 || memcmp(result,pixels,8)) return 6;
   cupsRasterClose(r); close(fd);
   puts("uri-options-raster"); return 0;
 }

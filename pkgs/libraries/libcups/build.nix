@@ -1,4 +1,4 @@
-# Complete libcups 2.4.20 procedure; earlier providers stay explicit.
+# Complete libcups 2.4 procedure; release-specific features stay explicit.
 {
   tvp,
   lib,
@@ -9,6 +9,8 @@
   openssl,
   pkg-config,
   zlib,
+  krb5 ? null,
+  installStatic ? false,
   patches,
   testPatches ? [ ./patches/testfile-explicit-search-path.patch ],
 }:
@@ -33,6 +35,12 @@ let
       '';
     };
   productionPatches = builtins.filter (p: !(builtins.elem p final.testPatches)) final.patches;
+  libraries = [
+    final.dnssd
+    final.openssl
+    final.zlib
+  ]
+  ++ lib.optional (final.krb5 != null) final.krb5;
   make = ''${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash'';
 in
 {
@@ -48,6 +56,8 @@ in
     openssl
     zlib
     dnssd
+    krb5
+    installStatic
     ;
   inherit (tools) bash coreutils;
   outputs = [
@@ -65,18 +75,11 @@ in
       tools.findutils
       tools.gzip
       final.pkg-config
-    ];
-    libraries = [
-      final.dnssd
-      final.openssl
-      final.zlib
-    ];
+    ]
+    ++ lib.optional (final.krb5 != null) final.krb5;
+    inherit libraries;
   };
-  runtime.libraries = [
-    final.dnssd
-    final.openssl
-    final.zlib
-  ];
+  runtime.libraries = libraries;
   plan = steps.sequence [
     (steps.unpack {
       src = final.src;
@@ -101,8 +104,10 @@ in
       ./configure --prefix="$out" --libdir="$out/lib" --with-components=libcups \
         --with-tls=openssl --with-dnssd=mdnsresponder \
         --with-dnssd-includes=${final.dnssd}/include --with-dnssd-libs=${final.dnssd}/lib \
-        --disable-gssapi --disable-pam --disable-dbus --disable-libusb --disable-systemd \
-        --with-rcdir=no --with-rclevels=no
+        ${
+          if final.krb5 != null then "--enable-gssapi" else "--disable-gssapi"
+        } --disable-pam --disable-dbus --disable-libusb --disable-systemd \
+        --with-rcdir=no --with-rclevels=no${lib.optionalString final.installStatic " --enable-static"}
     '')
     (command "build" make)
     (command "install" "${make} install")
@@ -160,11 +165,7 @@ in
       ];
     })
     (outputs.development {
-      libraries = [
-        final.dnssd
-        final.openssl
-        final.zlib
-      ];
+      inherit libraries;
     })
     (outputs.checkPaths {
       paths = [
@@ -177,7 +178,8 @@ in
     server = false;
     tls = true;
     discovery = true;
-    gssapi = false;
+    gssapi = final.krb5 != null;
+    static = final.installStatic;
     pam = false;
     dbus = false;
     libusb = false;
