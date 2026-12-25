@@ -366,16 +366,40 @@ in
         ''
       )
     )
-    (lib.optional (final.perl != null && repairPerlModuleInstall) (
-      command "imagemagick.perl-module-install-order" ''
-        # The default subdirectory installs the generated Image::Magick module.
-        # Keep the top-level XS build from writing a second copy to the same path.
-        file=PerlMagick/Makefile.PL.in
-        test -f PerlMagick/default/Magick.pm.in
-        test "$(grep -Fxc '   # Module description' "$file")" = 1
-        sed -i '/^   # Module description$/i\   PM => {},' "$file"
-      ''
-    ))
+    (lib.optional
+      # 6.8.3-10 introduced the default quantum loader. Later archives vary in
+      # whether they also ship the legacy top-level loader.
+      (final.perl != null && (repairPerlModuleInstall || lib.versionAtLeast final.version "6.8.3.10"))
+      (
+        command "imagemagick.perl-module-install-order" (
+          lib.optionalString (!repairPerlModuleInstall) ''
+            if [[ ! -f PerlMagick/Makefile.PL.in || ! -f PerlMagick/Magick.pm ||
+                  ! -f PerlMagick/default/Makefile.PL.in || ! -f PerlMagick/default/Magick.pm.in ]] ||
+               ! grep -Fxq 'package Image::Magick;' PerlMagick/Magick.pm ||
+               ! grep -Fxq 'use parent qw/Image::Magick::@MAGICK_ABI_SUFFIX@/;' PerlMagick/default/Magick.pm.in ||
+               ! grep -Fq 'PerlMagick/default/Magick.pm' configure ||
+               ! grep -Fq 'PerlMagick/default/Makefile.PL' configure ||
+               grep -Eq "^[[:space:]]*[\"']?(PM|PMLIBDIRS)[\"']?[[:space:]]*=>" PerlMagick/Makefile.PL.in; then
+              exit 0
+            fi
+            # The empty PM map is safe when the duplicate loader is the only module.
+            if [[ -d PerlMagick/lib || -d PerlMagick/Image || -d PerlMagick/Magick ||
+                  -n "$(find PerlMagick -maxdepth 1 \( -name '*.pm' -o -name '*.pl' -o -name '*.pod' \) \
+                        ! -name Magick.pm ! -name test.pl -print -quit)" ]]; then
+              exit 0
+            fi
+          ''
+          + ''
+            # The default subdirectory installs the generated Image::Magick module.
+            # Keep the top-level XS build from writing a second copy to the same path.
+            file=PerlMagick/Makefile.PL.in
+            test -f PerlMagick/default/Magick.pm.in
+            test "$(grep -Fxc '   # Module description' "$file")" = 1
+            sed -i '/^   # Module description$/i\   PM => {},' "$file"
+          ''
+        )
+      )
+    )
     (lib.optional (enabledDelegates ? webp && final.version == "6.8.3.10") (
       command "imagemagick.webp-probe" ''
         # Backport the next release's probe for the symbol exported by libwebp.

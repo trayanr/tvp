@@ -283,6 +283,9 @@ context.mkSuite {
         perl -MImage::Magick -e '${
           lib.optionalString
             (lib.elem package.version [
+              "6.9.10.41"
+              "6.9.10.52"
+              "6.9.11.44"
               "7.1.2.13"
               "7.1.2.14"
               "7.1.2.15"
