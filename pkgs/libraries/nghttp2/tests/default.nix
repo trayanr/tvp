@@ -5,6 +5,8 @@
 }:
 
 let
+  hpackTools = package.specification.buildFeatures.hpackTools or false;
+  inherit (package.specification.base) tools;
   mkSuite =
     args:
     context.mkSuite {
@@ -48,13 +50,39 @@ mkSuite {
         test "$(env -i ./archive)" = ${lib.escapeShellArg package.version}
         env -i LD_DEBUG=libs ./shared > /dev/null 2> loader
         grep -F 'calling init: ${package}/lib/libnghttp2.so.14' loader >&2
-        test -z "$(ls -A ${package}/bin)"
+        ${lib.optionalString (!hpackTools) ''test -z "$(ls -A ${package}/bin)"''}
         echo ok
       '';
       expected = "ok";
       extraInputs = [
         package.tvp.cc
         package.tvp.deps.pkg-config
+      ];
+    };
+  }
+  // lib.optionalAttrs hpackTools {
+    hpack-tools = {
+      script = ''
+        set -euo pipefail
+        timeout --kill-after=5s 20s ${package}/bin/deflatehd <<'JSON' \
+          | timeout --kill-after=5s 20s ${package}/bin/inflatehd > decoded.json
+        {"context":"request","cases":[{"headers":[{":method":"GET"},{":path":"/"},{"x-test":"tvp"}]}]}
+        JSON
+        python3 -B - <<'PY'
+        import json
+
+        with open("decoded.json") as output:
+            cases = json.load(output)["cases"]
+        assert len(cases) == 1, cases
+        assert cases[0]["wire"], cases
+        assert cases[0]["headers"] == [{":method": "GET"}, {":path": "/"}, {"x-test": "tvp"}], cases
+        print("ok")
+        PY
+      '';
+      expected = "ok";
+      extraInputs = [
+        tools.coreutils
+        tools.python
       ];
     };
   };
