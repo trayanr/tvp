@@ -32,7 +32,7 @@ in
     (steps.prepareAutotools { name = "libsodium.prepare"; })
     (command "libsodium.configure" ''
       export CONFIG_SHELL=${tools.bash}/bin/bash
-      ./configure --prefix="$out" --libdir="$out/lib" --enable-shared --disable-static
+      ./configure --prefix="$out" --libdir="$out/lib" --enable-shared --enable-static --enable-retpoline
     '')
     (command "libsodium.build" make)
     (command "libsodium.install" "${make} install")

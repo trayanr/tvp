@@ -4,7 +4,10 @@ let
   versionTable = tvp.lib.packages.mkTable [
     {
       def.builder = ./build.nix;
-      releases."1.0.22" = "sha256-rb3Y8WFJ6BrGB4oDrKb8A7WSuJ73te2DhBwIYZG+M0k=";
+      releases = {
+        "1.0.22" = "sha256-rb3Y8WFJ6BrGB4oDrKb8A7WSuJ73te2DhBwIYZG+M0k=";
+        "1.0.23" = "sha256-ekO5dWjTprbb/hzO+PE6egoE2OwGSZwDUwFNW/5HrfQ=";
+      };
     }
   ];
   family = tvp.lib.packages.mkFamily {
