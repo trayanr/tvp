@@ -83,13 +83,23 @@ let
   shell = "${bash}/bin/bash";
   includes = final.libcFlags;
   links = final.linkFlags;
+  # Only customize the compiler environment when an enabled flag changes.
+  # The default recipe must keep its original bootstrap command and cache key.
+  defaults = base.compiler.defaultHardeningFlags;
+  hardening = lib.subtractLists final.hardeningDisable defaults;
+  withHardening =
+    script:
+    lib.optionalString (hardening != defaults) ''
+      export NIX_HARDENING_ENABLE=${lib.escapeShellArg (lib.concatStringsSep " " hardening)}
+    ''
+    + script;
   command =
     name: run:
     (final.base.environment final.environment)
     // {
       name = "gcc.${name}";
       cwd = "build";
-      run = ''
+      run = withHardening ''
         export validation="$out/nix-support/production"
         mkdir -p "$validation"
         export TVP_SOURCE_ROOT

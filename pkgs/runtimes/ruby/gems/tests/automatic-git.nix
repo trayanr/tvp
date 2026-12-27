@@ -109,6 +109,20 @@ let
             builtins.replaceStrings [ before ] [ after ] (lockfileText bundler.version)
           );
         };
+      # Reuse the installed fixture to exercise a stale registry declaration
+      # against a Git lock entry without fetching anything from a registry.
+      staleRegistry = matching.edit (
+        spec:
+        spec
+        // {
+          gems = matching.gems;
+          gemset = entries // {
+            tvp-pure = entries.tvp-pure // {
+              source.type = "gem";
+            };
+          };
+        }
+      );
       changedRevision = replaceSource rev "1111111111111111111111111111111111111111";
       changedUrl = replaceSource url "https://invalid.example/another-repository.git";
       changedType = matching.override {
@@ -122,10 +136,12 @@ let
     in
     ''
       ${assemblyScript matching "${label}-matching"}
+      ${assemblyScript staleRegistry "${label}-registry"}
       ${assemblyScript changedRevision "${label}-revision"}
       ${assemblyScript changedUrl "${label}-url"}
       ${assemblyScript changedType "${label}-type"}
       assemble_into "$PWD/${label}-matching.sh" ${label}-matching >&2
+      reject_assembly "$PWD/${label}-registry.sh" ${label}-registry 'source type differs from lockfile for tvp-pure: expected registry gem'
       reject_assembly "$PWD/${label}-revision.sh" ${label}-revision 'Git revision differs from lockfile for tvp-pure'
       reject_assembly "$PWD/${label}-url.sh" ${label}-url 'Git URL differs from lockfile for tvp-pure'
       reject_assembly "$PWD/${label}-type.sh" ${label}-type 'source type differs from lockfile for tvp-pure'

@@ -83,6 +83,19 @@ let
         "relro"
       ]
     ) selections;
+    gcc13HardeningOverride =
+      let
+        gcc = tvp.canonical.gcc_13_3_0;
+        unchanged = gcc.override { hardeningDisable = [ ]; };
+        changed = gcc.override { hardeningDisable = [ "relro" ]; };
+        bootstrap = builtins.head (builtins.filter (s: s.name == "gcc.bootstrap") changed.buildSteps);
+      in
+      unchanged.drvPath == gcc.drvPath
+      && changed.drvPath != gcc.drvPath
+      && changed.artifact.drvPath != gcc.artifact.drvPath
+      && lib.hasPrefix "export NIX_HARDENING_ENABLE=bindnow\n" (
+        builtins.unsafeDiscardStringContext bootstrap.run
+      );
     retainedRecipesUseSameProviders = lib.all (
       x:
       let

@@ -155,19 +155,18 @@ let
           let
             source = entries.${gemName}.source or { };
             configuration = final.gemConfig.${gemName} or { };
-            automaticGitSource =
-              (source.type or "gem") == "git"
-              && !(builtins.hasAttr gemName final.sourceOverrides)
-              && !(configuration ? src);
+            sourceOverride = (builtins.hasAttr gemName final.sourceOverrides) || (configuration ? src);
+            sourceType = if sourceOverride then "override" else source.type or "gem";
           in
           {
             name = gemName;
+            inherit sourceType;
             inherit (package) version;
             home = "${package}/${package.gemPath}";
             directory = "${package}/${package.gemPath}/gems/${package.fullName}";
             specification = "${package}/${package.gemSpecPath}";
           }
-          // lib.optionalAttrs automaticGitSource {
+          // lib.optionalAttrs (sourceType == "git") {
             gitSource = { inherit (source) url rev; };
           }
         ) final.gems;

@@ -36,6 +36,11 @@ def freeze(run, flake, system, foreground):
     metadata = query(["nix", "flake", "metadata", "--json", "--no-write-lock-file", flake], env=env)
     source = metadata["path"]
     require(isinstance(source, str) and source.startswith("/nix/store/"), "Immutable source required")
+    if not Path(source).is_dir():
+        locked_ref = metadata.get("url")
+        require(isinstance(locked_ref, str) and locked_ref, "Missing locked URL for the resolved flake")
+        fetched = query(["nix", "flake", "prefetch", "--json", locked_ref], env=env)
+        require(fetched.get("storePath") == source, "Prefetched source differs from the resolved flake")
     revision = metadata.get("revision", metadata.get("locked", {}).get("rev"))
     tree = None
     local = Path(flake)

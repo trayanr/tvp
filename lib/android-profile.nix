@@ -71,12 +71,14 @@ in
               ln -s '${lib.removePrefix "cmdline-tools/" p.tvp.android.sdkPath}' "$sdk/cmdline-tools/latest"
               cat > "$out/bin/android" <<EOF
             #!${final.runtime.shell}
-            sdk=\$("$out/bin/tvp-android-sdk")
+            sdk=\$("$out/bin/tvp-android-sdk") || exit 1
+            test -d "\$sdk" || exit 1
             exec ${p}/${p.tvp.android.componentPath}/bin/android --sdk="\$sdk" "\$@"
             EOF
               cat > "$out/bin/sdkmanager" <<EOF
             #!${final.runtime.shell}
-            sdk=\$("$out/bin/tvp-android-sdk")
+            sdk=\$("$out/bin/tvp-android-sdk") || exit 1
+            test -d "\$sdk" || exit 1
             exec ${p}/${p.tvp.android.componentPath}/bin/sdkmanager --sdk_root="\$sdk" "\$@"
             EOF
               chmod +x "$out/bin/android" "$out/bin/sdkmanager"
@@ -95,8 +97,10 @@ in
           ln -s "$sdk/platform-tools/fastboot" "$out/bin/fastboot"
         ''}
         cat > "$out/nix-support/setup-hook" <<EOF
-        export ANDROID_HOME=\$("$out/bin/tvp-android-sdk")
-        export ANDROID_SDK_ROOT=\$ANDROID_HOME
+        _tvp_sdk=\$("$out/bin/tvp-android-sdk") || return 1
+        test -d "\$_tvp_sdk" || return 1
+        export ANDROID_HOME="\$_tvp_sdk" ANDROID_SDK_ROOT="\$_tvp_sdk"
+        unset _tvp_sdk
         EOF
       '')
     ];
