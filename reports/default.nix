@@ -116,6 +116,7 @@ in
         gnumake
         gnused
         gnutar
+        grype
         icu
         nixfmt-rfc-style
         oniguruma

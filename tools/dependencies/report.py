@@ -140,6 +140,11 @@ def summarize(inventory):
     }
 
 
+def resolution(edge):
+    # Saved schema 1 snapshots may omit unresolved identities or store null.
+    return (edge or {}).get("resolved") or {}
+
+
 def compare(before, after):
     def index(inventory):
         result = {}
@@ -167,7 +172,7 @@ def compare(before, after):
                 "before": left, "after": right,
                 "resolvedChanged": left is None or right is None or left.get("resolved") != right.get("resolved"),
                 "releaseChanged": left is None or right is None or any(
-                    left.get("resolved", {}).get(field) != right.get("resolved", {}).get(field)
+                    resolution(left).get(field) != resolution(right).get(field)
                     for field in ("family", "version")
                 ),
             })
@@ -176,10 +181,10 @@ def compare(before, after):
         "changedEdges": len(changes),
         "changedConsumers": len({(change["ownerScope"], change["consumer"]) for change in changes}),
         "distinctResolvedReleaseTransitions": len({stable([
-            (change["before"] or {}).get("resolved", {}).get("family"),
-            (change["before"] or {}).get("resolved", {}).get("version"),
-            (change["after"] or {}).get("resolved", {}).get("family"),
-            (change["after"] or {}).get("resolved", {}).get("version"),
+            resolution(change["before"]).get("family"),
+            resolution(change["before"]).get("version"),
+            resolution(change["after"]).get("family"),
+            resolution(change["after"]).get("version"),
         ]) for change in changes if change["releaseChanged"]}),
         "changedResolvedIdentityEdges": sum(change["resolvedChanged"] for change in changes),
         "changedResolvedReleaseEdges": sum(change["releaseChanged"] for change in changes),
@@ -194,6 +199,16 @@ def snapshot(flake, system):
     source = metadata.get("path")
     if not isinstance(source, str) or not source.startswith("/nix/store/"):
         raise ValueError("Nix did not return an immutable store source for --flake")
+    # Nix can resolve a locked tree without materializing its store path.
+    if not Path(source).is_dir():
+        locked_ref = metadata.get("url")
+        if not isinstance(locked_ref, str) or not locked_ref:
+            raise ValueError("Missing locked URL for the resolved flake")
+        result = json.loads(subprocess.check_output(
+            ["nix", "flake", "prefetch", "--json", locked_ref], text=True
+        ))
+        if result.get("storePath") != source:
+            raise ValueError("Prefetched source differs from the resolved flake")
     return {
         "requestedFlake": flake, "flake": "path:" + source, "system": system,
         "locked": metadata.get("locked"), "revision": metadata.get("revision"),
@@ -289,8 +304,8 @@ def print_human(inventory, args):
         if args.details:
             for change in comparison["changes"]:
                 if change["resolvedChanged"]:
-                    before = (change["before"] or {}).get("resolved", {})
-                    after = (change["after"] or {}).get("resolved", {})
+                    before = resolution(change["before"])
+                    after = resolution(change["after"])
                     print(f"  {change['scope']} {change['consumer']}.{change['dependency']}: "
                           f"{before.get('family')} {before.get('version')} {before.get('drv')} -> "
                           f"{after.get('family')} {after.get('version')} {after.get('drv')}")

@@ -342,6 +342,8 @@ def managed_packages(observed):
         if identity not in packages:
             package["usedBy"] = []
             packages[identity] = package
+        elif packages[identity].get("security") != package.get("security"):
+            raise ValueError("Conflicting TVP security identities within one output inventory")
         if usage not in packages[identity]["usedBy"]:
             packages[identity]["usedBy"].append(usage)
     return list(packages.values())

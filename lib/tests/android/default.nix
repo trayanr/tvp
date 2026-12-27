@@ -220,6 +220,12 @@ let
       test -f "$(cat fallback-cache)/.tvp-prepared"
       # Real latest and Flutter profiles: links, concurrent preparation, exported
       # setup environment and per-output cache separation, without device/network use.
+      # A failed cache setup must propagate through the sourced hook.
+      touch "$TMPDIR/blocked-cache"
+      if (export XDG_CACHE_HOME="$TMPDIR/blocked-cache"; source ${profiles.latest}/nix-support/setup-hook) 2>/dev/null; then
+        echo "SDK hook ignored a failed writable SDK preparation" >&2
+        exit 1
+      fi
       export XDG_CACHE_HOME="$TMPDIR/profile-cache"
       ${lib.concatMapStringsSep "\n"
         (

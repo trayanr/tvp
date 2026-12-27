@@ -1,8 +1,11 @@
 """Reporting contracts exercised independently of the Nix selector tests."""
 
+import contextlib
 import copy
+import io
 import json
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import report
@@ -78,6 +81,24 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(result["all"]["resolvedReleases"], 0)
         self.assertIn("no identity", result["unknownEdges"][0]["details"])
 
+    def test_null_resolutions_compare_and_render_in_both_directions(self):
+        unresolved = dict(edge(), resolved=None)
+        missing = dict(unresolved)
+        del missing["resolved"]
+        self.assertEqual(report.compare({"edges": [missing]}, {"edges": [unresolved]})["changedEdges"], 0)
+        args = SimpleNamespace(kind=[], scope=[], family=[], exceptions=False, details=True)
+        for before, after in (([], [unresolved]), ([unresolved], []),
+                              ([unresolved], [edge()]), ([edge()], [unresolved])):
+            inventory = {"schema": 1, "edges": after}
+            inventory["summary"] = report.summarize(inventory)
+            diff = report.compare({"edges": before}, inventory)
+            self.assertEqual(diff["changedResolvedReleaseEdges"], 1)
+            self.assertEqual(diff["distinctResolvedReleaseTransitions"], 1)
+            inventory["comparison"] = diff
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                report.print_human(inventory, args)
+            self.assertIn("ruby_3_0_1.openssl", output.getvalue())
+
     def test_duplicate_edges_are_retained_and_diagnosed(self):
         inventory = {"schema": 1, "edges": [edge(), edge()], "support": []}
         result = report.summarize(inventory)
@@ -148,8 +169,24 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(result["changedResolvedReleaseEdges"], 0)
         self.assertEqual(result["changedResolvedIdentityEdges"], 0)
 
+    @patch("report.Path.is_dir", return_value=False)
     @patch("report.subprocess.check_output")
-    def test_flake_is_resolved_once_then_evaluated_as_immutable_source(self, run):
+    def test_materializes_only_the_locked_source(self, run, _):
+        metadata = {"path": "/nix/store/frozen-source", "url": "github:example/project/locked"}
+        for path in (metadata["path"], "/nix/store/different"):
+            run.reset_mock()
+            run.side_effect = [json.dumps(metadata), json.dumps({"storePath": path})]
+            if path == metadata["path"]:
+                self.assertEqual(report.snapshot("moving", "host")["flake"], "path:" + path)
+            else:
+                with self.assertRaisesRegex(ValueError, "differs from"):
+                    report.snapshot("moving", "host")
+            self.assertEqual(run.call_args.args[0], ["nix", "flake", "prefetch", "--json", metadata["url"]])
+            self.assertEqual(run.call_count, 2)
+
+    @patch("report.Path.is_dir", return_value=True)
+    @patch("report.subprocess.check_output")
+    def test_flake_is_resolved_once_then_evaluated_as_immutable_source(self, run, _):
         metadata = {"path": "/nix/store/frozen-source", "locked": {"rev": "abc"}, "revision": "abc"}
         run.side_effect = [json.dumps(metadata), json.dumps({"schema": 1, "edges": [], "support": []})]
         result = report.evaluate("git+file:///work/tree?rev=abc", "aarch64-linux")

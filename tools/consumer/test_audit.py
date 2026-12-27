@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from audit import audit, components, exit_status, format_audit, format_prioritization, package_identity
+from report import managed_packages
 
 
 PROFILE = {
@@ -33,6 +34,16 @@ def inventory(*packages):
 
 
 class AuditTests(unittest.TestCase):
+    def test_same_output_conflicting_security_is_rejected_in_either_order(self):
+        unmapped = dict(selection(profile=None), role="package", location="first")
+        mapped = dict(unmapped, location="second", security=PROFILE)
+        for items in ([unmapped, mapped], [mapped, unmapped]):
+            with self.assertRaisesRegex(ValueError, "Conflicting TVP security identities"):
+                managed_packages(items)
+        identical = managed_packages([mapped, dict(mapped, location="third")])
+        self.assertEqual(len(identical), 1)
+        self.assertEqual(len(identical[0]["usedBy"]), 2)
+
     def provider(self, callback, backend="osv"):
         def scan(values, **kwargs):
             return {
