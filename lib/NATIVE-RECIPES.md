@@ -1,10 +1,10 @@
 # Writing an ordinary package family
 
-This is the agreed authoring model for new ordinary families and for cleaning up
-existing ones. Use `tvp.lib.packages.mkFamily`; MPFR is the complete reference.
-All 110 ordinary families now use this interface. The
-[rollout plan](AUTHORING-MIGRATION.md) records completed authoring work and the
-remaining runtime/base qualification boundaries.
+Use `tvp.lib.package` for families with standard aliases. [MPFR](../pkgs/libraries/mpfr/default.nix)
+is a complete example. Families with custom aliases or named variants can keep
+using the explicit registration functions in `tvp.lib.packages`. The
+[rollout plan](AUTHORING-MIGRATION.md) records the remaining runtime and base
+qualification work.
 
 [STRUCTURE.md](../STRUCTURE.md) defines repository layout and admission rules;
 [output helpers](native-output-steps.md) and [owned tests](owned-tests.md) describe
@@ -67,65 +67,57 @@ versions, with separate results for different derivations.
 
 ## Definitions contain the actual choices
 
-Each definition states its complete procedure and additional dependencies. Copy
-these records where needed so each can be read independently. Avoid a shared
-`common` definition or a version-switching procedure merely to reduce repetition.
-Use `tvp.lib` directly; do not introduce `tvpLib = tvp.lib;` just to shorten access.
+Each block in `versions` names its builder, package dependencies and release
+hashes. Put compatibility options and patches beside the releases that need
+them. When two blocks need the same constraint, name the constrained dependency
+once and select it explicitly in both blocks. Keep `tvp.lib` visible at call
+sites and avoid introducing a second name for the library.
 
-
-Put each complete definition directly in its release block. Real compatibility
-options or patches stay with it, including their reasons. The block supplies the
-versions and source hashes; no separate definition map or repeated version name
-is required.
-See [MPFR's definitions](../pkgs/libraries/mpfr/default.nix) and
-[version and hash table](../pkgs/libraries/mpfr/default.nix).
+For example, MPFR 2.4.2 and 3.0.1 use headers that require the GMP 5.0 line.
+MPFR 3.1.6 uses the same builder with GMP 6 and an extra source script. Keeping
+`deps.gmp` in each block makes the change visible without opening the builder.
 
 ## Register sources and tests once
 
-Keep the version/hash table literal and construct the public sets explicitly:
+This abbreviated MPFR example shows two releases with a common definition.
+The [full recipe](../pkgs/libraries/mpfr/default.nix) also handles historical
+archive formats in its discovery settings.
 
 ```nix
-versionTable = tvp.lib.packages.mkTable [
-  {
-    def = {
+{ tvp, ... }:
+tvp.lib.package {
+  pname = "mpfr";
+  tests = import ./tests;
+
+  versions = [
+    {
       builder = ./build-4.0.2.nix;
       deps.gmp = tvp.packages.gmp_6;
-    };
-    releases = {
-      "4.2.1" = "sha256-J3gHNTpnJpeJlpRa8T5Sgp46vXqaW3+yeTiU4Y8fy7I=";
-      "4.2.2" = "sha256-tnugOD736KhWNzTi6InvXsPDuJigHQD6CmhprYHGzgE=";
-    };
-  }
-];
-pname = "mpfr";
-family = tvp.lib.packages.mkFamily {
-  inherit pname versionTable;
+      releases = {
+        "4.2.1" = "sha256-J3gHNTpnJpeJlpRa8T5Sgp46vXqaW3+yeTiU4Y8fy7I=";
+        "4.2.2" = "sha256-tnugOD736KhWNzTi6InvXsPDuJigHQD6CmhprYHGzgE=";
+      };
+    }
+  ];
+
   source = tvp.lib.sources.directory {
     url = "https://mirrors.kernel.org/gnu/mpfr/";
     archive = "mpfr-{version}.tar.xz";
   };
-  tests = import ./tests;
-};
-canonical = tvp.lib.packages.mkVersions family;
-```
-
-```nix
-in {
-  recipes.mpfr = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
 }
 ```
 
-`mkTable` associates each inline definition with its releases. It derives the
-internal definition label from the earliest release using version ordering and
-defaults omitted `deps` to `{ }`. There is no singular naming wrapper. Existing
-`mkDefs` maps remain supported for retained callers. `mkFamily` supplies context
-and shared test wiring, returning recipe
-arguments for `mkVersions` plus stage-local `instantiate`. Canonical construction
-and alias generation remain visible in the package file. There is no releases
-callback or second version list.
+Add a release hash to an existing block if all its inputs still apply. If the
+inputs change, start a new block. A single release can use
+`releases."3.1.6" = "sha256-…";`. A `status` beside `releases` applies to the
+entire block. For a single exception, put `sha256` and `status` together in
+that release's value.
+
+[The registration helper](package.nix) passes each block to `mkTable`. This
+generates the definition label from the earliest version and defaults missing
+`deps` to an empty set. `mkFamily` supplies the shared context, test factory and
+`instantiate` function. `mkVersions` and `mkAliases` generate the public sets.
+The result exposes `recipes.${pname}`, `canonical`, `aliases` and `instantiate`.
 
 Download and release-discovery information live together in the source definition.
 Catalogue admission requires configured discovery or an explicit documented source

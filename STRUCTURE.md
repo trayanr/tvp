@@ -197,51 +197,21 @@ Version data is split in two. A **definition** is a whole build recipe; a **rele
 version and its hash. Definitions live in the package's `default.nix`. Small families
 keep their version/hash table there too; large families use version files beside it.
 
-The ordinary `mkFamily` entry point supplies the selected build context. Each
-definition contains its procedure, package-specific TVP dependencies and real
-compatibility options or patches. Common build tools are selected once in the base. Source resolution and the test suite are declared once per family.
-Copy definitions in full rather than hiding their inputs behind a `common` overlay.
+For families with standard aliases, use `tvp.lib.package` and a list of
+`versions`. Each block names the builder, package-specific dependencies and
+compatibility options or patches for its releases. The selected base supplies
+common tools. Register the source and tests once for the whole family.
+
+Here are two adjacent blocks from [MPFR](pkgs/libraries/mpfr/default.nix).
+Both select the same builder and GMP. Only the earlier releases need C17
+flags for their checks.
 
 ```nix
-versionTable = tvp.lib.packages.mkTable [
+versions = [
   {
-    def = {
-      builder = ./build-4.0.2.nix;
-      deps.gmp = tvp.packages.gmp_6;
-    };
-    releases = {
-      "4.2.1" = "sha256-J3gHNTpnJpeJlpRa8T5Sgp46vXqaW3+yeTiU4Y8fy7I=";
-      "4.2.2" = "sha256-tnugOD736KhWNzTi6InvXsPDuJigHQD6CmhprYHGzgE=";
-    };
-  }
-];
-pname = "mpfr";
-family = tvp.lib.packages.mkFamily {
-  inherit pname versionTable packageMeta;
-  source = { version, sha256 }: import <nix/fetchurl.nix> {
-    url = "https://mirrors.kernel.org/gnu/mpfr/mpfr-${version}.tar.xz";
-    inherit sha256;
-  };
-  tests = import ./tests;
-};
-canonical = tvp.lib.packages.mkVersions family;
-in {
-  recipes.mpfr = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
-}
-```
-
-```nix
-# Version and hash table inside MPFR default.nix — excerpt
-versionTable = tvp.lib.packages.mkTable [
-  {
-    def = {
-      builder = ./build-4.0.2.nix;
-      deps.gmp = tvp.packages.gmp_6;
-      opts.checkCFlags = [ "-std=gnu17" ];
-    };
+    builder = ./build-4.0.2.nix;
+    deps.gmp = gmp_6;
+    opts.checkCFlags = [ "-std=gnu17" ];
     releases = {
       "4.0.2" = "sha256-HTvnCGBOrg5C1Xi6k7OQwqFF8XdDp0TY8/jCrVhVo4o=";
       "4.1.0" = "sha256-DJij8XMv9spOppBVIHnanFl4ctMOluwoQU7iPJVVin8=";
@@ -249,12 +219,20 @@ versionTable = tvp.lib.packages.mkTable [
       "4.2.0" = "sha256-BqN43xNQEkjBsttaqXeiyBJq6Emp2be+JUb7Spwm2ZM=";
     };
   }
+  {
+    builder = ./build-4.0.2.nix;
+    deps.gmp = gmp_6;
+    releases = {
+      "4.2.1" = "sha256-J3gHNTpnJpeJlpRa8T5Sgp46vXqaW3+yeTiU4Y8fy7I=";
+      "4.2.2" = "sha256-tnugOD736KhWNzTi6InvXsPDuJigHQD6CmhprYHGzgE=";
+    };
+  }
 ];
 ```
 
-Many releases share a definition. A local compatibility exception adds a definition;
-a coherent source/build/install era adds a complete builder. MPFR 4.2.1 and 4.2.2
-share one definition because their builder, dependencies and options are identical.
+Families with custom aliases or variants can register explicitly. In the
+lower-level `mkTable` interface, the builder and its inputs go under `def`,
+with `releases` and any block-wide `status` alongside it.
 
 ### Rules
 
@@ -342,11 +320,12 @@ configure, install or fixup hooks from a shared package builder.
 
 The ordinary package index prepares shared context with `tvp.lib.packages.mkFamily`.
 Definitions select a complete `builder` file, package-specific `deps` and optional
-`opts`/patches. `versionTable`, canonical construction and alias generation stay explicit. The
-catalogue binds the constructor, base/platform, standard tools and helper arguments
-once. The family's `source` factory receives `{ version, sha256 }`; its shared `tests`
-function receives `{ package, lib, context }`. Each test context follows the effective
-package. See [MPFR's recipe table](pkgs/libraries/mpfr/default.nix),
+`opts`/patches. The `tvp.lib.package` helper generates the version table, canonical
+packages and standard aliases from the release blocks. The catalogue binds the
+constructor, base, platform, standard tools and helper arguments once. The
+family's `source` factory receives `{ version, sha256 }` and its shared `tests`
+function receives `{ package, lib, context }`. Each test context follows the
+effective package. See [MPFR's recipe table](pkgs/libraries/mpfr/default.nix),
 [older procedure](pkgs/libraries/mpfr/build-2.4.2.nix) and
 [modern procedure](pkgs/libraries/mpfr/build-4.0.2.nix). This is the new authoring
 interface; other families retain their prior wiring until reimplemented.
@@ -1109,9 +1088,9 @@ so the tabs were being shipped inside the shell script.
 uses: `"3.6.4" = "sha256-…";`. Adding a version rebuilds nothing that already exists.
 
 **Add a version that needs different dependencies or options** — copy the current
-inline `def` record into a new release block in `default.nix` and change its inputs
-there. If later versions return to an earlier recipe, write that complete record
-in their block too. The versions already provide the labels.
+release block in `default.nix`, replace its releases and change its inputs. If later
+versions return to an earlier recipe, write that complete record in their block
+too. The versions already provide the labels.
 
 **Add a version that needs a different build procedure or starts a coherent era** —
 copy the current builder to `build-<that version>.nix`, change it there, record in the
