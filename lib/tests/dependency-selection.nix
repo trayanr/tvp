@@ -35,6 +35,51 @@ let
     checks = poison;
     smokeBatches = poison;
   };
+  # No global inventory or sibling package is needed to inspect this family.
+  report = import ../../reports/package.nix {
+    pkgs = { inherit lib; };
+    inherit (import ../versions.nix { inherit lib; }) attrName;
+    recipes = {
+      example = {
+        pname = "example";
+        versionTable."1" = { };
+      };
+      unrelated = poison;
+    };
+    packages = poison;
+    canonical = {
+      example_1 = {
+        pname = "example";
+        version = "1";
+        tvp.builder = "build.nix";
+        tvp.declaredDependencies.input = a;
+        tests = poison;
+        outputs = poison;
+      };
+      files = {
+        pname = "files";
+        version = "1";
+        outputs = [
+          "out"
+          "dev"
+        ];
+        out = a;
+        dev = fake "headers";
+        tests = poison;
+        tvp.declaredDependencies = poison;
+      };
+      unrelated = poison;
+    };
+  };
+  byBuilder = report {
+    name = "example";
+    byBuilder = true;
+    details = false;
+  };
+  files = report {
+    name = "files";
+    files = true;
+  };
   focused = select context [ "packages.selected" ];
   project = manifest: manifest.roots;
   allContext = {
@@ -89,6 +134,21 @@ let
   );
   rejects = labels: !(builtins.tryEval (builtins.deepSeq (select allContext labels) true)).success;
   contracts = {
+    focusedBuilderReport =
+      let
+        row = builtins.head byBuilder;
+      in
+      builtins.deepSeq byBuilder (
+        builtins.length byBuilder == 1
+        && row.builder == "build.nix"
+        && (builtins.head row.dependencies).resolved.out == a.outPath
+      );
+    fileReportSkipsDependencies = builtins.deepSeq files (
+      files.outputs == {
+        out = a.outPath;
+        dev = (fake "headers").outPath;
+      }
+    );
     lazyExactRoot = builtins.deepSeq focused true;
     onlySelectedRoot = builtins.attrNames focused.roots == [ "packages.selected" ];
     defaultOutput = focused.roots."packages.selected".outputs == [ "out" ];

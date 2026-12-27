@@ -18,6 +18,8 @@ def parser():
     commands = command_parser.add_subparsers(dest="command", required=True)
     commands.add_parser("dependencies", add_help=False,
                         help="inspect TVP package dependencies (forwards to tvp-dependencies)")
+    commands.add_parser("files", add_help=False,
+                        help="list files in a TVP package's locally available outputs")
     used = commands.add_parser("used", help="show the selected TVP packages")
     compare = commands.add_parser("diff", help="compare two existing lockfiles")
     update = commands.add_parser("update", help="preview a TVP input update")
@@ -136,11 +138,12 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     # Dependency queries target TVP itself, not a downstream flake's lockfile.
     # The owned launcher prepends the declared dependency CLI provider to PATH.
-    if argv[:1] == ["dependencies"]:
+    if argv and argv[0] in ("dependencies", "files"):
+        mode = ["--files"] if argv[0] == "files" else []
         try:
-            os.execvp("tvp-dependencies", ["tvp-dependencies", "--flake", dependency_flake(), *argv[1:]])
+            os.execvp("tvp-dependencies", ["tvp-dependencies", "--flake", dependency_flake(), *mode, *argv[1:]])
         except (OSError, ValueError, KeyError) as error:
-            print(f"tvp: dependencies: {error}", file=sys.stderr)
+            print(f"tvp: {argv[0]}: {error}", file=sys.stderr)
             return 1
         return 0
     args = parser().parse_args(argv)

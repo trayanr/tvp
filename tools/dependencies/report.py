@@ -313,10 +313,12 @@ def print_human(inventory, args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="tvp-dependencies", description=__doc__)
-    parser.add_argument("package", nargs="?", help="Canonical package name for a focused recursive query")
+    parser.add_argument("package", nargs="?", help="Package to inspect, or a family with --by-builder")
+    parser.add_argument("--by-builder", action="store_true", help="Group a family's releases by builder and show their direct dependencies")
+    parser.add_argument("--files", action="store_true", help="List local final outputs, symlinks and propagated inputs for one package without building")
     parser.add_argument("--flake", default=".", help="Flake to snapshot once before evaluation (default: current directory)")
     parser.add_argument("--system", default=os.environ.get("TVP_DEPENDENCIES_SYSTEM", "x86_64-linux"))
-    parser.add_argument("--json", action="store_true", help="Emit the inventory or selected recursive graph with snapshot provenance")
+    parser.add_argument("--json", action="store_true", help="Emit the selected report with snapshot provenance")
     parser.add_argument("--details", action="store_true", help="Show individual matching choices and reasons")
     parser.add_argument("--kind", action="append", choices=KINDS, help="Filter by selector kind; repeatable")
     parser.add_argument("--scope", action="append", help="Filter by inventory scope; repeatable")
@@ -334,9 +336,11 @@ def main(argv=None):
         args.recursive = True
     if args.depth is not None and (not args.tree or args.depth < 0):
         parser.error("--depth requires --tree and a nonnegative depth")
-    if args.package:
-        if not args.recursive:
-            parser.error("a package name requires --recursive or --tree")
+    if args.files and (not args.package or args.by_builder or args.details or args.recursive):
+        parser.error("--files requires one package and accepts only --flake, --system and --json")
+    if args.by_builder and (not args.package or args.recursive):
+        parser.error("--by-builder requires one family and does not support recursive queries")
+    if args.package and args.recursive:
         args.root = (args.root or []) + ["packages." + args.package]
     if args.tree and (args.json or args.details or args.list_roots or args.why):
         parser.error("--tree cannot be combined with --json, --details, --list-roots or --why")
@@ -346,7 +350,12 @@ def main(argv=None):
         parser.error("--recursive does not support --compare/--kind/--scope/--family/--exceptions; select roots with --root")
     if args.list_roots and (args.root or args.why):
         parser.error("--list-roots cannot be combined with --root or --why")
+    if args.package and not args.recursive and (args.compare or args.kind or args.scope or args.family or args.exceptions):
+        parser.error("package queries do not support --compare/--kind/--scope/--family/--exceptions")
     try:
+        if args.package and not args.recursive:
+            import package_report
+            return package_report.report(args, snapshot(args.flake, args.system))
         if args.recursive:
             import recursive
             # A focused build graph must not first expand all selector choices,

@@ -48,7 +48,20 @@ or `nix flake show github:trayanr/tvp` for the full output tree.
 To see which TVP packages your project's dev shell selects, or preview a TVP
 input update, use the [downstream TVP commands](tools/README.md#downstream-tvp-selections).
 
-To inspect evaluated dependency choices without building the catalogue:
+To see which dependencies each builder uses, inspect a release, or list its
+locally installed files:
+
+```sh
+tvp dependencies mpfr --by-builder
+tvp dependencies mpfr_3_1_6 --details
+tvp files mpfr_4_2_2
+```
+
+All three commands accept `--json`. A file listing reports unavailable outputs
+and exits with status 1 when the package is missing or only partly installed.
+It never requests a build.
+
+To inspect evaluated dependency choices across the catalogue:
 
 ```sh
 nix run .#dependencies

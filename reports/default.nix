@@ -4,6 +4,7 @@
   tvp,
   tvpLib,
   canonical,
+  recipes,
   variants,
   variantPackages,
   construction,
@@ -135,6 +136,11 @@ in
       "mariadb.server" = pkgs.mariadb.server;
     };
     borrowedSource = toString pkgs.path;
+  };
+  packageReport = import ./package.nix {
+    inherit pkgs recipes canonical;
+    inherit (tvp) packages;
+    inherit (tvpLib.versions) attrName;
   };
   dependencyInventory = import ../lib/dependencies.nix {
     inherit

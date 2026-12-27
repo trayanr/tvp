@@ -63,6 +63,7 @@
             dependencyRoots
             dependencyRootsFor
             dependencyInventory
+            packageReport
             provenanceDeclarations
             upstreamIsolationInventory
             upstreamIsolationReport
