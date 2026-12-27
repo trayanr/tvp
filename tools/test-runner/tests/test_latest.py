@@ -578,6 +578,16 @@ for target in a:
 
 
 class NativeProtocols(unittest.TestCase):
+    def test_lazy_flake_prefetch_must_match_metadata_before_evaluation(self):
+        host = {"binaries": {"nix": "/fixture/nix", "nix-store": "/fixture/nix-store"}, "environment": {}}
+        metadata = {"path": "/nix/store/missing-source", "url": "github:example/project/locked"}
+        with tempfile.TemporaryDirectory() as tmp, patch("latest.interfaces", return_value=host), \
+                patch("latest.query", side_effect=[metadata, {"storePath": "/nix/store/other"}]) as query:
+            with self.assertRaisesRegex(ValueError, "Prefetched source differs"):
+                latest.freeze(Path(tmp), "moving", "x86_64-linux", True)
+        self.assertEqual(query.call_count, 2)
+        self.assertEqual(query.call_args.args[0], ["nix", "flake", "prefetch", "--json", metadata["url"]])
+
     def native(self):
         key = drv('gcc-1')
         return {'version':4, 'derivations':{key: dict(builder='/bin/sh', system='x86_64-linux',

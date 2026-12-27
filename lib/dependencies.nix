@@ -90,6 +90,13 @@ let
       dependencies = builtins.attrNames (package.tvp.declaredDependencies or { });
       testDependencies = builtins.attrNames (package.tvp.declaredTestDependencies or { });
     }) entries;
+  # SDKs expose a list of linked components. Package compositions such
+  # as PHP profiles instead have normal declared dependencies.
+  profilesByKind = builtins.partition (name: compositions.${name} ? components) (
+    builtins.attrNames compositions
+  );
+  sdkProfiles = lib.getAttrs profilesByKind.right compositions;
+  packageProfiles = lib.getAttrs profilesByKind.wrong compositions;
   profileOwners =
     scope: entries:
     lib.concatLists (
@@ -340,9 +347,10 @@ in
       definition = consumer;
       base = null;
       status = null;
-      dependencies = lib.imap0 (i: _: "component-${toString i}") (package.components or [ ]);
+      dependencies = lib.imap0 (i: _: "component-${toString i}") package.components;
       testDependencies = [ ];
-    }) compositions;
+    }) sdkProfiles
+    ++ owners "composition" packageProfiles;
   edges =
     namespace "ordinary" canonical
     ++ profiles "public-variant" variants
@@ -361,9 +369,10 @@ in
           selection = value.__tvpSelection or null;
           resolved = resolved value;
           reason = "Released SDK artifact/profile selection; preserves the declared SDK composition.";
-        }) (package.components or [ ])
-      ) compositions
-    );
+        }) package.components
+      ) sdkProfiles
+    )
+    ++ namespace "composition" packageProfiles;
   support =
     lib.concatLists (builtins.attrValues buildTestSupportRows)
     ++ supportRows "ordinary" canonical

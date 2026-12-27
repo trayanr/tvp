@@ -166,6 +166,27 @@ let
     overrideMethod =
       ((consumer before.probe_1).override { dependency = after.probe_1; }).__tvpSelection.kind
       == "override";
+    compositionDependencies =
+      let
+        inventory = import ../dependencies.nix {
+          inherit pkgs;
+          canonical = { };
+          variants = { };
+          construction.variants = { };
+          compositions = {
+            sdk.components = [ before.probe_1 ];
+            profile = consumer before.probe_1;
+          };
+        };
+        owner = name: lib.findFirst (row: row.consumer == name) null inventory.consumers;
+        edge = name: lib.findFirst (row: row.consumer == name) null inventory.edges;
+      in
+      (owner "sdk").dependencies == [ "component-0" ]
+      && (owner "profile").dependencies == [ "dependency" ]
+      && (owner "profile").version == "1.0"
+      && (edge "profile").ownerScope == "composition"
+      && (edge "profile").dependency == "dependency"
+      && (edge "profile").resolved.drv == (edge "sdk").resolved.drv;
     actualTestInputCapture =
       let
         package = consumer before.probe_1;
