@@ -66,7 +66,13 @@ lock.specs.each do |locked|
   next unless package
   raise "Gemset version differs from lockfile for #{locked.name}" unless package.fetch("version") == locked.version.to_s
   source = locked.source
-  if (expected_git_source = package["gitSource"])
+  case package.fetch("sourceType")
+  when "gem"
+    unless source.is_a?(Bundler::Source::Rubygems)
+      raise "Gemset source type differs from lockfile for #{locked.name}: expected registry gem"
+    end
+  when "git"
+    expected_git_source = package.fetch("gitSource")
     unless source.is_a?(Bundler::Source::Git)
       raise "Gemset source type differs from lockfile for #{locked.name}: expected Git"
     end
@@ -76,6 +82,10 @@ lock.specs.each do |locked|
     unless source.revision.to_s.downcase == expected_git_source.fetch("rev").downcase
       raise "Gemset Git revision differs from lockfile for #{locked.name}; regenerate gemset.nix or use an explicit source override"
     end
+  when "override"
+    # Explicit source replacements still use the locked installation layout.
+  else
+    raise "Unknown gemset source type for #{locked.name}"
   end
   next unless source.is_a?(Bundler::Source::Path)
   git_source = source.is_a?(Bundler::Source::Git)

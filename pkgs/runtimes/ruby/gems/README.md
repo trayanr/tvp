@@ -32,16 +32,17 @@ a full commit hash in `source.rev` and the recursive checkout hash in
 `source.sha256`; `source.fetchSubmodules` defaults to false. TVP uses the package
 context's fixed-output Git fetcher and its normal repository access settings.
 
-The helper preserves the supplied lockfile and checks gem versions, Git source
-identities and `BUNDLED WITH`. Automatically fetched Git URLs and revisions must
+The helper preserves the supplied lockfile and checks gem versions, source
+types and `BUNDLED WITH`. Automatic registry entries must correspond to registry
+gems in the lockfile. Automatically fetched Git URLs and revisions must
 match `Gemfile.lock`, even when the gem version is unchanged. Ruby and Bundler
 updates remain explicit consumer choices under TVP's rolling release model.
 
 `sourceOverrides.<gem>` or `gemConfig.<gem>.src` deliberately replace a source
-and bypass the automatic Git identity comparison. Sources may be directories or
-archives containing one top-level directory. Git checkouts support multiple gems
-using Bundler's default gemspec glob. Gemfile path dependencies must resolve inside
-the project.
+and bypass the automatic source type and Git identity checks. Sources may be
+directories or archives containing one top-level directory. Git checkouts support
+multiple gems using Bundler's default gemspec glob. Gemfile path dependencies must
+resolve inside the project.
 Set `src` when the Gemfile needs additional project files. Installed local-gem
 files overlay that source while preserving other files and the supplied manifests.
 
