@@ -13,10 +13,13 @@
       flake-utils,
       ...
     }:
-    {
+    let
       lib = import ./lib { inherit (nixpkgs) lib; };
+    in
+    {
+      inherit lib;
     }
-    // flake-utils.lib.eachDefaultSystem (
+    // flake-utils.lib.eachSystem lib.platforms.supportedNativeSystems (
       system:
       let
         pkgs = import nixpkgs {
