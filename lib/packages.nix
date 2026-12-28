@@ -54,7 +54,11 @@ let
         output: decorate package.${output} // projectedOutputs
       );
     in
-    decorate package // projectedOutputs;
+    # Language helpers need the same selector and constraints as their package.
+    if package ? __tvpRebind then
+      package.__tvpRebind (tagSelection selection)
+    else
+      decorate package // projectedOutputs;
 
   # A constraint belongs at the dependency choice, outside derivation inputs.
   withConstraint =
@@ -161,6 +165,25 @@ let
       lib.listToAttrs entries
     else
       throw "TVP: versions in more than one block: ${lib.concatStringsSep ", " dupes}";
+
+  # Families and PHP extensions share one release-block format. The table
+  # keeps status and hashes separate from the builder and its inputs.
+  mkReleaseTable =
+    versions:
+    let
+      toBlock =
+        entry:
+        {
+          inherit (entry) releases;
+          def = removeAttrs entry [
+            "releases"
+            "status"
+          ];
+        }
+        // lib.optionalAttrs (entry ? status) { inherit (entry) status; };
+
+    in
+    mkTable (map toBlock versions);
 
   # A version names a definition and adds only what varies per release. Naming
   # one forbids overriding it: a version whose recipe differs forks a definition.
@@ -495,7 +518,7 @@ let
   # derivation first. This also permits bootstrap builds whose canonical
   # counterpart depends on the base they help construct.
   mkVariants =
-    { pkgs, profiles, ... }@args:
+    { profiles, ... }@args:
     lib.mapAttrs (
       profileName: profile:
       let
@@ -522,7 +545,7 @@ let
                 entry
                 // {
                   def = entry.def // {
-                    base = profile.base;
+                    base = profile.base or entry.def.base;
                     deps = entry.def.deps // (overrides.deps or { });
                     opts = (entry.def.opts or { }) // (overrides.opts or { });
                   };
@@ -530,14 +553,19 @@ let
             ) profile.versions;
             variant = profileName;
             inherit extraArgs;
+            # Only legacy test factories need a package set for a replacement
+            # base. Ordinary tests read the selected base from the package.
             rebindTests =
-              factory:
-              factory.override {
-                pkgs = tests.compatibility.withBase {
-                  inherit pkgs;
-                  base = profile.base;
+              if !(profile ? base) then
+                null
+              else
+                factory:
+                factory.override {
+                  pkgs = tests.compatibility.withBase {
+                    inherit (args) pkgs;
+                    inherit (profile) base;
+                  };
                 };
-              };
           }
         );
       in
@@ -739,6 +767,7 @@ in
     mkDefs
     checkDeps
     mkTable
+    mkReleaseTable
     entryFields
     checkEntry
     checkPatches

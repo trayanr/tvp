@@ -1,17 +1,17 @@
 { pkgs, tvp }:
-let
-  versionTable = tvp.lib.packages.mkTable [
+tvp.lib.package {
+  pname = "gdbm";
+
+  versions = [
     {
-      def = {
-        builder = ./build-1.7.3.nix;
-        deps.file = tvp.packages.file;
-        patches = [
-          {
-            file = ./patches/1.7.3-install-compat-unbalanced-paren.patch;
-            reason = "install-compat writes 100 1 26 57 100 131 989 991srcdir/ndbm.h — an unbalanced paren make expands to nothing, so the target installs no ndbm.h at all.";
-          }
-        ];
-      };
+      builder = ./build-1.7.3.nix;
+      deps.file = tvp.packages.file;
+      patches = [
+        {
+          file = ./patches/1.7.3-install-compat-unbalanced-paren.patch;
+          reason = "install-compat writes 100 1 26 57 100 131 989 991srcdir/ndbm.h — an unbalanced paren make expands to nothing, so the target installs no ndbm.h at all.";
+        }
+      ];
       status = {
         level = "degraded";
         capability = "shared";
@@ -23,49 +23,45 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.8.0.nix;
-        deps.file = tvp.packages.file;
-        patches = [
-          {
-            file = ./patches/1.8.0-config-sub-x86_64.patch;
-            reason = "The shipped config.sub predates x86_64; accept its native CPU spelling without changing libtool's Linux rules.";
-          }
-        ];
-      };
+      builder = ./build-1.8.0.nix;
+      deps.file = tvp.packages.file;
+      patches = [
+        {
+          file = ./patches/1.8.0-config-sub-x86_64.patch;
+          reason = "The shipped config.sub predates x86_64; accept its native CPU spelling without changing libtool's Linux rules.";
+        }
+      ];
       releases = {
         "1.8.0" = "sha256-S8jhb/4n+nF7Y1LPr0eiZbIG36nhhhZlZKcotzOP9xk=";
       };
     }
     {
-      def = {
-        builder = ./build-1.8.1.nix;
-        deps.file = tvp.packages.file;
-        opts = {
-          configureHost = true;
-          roundtrip = false;
-          finalizerControls = false;
-          sourceLayout = {
-            selections = [
-              "configure"
-              "config.sub"
-              "config.guess"
-              "install-sh"
-              "mkinstalldirs"
-              "ltmain.sh"
-            ];
-            libtoolAnchors = {
-              "ltmain.sh" = 1;
-            };
-            edits = [
-              {
-                path = "Makefile.in";
-                before = " -o $(BINOWN) -g $(BINGRP)";
-                after = "";
-                count = 5;
-              }
-            ];
+      builder = ./build-1.8.1.nix;
+      deps.file = tvp.packages.file;
+      opts = {
+        configureHost = true;
+        roundtrip = false;
+        finalizerControls = false;
+        sourceLayout = {
+          selections = [
+            "configure"
+            "config.sub"
+            "config.guess"
+            "install-sh"
+            "mkinstalldirs"
+            "ltmain.sh"
+          ];
+          libtoolAnchors = {
+            "ltmain.sh" = 1;
           };
+          edits = [
+            {
+              path = "Makefile.in";
+              before = " -o $(BINOWN) -g $(BINGRP)";
+              after = "";
+              count = 5;
+            }
+          ];
         };
       };
       releases = {
@@ -84,22 +80,18 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.8.1.nix;
-        deps.file = tvp.packages.file;
-      };
+      builder = ./build-1.8.1.nix;
+      deps.file = tvp.packages.file;
       releases = {
         "1.8.2" = "sha256-DVr8LcDBTLo5Y2PMFeHKeFOoXV2Z6rW2tKnq95llImk=";
         "1.8.3" = "sha256-zDQDOKLii0AFirnrU1SiHVP4ihWC6iG6C7GFw3ooHck=";
       };
     }
     {
-      def = {
-        builder = ./build-1.9.nix;
-        deps.file = tvp.packages.file;
-        opts = {
-          touchTestsuite = true;
-        };
+      builder = ./build-1.9.nix;
+      deps.file = tvp.packages.file;
+      opts = {
+        touchTestsuite = true;
       };
       releases = {
         "1.9" = "sha256-+FMk1943d9sWdYH9XTST0tqj6F4ZWorpr8BbNFUbblc=";
@@ -107,32 +99,28 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.9.nix;
-        deps.file = tvp.packages.file;
-      };
+      builder = ./build-1.9.nix;
+      deps.file = tvp.packages.file;
       releases = {
         "1.10" = "sha256-I/gTTFuUu/sG11amt48HT7puYCjPL+ATQdQLJtt3NEE=";
       };
     }
     {
-      def = {
-        builder = ./build-1.9.nix;
-        deps.file = tvp.packages.file;
-        opts = {
-          cStandard = "gnu89";
-          commonSymbols = true;
-          sourceLayout = {
-            selections = [
-              "configure"
-              "build-aux"
-            ];
-            shellFragments = {
-              "build-aux/ltmain.sh" = [ "" ];
-            };
-            libtoolAnchors = {
-              "build-aux/ltmain.sh" = 1;
-            };
+      builder = ./build-1.9.nix;
+      deps.file = tvp.packages.file;
+      opts = {
+        cStandard = "gnu89";
+        commonSymbols = true;
+        sourceLayout = {
+          selections = [
+            "configure"
+            "build-aux"
+          ];
+          shellFragments = {
+            "build-aux/ltmain.sh" = [ "" ];
+          };
+          libtoolAnchors = {
+            "build-aux/ltmain.sh" = 1;
           };
         };
       };
@@ -150,20 +138,18 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.9.nix;
-        deps.file = tvp.packages.file;
-        opts = {
-          cStandard = "gnu17";
-          sourceLayout = {
-            selections = [
-              "configure"
-              "build-aux"
-            ];
-            shellFragments = { };
-            libtoolAnchors = {
-              "build-aux/ltmain.sh" = 1;
-            };
+      builder = ./build-1.9.nix;
+      deps.file = tvp.packages.file;
+      opts = {
+        cStandard = "gnu17";
+        sourceLayout = {
+          selections = [
+            "configure"
+            "build-aux"
+          ];
+          shellFragments = { };
+          libtoolAnchors = {
+            "build-aux/ltmain.sh" = 1;
           };
         };
       };
@@ -177,19 +163,17 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.9.nix;
-        deps.file = tvp.packages.file;
-        opts = {
-          sourceLayout = {
-            selections = [
-              "configure"
-              "build-aux"
-            ];
-            shellFragments = { };
-            libtoolAnchors = {
-              "build-aux/ltmain.sh" = 1;
-            };
+      builder = ./build-1.9.nix;
+      deps.file = tvp.packages.file;
+      opts = {
+        sourceLayout = {
+          selections = [
+            "configure"
+            "build-aux"
+          ];
+          shellFragments = { };
+          libtoolAnchors = {
+            "build-aux/ltmain.sh" = 1;
           };
         };
       };
@@ -198,53 +182,40 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.26.nix;
-      };
+      builder = ./build-1.26.nix;
       releases = {
         "1.26" = "sha256-aiRQShTeSnRBA9y5Nr6Xbfb76IzP8mBl5UwcR5RvSl4=";
       };
     }
   ];
-  pname = "gdbm";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
 
-    source = tvp.lib.sources.archive {
-      url = version: "https://mirrors.kernel.org/gnu/gdbm/gdbm-${version}.tar.gz";
-      fetch =
-        { version, sha256 }:
-        tvp.lib.sources.fetchMirrors {
-          certificates = tvp.packages.ca-certificates;
-          urls = [
-            "https://mirrors.kernel.org/gnu/gdbm/gdbm-${version}.tar.gz"
-            "https://ftp.gnu.org/gnu/gdbm/gdbm-${version}.tar.gz"
-          ];
-          inherit sha256;
-        };
-      discovery = {
-        type = "directory-index";
-        url = "https://mirrors.kernel.org/gnu/gdbm/";
-        pattern = "gdbm-[0-9][^\"]*\\.tar\\.gz";
-
-        normalise = tvp.lib.versions.fromArchiveName {
-          prefix = "gdbm-";
-          suffixes = [ ".tar.gz" ];
-        };
-
-        include =
-          version:
-          builtins.match "[0-9].*" version != null
-          && !(pkgs.lib.hasInfix "alpha" version || pkgs.lib.hasInfix "beta" version);
+  source = tvp.lib.sources.archive {
+    url = version: "https://mirrors.kernel.org/gnu/gdbm/gdbm-${version}.tar.gz";
+    fetch =
+      { version, sha256 }:
+      tvp.lib.sources.fetchMirrors {
+        certificates = tvp.packages.ca-certificates;
+        urls = [
+          "https://mirrors.kernel.org/gnu/gdbm/gdbm-${version}.tar.gz"
+          "https://ftp.gnu.org/gnu/gdbm/gdbm-${version}.tar.gz"
+        ];
+        inherit sha256;
       };
+    discovery = {
+      type = "directory-index";
+      url = "https://mirrors.kernel.org/gnu/gdbm/";
+      pattern = "gdbm-[0-9][^\"]*\\.tar\\.gz";
+
+      normalise = tvp.lib.versions.fromArchiveName {
+        prefix = "gdbm-";
+        suffixes = [ ".tar.gz" ];
+      };
+
+      include =
+        version:
+        builtins.match "[0-9].*" version != null
+        && !(pkgs.lib.hasInfix "alpha" version || pkgs.lib.hasInfix "beta" version);
     };
-    tests = import ./tests;
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.gdbm = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests;
 }

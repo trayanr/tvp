@@ -1,9 +1,10 @@
-{ pkgs, tvp }:
+{ tvp, ... }:
 let
-  pname = "c-client";
-  versionTable = tvp.lib.packages.mkTable [
-    {
-      def = {
+  c-client = tvp.lib.package {
+    pname = "c-client";
+
+    versions = [
+      {
         builder = ./build.nix;
         deps.openssl = tvp.packages.openssl_3;
         patches = [
@@ -16,12 +17,10 @@ let
             reason = "Generate c-client sources and flags before parallel compilation and use the selected libc headers.";
           }
         ];
-      };
-      releases."2007f" = "sha256-oyb9/mBcNpBLH4XSRQp2k+zLPzFi7ouyHqIWQHJrP+w=";
-    }
-  ];
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
+        releases."2007f" = "sha256-oyb9/mBcNpBLH4XSRQp2k+zLPzFi7ouyHqIWQHJrP+w=";
+      }
+    ];
+
     source = tvp.lib.sources.archive {
       url = version: "https://codeload.github.com/uw-imap/imap/tar.gz/refs/tags/imap-${version}_upstream";
       discovery = {
@@ -35,10 +34,7 @@ let
     };
     tests = import ./tests.nix;
   };
-  canonical = tvp.lib.packages.mkVersions family;
 in
 {
-  recipes.${pname} = family;
-  inherit canonical;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  inherit (c-client) recipes canonical aliases;
 }

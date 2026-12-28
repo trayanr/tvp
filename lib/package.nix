@@ -1,29 +1,39 @@
-# Register an ordinary family with the standard aliases.
+# Register ordinary package families from literal release blocks.
 { lib, packages }:
-{ versions, ... }@args:
+{
+  versions,
+  aliasLines ? [ ],
+  interface ? null,
+  ...
+}@args:
 let
-  # mkTable keeps the block's release data separate from the builder inputs.
-  toBlock =
-    entry:
-    {
-      inherit (entry) releases;
-      def = removeAttrs entry [
-        "releases"
-        "status"
-      ];
-    }
-    // lib.optionalAttrs (entry ? status) { inherit (entry) status; };
+  versionTable = packages.mkReleaseTable versions;
+  familyArgs = removeAttrs args [
+    "versions"
+    "aliasLines"
+    "interface"
+    "profiles"
+  ];
+  family = packages.mkFamily (familyArgs // { inherit versionTable; });
 
-  versionTable = packages.mkTable (map toBlock versions);
-  family = packages.mkFamily (removeAttrs args [ "versions" ] // { inherit versionTable; });
-  canonical = packages.mkVersions family;
+  # Bind helpers after selection so aliases retain their selector in reports.
+  # Mapping values keeps name discovery lazy.
+  expose = entries: if interface == null then entries else lib.mapAttrs (_: interface) entries;
+  releases = packages.mkVersions family;
 in
 {
   recipes.${family.pname} = family;
-  inherit canonical;
+  canonical = expose releases;
   inherit (family) instantiate;
-  aliases = packages.mkAliases {
-    inherit (family) pname;
-    inherit versionTable canonical;
-  };
+  aliases = expose (
+    packages.mkAliases {
+      inherit (family) pname;
+      inherit versionTable;
+      canonical = releases;
+      lines = aliasLines;
+    }
+  );
+}
+// lib.optionalAttrs (args ? profiles) {
+  variants = lib.mapAttrs (_: expose) (packages.mkVariants (family // { inherit (args) profiles; }));
 }

@@ -5,13 +5,11 @@ How TVP is laid out and why, so a change lands where the next person expects to 
 [TESTING.md](TESTING.md) defines validation scope: a few focused installed-package
 smoke checks by default; full upstream and catalogue suites only on explicit request.
 
-All 110 ordinary family indexes follow the owned-builder contract below.
-Construction callers use those same families with explicit earlier providers;
-there are no captured old package indexes or alternate constructor routes.
-Low-level source-bootstrap recipes and compatibility fixtures remain separate.
-All 1,540 inventoried package/profile rows have artifact/final splits, including
-20 releases still declared broken. These source properties do not certify runtime
-qualification or waive historical holds.
+Ordinary packages use [`tvp.lib.package`](lib/package.nix). PHP extensions
+use [`tvp.lib.php.extension`](lib/php.nix) to match the selected PHP SDK.
+Both register the same kind of recipe with the catalogue. Construction callers
+can instantiate those recipes with explicit earlier providers. Low-level
+source-bootstrap recipes and compatibility fixtures remain separate.
 
 ## The tree
 
@@ -53,7 +51,10 @@ lib/                          shared evaluation and builder protocols
 ├── versions.nix              version parsing, predicates, attribute naming
 ├── bases.nix                 checked retained-environment projection and ownership audits
 ├── platforms.nix             native platform contract and architecture settings
-├── packages.nix              version table → package set, merging, generated aliases
+├── package.nix               tvp.lib.package registration from release blocks
+├── family.nix                ordinary build and test defaults, explicit instantiation
+├── packages.nix              version table → package set, merging, aliases and variants
+├── php.nix                   PHP extension registration and SDK binding
 └── tests.nix                 mkTest / mkSuite / mkBatch
 
 pkgs/
@@ -193,14 +194,11 @@ is what the shared test suite is for; see below.
 
 ## Definitions and releases
 
-Version data is split in two. A **definition** is a whole build recipe; a **release** is a
-version and its hash. Definitions live in the package's `default.nix`. Small families
-keep their version/hash table there too; large families use version files beside it.
-
-For families with standard aliases, use `tvp.lib.package` and a list of
+In the package's `default.nix`, call `tvp.lib.package` with a list of
 `versions`. Each block names the builder, package-specific dependencies and
-compatibility options or patches for its releases. The selected base supplies
-common tools. Register the source and tests once for the whole family.
+compatibility options or patches for a group of releases. These choices form
+one **definition**. Each **release** supplies its version and hash. The selected
+base supplies common tools. Register the source and tests once for the family.
 
 Here are two adjacent blocks from [MPFR](pkgs/libraries/mpfr/default.nix).
 Both select the same builder and GMP. Only the earlier releases need C17
@@ -230,9 +228,16 @@ versions = [
 ];
 ```
 
-Families with custom aliases or variants can register explicitly. In the
-lower-level `mkTable` interface, the builder and its inputs go under `def`,
-with `releases` and any block-wide `status` alongside it.
+To add a release, add its version and hash to the matching `releases` set.
+If any builder input changes, start a new block and show the full set of
+choices there. Use `releases."4.2.2" = "sha256-…";` for a single release.
+The helper turns the block into a version table. Code inspecting that table
+can still read `versionTable."4.2.2".def.builder` and `.def.deps`.
+
+[PHP extensions](pkgs/runtimes/php/extensions/README.md) use the same
+`versions` blocks for standalone releases. A `bundled` declaration selects
+PHP releases whose source and installed SDK go together. [IMAP](pkgs/runtimes/php/extensions/imap/default.nix)
+uses both forms because it moved from PHP to PECL in PHP 8.4.
 
 ### Rules
 
@@ -273,10 +278,9 @@ with `releases` and any block-wide `status` alongside it.
   An unknown procedure argument fails. Owned definitions choose `constructor =
   tvp.builder`; retained procedures keep their explicit `infra` call. Neither route
   discovers missing package dependencies through `callPackage`.
-- **A version file receives `defs` and nothing else.** It cannot reach `pkgs` or
-  `tvp.packages`, so a release cannot acquire a dependency its neighbours lack. That class
-  of defect was real: two packages had versions silently using nixpkgs' dependency while
-  their siblings pinned TVP's.
+- **Dependencies belong to the whole block.** Keep `deps` beside `builder`.
+  Release hashes can live in a separate data file. Moving them there should
+  preserve dependency choices and derivation paths.
 - **An isolated changed *value* is a definition; a changed procedure or coherent era
   is a builder.** Ruby 3.4.0 sets `libDir = "3.4.0+1"` because upstream shipped that
   tarball with `RUBY_PATCHLEVEL -1` — a definition, not a builder fork.
@@ -318,17 +322,19 @@ adoption of this authoring interface.
 `builtins.derivation`. A package supplies the complete procedure. It does not inherit
 configure, install or fixup hooks from a shared package builder.
 
-The ordinary package index prepares shared context with `tvp.lib.packages.mkFamily`.
-Definitions select a complete `builder` file, package-specific `deps` and optional
-`opts`/patches. The `tvp.lib.package` helper generates the version table, canonical
-packages and standard aliases from the release blocks. The catalogue binds the
-constructor, base, platform, standard tools and helper arguments once. The
-family's `source` factory receives `{ version, sha256 }` and its shared `tests`
-function receives `{ package, lib, context }`. Each test context follows the
-effective package. See [MPFR's recipe table](pkgs/libraries/mpfr/default.nix),
+`tvp.lib.package` generates the version table, canonical packages, aliases and
+any named variants from the release blocks. Internally, `mkFamily` binds the
+constructor, base, platform, standard tools and helpers. The family's `source`
+factory receives `{ version, sha256 }` and its shared `tests` function receives
+`{ package, lib, context }`. Each test context follows the effective package.
+See [MPFR's recipe table](pkgs/libraries/mpfr/default.nix),
 [older procedure](pkgs/libraries/mpfr/build-2.4.2.nix) and
-[modern procedure](pkgs/libraries/mpfr/build-4.0.2.nix). This is the new authoring
-interface; other families retain their prior wiring until reimplemented.
+[modern procedure](pkgs/libraries/mpfr/build-4.0.2.nix).
+
+An optional `interface` function takes one selected package and returns the
+package with additional methods. [Ruby](pkgs/runtimes/ruby/default.nix) and
+[PHP](pkgs/runtimes/php/default.nix) use this to bind language tools to the
+interpreter selected by an exact name, alias or profile.
 
 A specification keeps `environment`, `runtime` and `plan` at the same level. Bind
 `context = tvp.builder.forBase final.base;`, then use
@@ -633,8 +639,10 @@ with `withConstraint { category = "artifact"; reason = …; }`.
 
 Adding a packaged release advances matching aliases and rebuilds consumers. The
 pinned TVP commit fixes the source, recipe, selected dependencies and base;
-evaluation never queries upstream. `mkAliases.lines` declares a moving prefix
-when its only current member has no finer component, such as Readline 6.2 or Autoconf 2.13.
+evaluation never queries upstream. To keep a moving alias for a line whose
+only member has no finer component, declare `aliasLines` alongside `pname`.
+[Readline](pkgs/libraries/readline/default.nix) uses `aliasLines = [ "6_2" ];`
+and [Autoconf](pkgs/build-tools/autoconf/default.nix) uses `[ "2_13" ]`.
 
 `nix run .#dependencies` evaluates generic `recipe.deps` and package `testDeps`,
 including broken releases without building them. Actual test native inputs are
@@ -679,10 +687,11 @@ nix build .#canonical.openssl_1_1_1   → 1.1.1    the 2018 release, exactly
   doing its job — and the release stays reachable under `canonical`.
 - Superseded versions are kept, not replaced. `openssl_1_1_1u` stays alongside `1.1.1w`;
   only the alias moves.
-- **The cascade is generated, not written.** `mkAliases` builds every prefix of every
-  version, pointing at the greatest one under it, so `.#ruby`, `.#ruby_3`, `.#ruby_3_4` and
-  `.#ruby_3_4_10` all resolve and a package cannot silently lack a level. A package writes
-  aliases only as `overrides`, for one that is a judgement rather than a maximum.
+- **Aliases follow version prefixes.** `tvp.lib.package` generates names like
+  `ruby`, `ruby_3` and `ruby_3_4` for the latest usable member of each line.
+  [LLVM](pkgs/compilers/llvm/default.nix) also publishes names outside its
+  version prefixes. It extends `llvm.aliases` with explicit targets such as
+  `clang_14 = llvm.canonical.llvm_14_0_6;`.
 - **A trailing letter is a member label, not a level.** openssl spells 1.1.1w with no
   separator, so the numeric stem of a lettered component is a prefix too.
 - **A `broken` version is never an alias target.** An alias means the latest *usable*
@@ -695,28 +704,30 @@ nix build .#canonical.openssl_1_1_1   → 1.1.1    the 2018 release, exactly
 
 ## Named package variants
 
-Named package builds live alongside canonical definitions in each package's
-`default.nix`. `mkVariants` reuses that package's version table and builder, with an
-explicit base and per-version dependency or option overrides. A profile cannot change
-the source hash, builder or patches. The indexes check duplicate names and expose
-each variant under `tvp.packages.<exact-package-name>.variants.<profile>`. The
-profile belongs to that release. Variants carry `tvp.canonical = false` and their
-profile name in `tvp.variant`.
+Add a `profiles` entry beside `versions` in the same `tvp.lib.package` call.
+Each profile lists the releases it supports and the `deps` or `opts` that
+change for each release. A profile inherits the release's base unless it sets
+`base` explicitly. The source hash, builder and patches stay fixed.
+
+For example, [nghttp2](pkgs/libraries/nghttp2/default.nix) offers a library-only
+build of 1.72.0 by disabling its HPACK tools.
 
 ```nix
-variants = tvpLib.packages.mkVariants (packageArgs // {
-  inherit pkgs;
-  profiles.ncurses64 = {
-    base = tvp.bases.default;
-    versions."8.3".deps.ncurses = tvp.packages.ncurses_6_4;
-  };
-});
+profiles.lib-only.versions."1.72.0".opts.hpackTools = false;
 ```
 
+The catalogue exposes it as `tvp.packages.nghttp2_1_72_0.variants.lib-only`.
+The package carries `tvp.canonical = false` and `tvp.variant = "lib-only"`.
+
 ```sh
-nix build .#readline_8_3.variants.ncurses64 --no-link
-nix build .#testBatches.x86_64-linux.variant-ncurses64-readline_8_3 --no-link
+nix build .#nghttp2_1_72_0.variants.lib-only --no-link
+nix build .#testBatches.x86_64-linux.variant-lib-only-nghttp2_1_72_0 --no-link
 ```
+
+[Readline](pkgs/libraries/readline/default.nix) shows how a profile can
+select a different dependency with a documented constraint. [Fontconfig](pkgs/libraries/fontconfig/default.nix)
+uses a separate recipe for its alternate builder and publishes only that
+recipe's named variant.
 
 Variant evaluation and test attachment are checked alongside canonical packages.
 Provenance counts their outputs as TVP-owned, while catalogue population and upstream

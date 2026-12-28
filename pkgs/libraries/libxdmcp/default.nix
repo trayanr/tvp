@@ -1,13 +1,13 @@
 { tvp, ... }:
-let
-  versionTable = tvp.lib.packages.mkTable [
+tvp.lib.package {
+  pname = "libxdmcp";
+
+  versions = [
     {
-      def = {
-        builder = ./build.nix;
-        deps = {
-          pkgConfig = tvp.packages.pkg-config;
-          xorgproto = tvp.packages.xorgproto;
-        };
+      builder = ./build.nix;
+      deps = {
+        pkgConfig = tvp.packages.pkg-config;
+        xorgproto = tvp.packages.xorgproto;
       };
       releases = {
         "1.1.4" = "sha256-Lc5cwxf48LSE7DR9h9gdVSzb67F4vRPF2Bk7a3zWrQA=";
@@ -15,21 +15,10 @@ let
       };
     }
   ];
-  pname = "libxdmcp";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    source = tvp.lib.sources.directory {
-      url = "https://www.x.org/releases/individual/lib/";
-      archive = "libXdmcp-{version}.tar.xz";
-    };
-    tests = import ./tests/owned.nix;
 
+  source = tvp.lib.sources.directory {
+    url = "https://www.x.org/releases/individual/lib/";
+    archive = "libXdmcp-{version}.tar.xz";
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.libxdmcp = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests/owned.nix;
 }

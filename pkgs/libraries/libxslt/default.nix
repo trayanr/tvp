@@ -1,7 +1,6 @@
 { pkgs, tvp }:
 let
   inherit (pkgs) lib;
-  pname = "libxslt";
   upstream = "https://download.gnome.org/sources/libxslt/";
   extensionsStdlibPatch = {
     file = ./ordinary/extensions-include-stdlib.patch;
@@ -11,28 +10,30 @@ let
     file = ./ordinary/exslt-date-include-stdlib.patch;
     reason = "Backport the 1.1.39 stdlib.h include for getenv and strtol in the EXSLT date module.";
   };
-  versionTable = tvp.lib.packages.mkTable [
+in
+tvp.lib.package {
+  pname = "libxslt";
+
+  versions = [
     {
-      def = {
-        builder = ./build-0.1.0.nix;
-        deps = {
-          libxml2 = tvp.lib.packages.withConstraint {
-            reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-          } tvp.packages.libxml2_2_7_8;
-          gnu-config = tvp.packages.gnu-config;
-        };
-        opts = {
-          compression = "gzip";
-          legacyXslAttributes = true;
-          license = lib.licenses.gpl2Only;
-        };
-        patches = [
-          {
-            file = ./ordinary/0.1.0-htmltree-declaration.patch;
-            reason = "Include libxml2’s HTML tree header for the serializer declaration, as upstream does from 0.7.0.";
-          }
-        ];
+      builder = ./build-0.1.0.nix;
+      deps = {
+        libxml2 = tvp.lib.packages.withConstraint {
+          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+        } tvp.packages.libxml2_2_7_8;
+        gnu-config = tvp.packages.gnu-config;
       };
+      opts = {
+        compression = "gzip";
+        legacyXslAttributes = true;
+        license = lib.licenses.gpl2Only;
+      };
+      patches = [
+        {
+          file = ./ordinary/0.1.0-htmltree-declaration.patch;
+          reason = "Include libxml2’s HTML tree header for the serializer declaration, as upstream does from 0.7.0.";
+        }
+      ];
       releases = {
         "0.1.0" = "sha256-sgccum9NWyx84QEvj5CvWbU1z2Tqg2MRuR3/BIjOJRg=";
         "0.2.0" = "sha256-W02B0mUHIcHXzrbwI2dhoIS8+wU4s7hf4Jr0DNfd/o4=";
@@ -43,44 +44,40 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-0.1.0.nix;
-        deps = {
-          libxml2 = tvp.lib.packages.withConstraint {
-            reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-          } tvp.packages.libxml2_2_7_8;
-          gnu-config = tvp.packages.gnu-config;
-        };
-        opts = {
-          compression = "gzip";
-          legacyXslAttributes = true;
-          license = lib.licenses.gpl2Only;
-        };
-        patches = [
-          {
-            file = ./ordinary/0.7.0-ansidecl.patch;
-            reason = "Guard ansidecl.h with its configure check, as upstream does in 0.8.0.";
-          }
-        ];
+      builder = ./build-0.1.0.nix;
+      deps = {
+        libxml2 = tvp.lib.packages.withConstraint {
+          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+        } tvp.packages.libxml2_2_7_8;
+        gnu-config = tvp.packages.gnu-config;
       };
+      opts = {
+        compression = "gzip";
+        legacyXslAttributes = true;
+        license = lib.licenses.gpl2Only;
+      };
+      patches = [
+        {
+          file = ./ordinary/0.7.0-ansidecl.patch;
+          reason = "Guard ansidecl.h with its configure check, as upstream does in 0.8.0.";
+        }
+      ];
       releases = {
         "0.7.0" = "sha256-eZM7Gf+1UBsRJYvKelKHrpPUcvHCBjpIHS3o982SuSU=";
       };
     }
     {
-      def = {
-        builder = ./build-0.1.0.nix;
-        deps = {
-          libxml2 = tvp.lib.packages.withConstraint {
-            reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-          } tvp.packages.libxml2_2_7_8;
-          gnu-config = tvp.packages.gnu-config;
-        };
-        opts = {
-          compression = "gzip";
-          legacyXslAttributes = true;
-          license = lib.licenses.gpl2Only;
-        };
+      builder = ./build-0.1.0.nix;
+      deps = {
+        libxml2 = tvp.lib.packages.withConstraint {
+          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+        } tvp.packages.libxml2_2_7_8;
+        gnu-config = tvp.packages.gnu-config;
+      };
+      opts = {
+        compression = "gzip";
+        legacyXslAttributes = true;
+        license = lib.licenses.gpl2Only;
       };
       releases = {
         "0.8.0" = "sha256-42BjrYG3+z9dORUg+3cE6b2JSAR7EIE2Oj+hqy6MCAU=";
@@ -90,18 +87,16 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-0.1.0.nix;
-        deps = {
-          libxml2 = tvp.lib.packages.withConstraint {
-            reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-          } tvp.packages.libxml2_2_7_8;
-          gnu-config = tvp.packages.gnu-config;
-        };
-        opts = {
-          compression = "gzip";
-          license = lib.licenses.gpl2Only;
-        };
+      builder = ./build-0.1.0.nix;
+      deps = {
+        libxml2 = tvp.lib.packages.withConstraint {
+          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+        } tvp.packages.libxml2_2_7_8;
+        gnu-config = tvp.packages.gnu-config;
+      };
+      opts = {
+        compression = "gzip";
+        license = lib.licenses.gpl2Only;
       };
       releases = {
         "0.12.0" = "sha256-3ZAC5IYf3ENr8u9Pn7m0uIcfFtmqU68hPsNrVilfaD4=";
@@ -111,123 +106,111 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-0.1.0.nix;
-        deps = {
-          libxml2 = tvp.lib.packages.withConstraint {
-            reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-          } tvp.packages.libxml2_2_7_8;
-          gnu-config = tvp.packages.gnu-config;
-        };
-        opts = {
-          compression = "gzip";
-          license = lib.licenses.gpl2Only;
-          withExslt = true;
-        };
-        patches = [
-          {
-            file = ./ordinary/1.0.1-document-pointer.patch;
-            reason = "Return the document pointer from the cache lookup, as corrected upstream.";
-          }
-          {
-            file = ./ordinary/1.0.1-exslt-function-headers.patch;
-            reason = "Backport the 1.0.2 headers for memset and xsltApplyOneTemplate.";
-          }
-        ];
+      builder = ./build-0.1.0.nix;
+      deps = {
+        libxml2 = tvp.lib.packages.withConstraint {
+          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+        } tvp.packages.libxml2_2_7_8;
+        gnu-config = tvp.packages.gnu-config;
       };
+      opts = {
+        compression = "gzip";
+        license = lib.licenses.gpl2Only;
+        withExslt = true;
+      };
+      patches = [
+        {
+          file = ./ordinary/1.0.1-document-pointer.patch;
+          reason = "Return the document pointer from the cache lookup, as corrected upstream.";
+        }
+        {
+          file = ./ordinary/1.0.1-exslt-function-headers.patch;
+          reason = "Backport the 1.0.2 headers for memset and xsltApplyOneTemplate.";
+        }
+      ];
       releases = {
         "1.0.1" = "sha256-Nsu00hzfuQG7QQci3zQs3WCZP07GLqQABZmWAoGp+xE=";
       };
     }
     {
-      def = {
-        builder = ./build-0.1.0.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-        } tvp.packages.libxml2_2_7_8;
-        opts = {
-          compression = "gzip";
-          license = lib.licenses.gpl2Only;
-          withExslt = true;
-        };
-        patches = [
-          {
-            file = ./ordinary/1.0.2-extension-error-context.patch;
-            reason = "Pass the transform context to the diagnostic helper as upstream does in 1.0.3.";
-          }
-        ];
+      builder = ./build-0.1.0.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+      } tvp.packages.libxml2_2_7_8;
+      opts = {
+        compression = "gzip";
+        license = lib.licenses.gpl2Only;
+        withExslt = true;
       };
+      patches = [
+        {
+          file = ./ordinary/1.0.2-extension-error-context.patch;
+          reason = "Pass the transform context to the diagnostic helper as upstream does in 1.0.3.";
+        }
+      ];
       releases = {
         "1.0.2" = "sha256-1fMwoR9/6Ua7sxjG2nBPZzeg6dDNPDFrML10Dk1a/dc=";
       };
     }
     {
-      def = {
-        builder = ./build-0.1.0.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-        } tvp.packages.libxml2_2_7_8;
-        opts = {
-          compression = "gzip";
-          license = lib.licenses.gpl2Only;
-          withExslt = true;
-        };
+      builder = ./build-0.1.0.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+      } tvp.packages.libxml2_2_7_8;
+      opts = {
+        compression = "gzip";
+        license = lib.licenses.gpl2Only;
+        withExslt = true;
       };
       releases = {
         "1.0.3" = "sha256-uW6VwHXtNCWX4osKjDOiAdRwazMV8vmQ/z3TY6bzQJE=";
       };
     }
     {
-      def = {
-        builder = ./build-0.1.0.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-        } tvp.packages.libxml2_2_7_8;
-        opts = {
-          compression = "gzip";
-          license = lib.licenses.gpl2Only;
-          withExslt = true;
-        };
-        patches = [
-          {
-            file = ./ordinary/1.0.4-date-string-header.patch;
-            reason = "Backport the explicit string.h include for memset.";
-          }
-        ];
+      builder = ./build-0.1.0.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+      } tvp.packages.libxml2_2_7_8;
+      opts = {
+        compression = "gzip";
+        license = lib.licenses.gpl2Only;
+        withExslt = true;
       };
+      patches = [
+        {
+          file = ./ordinary/1.0.4-date-string-header.patch;
+          reason = "Backport the explicit string.h include for memset.";
+        }
+      ];
       releases = {
         "1.0.4" = "sha256-8z+63K/WiuMxD07OiQ3BJJdKR4acxx6OJL6qd+cDzkU=";
         "1.0.5" = "sha256-n4pdS1X2JuOxXx0nZYkRwE/JjfFlVTjNXiEIgyB3VTI=";
       };
     }
     {
-      def = {
-        builder = ./build-0.1.0.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-        } tvp.packages.libxml2_2_7_8;
-        opts = {
-          compression = "gzip";
-          license = lib.licenses.gpl2Only;
-          withExslt = true;
-        };
+      builder = ./build-0.1.0.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+      } tvp.packages.libxml2_2_7_8;
+      opts = {
+        compression = "gzip";
+        license = lib.licenses.gpl2Only;
+        withExslt = true;
       };
       releases = {
         "1.0.6" = "sha256-dxyFD63CHmu9EkmhasFrghQqt8GbjbeGlaUTMMWp2Y8=";
       };
     }
     {
-      def = {
-        builder = ./build-0.1.0.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-        } tvp.packages.libxml2_2_7_8;
-        opts = {
-          compression = "gzip";
-          license = lib.licenses.gpl2Only;
-          withExslt = true;
-          withBreakpoint = true;
-        };
+      builder = ./build-0.1.0.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+      } tvp.packages.libxml2_2_7_8;
+      opts = {
+        compression = "gzip";
+        license = lib.licenses.gpl2Only;
+        withExslt = true;
+        withBreakpoint = true;
       };
       releases = {
         "1.0.7" = "sha256-tLgVLmuNbIB+sSrJzqnfLLrjoFvT5uWXXQMVU7I6oN0=";
@@ -236,41 +219,37 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-0.1.0.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-        } tvp.packages.libxml2_2_7_8;
-        opts = {
-          compression = "bzip2";
-          license = lib.licenses.gpl2Only;
-          withExslt = true;
-          withBreakpoint = true;
-          pkgconfig = true;
-          repairPkgconfigRequires = true;
-        };
-        patches = [
-          {
-            file = ./ordinary/1.0.10-dtd-node-pointer.patch;
-            reason = "Backport the upstream conversion to a node pointer before traversing the DTD.";
-          }
-        ];
+      builder = ./build-0.1.0.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+      } tvp.packages.libxml2_2_7_8;
+      opts = {
+        compression = "bzip2";
+        license = lib.licenses.gpl2Only;
+        withExslt = true;
+        withBreakpoint = true;
+        pkgconfig = true;
+        repairPkgconfigRequires = true;
       };
+      patches = [
+        {
+          file = ./ordinary/1.0.10-dtd-node-pointer.patch;
+          reason = "Backport the upstream conversion to a node pointer before traversing the DTD.";
+        }
+      ];
       releases = {
         "1.0.10" = "sha256-c8qUANVMqUTDDUl2gjhFkV0Xdq+SsNuftkkW25nN/ag=";
       };
     }
     {
-      def = {
-        builder = ./build-1.0.11.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-        } tvp.packages.libxml2_2_7_8;
-        opts = {
-          compression = "bzip2";
-          configureOptions = [ "--without-python" ];
-          repairPkgconfigRequires = true;
-        };
+      builder = ./build-1.0.11.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+      } tvp.packages.libxml2_2_7_8;
+      opts = {
+        compression = "bzip2";
+        configureOptions = [ "--without-python" ];
+        repairPkgconfigRequires = true;
       };
       releases = {
         "1.0.11" = "sha256-n4EEHpijdckd2UYKR6icmh3E3hgEZjE8m4fmlfEeeog=";
@@ -283,15 +262,13 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.0.11.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-        } tvp.packages.libxml2_2_7_8;
-        opts = {
-          compression = "bzip2";
-          configureOptions = [ "--without-python" ];
-        };
+      builder = ./build-1.0.11.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+      } tvp.packages.libxml2_2_7_8;
+      opts = {
+        compression = "bzip2";
+        configureOptions = [ "--without-python" ];
       };
       releases = {
         "1.0.18" = "sha256-kBHxZiv1GR0XulZUipT4v9X0Ci+7dENJfi2EB2gpwik=";
@@ -301,36 +278,32 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.0.11.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-        } tvp.packages.libxml2_2_7_8;
-        opts = {
-          compression = "bzip2";
-          configureOptions = [ "--without-python" ];
-        };
-        patches = [
-          {
-            file = ./ordinary/1.0.22-attribute-namespace-lookup.patch;
-            reason = "Use the namespace URI for xmlHasNsProp, as corrected upstream in 1.0.23.";
-          }
-        ];
+      builder = ./build-1.0.11.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+      } tvp.packages.libxml2_2_7_8;
+      opts = {
+        compression = "bzip2";
+        configureOptions = [ "--without-python" ];
       };
+      patches = [
+        {
+          file = ./ordinary/1.0.22-attribute-namespace-lookup.patch;
+          reason = "Use the namespace URI for xmlHasNsProp, as corrected upstream in 1.0.23.";
+        }
+      ];
       releases = {
         "1.0.22" = "sha256-i5OTAPnbjV0e0a/ia24bQsw2k1lWmOIy4hM3f3z1K8I=";
       };
     }
     {
-      def = {
-        builder = ./build-1.0.11.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-        } tvp.packages.libxml2_2_7_8;
-        opts = {
-          compression = "bzip2";
-          configureOptions = [ "--without-python" ];
-        };
+      builder = ./build-1.0.11.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+      } tvp.packages.libxml2_2_7_8;
+      opts = {
+        compression = "bzip2";
+        configureOptions = [ "--without-python" ];
       };
       releases = {
         "1.0.23" = "sha256-YbroBluA+JkVUrU9zpLhtK5gohvimBg1NjPWB3pluXY=";
@@ -349,118 +322,106 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.0.11.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-        } tvp.packages.libxml2_2_7_8;
-        opts = {
-          compression = "bzip2";
-          configureOptions = [ "--without-python" ];
-        };
-        deps.libgcrypt = tvp.packages.libgcrypt;
+      builder = ./build-1.0.11.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+      } tvp.packages.libxml2_2_7_8;
+      opts = {
+        compression = "bzip2";
+        configureOptions = [ "--without-python" ];
       };
+      deps.libgcrypt = tvp.packages.libgcrypt;
       releases = {
         "1.1.8" = "sha256-wSWbTSK55iO1Ep0ckiWAAirvMAL6+z6NX0+GMgwN4d0=";
       };
     }
     {
-      def = {
-        builder = ./build-1.0.11.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-        } tvp.packages.libxml2_2_7_8;
-        opts = {
-          compression = "bzip2";
-          configureOptions = [ "--without-python" ];
-        };
-        patches = [
-          {
-            file = ./ordinary/1.0.28-value-tree.patch;
-            reason = "Backport 1.0.30's conversion of document pointers passed to xmlXPathNewValueTree.";
-          }
-        ];
+      builder = ./build-1.0.11.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+      } tvp.packages.libxml2_2_7_8;
+      opts = {
+        compression = "bzip2";
+        configureOptions = [ "--without-python" ];
       };
+      patches = [
+        {
+          file = ./ordinary/1.0.28-value-tree.patch;
+          reason = "Backport 1.0.30's conversion of document pointers passed to xmlXPathNewValueTree.";
+        }
+      ];
       releases = {
         "1.0.28" = "sha256-qjDzIxqDX8dGA3lfN/Bs5BA8cxJ9a66Izlqq5tpTDG8=";
         "1.0.29" = "sha256-e1WuxCjWJXRSvgJURs0EYHHitL+lgVbSiesZTjaD1Kg=";
       };
     }
     {
-      def = {
-        builder = ./build-1.0.11.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-        } tvp.packages.libxml2_2_7_8;
-        opts = {
-          compression = "bzip2";
-          configureOptions = [ "--without-python" ];
-        };
-        patches = [
-          {
-            file = ./ordinary/1.0.30-parameter-lookup.patch;
-            reason = "Backport 1.0.31's pointer-typed hash-table lookup for global parameters.";
-          }
-        ];
+      builder = ./build-1.0.11.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+      } tvp.packages.libxml2_2_7_8;
+      opts = {
+        compression = "bzip2";
+        configureOptions = [ "--without-python" ];
       };
+      patches = [
+        {
+          file = ./ordinary/1.0.30-parameter-lookup.patch;
+          reason = "Backport 1.0.31's pointer-typed hash-table lookup for global parameters.";
+        }
+      ];
       releases = {
         "1.0.30" = "sha256-cR9XuP82naP+IH23Y0NIV77GZXOV6S0FR823A/MDRHI=";
       };
     }
     {
-      def = {
-        builder = ./build-1.0.11.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-        } tvp.packages.libxml2_2_7_8;
-        opts = {
-          compression = "bzip2";
-          configureOptions = [ "--without-python" ];
-        };
-        patches = [
-          {
-            file = ./ordinary/1.0.31-copy-namespace.patch;
-            reason = "Backport 1.0.32's conversion of the namespace node before xsltCopyNamespace.";
-          }
-        ];
+      builder = ./build-1.0.11.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+      } tvp.packages.libxml2_2_7_8;
+      opts = {
+        compression = "bzip2";
+        configureOptions = [ "--without-python" ];
       };
+      patches = [
+        {
+          file = ./ordinary/1.0.31-copy-namespace.patch;
+          reason = "Backport 1.0.32's conversion of the namespace node before xsltCopyNamespace.";
+        }
+      ];
       releases = {
         "1.0.31" = "sha256-jojZo+yv5G7R6ub6HqIdRU/OdDh57q6QeNaxHI7GTZg=";
       };
     }
     {
-      def = {
-        builder = ./build-1.0.11.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-        } tvp.packages.libxml2_2_7_8;
-        opts = {
-          compression = "bzip2";
-          configureOptions = [ "--without-python" ];
-        };
-        patches = [
-          {
-            file = ./ordinary/1.1.3-qname-and-string-declaration.patch;
-            reason = "Backport 1.1.4's QName argument conversion and explicit string.h include.";
-          }
-        ];
+      builder = ./build-1.0.11.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+      } tvp.packages.libxml2_2_7_8;
+      opts = {
+        compression = "bzip2";
+        configureOptions = [ "--without-python" ];
       };
+      patches = [
+        {
+          file = ./ordinary/1.1.3-qname-and-string-declaration.patch;
+          reason = "Backport 1.1.4's QName argument conversion and explicit string.h include.";
+        }
+      ];
       releases = {
         "1.1.3" = "sha256-4OLzYFrRxiqUDFrolwft6DizBcaalMTJNQMj/MTCp3s=";
       };
     }
     {
-      def = {
-        builder = ./build-1.0.11.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
-        } tvp.packages.libxml2_2_7_8;
-        opts = {
-          compression = "bzip2";
-          configureOptions = [ "--without-python" ];
-        };
-        deps.libgcrypt = tvp.packages.libgcrypt;
+      builder = ./build-1.0.11.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These early libxslt sources use the legacy xml2-config and libxml2 API from the 2.7 line.";
+      } tvp.packages.libxml2_2_7_8;
+      opts = {
+        compression = "bzip2";
+        configureOptions = [ "--without-python" ];
       };
+      deps.libgcrypt = tvp.packages.libgcrypt;
       releases = {
         "1.1.9" = "sha256-rVwHWkkDdlmnRr9kL1kHXLj7r67xc970pTO/6lk4D7A=";
         "1.1.10" = "sha256-QWLOVdMDSeZ+rKK6dAbWrMmBPWvo2N28fjCvaL1SreE=";
@@ -478,17 +439,15 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.0.11.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These sources use the public xmlBuffer layout and non-const xmlHashScanner callback from before libxml2 2.9.";
-        } tvp.packages.libxml2_2_8_0;
-        opts = {
-          compression = "xz";
-          configureOptions = [ "--without-python" ];
-        };
-        deps.libgcrypt = tvp.packages.libgcrypt;
+      builder = ./build-1.0.11.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These sources use the public xmlBuffer layout and non-const xmlHashScanner callback from before libxml2 2.9.";
+      } tvp.packages.libxml2_2_8_0;
+      opts = {
+        compression = "xz";
+        configureOptions = [ "--without-python" ];
       };
+      deps.libgcrypt = tvp.packages.libgcrypt;
       releases = {
         "1.1.23" = "sha256-jLCMbT6ugjx8CGJ4Wrqj21A4EbmslG1XB2mCHXBHr1A=";
         "1.1.24" = "sha256-nmRjLhpZWlff6MpS9XMRg6kyd+Eeds6gnsrERJ5fBkk=";
@@ -500,22 +459,20 @@ let
       };
     }
     {
-      def = {
-        builder = ./build.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These libxslt releases precede the libxml2 2.13 API removals.";
-        } tvp.packages.libxml2_2_12_10;
-        opts.linkLibxml2Compression = true;
-        patches = [
-          extensionsStdlibPatch
-          dateStdlibPatch
-          {
-            file = ./ordinary/extensions-hash-callback.patch;
-            reason = "Backport 1.1.33's const-correct xmlHashScanner signature for libxml2 2.12.";
-          }
-        ];
-        deps.libgcrypt = tvp.packages.libgcrypt;
-      };
+      builder = ./build.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These libxslt releases precede the libxml2 2.13 API removals.";
+      } tvp.packages.libxml2_2_12_10;
+      opts.linkLibxml2Compression = true;
+      patches = [
+        extensionsStdlibPatch
+        dateStdlibPatch
+        {
+          file = ./ordinary/extensions-hash-callback.patch;
+          reason = "Backport 1.1.33's const-correct xmlHashScanner signature for libxml2 2.12.";
+        }
+      ];
+      deps.libgcrypt = tvp.packages.libgcrypt;
       releases = {
         "1.1.30" = "sha256-2x5OJursR9APiFutGah0nrEAiQm4F9ZQEBNl8GjuOyQ=";
         "1.1.31" = "sha256-Z4AMZqq/7e1W9EmGKEEJ+1MndqwJYJh+dUU93ic1Obg=";
@@ -523,35 +480,31 @@ let
       };
     }
     {
-      def = {
-        builder = ./build.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These libxslt releases precede the libxml2 2.13 API removals.";
-        } tvp.packages.libxml2_2_12_10;
-        opts.linkLibxml2Compression = true;
-        patches = [
-          extensionsStdlibPatch
-          dateStdlibPatch
-        ];
-        deps.libgcrypt = tvp.packages.libgcrypt;
-      };
+      builder = ./build.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These libxslt releases precede the libxml2 2.13 API removals.";
+      } tvp.packages.libxml2_2_12_10;
+      opts.linkLibxml2Compression = true;
+      patches = [
+        extensionsStdlibPatch
+        dateStdlibPatch
+      ];
+      deps.libgcrypt = tvp.packages.libgcrypt;
       releases = {
         "1.1.33" = "sha256-OUTTp0tMprQPWZZ+Klh6vGmU9pNdaX2fobjt1yJRPpA=";
         "1.1.34" = "sha256-KMR9szq02u+mIy8xzLPGUmDIJRUeyG7EYTVSR/P1aCQ=";
       };
     }
     {
-      def = {
-        builder = ./build.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These libxslt releases precede the libxml2 2.13 API removals.";
-        } tvp.packages.libxml2_2_12_10;
-        patches = [
-          extensionsStdlibPatch
-          dateStdlibPatch
-        ];
-        deps.libgcrypt = tvp.packages.libgcrypt;
-      };
+      builder = ./build.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These libxslt releases precede the libxml2 2.13 API removals.";
+      } tvp.packages.libxml2_2_12_10;
+      patches = [
+        extensionsStdlibPatch
+        dateStdlibPatch
+      ];
+      deps.libgcrypt = tvp.packages.libgcrypt;
       releases = {
         "1.1.35" = "sha256-gkfzPpqHLGrIWapFAYvExNALl+L+rJ7rwQyTzh803Xk=";
         "1.1.36" = "sha256-EoSPCkQI9ltTDTlizZ/2cLaueWGRz+/zdSK1dy3o3I4=";
@@ -560,13 +513,11 @@ let
       };
     }
     {
-      def = {
-        builder = ./build.nix;
-        deps.libxml2 = tvp.lib.packages.withConstraint {
-          reason = "These libxslt releases precede the libxml2 2.13 API removals.";
-        } tvp.packages.libxml2_2_12_10;
-        deps.libgcrypt = tvp.packages.libgcrypt;
-      };
+      builder = ./build.nix;
+      deps.libxml2 = tvp.lib.packages.withConstraint {
+        reason = "These libxslt releases precede the libxml2 2.13 API removals.";
+      } tvp.packages.libxml2_2_12_10;
+      deps.libgcrypt = tvp.packages.libgcrypt;
       releases = {
         "1.1.39" = "sha256-KiCtYhFIM5sHWcTU6WcZNi3uZMmgltu6YlugU4RjSfA=";
         "1.1.40" = "sha256-GUcV2wIwNfZftWZALyrSteq0wp1UH1ETBcQLKbH0jRM=";
@@ -576,69 +527,58 @@ let
       };
     }
     {
-      def = {
-        builder = ./build.nix;
-        deps.libxml2 = tvp.packages.libxml2_2;
-        deps.libgcrypt = tvp.packages.libgcrypt;
-      };
+      builder = ./build.nix;
+      deps.libxml2 = tvp.packages.libxml2_2;
+      deps.libgcrypt = tvp.packages.libgcrypt;
       releases = {
         "1.1.45" = "sha256-ms/mhBnE0GpFxVAyGzISdi2S9BRlBiyk6hnmMu5dIW4=";
       };
     }
   ];
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    packageMeta.security = {
-      schema = 1;
-      purl = "pkg:generic/libxslt";
-      cpe = {
-        vendor = "xmlsoft";
-        product = "libxslt";
-      };
+
+  packageMeta.security = {
+    schema = 1;
+    purl = "pkg:generic/libxslt";
+    cpe = {
+      vendor = "xmlsoft";
+      product = "libxslt";
     };
-    source = tvp.lib.sources.archive {
-      url =
-        version:
-        let
-          line = lib.concatStringsSep "." (lib.take 2 (lib.splitString "." version));
-          extension =
-            if lib.versionOlder version "1.0.10" then
-              "gz"
-            else if lib.versionOlder version "1.1.23" then
-              "bz2"
-            else
-              "xz";
-        in
-        "${upstream}${line}/libxslt-${version}.tar.${extension}";
-      discovery = {
-        type = "json-index";
-        url = "${upstream}cache.json";
-        selector = ''.[1].libxslt | keys[] | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"))'';
-        scope = "GNOME release archives, including historical compression formats.";
-        unavailable = [
-          {
-            versions = [ "0.0.1" ];
-            reason = "Requires libxml 1 and its xml-config interface. TVP provides libxml2, whose xml2-config and libxml2 ABI do not satisfy this build.";
-          }
-          {
-            versions = [
-              "0.0.0"
-              "1.1.7"
-              "1.1.21"
-              "1.1.44"
-            ];
-            reason = "Source tags exist, but GNOME's official release archive index does not publish release tarballs for these versions.";
-          }
-        ];
-      };
-    };
-    tests = import ./tests;
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.libxslt = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  source = tvp.lib.sources.archive {
+    url =
+      version:
+      let
+        line = lib.concatStringsSep "." (lib.take 2 (lib.splitString "." version));
+        extension =
+          if lib.versionOlder version "1.0.10" then
+            "gz"
+          else if lib.versionOlder version "1.1.23" then
+            "bz2"
+          else
+            "xz";
+      in
+      "${upstream}${line}/libxslt-${version}.tar.${extension}";
+    discovery = {
+      type = "json-index";
+      url = "${upstream}cache.json";
+      selector = ''.[1].libxslt | keys[] | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"))'';
+      scope = "GNOME release archives, including historical compression formats.";
+      unavailable = [
+        {
+          versions = [ "0.0.1" ];
+          reason = "Requires libxml 1 and its xml-config interface. TVP provides libxml2, whose xml2-config and libxml2 ABI do not satisfy this build.";
+        }
+        {
+          versions = [
+            "0.0.0"
+            "1.1.7"
+            "1.1.21"
+            "1.1.44"
+          ];
+          reason = "Source tags exist, but GNOME's official release archive index does not publish release tarballs for these versions.";
+        }
+      ];
+    };
+  };
+  tests = import ./tests;
 }

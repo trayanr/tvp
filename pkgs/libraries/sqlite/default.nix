@@ -1,389 +1,369 @@
 { pkgs, tvp }:
-let
-  versionTable = tvp.lib.packages.mkTable [
+tvp.lib.package {
+  pname = "sqlite";
+
+  versions = [
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
+      };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
         };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.0.0";
+        sourceLayout = {
+          configureIsExecutable = false;
         };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.0.0";
       };
       releases = {
         "3.0.0" = "sha256-0hgfLvle5S43fP7pKNLKeamUNi8oYtvZO/5YQKgs1n4=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.0.1";
-        };
-        patches = [
-          {
-            file = ./patches/3.0.1-unsigned-typedef.patch;
-            reason = "INTPTR_TYPE is defined as sqlite_int64, so `typedef unsigned INTPTR_TYPE uptr` qualifies a typedef name and no translation unit compiles. Restores the `long long` 3.0.0 used; 3.0.4 fixed it differently, with a separate UINTPTR_TYPE.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.0.1";
+      };
+      patches = [
+        {
+          file = ./patches/3.0.1-unsigned-typedef.patch;
+          reason = "INTPTR_TYPE is defined as sqlite_int64, so `typedef unsigned INTPTR_TYPE uptr` qualifies a typedef name and no translation unit compiles. Restores the `long long` 3.0.0 used; 3.0.4 fixed it differently, with a separate UINTPTR_TYPE.";
+        }
+      ];
       releases = {
         "3.0.1" = "sha256-TQj6fCMj7i1KuWwaviu6rDBWcEdf7/x5Y2VX/wJwD/o=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.0.2";
-        };
-        patches = [
-          {
-            file = ./patches/3.0.1-unsigned-typedef.patch;
-            reason = "Retain the original3.0.1 typedef repair for3.0.2: qualifying the signed typedef with unsigned is invalid C; use the original underlying unsigned long long type.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.0.2";
+      };
+      patches = [
+        {
+          file = ./patches/3.0.1-unsigned-typedef.patch;
+          reason = "Retain the original3.0.1 typedef repair for3.0.2: qualifying the signed typedef with unsigned is invalid C; use the original underlying unsigned long long type.";
+        }
+      ];
       releases = {
         "3.0.2" = "sha256-lgp5A4KxM1Z1PpBKyUN1W3kHhYzUVYnRC4wFFR61cIA=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-Wno-error=implicit-int"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.0.3";
-        };
-        patches = [
-          {
-            file = ./patches/3.0.1-unsigned-typedef.patch;
-            reason = "INTPTR_TYPE is defined as sqlite_int64, so `typedef unsigned INTPTR_TYPE uptr` qualifies a typedef name and no translation unit compiles. Restores the `long long` 3.0.0 used; 3.0.4 fixed it differently, with a separate UINTPTR_TYPE.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-Wno-error=implicit-int"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.0.3";
+      };
+      patches = [
+        {
+          file = ./patches/3.0.1-unsigned-typedef.patch;
+          reason = "INTPTR_TYPE is defined as sqlite_int64, so `typedef unsigned INTPTR_TYPE uptr` qualifies a typedef name and no translation unit compiles. Restores the `long long` 3.0.0 used; 3.0.4 fixed it differently, with a separate UINTPTR_TYPE.";
+        }
+      ];
       releases = {
         "3.0.3" = "sha256-qOlqeu/eJJ6Wog6hiMyb/tKaeai9DwWv5lJHvR+pPbY=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-Wno-error=implicit-int"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.0.4";
-        };
-        patches = [
-          {
-            file = ./patches/3.0.4-nested-static-declaration.patch;
-            reason = "btree.c forward-declares checkReadLocks as static inside sqlite3BtreeCursor's body, which is not a valid storage class at block scope. Upstream hoisted the same declaration to file scope in 3.0.6.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-Wno-error=implicit-int"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.0.4";
+      };
+      patches = [
+        {
+          file = ./patches/3.0.4-nested-static-declaration.patch;
+          reason = "btree.c forward-declares checkReadLocks as static inside sqlite3BtreeCursor's body, which is not a valid storage class at block scope. Upstream hoisted the same declaration to file scope in 3.0.6.";
+        }
+      ];
       releases = {
         "3.0.4" = "sha256-iImfokOCqoHgW5q2Ns1vHzEHSJXZgwUebwSQKFr/Qts=";
         "3.0.5" = "sha256-ALS+84PEyae5twSqdJQiFUmx/Udiu/j7qQMUo1TiMao=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
+      };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-Wno-error=implicit-int"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
         };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-Wno-error=implicit-int"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.0.6";
+        sourceLayout = {
+          configureIsExecutable = false;
         };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.0.6";
       };
       releases = {
         "3.0.6" = "sha256-WxpC9WTJCSaNL7uHuqPWhX/00O5nuLLm5It2MEnR8xA=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
+      };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-Wno-error=implicit-int"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
         };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-Wno-error=implicit-int"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.0.7";
+        sourceLayout = {
+          configureIsExecutable = false;
         };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.0.7";
       };
       releases = {
         "3.0.7" = "sha256-/bAxf98TZNQCF2K5mW8sUnFIQXx5+GUCGXdFoog2MW0=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
+      };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-Wno-error=implicit-int"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
         };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-Wno-error=implicit-int"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.0.8";
+        sourceLayout = {
+          configureIsExecutable = false;
         };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.0.8";
       };
       releases = {
         "3.0.8" = "sha256-jdc2LMB7WC4fhUEqShbh9yrFH8EYYaf2qYr3bA4YeF0=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-Wno-error=implicit-int"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          installedInterface = {
-            pkgConfigMajorMinor = true;
-            reportedVersion = "3.1.0alpha";
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.1.0";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-signed-six-byte.patch;
-            reason = "Use the signed48-bit maximum when choosing six-byte integer storage. The original unsigned48-bit bound truncates valid64-bit values and corrupts secondary-index rowids; this is the correct bound used by later upstream source.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-Wno-error=implicit-int"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        installedInterface = {
+          pkgConfigMajorMinor = true;
+          reportedVersion = "3.1.0alpha";
+        };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.1.0";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-signed-six-byte.patch;
+          reason = "Use the signed48-bit maximum when choosing six-byte integer storage. The original unsigned48-bit bound truncates valid64-bit values and corrupts secondary-index rowids; this is the correct bound used by later upstream source.";
+        }
+      ];
       releases = {
         "3.1.0" = "sha256-ZYQ93GJxlyIDt9qW4G2CFZANW7GvvinOGMy/MObeVlE=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          installedInterface = {
-            pkgConfigMajorMinor = true;
-            reportedVersion = "3.1.1beta";
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.1.1";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-declaration.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-          {
-            file = ./patches/legacy-serial-signed-six-byte.patch;
-            reason = "Use the signed48-bit maximum when choosing six-byte integer storage. The original unsigned48-bit bound truncates valid64-bit values and corrupts secondary-index rowids; this is the correct bound used by later upstream source.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        installedInterface = {
+          pkgConfigMajorMinor = true;
+          reportedVersion = "3.1.1beta";
+        };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.1.1";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-declaration.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+        {
+          file = ./patches/legacy-serial-signed-six-byte.patch;
+          reason = "Use the signed48-bit maximum when choosing six-byte integer storage. The original unsigned48-bit bound truncates valid64-bit values and corrupts secondary-index rowids; this is the correct bound used by later upstream source.";
+        }
+      ];
       releases = {
         "3.1.1" = "sha256-SXu6jBtk8MaI3ih6piwCS2vrL6Q/HH4qJXSnl8E7oPU=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          installedInterface = {
-            pkgConfigMajorMinor = true;
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.1.2";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-declaration.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-          {
-            file = ./patches/legacy-serial-signed-six-byte.patch;
-            reason = "Use the signed48-bit maximum when choosing six-byte integer storage. The original unsigned48-bit bound truncates valid64-bit values and corrupts secondary-index rowids; this is the correct bound used by later upstream source.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        installedInterface = {
+          pkgConfigMajorMinor = true;
+        };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.1.2";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-declaration.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+        {
+          file = ./patches/legacy-serial-signed-six-byte.patch;
+          reason = "Use the signed48-bit maximum when choosing six-byte integer storage. The original unsigned48-bit bound truncates valid64-bit values and corrupts secondary-index rowids; this is the correct bound used by later upstream source.";
+        }
+      ];
       releases = {
         "3.1.2" = "sha256-LHiZKZuZIIo/2uxaAFuP/26XTlE/LpoxA4pu5JusYhU=";
         "3.1.3" = "sha256-9EggMm7jdzxgNsmJE78TKBAS8DiG8EhV4csZFq0Def4=";
@@ -396,116 +376,110 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          installedInterface = {
-            pkgConfigMajorMinor = true;
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.1.2";
-        };
-        # This release already uses a conservative bound for six-byte integers.
-        patches = [
-          {
-            file = ./patches/legacy-serial-width-declaration.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        installedInterface = {
+          pkgConfigMajorMinor = true;
+        };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.1.2";
+      };
+      # This release already uses a conservative bound for six-byte integers.
+      patches = [
+        {
+          file = ./patches/legacy-serial-width-declaration.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.2.2" = "sha256-jp4poZYKvuVQvPRUHTXaidZnlNumWwcKVc134oJMdLc=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          installedInterface = {
-            pkgConfigMajorMinor = true;
-          };
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.2.3";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-declaration.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        installedInterface = {
+          pkgConfigMajorMinor = true;
+        };
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.2.3";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-declaration.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.2.3" = "sha256-0CGD9XYK7AsRx14wbTpcE2n+pQ2WkT68QPhN6Xzep+Y=";
         "3.2.4" = "sha256-UAUj5tZkJeF8TgvEnfgpsavNX+cg4BQ1I0c/KOv6xd8=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          installedInterface = {
-            pkgConfigMajorMinor = true;
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.2.5";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-declaration.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        installedInterface = {
+          pkgConfigMajorMinor = true;
+        };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.2.5";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-declaration.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.2.5" = "sha256-NwNEYeNZIAMvv3SDhoy4pcF6bTsadRlk8MyyLxC0THQ=";
         "3.2.6" = "sha256-dp7zCMEtgUqSAxOFkt4gTxebiYrK42POPv097Tpp6BQ=";
@@ -513,39 +487,37 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          installedInterface = {
-            pkgConfigMajorMinor = true;
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.3.0";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        installedInterface = {
+          pkgConfigMajorMinor = true;
+        };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.3.0";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.3.0" = "sha256-/Ao1+EoEOJUmgKcSYfqdFVSB5u96jsveR0Hlmjx7Ibs=";
         "3.3.1" = "sha256-3OF+hXCHisULVWy2CZMMsz3gfFkS/8mA4z5KlqbjjQQ=";
@@ -558,39 +530,37 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          installedInterface = {
-            pkgConfigMajorMinor = true;
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.3.8";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        installedInterface = {
+          pkgConfigMajorMinor = true;
+        };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.3.8";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.3.8" = "sha256-QfnkzTj9InzHZ2iH1X5/KGZ+DOnJ8HEZV9nWOppsekI=";
         "3.3.9" = "sha256-BlRRqPakBm6F6HBjLPREOdxa9gnSAlYPNUCoNCXmefo=";
@@ -601,39 +571,37 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          installedInterface = {
-            pkgConfigMajorMinor = true;
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.3.14";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        installedInterface = {
+          pkgConfigMajorMinor = true;
+        };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.3.14";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.3.14" = "sha256-rFP+T5BNmQKK1rgfBnxC4K+2nBrediCTaYDZGZfLRI0=";
         "3.3.15" = "sha256-FEwgGXGWgI9pJiiD7hta/ibuF2CYc2nFsiq2k22W9EU=";
@@ -644,38 +612,36 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          installedInterface = {
-            pkgConfigMajorMinor = true;
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.4.2";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        installedInterface = {
+          pkgConfigMajorMinor = true;
+        };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.4.2";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.4.2" = "sha256-YjBk/meOVeYlNhAPQZCbcdc7mB2pguM2v35rSNRZ//M=";
         "3.5.0" = "sha256-kSxNmpZkDgzuJp7u1c7C9sJ2RLsmpB4KCMOCZleeeOI=";
@@ -687,146 +653,138 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-DUSE_INTERP_RESULT"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          installedInterface = {
-            pkgConfigMajorMinor = true;
-          };
-          testFixtureRelinks = true;
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.5.6";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-DUSE_INTERP_RESULT"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        installedInterface = {
+          pkgConfigMajorMinor = true;
+        };
+        testFixtureRelinks = true;
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.5.6";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.5.6" = "sha256-fJa16gd/+xjcdbXQyRiLj3b+KzYwJe59YwAs1RZoVLU=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-DUSE_INTERP_RESULT"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          installedInterface = {
-            pkgConfigMajorMinor = true;
-          };
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.5.7";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/tcl-conflict-compare.patch;
-            reason = "Use the public libc comparison as in SQLite 3.5.8. The separately linked Tcl module cannot call the private sqlite3StrICmp in the amalgamation.";
-          }
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-DUSE_INTERP_RESULT"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        installedInterface = {
+          pkgConfigMajorMinor = true;
+        };
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.5.7";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/tcl-conflict-compare.patch;
+          reason = "Use the public libc comparison as in SQLite 3.5.8. The separately linked Tcl module cannot call the private sqlite3StrICmp in the amalgamation.";
+        }
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.5.7" = "sha256-kD7fWwjUZrqR6cWVgtBclCYvBe2tMRG6bRT8T4XQl4E=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-DUSE_INTERP_RESULT"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          installedInterface = {
-            pkgConfigMajorMinor = true;
-          };
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.5.7";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-DUSE_INTERP_RESULT"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        installedInterface = {
+          pkgConfigMajorMinor = true;
+        };
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.5.7";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.5.8" = "sha256-hUaWXBAJFHG03dIV63YSd/faHKIUObXCMeh9HWxFLsw=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-DUSE_INTERP_RESULT"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          installedInterface = {
-            pkgConfigMajorMinor = true;
-          };
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.5.9";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-DUSE_INTERP_RESULT"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        installedInterface = {
+          pkgConfigMajorMinor = true;
+        };
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.5.9";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.5.9" = "sha256-680VDdEnllUvCjNxx6jiZCU9MevJkvUEOXBPtvGTG0Q=";
         "3.6.0" = "sha256-bVlmazhC6MeCn3kOlZ9PRPWmX/TAhpQMBC+YNkuHKj4=";
@@ -834,108 +792,102 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-int"
-              "-DUSE_INTERP_RESULT"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          installedInterface = {
-            pkgConfigMajorMinor = true;
-          };
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.2";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-int"
+            "-DUSE_INTERP_RESULT"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        installedInterface = {
+          pkgConfigMajorMinor = true;
+        };
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.2";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.6.2" = "sha256-8uBaKhVuPdt+tQNGPpXThvLRlHRPw+1Wx2X6UJ7e7lY=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-DUSE_INTERP_RESULT"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          installedInterface = {
-            pkgConfigMajorMinor = true;
-          };
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.3";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/tcl-conflict-compare.patch;
-            reason = "Use the public libc comparison as in SQLite 3.5.8. The separately linked Tcl module cannot call the private sqlite3StrICmp in the amalgamation.";
-          }
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-DUSE_INTERP_RESULT"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        installedInterface = {
+          pkgConfigMajorMinor = true;
+        };
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.3";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/tcl-conflict-compare.patch;
+          reason = "Use the public libc comparison as in SQLite 3.5.8. The separately linked Tcl module cannot call the private sqlite3StrICmp in the amalgamation.";
+        }
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.6.3" = "sha256-6ZQbXE4h26lMDC9Hq3nhmYoTBPDPTnhU+9N2bWfYNHI=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-DUSE_INTERP_RESULT"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.4";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-DUSE_INTERP_RESULT"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.4";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.6.4" = "sha256-/b3wqn5y0je4yPykAeN31TyUA13Th1XzEnyqjGp6u08=";
         "3.6.5" = "sha256-41CIp2I7yTlXBL47Pva30NVoZUK0FD5Hs+Caqk20r5E=";
@@ -945,33 +897,31 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-DUSE_INTERP_RESULT"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.7";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-DUSE_INTERP_RESULT"
+          ];
+          hardeningDisable = [ "format" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.7";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.6.7" = "sha256-P+7FRrtRRI31N6bvOd9p95j43DvRv+dpfgZqtmJuqyI=";
         "3.6.8" = "sha256-D/w8NmTTr4PKURzFrXtDSHmIF8EjLlsl5Ekwl5E3n1E=";
@@ -979,93 +929,87 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [ "-std=gnu17" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.10";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [ "-std=gnu17" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.10";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.6.10" = "sha256-Zjx9JIbQBVpI0Ug2V+Qx5lF57hDWE6NOHAqng7vRtjA=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [ "-std=gnu17" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.11";
-        };
-        patches = [
-          {
-            file = ./patches/3.6.11-install-before-relink.patch;
-            reason = "install depends on the libsqlite3.la build target rather than lib_install, so tcl_install relinks libtclsqlite3 against an -lsqlite3 that is not in libdir yet. Upstream made the same substitution in 3.6.12.";
-          }
-        ]
-        ++ [
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [ "-std=gnu17" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.11";
+      };
+      patches = [
+        {
+          file = ./patches/3.6.11-install-before-relink.patch;
+          reason = "install depends on the libsqlite3.la build target rather than lib_install, so tcl_install relinks libtclsqlite3 against an -lsqlite3 that is not in libdir yet. Upstream made the same substitution in 3.6.12.";
+        }
+      ]
+      ++ [
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.6.11" = "sha256-rfWJJgWKbYqvF4feAFpm5eGncFpiTlOj/IfVS3nzjag=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-            ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.12";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+          ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.12";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.6.12" = "sha256-rdkVAzhLCUaEdOJOXPq5zTNRiIyiVagVXxNVjsu7lA8=";
         "3.6.13" = "sha256-0dAnuu/TcW+mR0J5qN2KNAoGJACpSPFsU+/XI5kBb0I=";
@@ -1077,99 +1021,93 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [ "-std=gnu17" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.14";
-        };
-        patches = [
-          {
-            file = ./patches/3.6.14-stale-configure-version.patch;
-            reason = "Upstream bumped VERSION without regenerating configure, and configure aborts when the two disagree. Sets the two version strings regeneration would have set.";
-          }
-        ]
-        ++ [
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [ "-std=gnu17" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.14";
+      };
+      patches = [
+        {
+          file = ./patches/3.6.14-stale-configure-version.patch;
+          reason = "Upstream bumped VERSION without regenerating configure, and configure aborts when the two disagree. Sets the two version strings regeneration would have set.";
+        }
+      ]
+      ++ [
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.6.14" = "sha256-WfqczGYq2jFfuNa+dXrVtEc2joKfhjctmoUsfKTG8Qo=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [ "-std=gnu17" ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.16.1";
-        };
-        patches = [
-          {
-            file = ./patches/3.6.16.1-stale-configure-version.patch;
-            reason = "Upstream bumped VERSION without regenerating configure, and configure aborts when the two disagree. Sets the two version strings regeneration would have set.";
-          }
-        ]
-        ++ [
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [ "-std=gnu17" ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.16.1";
+      };
+      patches = [
+        {
+          file = ./patches/3.6.16.1-stale-configure-version.patch;
+          reason = "Upstream bumped VERSION without regenerating configure, and configure aborts when the two disagree. Sets the two version strings regeneration would have set.";
+        }
+      ]
+      ++ [
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.6.16.1" = "sha256-D3fW5/JvDofWa+Ts8NYiP2HsWa2/5RZ1lN29Lx9LCfM=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-            ];
-          };
-          sourceLayout = {
-            configureIsExecutable = false;
-          };
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.18";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+          ];
+        };
+        sourceLayout = {
+          configureIsExecutable = false;
+        };
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.6.18";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.6.18" = "sha256-4pcfiJkGhuqRmtobh8j7IXHxcaC+63SgbEFu2bMvPW4=";
         "3.6.19" = "sha256-r32KaJHzTlFc88rAVhBbwV7fYJmBhf8941JCBJm3m2Q=";
@@ -1181,26 +1119,24 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          buildFeatures = {
-            compileFlags = [ "-std=gnu17" ];
-          };
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.7.0";
-        };
-        patches = [ ] ++ [
-          {
-            file = ./patches/legacy-serial-width-assignment.patch;
-            reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
-          }
-        ];
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
+      opts = {
+        buildFeatures = {
+          compileFlags = [ "-std=gnu17" ];
+        };
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.7.0";
+      };
+      patches = [ ] ++ [
+        {
+          file = ./patches/legacy-serial-width-assignment.patch;
+          reason = "Avoid signed INT64_MIN negation when choosing integer serialization width; defined unsigned magnitude preserves the original result for all other values and the width required for INT64_MIN.";
+        }
+      ];
       releases = {
         "3.7.0" = "sha256-UYgAZHWhzvBGxzT2if9XykKfG05jKfTRDiM+eXd7bjc=";
         "3.7.0.1" = "sha256-vEjuPTIyryTl7q5QQIj7CDRgW9tY97YiDaTjTBNQPy4=";
@@ -1212,19 +1148,17 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
+      };
+      opts = {
+        buildFeatures = {
+          compileFlags = [ "-std=gnu17" ];
         };
-        opts = {
-          buildFeatures = {
-            compileFlags = [ "-std=gnu17" ];
-          };
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.7.6";
-        };
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.7.6";
       };
       releases = {
         "3.7.6" = "sha256-VkuWH2ZZ6u1efsvoQpPNmvs+NRlYZ8tQzNd8Mq6zXT4=";
@@ -1234,19 +1168,17 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
+      };
+      opts = {
+        buildFeatures = {
+          compileFlags = [ "-std=gnu17" ];
         };
-        opts = {
-          buildFeatures = {
-            compileFlags = [ "-std=gnu17" ];
-          };
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.7.7";
-        };
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.7.7";
       };
       releases = {
         "3.7.7" = "sha256-k5nNQ5ix5qwn3Mvq8fL1THHrXaXPipCj+kUFXXKoE6c=";
@@ -1325,16 +1257,14 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.19.0";
-        };
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
+      };
+      opts = {
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.19.0";
       };
       releases = {
         "3.19.0" = "sha256-P0hhlAgER4KvLF4do4z2j3kyDXLI3UJpbV7LEcHTvSE=";
@@ -1415,16 +1345,14 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.46.0";
-        };
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
+      };
+      opts = {
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.46.0";
       };
       releases = {
         "3.46.0" = "sha256-JsYfRWoJpg2r3guSlat4s+UMDu9ynef0ik+MPTsd0+w=";
@@ -1435,16 +1363,14 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.48.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.48.0";
-        };
+      builder = ./build-3.48.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
+      };
+      opts = {
+        testPatches = (import ./tests/patches.nix { inherit (pkgs) lib; }) "3.48.0";
       };
       releases = {
         "3.48.0" = "sha256-+xUl5z3TADGqL7n6MD7VVVCq7EIlVXcGicdTqmZvrLY=";
@@ -1468,40 +1394,36 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.53.4.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
-        };
+      builder = ./build-3.53.4.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
       };
       releases = {
         "3.53.4" = "sha256-iqLdnXEYGG41pUdn6/JuSVki6FEn0TmnmLaGSrB4TLY=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          tcl = tvp.packages.tcl_8;
-          readline = tvp.packages.readline_8;
-          testZlib = tvp.packages.zlib_1;
+      builder = ./build-3.0.0.nix;
+      deps = {
+        tcl = tvp.packages.tcl_8;
+        readline = tvp.packages.readline_8;
+        testZlib = tvp.packages.zlib_1;
+      };
+      opts = {
+        buildFeatures = {
+          compileFlags = [
+            "-std=gnu17"
+            "-Wno-error=implicit-function-declaration"
+            "-DUSE_INTERP_RESULT"
+            "-fcommon"
+          ];
+          hardeningDisable = [ "format" ];
         };
-        opts = {
-          buildFeatures = {
-            compileFlags = [
-              "-std=gnu17"
-              "-Wno-error=implicit-function-declaration"
-              "-DUSE_INTERP_RESULT"
-              "-fcommon"
-            ];
-            hardeningDisable = [ "format" ];
-          };
-          sourceLayout.configureIsExecutable = false;
-          installedInterface.pkgConfigMajorMinor = true;
-          testFixtureRelinks = true;
-        };
+        sourceLayout.configureIsExecutable = false;
+        installedInterface.pkgConfigMajorMinor = true;
+        testFixtureRelinks = true;
       };
       status = {
         level = "broken";
@@ -1512,40 +1434,25 @@ let
     }
   ];
 
-  pname = "sqlite";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    source = tvp.lib.sources.archive {
-      url = version: "https://sqlite.org/src/tarball/version-${version}/sqlite-${version}.tar.gz";
-      fetch = import ./source.nix {
-        inherit (tvp.lib.sources) fetchMirrors;
-        certificates = tvp.packages.ca-certificates;
-      };
-      discovery = {
-        type = "git-tags";
-        url = "https://github.com/sqlite/sqlite";
-
-        # The tag namespace also holds branch-ish names and four spellings of
-        # "release"; only version-X.Y.Z is a release.
-        normalise =
-          tag:
-          if builtins.match "version-[0-9].*" tag != null then pkgs.lib.removePrefix "version-" tag else null;
-
-        include = version: builtins.match "3\\..*" version != null;
-      };
+  source = tvp.lib.sources.archive {
+    url = version: "https://sqlite.org/src/tarball/version-${version}/sqlite-${version}.tar.gz";
+    fetch = import ./source.nix {
+      inherit (tvp.lib.sources) fetchMirrors;
+      certificates = tvp.packages.ca-certificates;
     };
-    tests = import ./tests/installed.nix;
-    testDeps.pkg-config = tvp.packages.pkg-config;
-  };
-  canonical = tvp.lib.packages.mkVersions family;
+    discovery = {
+      type = "git-tags";
+      url = "https://github.com/sqlite/sqlite";
 
-in
-{
-  recipes.sqlite = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases {
-    inherit pname canonical;
-    inherit versionTable;
+      # The tag namespace also holds branch-ish names and four spellings of
+      # "release"; only version-X.Y.Z is a release.
+      normalise =
+        tag:
+        if builtins.match "version-[0-9].*" tag != null then pkgs.lib.removePrefix "version-" tag else null;
+
+      include = version: builtins.match "3\\..*" version != null;
+    };
   };
+  tests = import ./tests/installed.nix;
+  testDeps.pkg-config = tvp.packages.pkg-config;
 }

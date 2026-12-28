@@ -1,60 +1,54 @@
 { pkgs, tvp }:
-let
-  versionTable = tvp.lib.packages.mkTable [
+tvp.lib.package {
+  pname = "tcl";
+
+  versions = [
     {
-      def = {
-        builder = ./build-8.0.2.nix;
-        opts = {
-          installedInterface = {
-            reportedVersion = "8.0p2";
-          };
+      builder = ./build-8.0.2.nix;
+      opts = {
+        installedInterface = {
+          reportedVersion = "8.0p2";
         };
-        patches = [
-          {
-            file = ./patches/8.0.3-eopnotsupp-duplicate-case.patch;
-            reason = "tclPosixStr.c gives ENOTSUP and EOPNOTSUPP separate case labels, and glibc later made them the same value, so the switch no longer compiles. This is upstream's own guard from 8.0.5 applied earlier.";
-          }
-        ];
       };
+      patches = [
+        {
+          file = ./patches/8.0.3-eopnotsupp-duplicate-case.patch;
+          reason = "tclPosixStr.c gives ENOTSUP and EOPNOTSUPP separate case labels, and glibc later made them the same value, so the switch no longer compiles. This is upstream's own guard from 8.0.5 applied earlier.";
+        }
+      ];
       releases = {
         "8.0.2" = "sha256-8nPQlCeRXJG2j4ukBQnzk70RfJZBYKpz0aS9q2lLS54=";
       };
     }
     {
-      def = {
-        builder = ./build-8.0.2.nix;
-        patches = [
-          {
-            file = ./patches/8.0.3-eopnotsupp-duplicate-case.patch;
-            reason = "tclPosixStr.c gives ENOTSUP and EOPNOTSUPP separate case labels, and glibc later made them the same value, so the switch no longer compiles. This is upstream's own guard from 8.0.5 applied two releases earlier.";
-          }
-        ];
-      };
+      builder = ./build-8.0.2.nix;
+      patches = [
+        {
+          file = ./patches/8.0.3-eopnotsupp-duplicate-case.patch;
+          reason = "tclPosixStr.c gives ENOTSUP and EOPNOTSUPP separate case labels, and glibc later made them the same value, so the switch no longer compiles. This is upstream's own guard from 8.0.5 applied two releases earlier.";
+        }
+      ];
       releases = {
         "8.0.3" = "sha256-Vvii/yXpZlTYvlxAqmoYJKgeAyGO4hRKzmvMpzdwWKM=";
       };
     }
     {
-      def = {
-        builder = ./build-8.0.2.nix;
-        # Tar counts the leading "./" as a path component.
-        opts.sourceLayout.stripComponents = 2;
-        patches = [
-          {
-            file = ./patches/8.0.3-eopnotsupp-duplicate-case.patch;
-            reason = "Backport the upstream 8.0.5 guard for equal ENOTSUP and EOPNOTSUPP values.";
-          }
-        ];
-      };
+      builder = ./build-8.0.2.nix;
+      # Tar counts the leading "./" as a path component.
+      opts.sourceLayout.stripComponents = 2;
+      patches = [
+        {
+          file = ./patches/8.0.3-eopnotsupp-duplicate-case.patch;
+          reason = "Backport the upstream 8.0.5 guard for equal ENOTSUP and EOPNOTSUPP values.";
+        }
+      ];
       releases = {
         "8.0.4" = "sha256-2imuap0hQ5D3OqirUbBmtBkttOntwIqXb0DD88MEp9c=";
       };
     }
     {
-      def = {
-        builder = ./build-8.0.2.nix;
-        opts.sourceLayout.stripComponents = 2;
-      };
+      builder = ./build-8.0.2.nix;
+      opts.sourceLayout.stripComponents = 2;
       releases = {
         "8.0.5" = "sha256-BAK+UakozBWRBJsC4yVlq8zk9MBvN7j+0PJXPuFrR54=";
         "8.1.1" = "sha256-jSx63Dr4/xeHz7hudAwkCR1HYRE+Cq6m4MBul67oUxQ=";
@@ -67,7 +61,7 @@ let
       };
     }
     {
-      def.builder = ./build-8.0.2.nix;
+      builder = ./build-8.0.2.nix;
       releases = {
         "8.2.0" = "sha256-EfF6smgolyYgDFYcBbI8x05X8GyFq73orEgIN07q32c=";
         "8.3.3" = "sha256-M6jlEtI6ZhMYolu+BVyM1pwWpjunribnJBoGovr3mAg=";
@@ -117,37 +111,33 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-8.0.2.nix;
-        patches = [
-          {
-            file = ./patches/8.1.0-va-list-assignment.patch;
-            reason = "Tcl_AppendResultVA assigns one va_list to another, which is an array type on x86_64 and does not compile. This is upstream's own memcpy from 8.1.1 applied one release earlier.";
-          }
-        ];
-      };
+      builder = ./build-8.0.2.nix;
+      patches = [
+        {
+          file = ./patches/8.1.0-va-list-assignment.patch;
+          reason = "Tcl_AppendResultVA assigns one va_list to another, which is an array type on x86_64 and does not compile. This is upstream's own memcpy from 8.1.1 applied one release earlier.";
+        }
+      ];
       releases = {
         "8.1.0" = "sha256-LgRrAYSb8hJAcYmdu2qENmcVKJCvBeCsX3yfuZWIyIY=";
       };
     }
     {
-      def = {
-        builder = ./build-8.6.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          libgcc = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Keep the exact full-tier raw GCC runtime selected by this native driver, independently of public compiler generations.";
-          } tvp.bases.gcc_16.full.compiler.cc;
+      builder = ./build-8.6.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        libgcc = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Keep the exact full-tier raw GCC runtime selected by this native driver, independently of public compiler generations.";
+        } tvp.bases.gcc_16.full.compiler.cc;
+      };
+      opts = {
+        buildFeatures = {
+          cStandard = "gnu89";
+          linkUnwinder = true;
         };
-        opts = {
-          buildFeatures = {
-            cStandard = "gnu89";
-            linkUnwinder = true;
-          };
-          installedInterface = {
-            pkgConfigVersion = "8.6";
-          };
+        installedInterface = {
+          pkgConfigVersion = "8.6";
         };
       };
       releases = {
@@ -156,20 +146,18 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-8.6.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          libgcc = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Keep the exact full-tier raw GCC runtime selected by this native driver, independently of public compiler generations.";
-          } tvp.bases.gcc_16.full.compiler.cc;
-        };
-        opts = {
-          buildFeatures = {
-            cStandard = "gnu89";
-            linkUnwinder = true;
-          };
+      builder = ./build-8.6.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        libgcc = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Keep the exact full-tier raw GCC runtime selected by this native driver, independently of public compiler generations.";
+        } tvp.bases.gcc_16.full.compiler.cc;
+      };
+      opts = {
+        buildFeatures = {
+          cStandard = "gnu89";
+          linkUnwinder = true;
         };
       };
       releases = {
@@ -179,19 +167,17 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-8.6.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          libgcc = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Keep the exact full-tier raw GCC runtime selected by this native driver, independently of public compiler generations.";
-          } tvp.bases.gcc_16.full.compiler.cc;
-        };
-        opts = {
-          buildFeatures = {
-            cStandard = "gnu89";
-          };
+      builder = ./build-8.6.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        libgcc = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Keep the exact full-tier raw GCC runtime selected by this native driver, independently of public compiler generations.";
+        } tvp.bases.gcc_16.full.compiler.cc;
+      };
+      opts = {
+        buildFeatures = {
+          cStandard = "gnu89";
         };
       };
       releases = {
@@ -202,15 +188,13 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-8.6.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          libgcc = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Keep the exact full-tier raw GCC runtime selected by this native driver, independently of public compiler generations.";
-          } tvp.bases.gcc_16.full.compiler.cc;
-        };
+      builder = ./build-8.6.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        libgcc = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Keep the exact full-tier raw GCC runtime selected by this native driver, independently of public compiler generations.";
+        } tvp.bases.gcc_16.full.compiler.cc;
       };
       releases = {
         "8.6.9" = "sha256-rQzS3iyHubqAhrQ5V6DePrLrVlxxWdX1PMu6P+uRX04=";
@@ -225,34 +209,30 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-8.6.18.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          libgcc = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Keep the exact full-tier raw GCC runtime selected by this native driver, independently of public compiler generations.";
-          } tvp.bases.gcc_16.full.compiler.cc;
-        };
+      builder = ./build-8.6.18.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        libgcc = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Keep the exact full-tier raw GCC runtime selected by this native driver, independently of public compiler generations.";
+        } tvp.bases.gcc_16.full.compiler.cc;
       };
       releases = {
         "8.6.18" = "sha256-FPmvMrF2f/cYR3qPl0rQPDQ0EJfmtD9M5UZE7pdOJo4=";
       };
     }
     {
-      def = {
-        builder = ./build-8.6.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          libgcc = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Keep the exact full-tier raw GCC runtime selected by this native driver, independently of public compiler generations.";
-          } tvp.bases.gcc_16.full.compiler.cc;
-        };
-        opts = {
-          buildFeatures = {
-            zipfsImage = false;
-          };
+      builder = ./build-8.6.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        libgcc = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Keep the exact full-tier raw GCC runtime selected by this native driver, independently of public compiler generations.";
+        } tvp.bases.gcc_16.full.compiler.cc;
+      };
+      opts = {
+        buildFeatures = {
+          zipfsImage = false;
         };
       };
       status = {
@@ -273,23 +253,21 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-9.1.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          libgcc = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Keep the exact full-tier raw GCC runtime selected by this native driver, independently of public compiler generations.";
-          } tvp.bases.gcc_16.full.compiler.cc;
-        };
-        opts = {
-          testPatches = map (p: p.file) [
-            {
-              file = ./patches/9.1.0-offline-http-proxy.patch;
-              reason = "Tcl 9.1 httpProxy no-proxy tests contact Google without a network constraint. Use the unchanged upstream loopback httpd fixture and retain every response/header/thread assertion in the sandbox. Bind the independent home-directory shell oracle to the declared Bash rather than an absent ambient sh.";
-            }
-          ];
-        };
+      builder = ./build-9.1.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        libgcc = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Keep the exact full-tier raw GCC runtime selected by this native driver, independently of public compiler generations.";
+        } tvp.bases.gcc_16.full.compiler.cc;
+      };
+      opts = {
+        testPatches = map (p: p.file) [
+          {
+            file = ./patches/9.1.0-offline-http-proxy.patch;
+            reason = "Tcl 9.1 httpProxy no-proxy tests contact Google without a network constraint. Use the unchanged upstream loopback httpd fixture and retain every response/header/thread assertion in the sandbox. Bind the independent home-directory shell oracle to the declared Bash rather than an absent ambient sh.";
+          }
+        ];
       };
       status = {
         level = "degraded";
@@ -305,41 +283,30 @@ let
       };
     }
   ];
-  pname = "tcl";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
 
-    source = tvp.lib.sources.archive {
-      url = version: "https://prdownloads.sourceforge.net/tcl/tcl${version}-src.tar.gz";
-      fetch = import ./source.nix {
-        inherit (pkgs) lib;
-        inherit (tvp.lib.sources) fetchMirrors;
-        certificates = tvp.packages.ca-certificates;
-      };
-      discovery = {
-        type = "git-tags";
-        url = "https://github.com/tcltk/tcl";
-
-        # Releases are core-8-6-15; everything else in the namespace is a
-        # development or merge tag.
-        normalise =
-          tag:
-          if builtins.match "core-[0-9]+-[0-9]+-[0-9]+" tag != null then
-            builtins.replaceStrings [ "-" ] [ "." ] (pkgs.lib.removePrefix "core-" tag)
-          else
-            null;
-
-        include = version: builtins.match "[0-9].*" version != null;
-      };
+  source = tvp.lib.sources.archive {
+    url = version: "https://prdownloads.sourceforge.net/tcl/tcl${version}-src.tar.gz";
+    fetch = import ./source.nix {
+      inherit (pkgs) lib;
+      inherit (tvp.lib.sources) fetchMirrors;
+      certificates = tvp.packages.ca-certificates;
     };
-    tests = import ./tests/installed.nix;
-    testDeps.pkg-config = tvp.packages.pkg-config;
+    discovery = {
+      type = "git-tags";
+      url = "https://github.com/tcltk/tcl";
+
+      # Releases are core-8-6-15; everything else in the namespace is a
+      # development or merge tag.
+      normalise =
+        tag:
+        if builtins.match "core-[0-9]+-[0-9]+-[0-9]+" tag != null then
+          builtins.replaceStrings [ "-" ] [ "." ] (pkgs.lib.removePrefix "core-" tag)
+        else
+          null;
+
+      include = version: builtins.match "[0-9].*" version != null;
+    };
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.tcl = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests/installed.nix;
+  testDeps.pkg-config = tvp.packages.pkg-config;
 }

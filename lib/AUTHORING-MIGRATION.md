@@ -31,8 +31,9 @@ hardening holds and historical test failures remain recorded in the migration lo
 - The owned constructor, artifact/final split, generic helpers and shared test
   factory exist. `context.mkUpstream` executes/accepts independent checkpoint
   tests through the shared factory; assertions remain local.
-- `mkFamily` supplies implicit ordinary context, source/test wiring and stage-local
-  `.instantiate { version; base; deps; opts; }`.
+- `tvp.lib.package` registers release blocks, aliases and named variants.
+  Internally, `mkFamily` supplies the ordinary context, source and test wiring
+  and stage-local `.instantiate { version; base; deps; opts; }`.
 - Source-owned compiler-family definitions expose GCC4/GCC9/GCC13 `full` and
   GCC16 `seed`, `runtime`, `reduced` and `full`. The public default is GCC16 full.
   Actual compiler build/runtime qualification remains separate from source-plan
@@ -313,8 +314,8 @@ For each family:
 
 1. Replace layered/remapped definitions with complete inline recipe records in
    a literal release table. Keep genuine compatibility constraints and patches.
-2. Supply ordinary defaults with `mkFamily`; remove repeated constructor, platform,
-   standard-tool, helper and test-context declarations.
+2. Register the blocks with `tvp.lib.package`. Remove repeated constructor,
+   platform, standard-tool, helper and test-context declarations.
 3. Keep complete era builders at the package root. Group stable implementation
    facts in the builder and keep narrow release differences in recipe options.
 4. Declare the source resolver and family assertions once. Reuse the existing

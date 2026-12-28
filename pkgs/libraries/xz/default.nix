@@ -1,11 +1,11 @@
 { pkgs, tvp }:
-let
-  versionTable = tvp.lib.packages.mkTable [
+tvp.lib.package {
+  pname = "xz";
+
+  versions = [
     {
-      def = {
-        builder = ./build-5.0.0.nix;
-        deps.less = tvp.packages.less;
-      };
+      builder = ./build-5.0.0.nix;
+      deps.less = tvp.packages.less;
       releases = {
         "5.0.0" = "sha256-66khGZCmQvwsNeoCYYtxDH+omNeMzKSLVGoHvd4DxE0=";
         "5.0.1" = "sha256-N3C4hypDIrlQKTe0eB1SMwO/GTlixIIomf06IQh4/IA=";
@@ -18,18 +18,14 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-5.0.0.nix;
-        deps.less = tvp.packages.less;
-        # This release's generator omits the PTHREAD_LIBS substitution.
-        opts.installedInterface.repairPthreadLibs = true;
-      };
+      builder = ./build-5.0.0.nix;
+      deps.less = tvp.packages.less;
+      # This release's generator omits the PTHREAD_LIBS substitution.
+      opts.installedInterface.repairPthreadLibs = true;
       releases."5.0.6" = "sha256-ts9M3BMTVWoAhI5yJiW85A0s1VLAUrBGV5HGTJICw/E=";
     }
     {
-      def = {
-        builder = ./build-5.2.0.nix;
-      };
+      builder = ./build-5.2.0.nix;
       releases = {
         "5.2.0" = "sha256-Ix7zaZgiQLsg7Xz/pSuxKkopfOaHH0gKuF6Ke6mL89Y=";
         "5.2.1" = "sha256-uRi2ZIB250+NeuGdte5mPfgABJ4Ycln69euZenuXRoE=";
@@ -65,51 +61,40 @@ let
     }
   ];
 
-  pname = "xz";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    source = tvp.lib.sources.archive {
-      url =
+  source = tvp.lib.sources.archive {
+    url =
+      version:
+      if pkgs.lib.versionAtLeast version "5.8.4" then
+        "https://github.com/tukaani-project/xz/releases/download/v${version}/xz-${version}.tar.gz"
+      else
+        "https://tukaani.org/xz/xz-${version}.tar.gz";
+    discovery = {
+      type = "git-tags";
+      url = "https://github.com/tukaani-project/xz";
+
+      normalise = tag: if pkgs.lib.hasPrefix "v" tag then pkgs.lib.removePrefix "v" tag else null;
+
+      include =
         version:
-        if pkgs.lib.versionAtLeast version "5.8.4" then
-          "https://github.com/tukaani-project/xz/releases/download/v${version}/xz-${version}.tar.gz"
-        else
-          "https://tukaani.org/xz/xz-${version}.tar.gz";
-      discovery = {
-        type = "git-tags";
-        url = "https://github.com/tukaani-project/xz";
+        builtins.match "[0-9].*" version != null
+        && !(pkgs.lib.hasInfix "alpha" version || pkgs.lib.hasInfix "beta" version);
 
-        normalise = tag: if pkgs.lib.hasPrefix "v" tag then pkgs.lib.removePrefix "v" tag else null;
-
-        include =
-          version:
-          builtins.match "[0-9].*" version != null
-          && !(pkgs.lib.hasInfix "alpha" version || pkgs.lib.hasInfix "beta" version);
-
-        unavailable = [
-          {
-            versions = [
-              "5.6.0"
-              "5.6.1"
-            ];
-            reason = "Withdrawn by upstream following CVE-2024-3094: the release tarballs carried a build-time backdoor absent from the git tree. Both are 404 on tukaani.org and on GitHub releases, so there is nothing to package and nothing TVP would put in a signed cache.";
-          }
-        ];
-      };
+      unavailable = [
+        {
+          versions = [
+            "5.6.0"
+            "5.6.1"
+          ];
+          reason = "Withdrawn by upstream following CVE-2024-3094: the release tarballs carried a build-time backdoor absent from the git tree. Both are 404 on tukaani.org and on GitHub releases, so there is nothing to package and nothing TVP would put in a signed cache.";
+        }
+      ];
     };
-    testDeps = {
-      pkgConfig = tvp.packages.pkg-config;
-      referenceOlder = tvp.packages.xz_5_0;
-      referenceNewer = tvp.packages.xz_5_8;
-      runtimeShell = tvp.packages.bash_5;
-    };
-    tests = import ./tests;
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.xz = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  testDeps = {
+    pkgConfig = tvp.packages.pkg-config;
+    referenceOlder = tvp.packages.xz_5_0;
+    referenceNewer = tvp.packages.xz_5_8;
+    runtimeShell = tvp.packages.bash_5;
+  };
+  tests = import ./tests;
 }

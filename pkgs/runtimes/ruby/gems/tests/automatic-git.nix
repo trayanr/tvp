@@ -54,8 +54,8 @@ let
     BUNDLED WITH
        ${bundlerVersion}
   '';
-  bundle = tvp.lib.ruby.bundlerEnv {
-    inherit tvp ruby bundler;
+  bundle = ruby.bundlerEnv {
+    inherit bundler;
     name = "synthetic-automatic-git";
     gemset = entries;
     gemfile = builtins.toFile "Gemfile-automatic-git" gemfileText;

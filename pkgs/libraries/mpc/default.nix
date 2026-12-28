@@ -1,8 +1,11 @@
 { tvp, ... }:
 let
-  versionTable = tvp.lib.packages.mkTable [
-    {
-      def = {
+  versionTable = mpc.recipes.mpc.versionTable;
+  mpc = tvp.lib.package {
+    pname = "mpc";
+
+    versions = [
+      {
         builder = ./build-1.0.3.nix;
         archiveExtension = "tar.gz";
         deps = {
@@ -12,55 +15,45 @@ let
           } tvp.packages.mpfr_3;
         };
         opts.additionalSourceScripts = [ "compile" ];
-      };
-      releases."1.0.3" = "sha256-YX3sxuoJiJ+wjt4zCRegCxaAm424jCnDG/u0nL+I7MM=";
-    }
-    {
-      def = {
+        releases."1.0.3" = "sha256-YX3sxuoJiJ+wjt4zCRegCxaAm424jCnDG/u0nL+I7MM=";
+      }
+      {
         builder = ./build-1.0.3.nix;
         archiveExtension = "tar.gz";
         deps = {
           gmp = tvp.packages.gmp_6;
           mpfr = tvp.packages.mpfr_4;
         };
-      };
-      releases."1.1.0" = "sha256-aYXFOBQ8EgjcsaxCztrW/1LiZ7R+X5cBg6PnUSW0PC4=";
-    }
-    {
-      def = {
+        releases."1.1.0" = "sha256-aYXFOBQ8EgjcsaxCztrW/1LiZ7R+X5cBg6PnUSW0PC4=";
+      }
+      {
         builder = ./build-1.2.0.nix;
         archiveExtension = "tar.gz";
         deps = {
           gmp = tvp.packages.gmp_6;
           mpfr = tvp.packages.mpfr_4;
         };
-      };
-      releases = {
-        "1.2.0" = "sha256-6Q8tmVU6nBmRGr20MFv4IXEGqVfjmUQ2QoVyyN/o/aY=";
-        "1.2.1" = "sha256-F1A9LDld/PEGtiLcFCaDwRmUMdCVNnxqrLpu7DA0BFk=";
-        "1.3.0" = "sha256-DjsSGB03IHIw9aen3c/CKr/F/JwFgl4aZUAaSJpDKio=";
-        "1.3.1" = "sha256-q2QkkvXPiCt0qgy3MM1BCoHtzb7IlRg86TDnBsHHWbg=";
-      };
-    }
-    {
-      def = {
+        releases = {
+          "1.2.0" = "sha256-6Q8tmVU6nBmRGr20MFv4IXEGqVfjmUQ2QoVyyN/o/aY=";
+          "1.2.1" = "sha256-F1A9LDld/PEGtiLcFCaDwRmUMdCVNnxqrLpu7DA0BFk=";
+          "1.3.0" = "sha256-DjsSGB03IHIw9aen3c/CKr/F/JwFgl4aZUAaSJpDKio=";
+          "1.3.1" = "sha256-q2QkkvXPiCt0qgy3MM1BCoHtzb7IlRg86TDnBsHHWbg=";
+        };
+      }
+      {
         builder = ./build-1.4.0.nix;
         archiveExtension = "tar.xz";
         deps = {
           gmp = tvp.packages.gmp_6;
           mpfr = tvp.packages.mpfr_4;
         };
-      };
-      releases = {
-        "1.4.0" = "sha256-MhCzpUaxywDClso2CJHXdA7m/wbesCono1sgzTwLsaU=";
-        "1.4.1" = "sha256-kSBM0y8WS9O3yZLUpqjOZRlRGq2rMPeLaYLQv41z6TE=";
-      };
-    }
-  ];
+        releases = {
+          "1.4.0" = "sha256-MhCzpUaxywDClso2CJHXdA7m/wbesCono1sgzTwLsaU=";
+          "1.4.1" = "sha256-kSBM0y8WS9O3yZLUpqjOZRlRGq2rMPeLaYLQv41z6TE=";
+        };
+      }
+    ];
 
-  pname = "mpc";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
     source = tvp.lib.sources.archive {
       url =
         version:
@@ -80,11 +73,5 @@ let
     };
     tests = import ./tests;
   };
-  canonical = tvp.lib.packages.mkVersions family;
 in
-{
-  recipes.mpc = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
-}
+mpc

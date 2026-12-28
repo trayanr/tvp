@@ -1,26 +1,6 @@
-{ pkgs, tvp }:
+{ tvp, ... }:
 let
   earlier = import ../../../bases/source-gnu { };
-  pname = "coreutils";
-  versionTable = tvp.lib.packages.mkTable [
-    {
-      def = {
-        builder = ./build-9.5-current.nix;
-        deps = {
-
-          gmp = tvp.packages.gmp_6;
-          acl = tvp.packages.acl_2;
-          timezoneData = tvp.lib.packages.withConstraint {
-            category = "artifact";
-            reason = "Zoneinfo data oracle for upstream gnulib Europe/Paris tests.";
-          } tvp.packages.tzdata;
-        };
-      };
-      releases = {
-        "9.5" = "sha256-zTKO3qyS9qZl3p8yPJO3Eq8YWLwuDYjz9xAEaUcKG4o=";
-      };
-    }
-  ];
   testDeps = {
     locale =
       (tvp.lib.tests.fixtures.forBase {
@@ -28,19 +8,32 @@ let
         base = earlier.base;
       }).gnuLocale;
   };
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable testDeps;
-    source = tvp.lib.sources.directory {
-      url = "https://mirrors.kernel.org/gnu/coreutils/";
-      archive = "coreutils-{version}.tar.xz";
-    };
-    tests = import ./tests;
-  };
-  canonical = tvp.lib.packages.mkVersions family;
 in
-{
-  recipes."coreutils" = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+tvp.lib.package {
+  pname = "coreutils";
+  inherit testDeps;
+
+  versions = [
+    {
+      builder = ./build-9.5-current.nix;
+      deps = {
+
+        gmp = tvp.packages.gmp_6;
+        acl = tvp.packages.acl_2;
+        timezoneData = tvp.lib.packages.withConstraint {
+          category = "artifact";
+          reason = "Zoneinfo data oracle for upstream gnulib Europe/Paris tests.";
+        } tvp.packages.tzdata;
+      };
+      releases = {
+        "9.5" = "sha256-zTKO3qyS9qZl3p8yPJO3Eq8YWLwuDYjz9xAEaUcKG4o=";
+      };
+    }
+  ];
+
+  source = tvp.lib.sources.directory {
+    url = "https://mirrors.kernel.org/gnu/coreutils/";
+    archive = "coreutils-{version}.tar.xz";
+  };
+  tests = import ./tests;
 }

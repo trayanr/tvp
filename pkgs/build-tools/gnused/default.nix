@@ -6,61 +6,50 @@ let
       builder = tvp.builder;
       base = testBase;
     }).gnuLocale;
-  versionTable = tvp.lib.packages.mkTable [
+in
+tvp.lib.package {
+  pname = "gnused";
+
+  versions = [
     {
-      def = {
-        builder = ./build-4.9.nix;
-        deps = {
-          acl = tvp.packages.acl_2;
-        };
+      builder = ./build-4.9.nix;
+      deps = {
+        acl = tvp.packages.acl_2;
       };
       releases = {
         "4.9" = "sha256-biJrcy4c1zlGStaGK9Ghq6QteYKSLaelNRljHSSXUYE=";
       };
     }
     {
-      def = {
-        builder = ./build-4.10.nix;
-        deps = {
-          acl = tvp.packages.acl_2;
-        };
+      builder = ./build-4.10.nix;
+      deps = {
+        acl = tvp.packages.acl_2;
       };
       releases = {
         "4.10" = "sha256-uOchgrLslqNXTimYxHt6qmTMIM4ADY6awxPMB87PKMc=";
       };
     }
   ];
-  pname = "gnused";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
 
-    source = tvp.lib.sources.directory {
-      url = "https://mirrors.kernel.org/gnu/sed/";
-      archive = "sed-{version}.tar.xz";
-      discovery = {
+  source = tvp.lib.sources.directory {
+    url = "https://mirrors.kernel.org/gnu/sed/";
+    archive = "sed-{version}.tar.xz";
+    discovery = {
 
-        # Capture whole filenames so signatures and archival README placeholders
-        # cannot be mistaken for available tarballs by a partial regex match.
-        pattern = "sed-[0-9][^\"<>[:space:]]*";
-        normalise =
-          file:
-          let
-            matched = builtins.match "sed-([0-9]+(\\.[0-9]+)*)\\.tar\\.(gz|xz|bz2|lz)" file;
-          in
-          if matched == null then null else builtins.head matched;
-        include = version: builtins.match "[0-9]+(\\.[0-9]+)*" version != null;
-      };
-    };
-    tests = import ./tests;
-    testDeps = {
-      inherit locale;
+      # Capture whole filenames so signatures and archival README placeholders
+      # cannot be mistaken for available tarballs by a partial regex match.
+      pattern = "sed-[0-9][^\"<>[:space:]]*";
+      normalise =
+        file:
+        let
+          matched = builtins.match "sed-([0-9]+(\\.[0-9]+)*)\\.tar\\.(gz|xz|bz2|lz)" file;
+        in
+        if matched == null then null else builtins.head matched;
+      include = version: builtins.match "[0-9]+(\\.[0-9]+)*" version != null;
     };
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.gnused = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests;
+  testDeps = {
+    inherit locale;
+  };
 }

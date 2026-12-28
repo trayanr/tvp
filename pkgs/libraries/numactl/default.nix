@@ -1,21 +1,20 @@
 { tvp, ... }:
 let
-  pname = "numactl";
   upstream = "https://github.com/numactl/numactl";
-  versionTable = tvp.lib.packages.mkTable [
+in
+tvp.lib.package {
+  pname = "numactl";
+
+  versions = [
     {
-      def = {
-        builder = ./build-0.5.nix;
-      };
+      builder = ./build-0.5.nix;
       releases = {
         "0.5" = "sha256-3M3H1X7LCoNa5cO5krGHCMhUFoFiN0s/PgwndOLbwW8=";
       };
     }
     {
-      def = {
-        builder = ./build-0.5.nix;
-        opts.extraPrograms = [ "memhog" ];
-      };
+      builder = ./build-0.5.nix;
+      opts.extraPrograms = [ "memhog" ];
       releases = {
         "0.6" = "sha256-I062cr9/cgc09Da7Eg5xBARu88DWFjusaq3oPHyegQU=";
         "0.6.1" = "sha256-GLOzLGadR0iHqs7eI14y9DkJOFXJOFmkQOTq/dR7Txg=";
@@ -28,13 +27,11 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-0.5.nix;
-        opts.extraPrograms = [
-          "memhog"
-          "migratepages"
-        ];
-      };
+      builder = ./build-0.5.nix;
+      opts.extraPrograms = [
+        "memhog"
+        "migratepages"
+      ];
       releases = {
         "0.9.2" = "sha256-XvzDsRF36f27jLfZ9S9+HDAOIx1GQ30tiW93ClirU9E=";
         "0.9.3" = "sha256-9fckUQBlRYWZQv+GSU/Pm9NrpHWOFCKZHvHJ4Lyshkw=";
@@ -49,48 +46,42 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-0.5.nix;
-        opts = {
-          compression = "bzip2";
-          extraPrograms = [
-            "memhog"
-            "migratepages"
-          ];
-        };
+      builder = ./build-0.5.nix;
+      opts = {
+        compression = "bzip2";
+        extraPrograms = [
+          "memhog"
+          "migratepages"
+        ];
       };
       releases = {
         "1.0.1" = "sha256-id8ddv1llcicAD8dkYHl7BoODTh3DwPRGW2phYtXRjc=";
       };
     }
     {
-      def = {
-        builder = ./build-0.5.nix;
-        opts = {
-          compatibilityHeader = true;
-          extraPrograms = [
-            "memhog"
-            "migratepages"
-            "migspeed"
-          ];
-        };
+      builder = ./build-0.5.nix;
+      opts = {
+        compatibilityHeader = true;
+        extraPrograms = [
+          "memhog"
+          "migratepages"
+          "migspeed"
+        ];
       };
       releases = {
         "2.0.0" = "sha256-p/Oc4xjBEsR/ZvZthgzu8ZDE1tjoytNb0R3bGKzF8M0=";
       };
     }
     {
-      def = {
-        builder = ./build-0.5.nix;
-        opts = {
-          compatibilityHeader = true;
-          staticLibrary = true;
-          extraPrograms = [
-            "memhog"
-            "migratepages"
-            "migspeed"
-          ];
-        };
+      builder = ./build-0.5.nix;
+      opts = {
+        compatibilityHeader = true;
+        staticLibrary = true;
+        extraPrograms = [
+          "memhog"
+          "migratepages"
+          "migspeed"
+        ];
       };
       releases = {
         "2.0.1" = "sha256-OVibnShhZhTdFvpw4S45w4OFRlmUkB2dUX5uigZzr/E=";
@@ -103,18 +94,16 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-0.5.nix;
-        opts = {
-          compatibilityHeader = true;
-          compiledNumastat = true;
-          staticLibrary = true;
-          extraPrograms = [
-            "memhog"
-            "migratepages"
-            "migspeed"
-          ];
-        };
+      builder = ./build-0.5.nix;
+      opts = {
+        compatibilityHeader = true;
+        compiledNumastat = true;
+        staticLibrary = true;
+        extraPrograms = [
+          "memhog"
+          "migratepages"
+          "migspeed"
+        ];
       };
       releases = {
         "2.0.8" = "sha256-L1u20dVVYjXsOx7UAJTVvCUC5brMIT0yQIjWP6Uxyeo=";
@@ -122,36 +111,30 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-2.0.10.nix;
-        # This first Autotools release ships the build-system inputs only.
-        deps = {
-          autoconf = tvp.packages.autoconf_2;
-          automake = tvp.packages.automake_1;
-          file = tvp.packages.file_5;
-          libtool = tvp.packages.libtool_2;
-        };
-        opts.pkgconfig = false;
+      builder = ./build-2.0.10.nix;
+      # This first Autotools release ships the build-system inputs only.
+      deps = {
+        autoconf = tvp.packages.autoconf_2;
+        automake = tvp.packages.automake_1;
+        file = tvp.packages.file_5;
+        libtool = tvp.packages.libtool_2;
       };
+      opts.pkgconfig = false;
       releases = {
         "2.0.10" = "sha256-29rI/nTxOy4oZLujUvFZerHTNFyMSF14BfWNZvQU22E=";
       };
     }
     {
-      def = {
-        builder = ./build-2.0.10.nix;
-        deps.file = tvp.packages.file_5;
-        opts.pkgconfig = false;
-      };
+      builder = ./build-2.0.10.nix;
+      deps.file = tvp.packages.file_5;
+      opts.pkgconfig = false;
       releases = {
         "2.0.11" = "sha256-RQwJEjX4ke6HSoZRsXnDD1ehORylxGczVHQLpl5SeGE=";
       };
     }
     {
-      def = {
-        builder = ./build-2.0.10.nix;
-        deps.file = tvp.packages.file_5;
-      };
+      builder = ./build-2.0.10.nix;
+      deps.file = tvp.packages.file_5;
       releases = {
         "2.0.12" = "sha256-VbvaNj9bMqvQV7b7tFUd1xMj9du2YzW6dYupPeKtpyk=";
         "2.0.13" = "sha256-mR4lS4Z+tZUaRNKuC/GZao7wIJ4CaRHvbD70yvb1jJo=";
@@ -160,11 +143,9 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-2.0.10.nix;
-        deps.file = tvp.packages.file_5;
-        opts.cliVersion = true;
-      };
+      builder = ./build-2.0.10.nix;
+      deps.file = tvp.packages.file_5;
+      opts.cliVersion = true;
       releases = {
         "2.0.17" = "sha256-iCTd1Smm+TXcJnC7pvUvsPYF+fSOEXb2nWt+SKrYyyc=";
         "2.0.18" = "sha256-tPwJVjF2gFeZkteBW8Q9BTiWDcc6od2Mp+OAbjC8EnQ=";
@@ -172,30 +153,21 @@ let
       };
     }
   ];
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    source = tvp.lib.sources.archive {
-      url =
-        version:
-        let
-          codec = if version == "1.0.1" then "bz2" else "gz";
-        in
-        "${upstream}/releases/download/v${version}/numactl-${version}.tar.${codec}";
-      discovery = {
-        type = "git-tags";
-        url = "${upstream}.git";
-        prefix = "v";
-        # GitHub classifies the otherwise numeric 2.0.15 tag as a prerelease.
-        include = version: version != "2.0.15" && builtins.match "[0-9]+([.][0-9]+)+" version != null;
-      };
+
+  source = tvp.lib.sources.archive {
+    url =
+      version:
+      let
+        codec = if version == "1.0.1" then "bz2" else "gz";
+      in
+      "${upstream}/releases/download/v${version}/numactl-${version}.tar.${codec}";
+    discovery = {
+      type = "git-tags";
+      url = "${upstream}.git";
+      prefix = "v";
+      # GitHub classifies the otherwise numeric 2.0.15 tag as a prerelease.
+      include = version: version != "2.0.15" && builtins.match "[0-9]+([.][0-9]+)+" version != null;
     };
-    tests = import ./tests;
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.${pname} = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests;
 }

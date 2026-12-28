@@ -1,92 +1,75 @@
 { tvp, ... }:
-let
-  versionTable = tvp.lib.packages.mkTable [
+tvp.lib.package {
+  pname = "acl";
+
+  versions = [
     {
-      def = {
-        builder = ./build.nix;
-        # Historical FORTIFY failures select the GCC13 source profile.
-        # Requalify this release when that profile's actual providers change.
-        base = tvp.bases.gcc_13.full;
-        deps.attr = tvp.packages.attr_2;
-        opts.installedInterface = {
-          libraryFile = "libacl.so.1.1.230";
-          runtimeAttr = true;
-          propagateAttr = true;
-        };
-        opts.upstreamProfile = "test";
+      builder = ./build.nix;
+      # Historical FORTIFY failures select the GCC13 source profile.
+      # Requalify this release when that profile's actual providers change.
+      base = tvp.bases.gcc_13.full;
+      deps.attr = tvp.packages.attr_2;
+      opts.installedInterface = {
+        libraryFile = "libacl.so.1.1.230";
+        runtimeAttr = true;
+        propagateAttr = true;
       };
+      opts.upstreamProfile = "test";
       releases."2.3.0" = "sha256-vTj9u7A8eTdK9RRn6+VJfLwDNbgld/MMlRpBqVtTMAk=";
     }
     {
-      def = {
-        builder = ./build.nix;
-        base = tvp.bases.gcc_13.full;
-        deps.attr = tvp.packages.attr_2;
-        opts.installedInterface = {
-          libraryFile = "libacl.so.1.1.2301";
-          runtimeAttr = true;
-          propagateAttr = true;
-        };
-        opts.upstreamProfile = "test";
+      builder = ./build.nix;
+      base = tvp.bases.gcc_13.full;
+      deps.attr = tvp.packages.attr_2;
+      opts.installedInterface = {
+        libraryFile = "libacl.so.1.1.2301";
+        runtimeAttr = true;
+        propagateAttr = true;
       };
+      opts.upstreamProfile = "test";
       releases."2.3.1" = "sha256-dgxhxokBs3/dXu/ur0wMeia9/disdHoe3/HODiQ8Ea8=";
     }
     {
-      def = {
-        builder = ./build.nix;
-        deps.attr = tvp.packages.attr_2;
-        opts.installedInterface = {
-          libraryFile = "libacl.so.1.1.2302";
-          runtimeAttr = true;
-          propagateAttr = false;
-        };
-        opts.upstreamProfile = "test";
+      builder = ./build.nix;
+      deps.attr = tvp.packages.attr_2;
+      opts.installedInterface = {
+        libraryFile = "libacl.so.1.1.2302";
+        runtimeAttr = true;
+        propagateAttr = false;
       };
+      opts.upstreamProfile = "test";
       releases."2.3.2" = "sha256-XyvbrWKXB6p9hcYj+ZSqih0t7FWnPeUgW6wL9gWKL3w=";
     }
     {
-      def = {
-        builder = ./build.nix;
-        deps.attr = tvp.packages.attr_2;
-        opts.installedInterface = {
-          libraryFile = "libacl.so.1.2.2400";
-          runtimeAttr = false;
-          propagateAttr = false;
-        };
+      builder = ./build.nix;
+      deps.attr = tvp.packages.attr_2;
+      opts.installedInterface = {
+        libraryFile = "libacl.so.1.2.2400";
+        runtimeAttr = false;
+        propagateAttr = false;
       };
       releases."2.4.0" = "sha256-c8hTw9ROH2k+WpaphvG9GdPQ2sLH1FPnlhd3dLxOX2o=";
     }
   ];
 
-  pname = "acl";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    source = tvp.lib.sources.directory {
-      url = "https://download.savannah.nongnu.org/releases/acl/";
-      archive = "acl-{version}.tar.gz";
-      discovery = {
+  source = tvp.lib.sources.directory {
+    url = "https://download.savannah.nongnu.org/releases/acl/";
+    archive = "acl-{version}.tar.gz";
+    discovery = {
 
-        # Extract complete archive filenames before applying the strict family parser.
-        pattern = "[^\"<>[:space:]]+\\.tar\\.(gz|xz)[^\"<>[:space:]]*";
-        normalise =
-          filename:
-          let
-            m = builtins.match "acl-([0-9]+\\.[0-9]+\\.[0-9]+)(\\.src)?\\.tar\\.(gz|xz)" filename;
-          in
-          if m == null then null else builtins.head m;
-      };
-    };
-    tests = import ./tests/installed.nix;
-    testDeps = {
-      pkg-config = tvp.packages.pkg-config;
-      perl = tvp.packages.perl_5;
+      # Extract complete archive filenames before applying the strict family parser.
+      pattern = "[^\"<>[:space:]]+\\.tar\\.(gz|xz)[^\"<>[:space:]]*";
+      normalise =
+        filename:
+        let
+          m = builtins.match "acl-([0-9]+\\.[0-9]+\\.[0-9]+)(\\.src)?\\.tar\\.(gz|xz)" filename;
+        in
+        if m == null then null else builtins.head m;
     };
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.acl = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests/installed.nix;
+  testDeps = {
+    pkg-config = tvp.packages.pkg-config;
+    perl = tvp.packages.perl_5;
+  };
 }

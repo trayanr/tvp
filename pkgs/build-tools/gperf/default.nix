@@ -1,10 +1,10 @@
 { tvp, ... }:
-let
-  versionTable = tvp.lib.packages.mkTable [
+tvp.lib.package {
+  pname = "gperf";
+
+  versions = [
     {
-      def = {
-        builder = ./build.nix;
-      };
+      builder = ./build.nix;
       releases = {
         "3.1" = "sha256-WIVGuUW7pLcLajphboC0q0ZuPzMCSjUvwhmBEs27OuI=";
         "3.2" = "sha256-4N2t67OWkGo+PkysL2l8jWq5Lf+l02WlvCPH1B0w72I=";
@@ -14,36 +14,25 @@ let
     }
   ];
 
-  pname = "gperf";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    source = tvp.lib.sources.directory {
-      url = "https://ftpmirror.gnu.org/gperf/";
-      archive = "gperf-{version}.tar.gz";
-      discovery = {
+  source = tvp.lib.sources.directory {
+    url = "https://ftpmirror.gnu.org/gperf/";
+    archive = "gperf-{version}.tar.gz";
+    discovery = {
 
-        url = "https://mirrors.kernel.org/gnu/gperf/";
-        pattern = "gperf-[0-9]+(\\.[0-9]+)*\\.tar\\.(gz|bz2|xz|lz)";
-        normalise =
-          file:
-          let
-            matched = builtins.match "gperf-([0-9]+(\\.[0-9]+)*)\\.tar\\.(gz|bz2|xz|lz)" file;
-          in
-          if matched == null then null else builtins.head matched;
-        include = version: builtins.match "[0-9]+(\\.[0-9]+)*" version != null;
-      };
-    };
-    tests = import ./tests/installed.nix;
-    testDeps = {
-      sentinel = tvp.lib.tests.fixtures.sentinel;
-      alternateSource = tvp.lib.tests.fixtures.alternateSource;
+      url = "https://mirrors.kernel.org/gnu/gperf/";
+      pattern = "gperf-[0-9]+(\\.[0-9]+)*\\.tar\\.(gz|bz2|xz|lz)";
+      normalise =
+        file:
+        let
+          matched = builtins.match "gperf-([0-9]+(\\.[0-9]+)*)\\.tar\\.(gz|bz2|xz|lz)" file;
+        in
+        if matched == null then null else builtins.head matched;
+      include = version: builtins.match "[0-9]+(\\.[0-9]+)*" version != null;
     };
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.gperf = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests/installed.nix;
+  testDeps = {
+    sentinel = tvp.lib.tests.fixtures.sentinel;
+    alternateSource = tvp.lib.tests.fixtures.alternateSource;
+  };
 }

@@ -1,9 +1,11 @@
 { tvp, ... }:
 let
-  pname = "android-build-tools";
-  versionTable = tvp.lib.packages.mkTable [
-    {
-      def = {
+  versionTable = android-build-tools.recipes.android-build-tools.versionTable;
+  android-build-tools = tvp.lib.package {
+    pname = "android-build-tools";
+
+    versions = [
+      {
         builder = ./build.nix;
         deps = {
           runtimeLibc = tvp.lib.packages.withConstraint {
@@ -34,11 +36,9 @@ let
           needs = "A source Android toolchain and component build graph.";
           blocked.package = "android-sdk-from-source";
         };
-      };
-      releases."36.0.0" = "sha256-XZrHf7b/Q9naUYoze0/Pj5CXET31Mdmczv6A73zoJQs=";
-    }
-    {
-      def = {
+        releases."36.0.0" = "sha256-XZrHf7b/Q9naUYoze0/Pj5CXET31Mdmczv6A73zoJQs=";
+      }
+      {
         builder = ./build.nix;
         deps = {
           runtimeLibc = tvp.lib.packages.withConstraint {
@@ -69,11 +69,9 @@ let
           needs = "A source Android toolchain and component build graph.";
           blocked.package = "android-sdk-from-source";
         };
-      };
-      releases."36.1.0" = "sha256-p7WInkp5/POwl2vvQNQB9CQPse7YkdnZEWnaERHhHXg=";
-    }
-    {
-      def = {
+        releases."36.1.0" = "sha256-p7WInkp5/POwl2vvQNQB9CQPse7YkdnZEWnaERHhHXg=";
+      }
+      {
         builder = ./build.nix;
         deps = {
           runtimeLibc = tvp.lib.packages.withConstraint {
@@ -102,12 +100,10 @@ let
           needs = "A source Android toolchain and component build graph.";
           blocked.package = "android-sdk-from-source";
         };
-      };
-      releases."37.0.0" = "sha256-Aa8Xk0fLzZwgi3+BcfeyH23R0vhbzRXojKpR1de4YGA=";
-    }
-  ];
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
+        releases."37.0.0" = "sha256-Aa8Xk0fLzZwgi3+BcfeyH23R0vhbzRXojKpR1de4YGA=";
+      }
+    ];
+
     source = tvp.lib.sources.archive {
       url = version: versionTable.${version}.def.opts.sourceLayout.url;
       discovery = {
@@ -128,11 +124,5 @@ let
       zip = tvp.packages.zip;
     };
   };
-  canonical = tvp.lib.packages.mkVersions family;
 in
-{
-  recipes."android-build-tools" = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
-}
+android-build-tools

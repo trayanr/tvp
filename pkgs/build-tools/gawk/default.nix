@@ -7,50 +7,46 @@ let
       builder = tvp.builder;
       base = testBase;
     }).gnuLocale;
-  versionTable = tvp.lib.packages.mkTable [
-    {
-      def = {
-        builder = ./build-3.0.6.nix;
+in
+tvp.lib.package {
+  pname = "gawk";
 
-        opts = {
-          archiveExt = "tar.gz";
-          license = pkgs.lib.licenses.gpl2Plus;
-        };
+  versions = [
+    {
+      builder = ./build-3.0.6.nix;
+
+      opts = {
+        archiveExt = "tar.gz";
+        license = pkgs.lib.licenses.gpl2Plus;
       };
       releases = {
         "3.0.6" = "sha256-q/J24Qx7hxMy0HvytlITOidBlnfRVzgwl7vRU+WKi/w=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.6.nix;
+      builder = ./build-3.0.6.nix;
 
-      };
       releases = {
         "3.1.8" = "sha256-Xbx7LEwyhxEzfCqs0JoSLHMTEiJi4/8DRZDwFAZ0ErQ=";
       };
     }
     {
-      def = {
-        builder = ./build-4.0.2.nix;
-        deps = {
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-        };
+      builder = ./build-4.0.2.nix;
+      deps = {
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
       };
       releases = {
         "4.0.2" = "sha256-IeHyjFG1Fg8KS/GnNcYQm0ajvWpD3oCOq8IcF7sCbRM=";
       };
     }
     {
-      def = {
-        builder = ./build-4.1.4.nix;
-        deps = {
-          gmp = tvp.packages.gmp_6;
-          mpfr = tvp.packages.mpfr_4;
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-        };
+      builder = ./build-4.1.4.nix;
+      deps = {
+        gmp = tvp.packages.gmp_6;
+        mpfr = tvp.packages.mpfr_4;
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
       };
       releases = {
         "4.1.4" = "sha256-U+GE4tD5De+SB4YFMYAkVjIr4JHHtI8j/cec2mWtwmY=";
@@ -59,27 +55,25 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-4.1.4.nix;
-        deps = {
-          gmp = tvp.packages.gmp_6;
-          mpfr = tvp.packages.mpfr_4;
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
+      builder = ./build-4.1.4.nix;
+      deps = {
+        gmp = tvp.packages.gmp_6;
+        mpfr = tvp.packages.mpfr_4;
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+      };
+      opts = {
+        buildFeatures = {
+          cStandard = "gnu17";
+          configureCFlags = [ ];
         };
-        opts = {
-          buildFeatures = {
-            cStandard = "gnu17";
-            configureCFlags = [ ];
-          };
-          sourceLayout = {
-            productionFrontends = [
-              "awklib"
-              "extension"
-              "build-aux"
-            ];
-            upstreamFrontends = [ "test" ];
-          };
+        sourceLayout = {
+          productionFrontends = [
+            "awklib"
+            "extension"
+            "build-aux"
+          ];
+          upstreamFrontends = [ "test" ];
         };
       };
       releases = {
@@ -89,27 +83,25 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-4.1.4.nix;
-        deps = {
-          gmp = tvp.packages.gmp_6;
-          mpfr = tvp.packages.mpfr_4;
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
+      builder = ./build-4.1.4.nix;
+      deps = {
+        gmp = tvp.packages.gmp_6;
+        mpfr = tvp.packages.mpfr_4;
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+      };
+      opts = {
+        buildFeatures = {
+          cStandard = null;
+          configureCFlags = [ ];
         };
-        opts = {
-          buildFeatures = {
-            cStandard = null;
-            configureCFlags = [ ];
-          };
-          sourceLayout = {
-            productionFrontends = [
-              "awklib"
-              "extension"
-              "build-aux"
-            ];
-            upstreamFrontends = [ "test" ];
-          };
+        sourceLayout = {
+          productionFrontends = [
+            "awklib"
+            "extension"
+            "build-aux"
+          ];
+          upstreamFrontends = [ "test" ];
         };
       };
       releases = {
@@ -119,57 +111,44 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-5.4.1.nix;
-        deps = {
-          gmp = tvp.packages.gmp_6;
-          mpfr = tvp.packages.mpfr_4;
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-        };
+      builder = ./build-5.4.1.nix;
+      deps = {
+        gmp = tvp.packages.gmp_6;
+        mpfr = tvp.packages.mpfr_4;
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
       };
       releases = {
         "5.4.1" = "sha256-B/b3NCt/6+QxP8LCVCrZPWT+IK2HFyABCfEFqCb1/Tc=";
       };
     }
   ];
-  pname = "gawk";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
 
-    source = tvp.lib.sources.archive {
-      url =
-        version:
-        "https://mirrors.kernel.org/gnu/gawk/gawk-${version}.${
-          if version == "3.0.6" then
-            "tar.gz"
-          else if version == "3.1.8" then
-            "tar.bz2"
-          else
-            "tar.xz"
-        }";
-      discovery = import ./upstream.nix;
-    };
-    tests = import ./tests;
-    testDeps = {
-      inherit locale;
-      checkLocales = import ./native/check-locales.nix {
-        builder = tvp.builder;
-        base = testBase;
-        bash = testBase.shell;
-        coreutils = testBase.coreutils;
-        tar = testTools.gnutar;
-        xz = testTools.xz;
-        libc = testBase.compiler.libc;
-      };
-      localeProvider = testBase.compiler.libc;
-    };
+  source = tvp.lib.sources.archive {
+    url =
+      version:
+      "https://mirrors.kernel.org/gnu/gawk/gawk-${version}.${
+        if version == "3.0.6" then
+          "tar.gz"
+        else if version == "3.1.8" then
+          "tar.bz2"
+        else
+          "tar.xz"
+      }";
+    discovery = import ./upstream.nix;
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.gawk = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests;
+  testDeps = {
+    inherit locale;
+    checkLocales = import ./native/check-locales.nix {
+      builder = tvp.builder;
+      base = testBase;
+      bash = testBase.shell;
+      coreutils = testBase.coreutils;
+      tar = testTools.gnutar;
+      xz = testTools.xz;
+      libc = testBase.compiler.libc;
+    };
+    localeProvider = testBase.compiler.libc;
+  };
 }

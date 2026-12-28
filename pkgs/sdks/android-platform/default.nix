@@ -1,9 +1,11 @@
 { tvp, ... }:
 let
-  pname = "android-platform";
-  versionTable = tvp.lib.packages.mkTable [
-    {
-      def = {
+  versionTable = android-platform.recipes.android-platform.versionTable;
+  android-platform = tvp.lib.package {
+    pname = "android-platform";
+
+    versions = [
+      {
         builder = ./build.nix;
         deps = {
           runtimeLibc = tvp.lib.packages.withConstraint {
@@ -32,11 +34,9 @@ let
           needs = "A source Android toolchain and component build graph.";
           blocked.package = "android-sdk-from-source";
         };
-      };
-      releases."36-r2" = "sha256-N2BzaaKMW2QLOnmYho1FiY68t3dWWg6F+azzbyljHS4=";
-    }
-    {
-      def = {
+        releases."36-r2" = "sha256-N2BzaaKMW2QLOnmYho1FiY68t3dWWg6F+azzbyljHS4=";
+      }
+      {
         builder = ./build.nix;
         deps = {
           runtimeLibc = tvp.lib.packages.withConstraint {
@@ -65,11 +65,9 @@ let
           needs = "A source Android toolchain and component build graph.";
           blocked.package = "android-sdk-from-source";
         };
-      };
-      releases."36.1-r1" = "sha256-Jl6ap9jbar560WlghdXWJ4SzQQhMYl3kbbUwlwsegG0=";
-    }
-    {
-      def = {
+        releases."36.1-r1" = "sha256-Jl6ap9jbar560WlghdXWJ4SzQQhMYl3kbbUwlwsegG0=";
+      }
+      {
         builder = ./build.nix;
         deps = {
           runtimeLibc = tvp.lib.packages.withConstraint {
@@ -98,11 +96,9 @@ let
           needs = "A source Android toolchain and component build graph.";
           blocked.package = "android-sdk-from-source";
         };
-      };
-      releases."37.0-r2" = "sha256-hAsj6Cf5bmSupMiaEZSqw9xfa6037bIxxceV2JAzDo0=";
-    }
-    {
-      def = {
+        releases."37.0-r2" = "sha256-hAsj6Cf5bmSupMiaEZSqw9xfa6037bIxxceV2JAzDo0=";
+      }
+      {
         builder = ./build.nix;
         deps = {
           runtimeLibc = tvp.lib.packages.withConstraint {
@@ -131,11 +127,9 @@ let
           needs = "A source Android toolchain and component build graph.";
           blocked.package = "android-sdk-from-source";
         };
-      };
-      releases."37.1-r1" = "sha256-yt8KVBhHgg6j2P/FwZJWKhg3bPm6UQv5ZZx3L5pEIYQ=";
-    }
-    {
-      def = {
+        releases."37.1-r1" = "sha256-yt8KVBhHgg6j2P/FwZJWKhg3bPm6UQv5ZZx3L5pEIYQ=";
+      }
+      {
         builder = ./build.nix;
         deps = {
           runtimeLibc = tvp.lib.packages.withConstraint {
@@ -164,12 +158,10 @@ let
           needs = "A source Android toolchain and component build graph.";
           blocked.package = "android-sdk-from-source";
         };
-      };
-      releases."37.2-r2" = "sha256-F6+Y7BQnof7Z6ieBhKunHlO4fsoQNlVgL5/GTvEepNM=";
-    }
-  ];
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
+        releases."37.2-r2" = "sha256-F6+Y7BQnof7Z6ieBhKunHlO4fsoQNlVgL5/GTvEepNM=";
+      }
+    ];
+
     source = tvp.lib.sources.archive {
       url = version: versionTable.${version}.def.opts.sourceLayout.url;
       discovery = {
@@ -185,11 +177,5 @@ let
       jdk = tvp.packages.jdk_21;
     };
   };
-  canonical = tvp.lib.packages.mkVersions family;
 in
-{
-  recipes."android-platform" = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
-}
+android-platform

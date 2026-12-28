@@ -1,35 +1,36 @@
 # Ruby project helpers
 
-`tvp.lib.ruby` builds individual gems, locked dependency environments and
-application packages with a selected TVP Ruby and Bundler. Gems build separately,
-so application changes reuse their dependency outputs.
+Use `ruby.bundlerEnv` to build a locked environment with a selected TVP Ruby
+and Bundler. Individual gems build separately, so application changes reuse
+their dependency outputs. The examples below use `tvp` as a flake input.
 
 ## Locked environments
 
-Construct the full TVP context from the flake input and pass it to the helper.
-The package-only flake outputs do not expose the required builder.
+Select Ruby and Bundler directly from the flake. The interpreter supplies
+the project helper and TVP's Git fetcher for locked Git sources.
 
 ```nix
 let
-  system = "x86_64-linux";
-  pkgs = import nixpkgs { inherit system; };
-  tvp = import tvpInput.outPath { inherit pkgs system; };
+  packages = tvp.packages.x86_64-linux;
 in
-  tvp.lib.ruby.bundlerEnv {
-    inherit tvp;
-    ruby = tvp.canonical.ruby_2_7_0;
-    bundler = tvp.canonical.bundler_1_17_3;
-    gemfile = ./Gemfile;
-    lockfile = ./Gemfile.lock;
-    gemset = ./nix/gemset.nix;
-    groups = [ "default" "test" ];
-  }
+packages.ruby_2_7_0.bundlerEnv {
+  bundler = packages.bundler_1_17_3;
+  gemfile = ./Gemfile;
+  lockfile = ./Gemfile.lock;
+  gemset = ./nix/gemset.nix;
+  groups = [ "default" "test" ];
+}
 ```
+
+You can also select an alias such as `packages.ruby_3_3` or a variant such as
+`packages.ruby_4_0_6.variants.build-steps`. Call `.bundlerEnv` on the result of
+an edit or override to use that interpreter for both Bundler and the gems.
+The bundle inventory retains the selector and any edits.
 
 `gemset` accepts a Bundix attrset or a path to one. Registry entries use
 `source.sha256` and their first declared remote. Git entries use `source.url`,
 a full commit hash in `source.rev` and the recursive checkout hash in
-`source.sha256`; `source.fetchSubmodules` defaults to false. TVP uses the package
+`source.sha256`. The `source.fetchSubmodules` flag defaults to false. TVP uses the package
 context's fixed-output Git fetcher and its normal repository access settings.
 
 The helper preserves the supplied lockfile and checks gem versions, source
@@ -53,10 +54,18 @@ with package and CI commands.
 
 ## Individual gems
 
+The lower-level `buildGem` and `application` helpers need the full TVP
+package context. Import it once with your flake's `nixpkgs` input.
+
 ```nix
-tvp.lib.ruby.buildGem {
-  inherit tvp;
-  ruby = tvp.canonical.ruby_2_7_0;
+let
+  system = "x86_64-linux";
+  pkgs = import nixpkgs { inherit system; };
+  context = import tvp.outPath { inherit pkgs system; };
+in
+context.lib.ruby.buildGem {
+  tvp = context;
+  ruby = context.packages.ruby_2_7_0;
   name = "example";
   version = "1.0.0";
   src = ./example-1.0.0.gem;
@@ -96,10 +105,10 @@ editedPg = bundle.gems.pg.edit (spec: spec // { postgresql = chosenPostgresql; }
 ```
 
 Named providers recompute libraries, tools, flags and runtime references. Bundle
-changes also rewire dependent gems; an individual gem override returns a separate
+changes also rewire dependent gems. An individual gem override returns a separate
 package. `gemConfig` extends TVP's definition defaults. Replacing that map replaces
-previous consumer choices; use a function override to merge them. Low-level lists
-such as `libraries` or `patches` replace defaults; a function override or `.edit`
+previous consumer choices. Use a function override to merge them. Low-level lists
+such as `libraries` or `patches` replace defaults. A function override or `.edit`
 can append instead. Native providers are exposed through `gem.nativeProviders`.
 
 RMagick follows the selected ImageMagick package's image formats and HDRI features.
@@ -108,9 +117,13 @@ uses libxslt 1.1.43 and its matching libxml2 2.12.10 for API compatibility.
 
 ## Application packages
 
+Reuse `context` from the individual gem example and pass the locked environment
+as `bundle`.
+
 ```nix
-tvp.lib.ruby.application {
-  inherit tvp bundle;
+context.lib.ruby.application {
+  tvp = context;
+  inherit bundle;
   name = "example-app";
   version = "dev";
   src = ./application-source;
@@ -125,7 +138,7 @@ tvp.lib.ruby.application {
 The helper builds a writable source copy and installs the prepared tree under
 `$out/share/<name>`. It validates Gemfile and lockfile against the bundle before
 and after the build, supplying exact bundle manifests when the source omits them.
-Select source explicitly: the output includes everything left by `buildScript`.
+Select source explicitly because the output includes everything left by `buildScript`.
 
 Each command is an argv list starting with an executable from the bundle's `bin/`.
 Wrappers enter the immutable application directory, forward arguments and preserve
@@ -139,13 +152,14 @@ and services remain application concerns. The output exposes
 Helpers publish `tvpInventory` automatically from resolved package references,
 including overrides, edits and group selection. `tvp used`, `tvp diff` and update
 previews report the TVP-managed Ruby, Bundler and native providers. Gems remain
-owned by the application lockfile; bundle and application containers are omitted.
+owned by the application lockfile. Reports omit bundle and application containers.
 Consumers need no reporting declarations. See the shared
 [inventory contract](../../../../tools/README.md#inventory-contract).
 
 Follow [TESTING.md](../../../../TESTING.md) and reuse valid outputs. Public
 [helper checks](tests/) cover synthetic projects and representative registry gems
-on Ruby 2.7/Bundler 1.17 and Ruby 3.3/Bundler 2.5. Run a focused named check:
+on Ruby 2.7/Bundler 1.17 and Ruby 3.3/Bundler 2.5. To check the locked Git
+source helper, run its named test.
 
 ```sh
 nix build --no-link .#checks.x86_64-linux.ruby-projects.testSuite.ruby-bundle-git

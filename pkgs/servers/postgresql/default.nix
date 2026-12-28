@@ -1,6 +1,5 @@
 { pkgs, tvp, ... }:
 let
-  pname = "postgresql";
   releaseDirectory = "https://ftp.postgresql.org/pub/source/";
   archivePool = "https://apt-archive.postgresql.org/pub/repos/apt/pool/main/p";
   archiveURL =
@@ -16,35 +15,37 @@ let
   ldapWithOpenSSL11 = tvp.lib.packages.withConstraint {
     reason = "PostgreSQL 10–14 link OpenSSL 1.1, so their LDAP client must use the same TLS ABI.";
   } (tvp.packages.openldap.override { openssl = tvp.packages.openssl_1_1; });
-  versionTable = tvp.lib.packages.mkTable [
+in
+tvp.lib.package {
+  pname = "postgresql";
+
+  versions = [
     {
-      def = {
-        builder = ./build-10.0.nix;
-        deps = {
-          gettext = tvp.packages.gettext;
-          icu = tvp.packages.icu_74;
-          keyutils = tvp.packages.keyutils_1;
-          krb5 = tvp.packages.krb5_1;
-          libpam = tvp.packages.libpam;
-          libuuid = tvp.packages.libuuid;
-          libxml2 = tvp.lib.packages.withConstraint {
-            reason = "These releases use a mutable structured error callback. Libxml2 2.12 made the callback argument const.";
-          } tvp.packages.libxml2_2_11_9;
-          libxslt = tvp.lib.packages.withConstraint {
-            reason = "PostgreSQL and its XSLT module must link the same libxml2 ABI.";
-          } (tvp.packages.libxslt_1_1_34.override { libxml2 = tvp.packages.libxml2_2_11_9; });
-          # These source lines support the OpenSSL 1.1 interface.
-          openldap = ldapWithOpenSSL11;
-          openssl = tvp.packages.openssl_1_1;
-          perl = tvp.packages.perl;
-          python = tvp.lib.packages.withConstraint {
-            reason = "Historical PL/Python configuration still uses Python's distutils and legacy embedding APIs.";
-          } tvp.packages.python_3_9;
-          readline = tvp.packages.readline_8;
-          tcl = tvp.packages.tcl_8;
-          tzdata = tvp.packages.tzdata;
-          zlib = tvp.packages.zlib_1;
-        };
+      builder = ./build-10.0.nix;
+      deps = {
+        gettext = tvp.packages.gettext;
+        icu = tvp.packages.icu_74;
+        keyutils = tvp.packages.keyutils_1;
+        krb5 = tvp.packages.krb5_1;
+        libpam = tvp.packages.libpam;
+        libuuid = tvp.packages.libuuid;
+        libxml2 = tvp.lib.packages.withConstraint {
+          reason = "These releases use a mutable structured error callback. Libxml2 2.12 made the callback argument const.";
+        } tvp.packages.libxml2_2_11_9;
+        libxslt = tvp.lib.packages.withConstraint {
+          reason = "PostgreSQL and its XSLT module must link the same libxml2 ABI.";
+        } (tvp.packages.libxslt_1_1_34.override { libxml2 = tvp.packages.libxml2_2_11_9; });
+        # These source lines support the OpenSSL 1.1 interface.
+        openldap = ldapWithOpenSSL11;
+        openssl = tvp.packages.openssl_1_1;
+        perl = tvp.packages.perl;
+        python = tvp.lib.packages.withConstraint {
+          reason = "Historical PL/Python configuration still uses Python's distutils and legacy embedding APIs.";
+        } tvp.packages.python_3_9;
+        readline = tvp.packages.readline_8;
+        tcl = tvp.packages.tcl_8;
+        tzdata = tvp.packages.tzdata;
+        zlib = tvp.packages.zlib_1;
       };
       releases = {
         "10.0" = "sha256-cS9VkuJ7gcW0VN+WsljBTZS2sDg2gx4BXGXW3urlf9E=";
@@ -129,29 +130,27 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-10.0.nix;
-        deps = {
-          gettext = tvp.packages.gettext;
-          icu = tvp.packages.icu_74;
-          keyutils = tvp.packages.keyutils_1;
-          krb5 = tvp.packages.krb5_1;
-          libpam = tvp.packages.libpam;
-          libuuid = tvp.packages.libuuid;
-          libxml2 = tvp.packages.libxml2_2;
-          libxslt = tvp.packages.libxslt;
-          # These source lines support the OpenSSL 1.1 interface.
-          openldap = ldapWithOpenSSL11;
-          openssl = tvp.packages.openssl_1_1;
-          perl = tvp.packages.perl;
-          python = tvp.lib.packages.withConstraint {
-            reason = "Historical PL/Python configuration still uses Python's distutils and legacy embedding APIs.";
-          } tvp.packages.python_3_9;
-          readline = tvp.packages.readline_8;
-          tcl = tvp.packages.tcl_8;
-          tzdata = tvp.packages.tzdata;
-          zlib = tvp.packages.zlib_1;
-        };
+      builder = ./build-10.0.nix;
+      deps = {
+        gettext = tvp.packages.gettext;
+        icu = tvp.packages.icu_74;
+        keyutils = tvp.packages.keyutils_1;
+        krb5 = tvp.packages.krb5_1;
+        libpam = tvp.packages.libpam;
+        libuuid = tvp.packages.libuuid;
+        libxml2 = tvp.packages.libxml2_2;
+        libxslt = tvp.packages.libxslt;
+        # These source lines support the OpenSSL 1.1 interface.
+        openldap = ldapWithOpenSSL11;
+        openssl = tvp.packages.openssl_1_1;
+        perl = tvp.packages.perl;
+        python = tvp.lib.packages.withConstraint {
+          reason = "Historical PL/Python configuration still uses Python's distutils and legacy embedding APIs.";
+        } tvp.packages.python_3_9;
+        readline = tvp.packages.readline_8;
+        tcl = tvp.packages.tcl_8;
+        tzdata = tvp.packages.tzdata;
+        zlib = tvp.packages.zlib_1;
       };
       releases = {
         "12.18" = "sha256-T5kZcl2UHOmGjgf+HtHTqGdIWZtIM4ZUdYOSi3TDkYo=";
@@ -172,35 +171,33 @@ let
       };
     }
     {
-      def = {
-        builder = ./build.nix;
-        deps = {
-          gettext = tvp.packages.gettext;
-          icu = tvp.packages.icu_74;
-          keyutils = tvp.packages.keyutils_1;
-          krb5 = tvp.packages.krb5_1;
-          libpam = tvp.packages.libpam;
-          libuuid = tvp.packages.libuuid;
-          libxml2 = tvp.lib.packages.withConstraint {
-            reason = "These releases use a mutable structured error callback. Libxml2 2.12 made the callback argument const.";
-          } tvp.packages.libxml2_2_11_9;
-          libxslt = tvp.lib.packages.withConstraint {
-            reason = "PostgreSQL and its XSLT module must link the same libxml2 ABI.";
-          } (tvp.packages.libxslt_1_1_34.override { libxml2 = tvp.packages.libxml2_2_11_9; });
-          # These source lines support the OpenSSL 1.1 interface.
-          llvm = tvp.packages.llvm_23;
-          lz4 = tvp.packages.lz4;
-          openldap = ldapWithOpenSSL11;
-          openssl = tvp.packages.openssl_1_1;
-          perl = tvp.packages.perl;
-          python = tvp.lib.packages.withConstraint {
-            reason = "Historical PL/Python configuration still uses Python's distutils and legacy embedding APIs.";
-          } tvp.packages.python_3_9;
-          readline = tvp.packages.readline_8;
-          tcl = tvp.packages.tcl_8;
-          tzdata = tvp.packages.tzdata;
-          zlib = tvp.packages.zlib_1;
-        };
+      builder = ./build.nix;
+      deps = {
+        gettext = tvp.packages.gettext;
+        icu = tvp.packages.icu_74;
+        keyutils = tvp.packages.keyutils_1;
+        krb5 = tvp.packages.krb5_1;
+        libpam = tvp.packages.libpam;
+        libuuid = tvp.packages.libuuid;
+        libxml2 = tvp.lib.packages.withConstraint {
+          reason = "These releases use a mutable structured error callback. Libxml2 2.12 made the callback argument const.";
+        } tvp.packages.libxml2_2_11_9;
+        libxslt = tvp.lib.packages.withConstraint {
+          reason = "PostgreSQL and its XSLT module must link the same libxml2 ABI.";
+        } (tvp.packages.libxslt_1_1_34.override { libxml2 = tvp.packages.libxml2_2_11_9; });
+        # These source lines support the OpenSSL 1.1 interface.
+        llvm = tvp.packages.llvm_23;
+        lz4 = tvp.packages.lz4;
+        openldap = ldapWithOpenSSL11;
+        openssl = tvp.packages.openssl_1_1;
+        perl = tvp.packages.perl;
+        python = tvp.lib.packages.withConstraint {
+          reason = "Historical PL/Python configuration still uses Python's distutils and legacy embedding APIs.";
+        } tvp.packages.python_3_9;
+        readline = tvp.packages.readline_8;
+        tcl = tvp.packages.tcl_8;
+        tzdata = tvp.packages.tzdata;
+        zlib = tvp.packages.zlib_1;
       };
       releases = {
         "14.0" = "sha256-7irXkSanN16RAsTbd8Ssrmrm/+PggkA7iIJtltknoSI=";
@@ -217,31 +214,29 @@ let
       };
     }
     {
-      def = {
-        builder = ./build.nix;
-        deps = {
-          gettext = tvp.packages.gettext;
-          icu = tvp.packages.icu_74;
-          keyutils = tvp.packages.keyutils_1;
-          krb5 = tvp.packages.krb5_1;
-          libpam = tvp.packages.libpam;
-          libuuid = tvp.packages.libuuid;
-          libxml2 = tvp.packages.libxml2_2;
-          libxslt = tvp.packages.libxslt;
-          # These source lines support the OpenSSL 1.1 interface.
-          llvm = tvp.packages.llvm_23;
-          lz4 = tvp.packages.lz4;
-          openldap = ldapWithOpenSSL11;
-          openssl = tvp.packages.openssl_1_1;
-          perl = tvp.packages.perl;
-          python = tvp.lib.packages.withConstraint {
-            reason = "Historical PL/Python configuration still uses Python's distutils and legacy embedding APIs.";
-          } tvp.packages.python_3_9;
-          readline = tvp.packages.readline_8;
-          tcl = tvp.packages.tcl_8;
-          tzdata = tvp.packages.tzdata;
-          zlib = tvp.packages.zlib_1;
-        };
+      builder = ./build.nix;
+      deps = {
+        gettext = tvp.packages.gettext;
+        icu = tvp.packages.icu_74;
+        keyutils = tvp.packages.keyutils_1;
+        krb5 = tvp.packages.krb5_1;
+        libpam = tvp.packages.libpam;
+        libuuid = tvp.packages.libuuid;
+        libxml2 = tvp.packages.libxml2_2;
+        libxslt = tvp.packages.libxslt;
+        # These source lines support the OpenSSL 1.1 interface.
+        llvm = tvp.packages.llvm_23;
+        lz4 = tvp.packages.lz4;
+        openldap = ldapWithOpenSSL11;
+        openssl = tvp.packages.openssl_1_1;
+        perl = tvp.packages.perl;
+        python = tvp.lib.packages.withConstraint {
+          reason = "Historical PL/Python configuration still uses Python's distutils and legacy embedding APIs.";
+        } tvp.packages.python_3_9;
+        readline = tvp.packages.readline_8;
+        tcl = tvp.packages.tcl_8;
+        tzdata = tvp.packages.tzdata;
+        zlib = tvp.packages.zlib_1;
       };
       releases = {
         "14.11" = "sha256-pnC9fc4i3K1Cl7JhE2s7HUoJpvVBcZViqhTKY78paKg=";
@@ -262,33 +257,31 @@ let
       };
     }
     {
-      def = {
-        builder = ./build.nix;
-        deps = {
-          gettext = tvp.packages.gettext;
-          icu = tvp.packages.icu_74;
-          keyutils = tvp.packages.keyutils_1;
-          krb5 = tvp.packages.krb5_1;
-          libpam = tvp.packages.libpam;
-          libuuid = tvp.packages.libuuid;
-          libxml2 = tvp.lib.packages.withConstraint {
-            reason = "These releases use a mutable structured error callback. Libxml2 2.12 made the callback argument const.";
-          } tvp.packages.libxml2_2_11_9;
-          libxslt = tvp.lib.packages.withConstraint {
-            reason = "PostgreSQL and its XSLT module must link the same libxml2 ABI.";
-          } (tvp.packages.libxslt_1_1_34.override { libxml2 = tvp.packages.libxml2_2_11_9; });
-          llvm = tvp.packages.llvm_23;
-          lz4 = tvp.packages.lz4;
-          openldap = tvp.packages.openldap;
-          openssl = tvp.packages.openssl_3_0;
-          perl = tvp.packages.perl;
-          python = tvp.packages.python_3_11;
-          readline = tvp.packages.readline_8;
-          tcl = tvp.packages.tcl_8;
-          tzdata = tvp.packages.tzdata;
-          zlib = tvp.packages.zlib_1;
-          zstd = tvp.packages.zstd_1;
-        };
+      builder = ./build.nix;
+      deps = {
+        gettext = tvp.packages.gettext;
+        icu = tvp.packages.icu_74;
+        keyutils = tvp.packages.keyutils_1;
+        krb5 = tvp.packages.krb5_1;
+        libpam = tvp.packages.libpam;
+        libuuid = tvp.packages.libuuid;
+        libxml2 = tvp.lib.packages.withConstraint {
+          reason = "These releases use a mutable structured error callback. Libxml2 2.12 made the callback argument const.";
+        } tvp.packages.libxml2_2_11_9;
+        libxslt = tvp.lib.packages.withConstraint {
+          reason = "PostgreSQL and its XSLT module must link the same libxml2 ABI.";
+        } (tvp.packages.libxslt_1_1_34.override { libxml2 = tvp.packages.libxml2_2_11_9; });
+        llvm = tvp.packages.llvm_23;
+        lz4 = tvp.packages.lz4;
+        openldap = tvp.packages.openldap;
+        openssl = tvp.packages.openssl_3_0;
+        perl = tvp.packages.perl;
+        python = tvp.packages.python_3_11;
+        readline = tvp.packages.readline_8;
+        tcl = tvp.packages.tcl_8;
+        tzdata = tvp.packages.tzdata;
+        zlib = tvp.packages.zlib_1;
+        zstd = tvp.packages.zstd_1;
       };
       releases = {
         "15.0" = "sha256-cux09KfBbmhPQ+pC4hVJf81MVdAopo+3LpnmH/QNpNY=";
@@ -302,29 +295,27 @@ let
       };
     }
     {
-      def = {
-        builder = ./build.nix;
-        deps = {
-          gettext = tvp.packages.gettext;
-          icu = tvp.packages.icu_74;
-          keyutils = tvp.packages.keyutils_1;
-          krb5 = tvp.packages.krb5_1;
-          libpam = tvp.packages.libpam;
-          libuuid = tvp.packages.libuuid;
-          libxml2 = tvp.packages.libxml2_2;
-          libxslt = tvp.packages.libxslt;
-          llvm = tvp.packages.llvm_23;
-          lz4 = tvp.packages.lz4;
-          openldap = tvp.packages.openldap;
-          openssl = tvp.packages.openssl_3_0;
-          perl = tvp.packages.perl;
-          python = tvp.packages.python_3_11;
-          readline = tvp.packages.readline_8;
-          tcl = tvp.packages.tcl_8;
-          tzdata = tvp.packages.tzdata;
-          zlib = tvp.packages.zlib_1;
-          zstd = tvp.packages.zstd_1;
-        };
+      builder = ./build.nix;
+      deps = {
+        gettext = tvp.packages.gettext;
+        icu = tvp.packages.icu_74;
+        keyutils = tvp.packages.keyutils_1;
+        krb5 = tvp.packages.krb5_1;
+        libpam = tvp.packages.libpam;
+        libuuid = tvp.packages.libuuid;
+        libxml2 = tvp.packages.libxml2_2;
+        libxslt = tvp.packages.libxslt;
+        llvm = tvp.packages.llvm_23;
+        lz4 = tvp.packages.lz4;
+        openldap = tvp.packages.openldap;
+        openssl = tvp.packages.openssl_3_0;
+        perl = tvp.packages.perl;
+        python = tvp.packages.python_3_11;
+        readline = tvp.packages.readline_8;
+        tcl = tvp.packages.tcl_8;
+        tzdata = tvp.packages.tzdata;
+        zlib = tvp.packages.zlib_1;
+        zstd = tvp.packages.zstd_1;
       };
       releases = {
         "15.6" = "sha256-hFUUbtnGnJOlfelUrq0DAsr60DXCskIXXWqh4X68svs=";
@@ -360,32 +351,30 @@ let
       };
     }
     {
-      def = {
-        builder = ./build.nix;
-        deps = {
-          bison = tvp.packages.bison;
-          flex = tvp.packages.flex;
-          gettext = tvp.packages.gettext;
-          icu = tvp.packages.icu_74;
-          keyutils = tvp.packages.keyutils_1;
-          krb5 = tvp.packages.krb5_1;
-          libpam = tvp.packages.libpam;
-          libuuid = tvp.packages.libuuid;
-          libxml2 = tvp.packages.libxml2_2;
-          libxslt = tvp.packages.libxslt;
-          llvm = tvp.packages.llvm_23;
-          lz4 = tvp.packages.lz4;
-          numactl = tvp.packages.numactl;
-          openldap = tvp.packages.openldap;
-          openssl = tvp.packages.openssl_3_0;
-          perl = tvp.packages.perl;
-          python = tvp.packages.python_3_11;
-          readline = tvp.packages.readline_8;
-          tcl = tvp.packages.tcl_8;
-          tzdata = tvp.packages.tzdata;
-          zlib = tvp.packages.zlib_1;
-          zstd = tvp.packages.zstd_1;
-        };
+      builder = ./build.nix;
+      deps = {
+        bison = tvp.packages.bison;
+        flex = tvp.packages.flex;
+        gettext = tvp.packages.gettext;
+        icu = tvp.packages.icu_74;
+        keyutils = tvp.packages.keyutils_1;
+        krb5 = tvp.packages.krb5_1;
+        libpam = tvp.packages.libpam;
+        libuuid = tvp.packages.libuuid;
+        libxml2 = tvp.packages.libxml2_2;
+        libxslt = tvp.packages.libxslt;
+        llvm = tvp.packages.llvm_23;
+        lz4 = tvp.packages.lz4;
+        numactl = tvp.packages.numactl;
+        openldap = tvp.packages.openldap;
+        openssl = tvp.packages.openssl_3_0;
+        perl = tvp.packages.perl;
+        python = tvp.packages.python_3_11;
+        readline = tvp.packages.readline_8;
+        tcl = tvp.packages.tcl_8;
+        tzdata = tvp.packages.tzdata;
+        zlib = tvp.packages.zlib_1;
+        zstd = tvp.packages.zstd_1;
       };
       releases = {
         "17.0" = "sha256-fidhMcD91rYliNutmzuyS4w0mNUAkyjbpZrxboGRCd4=";
@@ -412,45 +401,36 @@ let
       };
     }
   ];
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    packageMeta.security = {
-      schema = 1;
-      purl = "pkg:generic/postgresql";
-      cpe = {
-        vendor = "postgresql";
-        product = "postgresql";
-      };
+
+  packageMeta.security = {
+    schema = 1;
+    purl = "pkg:generic/postgresql";
+    cpe = {
+      vendor = "postgresql";
+      product = "postgresql";
     };
-    source = tvp.lib.sources.archive {
-      url = archiveURL;
-      fetch =
-        { version, sha256 }:
-        import <nix/fetchurl.nix> {
-          url = archiveURL version;
-          inherit sha256;
-          # Preserve the existing fixed-output store path despite the APT filename.
-          name = "postgresql-${version}.tar.bz2";
-        };
-      discovery = {
-        type = "directory-index";
-        url = releaseDirectory;
-        pattern = ''href="v[0-9]+[.][0-9]+([.][0-9]+)?/"'';
-        normalise =
-          link:
-          let
-            match = builtins.match ''href="v([0-9]+[.][0-9]+([.][0-9]+)?)/"'' link;
-          in
-          if match == null then null else builtins.head match;
-      };
-    };
-    tests = import ./tests.nix;
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.postgresql = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  source = tvp.lib.sources.archive {
+    url = archiveURL;
+    fetch =
+      { version, sha256 }:
+      import <nix/fetchurl.nix> {
+        url = archiveURL version;
+        inherit sha256;
+        # Preserve the existing fixed-output store path despite the APT filename.
+        name = "postgresql-${version}.tar.bz2";
+      };
+    discovery = {
+      type = "directory-index";
+      url = releaseDirectory;
+      pattern = ''href="v[0-9]+[.][0-9]+([.][0-9]+)?/"'';
+      normalise =
+        link:
+        let
+          match = builtins.match ''href="v([0-9]+[.][0-9]+([.][0-9]+)?)/"'' link;
+        in
+        if match == null then null else builtins.head match;
+    };
+  };
+  tests = import ./tests.nix;
 }

@@ -1,19 +1,18 @@
 { pkgs, tvp }:
 let
-  versionTable = tvp.lib.packages.mkTable [
-    {
-      def = {
+  expat = tvp.lib.package {
+    pname = "expat";
+
+    versions = [
+      {
         builder = ./build.nix;
-      };
-      releases = {
-        "2.9.0" = "sha256-HmNxhizDGZmzaMO4m0mZTwZ34bq18bK4WuN0H12AMFE=";
-        "2.11.0" = "sha256-YedhS2AiAcKKGJ2v7nj1vOruGSu95GqTB1L/Cc9VQvo=";
-      };
-    }
-  ];
-  pname = "expat";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
+        releases = {
+          "2.9.0" = "sha256-HmNxhizDGZmzaMO4m0mZTwZ34bq18bK4WuN0H12AMFE=";
+          "2.11.0" = "sha256-YedhS2AiAcKKGJ2v7nj1vOruGSu95GqTB1L/Cc9VQvo=";
+        };
+      }
+    ];
+
     source = tvp.lib.sources.archive {
       url =
         version:
@@ -32,32 +31,20 @@ let
       };
     };
     tests = import ./tests;
-  };
-  canonical = tvp.lib.packages.mkVersions family;
-  variants = tvp.lib.packages.mkVariants (
-    family
-    // {
-      inherit pkgs;
-      profiles =
-        builtins.mapAttrs
-          (_: opts: {
-            base = family.versionTable."2.9.0".def.base;
-            versions = builtins.mapAttrs (_: _: { inherit opts; }) family.versionTable;
-          })
-          {
-            static.buildFeatures.shared = false;
-            utf16.characterType = "ushort";
-            utf16-static = {
-              characterType = "ushort";
-              buildFeatures.shared = false;
-            };
+
+    profiles =
+      builtins.mapAttrs
+        (_: opts: {
+          versions = builtins.mapAttrs (_: _: { inherit opts; }) expat.recipes.expat.versionTable;
+        })
+        {
+          static.buildFeatures.shared = false;
+          utf16.characterType = "ushort";
+          utf16-static = {
+            characterType = "ushort";
+            buildFeatures.shared = false;
           };
-    }
-  );
+        };
+  };
 in
-{
-  recipes.expat = family;
-  inherit canonical variants;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
-}
+expat

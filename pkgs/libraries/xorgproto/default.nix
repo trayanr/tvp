@@ -1,31 +1,20 @@
 { tvp, ... }:
-let
-  versionTable = tvp.lib.packages.mkTable [
+tvp.lib.package {
+  pname = "xorgproto";
+
+  versions = [
     {
-      def = {
-        builder = ./build.nix;
-        deps = {
-          pkgConfig = tvp.packages.pkg-config;
-        };
+      builder = ./build.nix;
+      deps = {
+        pkgConfig = tvp.packages.pkg-config;
       };
       releases."2026.1" = "sha256-+b/kqe2MirnSo7DUl5fwRgUtrdBreotF2/+v+xN+gpA=";
     }
   ];
-  pname = "xorgproto";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    source = tvp.lib.sources.directory {
-      url = "https://www.x.org/releases/individual/proto/";
-      archive = "xorgproto-{version}.tar.xz";
-    };
-    tests = import ./tests/owned.nix;
 
+  source = tvp.lib.sources.directory {
+    url = "https://www.x.org/releases/individual/proto/";
+    archive = "xorgproto-{version}.tar.xz";
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.xorgproto = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests/owned.nix;
 }

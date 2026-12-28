@@ -1,11 +1,12 @@
 { pkgs, tvp }:
-let
-  versionTable = tvp.lib.packages.mkTable [
+tvp.lib.package {
+  # Exact historical factory/definitions and GCC13 consumer stay independent.
+  pname = "libxml2";
+
+  versions = [
     {
-      def = {
-        builder = ./build-2.7.4.nix;
-        deps.zlib = tvp.packages.zlib_1;
-      };
+      builder = ./build-2.7.4.nix;
+      deps.zlib = tvp.packages.zlib_1;
       releases = {
         "2.7.4" = "sha256-sqpQYdT1kQBDMcGrIg0OG0HQHgnySO/rNUO5cOL8Emg=";
         "2.7.5" = "sha256-mcXyLRgRu6GakePSquc9CQAmFlgMCinRtZUIXZIBFXs=";
@@ -16,73 +17,67 @@ let
     }
 
     {
-      def = {
-        builder = ./build-2.8.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          icu = tvp.packages.icu;
-          liblzma = tvp.packages.xz_5;
+      builder = ./build-2.8.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        icu = tvp.packages.icu;
+        liblzma = tvp.packages.xz_5;
+      };
+      opts = {
+        sourceLayout = {
+          icuConfigLinkFlags = true;
+          icuTrueArgument = "with-error";
         };
-        opts = {
-          sourceLayout = {
-            icuConfigLinkFlags = true;
-            icuTrueArgument = "with-error";
-          };
-          # The released libxml-2.0.pc template omits the configured LZMA and ICU flags.
-          installedInterface = {
-            sonameMajor = "2";
-            repairPrivateLzma = true;
-            repairPrivateIcu = true;
-          };
+        # The released libxml-2.0.pc template omits the configured LZMA and ICU flags.
+        installedInterface = {
+          sonameMajor = "2";
+          repairPrivateLzma = true;
+          repairPrivateIcu = true;
         };
       };
       releases."2.8.0" = "sha256-fhQlyPwedRR3FEdXTTgAFLafHWLkL4POJSw+tMfT+lQ=";
     }
 
     {
-      def = {
-        builder = ./build-2.8.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          icu = tvp.packages.icu;
-          liblzma = tvp.packages.xz_5;
+      builder = ./build-2.8.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        icu = tvp.packages.icu;
+        liblzma = tvp.packages.xz_5;
+      };
+      opts = {
+        sourceLayout = {
+          icuConfigLinkFlags = true;
+          icuTrueArgument = "with-error";
         };
-        opts = {
-          sourceLayout = {
-            icuConfigLinkFlags = true;
-            icuTrueArgument = "with-error";
-          };
-          # The released libxml-2.0.pc template omits the configured LZMA_LIBS.
-          installedInterface = {
-            sonameMajor = "2";
-            repairPrivateLzma = true;
-          };
+        # The released libxml-2.0.pc template omits the configured LZMA_LIBS.
+        installedInterface = {
+          sonameMajor = "2";
+          repairPrivateLzma = true;
         };
       };
       releases."2.9.0" = "sha256-l9PZq84toO2pt6WLP9a0pt4BLTIjVRUedpOw1+2YxjQ=";
     }
 
     {
-      def = {
-        builder = ./build-2.8.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          icu = tvp.packages.icu;
-          liblzma = tvp.packages.xz_5;
-          bindingPython = tvp.packages.python_3_11;
+      builder = ./build-2.8.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        icu = tvp.packages.icu;
+        liblzma = tvp.packages.xz_5;
+        bindingPython = tvp.packages.python_3_11;
+      };
+      opts = {
+        sourceLayout = {
+          icuConfigLinkFlags = true;
+          icuTrueArgument = "with-error";
+          pythonFileDescriptorCheck = true;
+          pythonTypeCheckConditions = true;
         };
-        opts = {
-          sourceLayout = {
-            icuConfigLinkFlags = true;
-            icuTrueArgument = "with-error";
-            pythonFileDescriptorCheck = true;
-            pythonTypeCheckConditions = true;
-          };
-          # The released libxml-2.0.pc template omits the configured LZMA_LIBS.
-          installedInterface = {
-            sonameMajor = "2";
-            repairPrivateLzma = true;
-          };
+        # The released libxml-2.0.pc template omits the configured LZMA_LIBS.
+        installedInterface = {
+          sonameMajor = "2";
+          repairPrivateLzma = true;
         };
       };
       releases = {
@@ -91,26 +86,24 @@ let
     }
 
     {
-      def = {
-        builder = ./build-2.8.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          icu = tvp.packages.icu;
-          liblzma = tvp.packages.xz_5;
-          bindingPython = tvp.packages.python_3_11;
-        };
-        patches = [
-          {
-            file = ./ordinary/2.9.2-lzma-header.patch;
-            reason = "Backport 2.9.3's lzma.h check after successful pkg-config detection so that 2.9.2 actually compiles its XZ reader.";
-          }
-        ];
-        opts.sourceLayout = {
-          icuConfigLinkFlags = true;
-          icuTrueArgument = "with-error";
-          pythonFileDescriptorCheck = true;
-          pythonTypeCheckConditions = true;
-        };
+      builder = ./build-2.8.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        icu = tvp.packages.icu;
+        liblzma = tvp.packages.xz_5;
+        bindingPython = tvp.packages.python_3_11;
+      };
+      patches = [
+        {
+          file = ./ordinary/2.9.2-lzma-header.patch;
+          reason = "Backport 2.9.3's lzma.h check after successful pkg-config detection so that 2.9.2 actually compiles its XZ reader.";
+        }
+      ];
+      opts.sourceLayout = {
+        icuConfigLinkFlags = true;
+        icuTrueArgument = "with-error";
+        pythonFileDescriptorCheck = true;
+        pythonTypeCheckConditions = true;
       };
       releases = {
         "2.9.2" = "sha256-7dei/tLrgyoJSZKuxh8cQRZ6CV3Yzn8+KdtCxTnrT/I=";
@@ -118,58 +111,52 @@ let
     }
 
     {
-      def = {
-        builder = ./build-2.8.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          icu = tvp.packages.icu;
-          liblzma = tvp.packages.xz_5;
-          bindingPython = tvp.packages.python_3_11;
-        };
-        opts.sourceLayout = {
-          icuConfigLinkFlags = true;
-          icuTrueArgument = "with-error";
-          pythonFileDescriptorCheck = true;
-          pythonTypeCheckConditions = true;
-        };
+      builder = ./build-2.8.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        icu = tvp.packages.icu;
+        liblzma = tvp.packages.xz_5;
+        bindingPython = tvp.packages.python_3_11;
+      };
+      opts.sourceLayout = {
+        icuConfigLinkFlags = true;
+        icuTrueArgument = "with-error";
+        pythonFileDescriptorCheck = true;
+        pythonTypeCheckConditions = true;
       };
       releases."2.9.3" = "sha256-h5BiryYmkq/e5WPjUfbnJedx1XwYXn3cYkfrMyivTSA=";
     }
 
     {
-      def = {
-        builder = ./build-2.8.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          icu = tvp.packages.icu;
-          liblzma = tvp.packages.xz_5;
-          bindingPython = tvp.packages.python_3_11;
-        };
-        opts.sourceLayout = {
-          icuTrueArgument = "with-error";
-          pythonFileDescriptorCheck = true;
-          pythonTypeCheckConditions = true;
-        };
+      builder = ./build-2.8.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        icu = tvp.packages.icu;
+        liblzma = tvp.packages.xz_5;
+        bindingPython = tvp.packages.python_3_11;
+      };
+      opts.sourceLayout = {
+        icuTrueArgument = "with-error";
+        pythonFileDescriptorCheck = true;
+        pythonTypeCheckConditions = true;
       };
       releases."2.9.4" = "sha256-IbKCT5zlanIpb2eBA+7VqERkF8B+kE5hdIr/ojDskHI=";
     }
 
     {
-      def = {
-        builder = ./build-2.8.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          icu = tvp.packages.icu;
-          liblzma = tvp.packages.xz_5;
-          bindingPython = tvp.packages.python_3_11;
-        };
-        opts = {
-          cStandard = "gnu17";
-          sourceLayout = {
-            icuTrueArgument = "with-error";
-            pythonFileDescriptorCheck = true;
-            pythonTypeCheckConditions = true;
-          };
+      builder = ./build-2.8.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        icu = tvp.packages.icu;
+        liblzma = tvp.packages.xz_5;
+        bindingPython = tvp.packages.python_3_11;
+      };
+      opts = {
+        cStandard = "gnu17";
+        sourceLayout = {
+          icuTrueArgument = "with-error";
+          pythonFileDescriptorCheck = true;
+          pythonTypeCheckConditions = true;
         };
       };
       releases = {
@@ -180,20 +167,18 @@ let
     }
 
     {
-      def = {
-        builder = ./build-2.8.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          icu = tvp.packages.icu;
-          liblzma = tvp.packages.xz_5;
-          bindingPython = tvp.packages.python_3_11;
-        };
-        opts = {
-          cStandard = "gnu17";
-          sourceLayout = {
-            icuTrueArgument = "standalone";
-            pythonTypeCheckConditions = true;
-          };
+      builder = ./build-2.8.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        icu = tvp.packages.icu;
+        liblzma = tvp.packages.xz_5;
+        bindingPython = tvp.packages.python_3_11;
+      };
+      opts = {
+        cStandard = "gnu17";
+        sourceLayout = {
+          icuTrueArgument = "standalone";
+          pythonTypeCheckConditions = true;
         };
       };
       releases = {
@@ -204,16 +189,14 @@ let
     }
 
     {
-      def = {
-        builder = ./build-2.8.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          icu = tvp.packages.icu;
-          liblzma = tvp.packages.xz_5;
-          bindingPython = tvp.packages.python_3_11;
-        };
-        opts.cStandard = "gnu17";
+      builder = ./build-2.8.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        icu = tvp.packages.icu;
+        liblzma = tvp.packages.xz_5;
+        bindingPython = tvp.packages.python_3_11;
       };
+      opts.cStandard = "gnu17";
       releases = {
         "2.9.11" = "sha256-pKWUQcjcHdgspoV/otZAr/Lhq2XuSAyqDTDjYmFnogQ=";
         "2.9.12" = "sha256-KKkvarHzEaz15HhWTEkIjvCsdwkNnHGbvF1Rjx/mLrk=";
@@ -223,17 +206,15 @@ let
     }
 
     {
-      def = {
-        builder = ./build-2.10.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          icu = tvp.packages.icu;
-          liblzma = tvp.packages.xz_5;
-          bindingPython = tvp.packages.python_3_11;
-        };
-        # The shipped AM_PATH_PYTHON derives Python 3.1 from 3.11.
-        opts.sourceLayout.truncatesPythonVersion = true;
+      builder = ./build-2.10.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        icu = tvp.packages.icu;
+        liblzma = tvp.packages.xz_5;
+        bindingPython = tvp.packages.python_3_11;
       };
+      # The shipped AM_PATH_PYTHON derives Python 3.1 from 3.11.
+      opts.sourceLayout.truncatesPythonVersion = true;
       releases = {
         "2.10.0" = "sha256-LdMxEOp3hnbeFL6kmZ7hFzxMpV1f8UUryiJOBvAVJZU=";
         "2.10.1" = "sha256-IanhPMfEcXpsNiaNCST5LD9noezmt/+dWIlYptufudg=";
@@ -241,14 +222,12 @@ let
     }
 
     {
-      def = {
-        builder = ./build-2.10.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          icu = tvp.packages.icu;
-          liblzma = tvp.packages.xz_5;
-          bindingPython = tvp.packages.python_3_11;
-        };
+      builder = ./build-2.10.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        icu = tvp.packages.icu;
+        liblzma = tvp.packages.xz_5;
+        bindingPython = tvp.packages.python_3_11;
       };
       releases = {
         "2.10.2" = "sha256-0kCr5tqcZcsZAN2b86NQHM+Is8Khy5gxfQPyct2lsmU=";
@@ -279,14 +258,12 @@ let
     }
 
     {
-      def = {
-        builder = ./build-2.13.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          icu = tvp.packages.icu;
-          liblzma = tvp.packages.xz_5;
-          bindingPython = tvp.packages.python_3_11;
-        };
+      builder = ./build-2.13.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        icu = tvp.packages.icu;
+        liblzma = tvp.packages.xz_5;
+        bindingPython = tvp.packages.python_3_11;
       };
       releases = {
         "2.13.0" = "sha256-1aLza+qW4fuCl8YEb7AgFsFS2B7VjmXz0gR33oUpG8k=";
@@ -303,16 +280,14 @@ let
     }
 
     {
-      def = {
-        builder = ./build-2.13.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          icu = tvp.packages.icu;
-          liblzma = tvp.packages.xz_5;
-          bindingPython = tvp.packages.python_3_11;
-        };
-        opts.installedInterface.sonameMajor = "16";
+      builder = ./build-2.13.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        icu = tvp.packages.icu;
+        liblzma = tvp.packages.xz_5;
+        bindingPython = tvp.packages.python_3_11;
       };
+      opts.installedInterface.sonameMajor = "16";
       releases = {
         "2.14.0" = "sha256-Pi7YnYHSEDItcLNUYBZtTqKF5bsBdXaXKh12oJYxmFw=";
         "2.14.1" = "sha256-MQ34WHi2X6cX5eKODZ6PYgX9KdiDkpMDpwpPL8T28fI=";
@@ -325,14 +300,12 @@ let
     }
 
     {
-      def = {
-        builder = ./build-2.15.0.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          icu = tvp.packages.icu;
-          bindingPython = tvp.packages.python_3_11;
-          doxygen = tvp.packages.doxygen;
-        };
+      builder = ./build-2.15.0.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        icu = tvp.packages.icu;
+        bindingPython = tvp.packages.python_3_11;
+        doxygen = tvp.packages.doxygen;
       };
       releases = {
         "2.15.0" = "sha256-Wrx2ZJfFsdbZkjH2YuMMmUAqkNA7BsZ7YtbBF53t1WE=";
@@ -343,69 +316,54 @@ let
     }
 
     {
-      def = {
-        builder = ./build-native-2.15.4.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          icu = tvp.packages.icu;
-          bindingPython = tvp.packages.python_3_11;
-          doxygen = tvp.packages.doxygen;
-        };
+      builder = ./build-native-2.15.4.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        icu = tvp.packages.icu;
+        bindingPython = tvp.packages.python_3_11;
+        doxygen = tvp.packages.doxygen;
       };
       releases = {
         "2.15.4" = "sha256-mAh/0YHZBwck8/vGXHN32wMDjrkr2II3Ta/0SUATiCE=";
       };
     }
   ];
-  pname = "libxml2";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    packageMeta.security = { version }: {
-      schema = 1;
-      forVersion = version;
-      purl = "pkg:generic/libxml2";
-      cpe = {
-        vendor = "xmlsoft";
-        product = "libxml2";
-      };
-      osv = {
-        ecosystem = "GIT";
-        name = "https://github.com/gnome/libxml2";
-        version = "v${version}";
-      };
+
+  packageMeta.security = { version }: {
+    schema = 1;
+    forVersion = version;
+    purl = "pkg:generic/libxml2";
+    cpe = {
+      vendor = "xmlsoft";
+      product = "libxml2";
     };
-    source = tvp.lib.sources.archive {
-      url =
+    osv = {
+      ecosystem = "GIT";
+      name = "https://github.com/gnome/libxml2";
+      version = "v${version}";
+    };
+  };
+  source = tvp.lib.sources.archive {
+    url =
+      version:
+      let
+        line = builtins.head (builtins.match "([0-9]+\\.[0-9]+).*" version);
+      in
+      "https://download.gnome.org/sources/libxml2/${line}/libxml2-${version}.tar.xz";
+
+    discovery = {
+      type = "git-tags";
+      url = "https://gitlab.gnome.org/GNOME/libxml2";
+      normalise = tag: if pkgs.lib.hasPrefix "v" tag then pkgs.lib.removePrefix "v" tag else tag;
+      include =
         version:
-        let
-          line = builtins.head (builtins.match "([0-9]+\\.[0-9]+).*" version);
-        in
-        "https://download.gnome.org/sources/libxml2/${line}/libxml2-${version}.tar.xz";
-
-      discovery = {
-        type = "git-tags";
-        url = "https://gitlab.gnome.org/GNOME/libxml2";
-        normalise = tag: if pkgs.lib.hasPrefix "v" tag then pkgs.lib.removePrefix "v" tag else tag;
-        include =
-          version:
-          builtins.match "[0-9].*" version != null
-          && !(
-            pkgs.lib.hasInfix "alpha" version
-            || pkgs.lib.hasInfix "beta" version
-            || pkgs.lib.hasInfix "rc" version
-          );
-      };
+        builtins.match "[0-9].*" version != null
+        && !(
+          pkgs.lib.hasInfix "alpha" version
+          || pkgs.lib.hasInfix "beta" version
+          || pkgs.lib.hasInfix "rc" version
+        );
     };
-    tests = import ./tests/installed.nix;
-
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.libxml2 = family // {
-    # Exact historical factory/definitions and GCC13 consumer stay independent.
-  };
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests/installed.nix;
 }
