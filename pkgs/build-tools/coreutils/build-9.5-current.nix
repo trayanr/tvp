@@ -84,32 +84,9 @@ in
     gmp
     acl
   ];
-  upstreamPreparation = [
-    (steps.shebangs {
-      name = "coreutils.source-shells";
-      inherit python;
-      paths = [ "tests" ];
-      names = [
-        "sh"
-        "bash"
-      ];
-      interpreter = "${final.bash}/bin/bash";
-    })
-  ];
-  doCheck = doCheck;
-  timezoneData = timezoneData;
-  upstreamCheck =
-    (command "coreutils.check" ''
-      export TZDIR=${final.timezoneData}/share/zoneinfo
-      "$CC" ${../../../lib/tests/filesystem-capabilities.c} -o .tvp-filesystem-probe
-      ${gnumake}/bin/make -j"$NIX_BUILD_CORES" check \
-        SH_LOG_COMPILER="${python}/bin/python3 -B ${../../../lib/tests/ordinary-test-runner.py} coreutils $PWD/.tvp-filesystem-probe ${final.bash}/bin/bash"
-    '')
-    // {
-      enabled = final.doCheck;
-    };
+  inherit doCheck timezoneData;
 
-  originalPlan = steps.sequence [
+  plan = steps.sequence [
     (steps.unpack {
       src = final.src;
       inherit xz findutils;
@@ -146,8 +123,24 @@ in
       cp lib/config.h "$out/nix-support/config.h"
       grep -Ex 'gt_cv_func_gnugettext[0-9]+_libc=yes' config.log > "$out/nix-support/gettext-libc"
     '')
+    {
+      name = "coreutils.save-build-tree";
+      tools = [
+        baseTools.python
+        final.coreutils
+      ];
+      run = ''
+        ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/coreutils-build-tree"
+      '';
+    }
+
     (steps.split "coreutils.finalize")
     (outputs.copyArtifacts { coreutils = final.coreutils; })
+    {
+      name = "coreutils.drop-build-tree";
+      tools = [ final.coreutils ];
+      run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/coreutils-build-tree"'';
+    }
     {
       name = "coreutils.relocate";
       tools = [ python ];
@@ -206,12 +199,19 @@ in
       elfKinds = [ "runtime" ];
     })
   ];
-  meta = {
-    description = "GNU coreutils utilities";
-    license = lib.licenses.gpl3Plus;
-    platforms = [ "x86_64-linux" ];
-  };
 
+  upstreamPreparation = [
+    (steps.shebangs {
+      name = "coreutils.source-shells";
+      inherit python;
+      paths = [ "tests" ];
+      names = [
+        "sh"
+        "bash"
+      ];
+      interpreter = "${final.bash}/bin/bash";
+    })
+  ];
   upstreamPlan = artifact: [
     {
       name = "coreutils.restore-build-tree";
@@ -229,31 +229,20 @@ in
       '';
     }
   ];
-  plan =
-    let
-      parts = steps.partition final.originalPlan;
-    in
-    parts.first
-    ++ [
-      {
-        name = "coreutils.save-build-tree";
-        tools = [
-          baseTools.python
-          final.coreutils
-        ];
-        run = ''
-          ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/coreutils-build-tree"
-        '';
-      }
-    ]
-    ++ (lib.optional parts.split (steps.split "coreutils.finalize"))
-    ++ [
-      (builtins.head parts.second)
-      {
-        name = "coreutils.drop-build-tree";
-        tools = [ final.coreutils ];
-        run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/coreutils-build-tree"'';
-      }
-    ]
-    ++ builtins.tail parts.second;
+  upstreamCheck =
+    (command "coreutils.check" ''
+      export TZDIR=${final.timezoneData}/share/zoneinfo
+      "$CC" ${../../../lib/tests/filesystem-capabilities.c} -o .tvp-filesystem-probe
+      ${gnumake}/bin/make -j"$NIX_BUILD_CORES" check \
+        SH_LOG_COMPILER="${python}/bin/python3 -B ${../../../lib/tests/ordinary-test-runner.py} coreutils $PWD/.tvp-filesystem-probe ${final.bash}/bin/bash"
+    '')
+    // {
+      enabled = final.doCheck;
+    };
+
+  meta = {
+    description = "GNU coreutils utilities";
+    license = lib.licenses.gpl3Plus;
+    platforms = [ "x86_64-linux" ];
+  };
 }

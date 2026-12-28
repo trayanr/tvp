@@ -51,6 +51,7 @@ in
     ;
   inherit preserveCharsetPrefix upstreamPrerequisites upstreamPatches;
   inherit (tools) bash coreutils;
+  editableFeatures = [ "cStandard" ];
   buildFeatures = {
     cStandard = final.cStandard;
   };

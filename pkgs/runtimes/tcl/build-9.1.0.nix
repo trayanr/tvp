@@ -190,7 +190,7 @@ in
     })
   ];
   tvp.features = {
-    inherit doCheck;
+    inherit (final) doCheck;
     are = true;
     pkgConfig = true;
     zipfsImage = false;

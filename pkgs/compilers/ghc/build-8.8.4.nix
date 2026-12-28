@@ -163,6 +163,12 @@ assert lib.assertMsg (networkSource == null)
     buildLogs = "share/doc/ghc/build-logs";
     sourceComparisonDirectory = "share/doc/ghc/source-comparison";
   };
+  editableFeatures = [
+    "libraryWays"
+    "runtimeWays"
+    "splitObjects"
+    "splitSections"
+  ];
   buildFeatures = {
     inherit (final) profile integerLibrary;
     registered = !final.unregisterised;

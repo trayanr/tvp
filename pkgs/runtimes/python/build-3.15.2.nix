@@ -80,6 +80,10 @@ in
     ;
   inherit (tools) bash coreutils;
   artifactName = "${final.pname}-${final.version}";
+  editableFeatures = [
+    "disabledModules"
+    "linkUnwinder"
+  ];
   buildFeatures = {
     linkUnwinder = true;
     disabledModules = [

@@ -125,16 +125,8 @@ in
     final.findutils
   ];
   runtime.libraries = [ final.acl ];
-  upstreamCheck =
-    (builtins.head (
-      builtins.filter (
-        step: step.name == "gnutar.check" || step.name == "gnutar.check-upstream" || step.name == "check"
-      ) (steps.partition final.originalPlan).first
-    ))
-    // {
-      enabled = final.doCheck;
-    };
-  originalPlan = steps.sequence [
+
+  plan = steps.sequence [
     (steps.unpack {
       src = final.src;
       xz = final.xz;
@@ -152,17 +144,6 @@ in
       ${lib.optionalString final.features.xattrs "grep -F '#define HAVE_XATTRS /**/' config.h"}
     '')
     (command "gnutar.build" (productionMake "all"))
-    (
-      (command "gnutar.check" ''
-        status=0
-        ${final.gnumake}/bin/make -j"$NIX_BUILD_CORES" check || status=$?
-        cat tests/testsuite.log
-        exit "$status"
-      '')
-      // {
-        enabled = final.doCheck;
-      }
-    )
     (command "gnutar.install" ''
       ${productionMake "install"}
       mkdir -p "$out/nix-support"
@@ -170,8 +151,24 @@ in
       cp config.h "$out/nix-support/config.h"
       ${lib.optionalString final.features.nls "grep -Ex 'gt_cv_func_gnugettext[0-9]+_libc=yes' config.log > \"$out/nix-support/gettext-libc\""}
     '')
+    {
+      name = "gnutar.save-build-tree";
+      tools = [
+        baseTools.python
+        final.coreutils
+      ];
+      run = ''
+        ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/gnutar-build-tree"
+      '';
+    }
+
     (steps.split "gnutar.finalize")
     (outputs.copyArtifacts { coreutils = final.coreutils; })
+    {
+      name = "gnutar.drop-build-tree";
+      tools = [ final.coreutils ];
+      run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/gnutar-build-tree"'';
+    }
     {
       name = "gnutar.relocate";
       tools = [
@@ -255,12 +252,7 @@ in
       elfKinds = [ "runtime" ];
     })
   ];
-  tvp.features = final.features;
-  meta = {
-    description = "GNU archive utility";
-    license = lib.licenses.gpl3Plus;
-    platforms = lib.platforms.unix;
-  };
+
   upstreamPlan = artifact: [
     {
       name = "gnutar.restore-build-tree";
@@ -283,33 +275,21 @@ in
       '';
     }
   ];
-  plan =
-    let
-      parts = steps.partition final.originalPlan;
-      production = builtins.filter (step: !(builtins.elem step.name [ "gnutar.check" ])) parts.first;
-    in
-    production
-    ++ [
-      {
-        name = "gnutar.save-build-tree";
-        tools = [
-          baseTools.python
-          final.coreutils
-        ];
-        run = ''
-          ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/gnutar-build-tree"
-        '';
-      }
-    ]
-    ++ (lib.optional parts.split (steps.split "gnutar.finalize"))
-    ++ [
-      (builtins.head parts.second)
-      {
-        name = "gnutar.drop-build-tree";
-        tools = [ final.coreutils ];
-        run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/gnutar-build-tree"'';
-      }
-    ]
-    ++ builtins.tail parts.second;
+  upstreamCheck =
+    (command "gnutar.check" ''
+      status=0
+      ${final.gnumake}/bin/make -j"$NIX_BUILD_CORES" check || status=$?
+      cat tests/testsuite.log
+      exit "$status"
+    '')
+    // {
+      enabled = final.doCheck;
+    };
 
+  tvp.features = final.features;
+  meta = {
+    description = "GNU archive utility";
+    license = lib.licenses.gpl3Plus;
+    platforms = lib.platforms.unix;
+  };
 }

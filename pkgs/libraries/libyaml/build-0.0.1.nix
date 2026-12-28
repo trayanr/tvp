@@ -64,6 +64,7 @@ in
     };
   }
   // sourceLayout;
+  editableFeatures = [ "static" ];
   buildFeatures = {
     shared = true;
     static = true;
@@ -192,19 +193,21 @@ in
               "include"
               "nix-support"
             ];
-            requiredFiles = [
-              "lib/libyaml.a"
-              "lib/libyaml.la"
-              "include/yaml.h"
-            ]
-            ++ lib.optional final.installedInterface.pkgConfig "lib/pkgconfig/yaml-0.1.pc";
+            requiredFiles =
+              lib.optional final.buildFeatures.static "lib/libyaml.a"
+              ++ [
+                "lib/libyaml.la"
+                "include/yaml.h"
+              ]
+              ++ lib.optional final.installedInterface.pkgConfig "lib/pkgconfig/yaml-0.1.pc";
             libtoolData = [ "lib/libyaml.la" ];
-            requiredRegular = [
-              "lib/libyaml.a"
-              "lib/libyaml.la"
-              "include/yaml.h"
-            ]
-            ++ lib.optional final.installedInterface.pkgConfig "lib/pkgconfig/yaml-0.1.pc";
+            requiredRegular =
+              lib.optional final.buildFeatures.static "lib/libyaml.a"
+              ++ [
+                "lib/libyaml.la"
+                "include/yaml.h"
+              ]
+              ++ lib.optional final.installedInterface.pkgConfig "lib/pkgconfig/yaml-0.1.pc";
           }
         )
       }'';
@@ -215,10 +218,15 @@ in
       paths = [ "lib" ];
       elfKinds = [ "runtime" ];
     })
-    (outputs.stripArchives {
-      inherit (tools) python binutils;
-      paths = [ "lib/libyaml.a" ];
-    })
+    (
+      (outputs.stripArchives {
+        inherit (tools) python binutils;
+        paths = [ "lib/libyaml.a" ];
+      })
+      // {
+        enabled = final.buildFeatures.static;
+      }
+    )
     (outputs.libtool {
       inherit (tools) python;
       paths = [ "lib/libyaml.la" ];

@@ -79,6 +79,10 @@ in
     patches
     ;
   inherit (tools) bash coreutils;
+  editableFeatures = [
+    "compileFlags"
+    "hardeningDisable"
+  ];
   buildFeatures = {
     compileFlags = [ ];
     hardeningDisable = [ ];

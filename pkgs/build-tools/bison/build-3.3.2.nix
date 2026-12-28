@@ -50,6 +50,7 @@ in
     ;
   inherit upstreamPrerequisites upstreamPatches;
   inherit (tools) bash coreutils;
+  editableFeatures = [ "cStandard" ];
   buildFeatures = {
     cStandard = final.cStandard;
   };

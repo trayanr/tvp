@@ -21,6 +21,7 @@ in
     version
     ;
   inherit (tools) bash coreutils;
+  editableFeatures = [ "shared" ];
   buildFeatures = { inherit shared; };
   environment.tools = [ tools.cmake ];
   runtime.libraries = [ ];

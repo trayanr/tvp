@@ -45,6 +45,12 @@ in
   inherit testEdits upstreamData;
   inherit versionFunction reportedVersion;
   inherit (tools) bash coreutils;
+  editableFeatures = [
+    "cFlags"
+    "cStandard"
+    "shared"
+    "static"
+  ];
   buildFeatures = {
     cStandard = final.cStandard;
     cFlags = final.cFlags;

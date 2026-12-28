@@ -65,6 +65,7 @@ in
   inherit sharedLibDir sourceEdits;
   inherit libraryVersion reportedVersion;
   inherit (tools) bash coreutils;
+  editableFeatures = [ "versionScript" ];
   buildFeatures = {
     cStandard = final.cStandard;
     versionScript = true;

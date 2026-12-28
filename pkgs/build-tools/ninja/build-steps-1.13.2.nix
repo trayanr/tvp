@@ -33,6 +33,7 @@ in
     version
     bash
     coreutils
+    doCheck
     ;
   environment.tools = [
     python
@@ -49,7 +50,7 @@ in
     })
     (command "ninja.prepare" ''
       ${patch}/bin/patch -p1 -i ${./patches/store-shell.patch}
-      ${python}/bin/python3 -B - ${lib.escapeShellArg "${bash}/bin/bash"} <<'PY'
+      ${python}/bin/python3 -B - ${lib.escapeShellArg "${final.bash}/bin/bash"} <<'PY'
       from pathlib import Path
       import sys
       subprocess_source = Path('src/subprocess-posix.cc')
@@ -74,7 +75,7 @@ in
       inherit python;
       paths = [ "src/inline.sh" ];
       names = [ "sh" ];
-      interpreter = "${bash}/bin/bash";
+      interpreter = "${final.bash}/bin/bash";
     })
     (command "ninja.build" ''
       mkdir -p "$out/.tvp-evidence"
@@ -92,7 +93,7 @@ in
         test "$status" = 0
       '')
       // {
-        enabled = doCheck;
+        enabled = final.doCheck;
       }
     )
     (command "ninja.install" ''
@@ -104,7 +105,7 @@ in
       install -Dm644 COPYING "$out/share/licenses/ninja/COPYING"
     '')
     (steps.split "ninja.finalize")
-    (outputs.copyArtifacts { inherit coreutils; })
+    (outputs.copyArtifacts { inherit (final) coreutils; })
     {
       name = "ninja.remove-evidence";
       run = ''rm -rf "$out/.tvp-evidence"'';

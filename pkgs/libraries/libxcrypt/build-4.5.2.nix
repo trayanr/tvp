@@ -37,6 +37,7 @@ in
     version
     bash
     coreutils
+    doCheck
     ;
   environment = {
     tools = [
@@ -48,23 +49,25 @@ in
   runtime.libraries = [ ];
   plan = steps.sequence [
     (steps.unpack {
-      inherit src xz;
+      src = final.src;
+      inherit xz;
       tar = gnutar;
     })
     (steps.prepareAutotools {
       name = "libxcrypt.prepare";
-      inherit bash python;
+      bash = final.bash;
+      inherit python;
       base = final.base;
     })
     (command "libxcrypt.configure" ''
-      export CONFIG_SHELL=${bash}/bin/bash
+      export CONFIG_SHELL=${final.bash}/bin/bash
       ./configure --prefix="$out" --enable-shared --enable-static
     '')
     (command "libxcrypt.build" ''${gnumake}/bin/make -j"$NIX_BUILD_CORES"'')
     (
       (command "libxcrypt.check" ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" check'')
       // {
-        enabled = doCheck;
+        enabled = final.doCheck;
       }
     )
     (command "libxcrypt.install" ''

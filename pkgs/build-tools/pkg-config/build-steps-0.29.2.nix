@@ -31,9 +31,9 @@ let
     name: run:
     command "pkg-config.${name}" ''
       mkdir -p "$out/.tvp-evidence"
-      export SHELL=${bash}/bin/bash CONFIG_SHELL=${bash}/bin/bash
+      export SHELL=${final.bash}/bin/bash CONFIG_SHELL=${final.bash}/bin/bash
       status=0
-      ${bash}/bin/bash -euc ${lib.escapeShellArg run} > "$out/.tvp-evidence/${name}.log" 2>&1 || status=$?
+      ${final.bash}/bin/bash -euc ${lib.escapeShellArg run} > "$out/.tvp-evidence/${name}.log" 2>&1 || status=$?
       printf '%s\n' "$status" > "$out/.tvp-evidence/${name}.status"
       if (( status != 0 )); then cat "$out/.tvp-evidence/${name}.log"; exit "$status"; fi
     '';
@@ -46,6 +46,7 @@ in
     version
     bash
     coreutils
+    doCheck
     ;
   buildEnvironment = import ../../../lib/pkg-config-environment.nix;
   environment = {
@@ -71,7 +72,8 @@ in
     })
     (steps.prepareAutotools {
       name = "pkg-config.prepare";
-      inherit bash python;
+      bash = final.bash;
+      inherit python;
       base = final.base;
     })
     (steps.shebangs {
@@ -92,7 +94,7 @@ in
         "sh"
         "bash"
       ];
-      interpreter = "${bash}/bin/bash";
+      interpreter = "${final.bash}/bin/bash";
     })
     (command "pkg-config.charset-source" ''
       # GNU libc supplies canonical codeset names; upstream installs no alias
@@ -113,11 +115,11 @@ in
       ./configure --prefix="$out" --with-internal-glib --with-pc-path= --disable-dependency-tracking
       cp config.log "$out/.tvp-evidence/"
     '')
-    (logged "build" ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${bash}/bin/bash'')
+    (logged "build" ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash'')
     (
       (logged "check" ''
         # The complete pkg-config discovery suite; not bundled GLib's own suite.
-        ${gnumake}/bin/make -C check -j"$NIX_BUILD_CORES" SHELL=${bash}/bin/bash TESTS_SHELL=${bash}/bin/bash check
+        ${gnumake}/bin/make -C check -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash TESTS_SHELL=${final.bash}/bin/bash check
         # Exercise the actual vendored object, including the path passed to
         # fopen. CLI output alone need not call GLib's charset alias helper.
         mapfile -t charsetArchives < <(${findutils}/bin/find glib/glib -type f -name libcharset.a)
@@ -138,12 +140,12 @@ in
         } > "$out/.tvp-evidence/charset-check.log" 2>&1
       '')
       // {
-        enabled = doCheck;
+        enabled = final.doCheck;
       }
     )
-    (logged "install" ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${bash}/bin/bash install'')
+    (logged "install" ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash install'')
     (steps.split "pkg-config.finalize")
-    (outputs.copyArtifacts { inherit coreutils; })
+    (outputs.copyArtifacts { inherit (final) coreutils; })
     {
       name = "pkg-config.remove-evidence";
       run = ''rm -rf "$out/.tvp-evidence"'';

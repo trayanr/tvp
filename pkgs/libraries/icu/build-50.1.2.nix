@@ -37,6 +37,10 @@ in
     ];
     libraries = [ ];
   };
+  editableFeatures = [
+    "needsLocaleHeader"
+    "repairSpoofOffset"
+  ];
   buildFeatures = { inherit needsLocaleHeader repairSpoofOffset; };
   # The upstream Git archive keeps ICU4C alongside ICU4J.
   sourceLayout.configureDirectory = "source/icu4c/source";

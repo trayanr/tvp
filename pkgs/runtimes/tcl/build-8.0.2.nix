@@ -31,6 +31,10 @@ in
     patches
     ;
   inherit (tools) bash coreutils;
+  editableFeatures = [
+    "cStandard"
+    "makeOverridesCFlags"
+  ];
   buildFeatures = {
     cStandard = "gnu89";
     # These generated Makefiles replace the CFLAGS selected by configure.

@@ -53,6 +53,7 @@ in
     ;
   inherit rebuildSkeleton checkCFlags;
   inherit (tools) bash coreutils;
+  editableFeatures = [ "cStandard" ];
   buildFeatures = {
     cStandard = final.cStandard;
   };

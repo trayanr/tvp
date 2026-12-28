@@ -44,6 +44,7 @@ in
     generatedParserDirectory = "share/happy/generated-parsers";
     nativeExecutable = "libexec/happy/happy";
   };
+  editableFeatures = [ "templateFiles" ];
   buildFeatures = {
     profile = "native-ghc80-authored-release";
     nativeGhc = true;

@@ -40,6 +40,7 @@ in
     generatedParserDirectory = "share/happy/generated-parsers";
     nativeExecutable = "libexec/happy/happy";
   };
+  editableFeatures = [ "templateFiles" ];
   buildFeatures = {
     nativeGhc = true;
     sourceGenerations = 2;

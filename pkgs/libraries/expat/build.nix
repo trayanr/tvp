@@ -67,6 +67,12 @@ in
     cmakeFlags
     ;
   inherit (tools) bash coreutils;
+  editableFeatures = [
+    "docs"
+    "examples"
+    "shared"
+    "tools"
+  ];
   buildFeatures = {
     docs = false;
     shared = true;

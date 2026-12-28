@@ -189,8 +189,12 @@ in
       p:
       let
         off = p.override { doCheck = false; };
+        edited = p.edit (s: s // { doCheck = false; });
       in
-      same off p && !(off.tests ? upstream)
+      builtins.all (q: same q p && !q.tvp.features.doCheck && !(q.tests ? upstream)) [
+        off
+        edited
+      ]
     ) native;
     allTestsEvaluate = every (
       p: builtins.all (t: builtins.isString t.drvPath) (builtins.attrValues p.tests)

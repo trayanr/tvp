@@ -72,12 +72,8 @@ in
   runtime = {
     libraries = [ ];
   };
-  upstreamCheck =
-    (command "which.check" ''${final.gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash check'')
-    // {
-      enabled = final.doCheck;
-    };
-  originalPlan = steps.sequence [
+
+  plan = steps.sequence [
     (steps.unpack {
       src = final.src;
       gzip = final.gzip;
@@ -103,8 +99,24 @@ in
       mkdir -p "$out/nix-support"
       cp "$TVP_SOURCE_ROOT/source-date-epoch" "$out/nix-support/source-date-epoch"
     '')
+    {
+      name = "which.save-build-tree";
+      tools = [
+        baseTools.python
+        final.coreutils
+      ];
+      run = ''
+        ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/which-build-tree"
+      '';
+    }
+
     (steps.split "which.finalize")
     (outputs.copyArtifacts { coreutils = final.coreutils; })
+    {
+      name = "which.drop-build-tree";
+      tools = [ final.coreutils ];
+      run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/which-build-tree"'';
+    }
     {
       name = "which.relocate";
       tools = [ final.python ];
@@ -147,13 +159,7 @@ in
       paths = [ "bin/which" ];
     })
   ];
-  meta = {
-    description = "GNU command path lookup";
-    homepage = "https://www.gnu.org/software/which/";
-    license = lib.licenses.gpl3Plus;
-    platforms = [ "x86_64-linux" ];
-    mainProgram = "which";
-  };
+
   upstreamPlan = artifact: [
     {
       name = "which.restore-build-tree";
@@ -164,33 +170,17 @@ in
       '';
     }
   ];
-  plan =
-    let
-      parts = steps.partition final.originalPlan;
-      production = parts.first;
-    in
-    production
-    ++ [
-      {
-        name = "which.save-build-tree";
-        tools = [
-          baseTools.python
-          final.coreutils
-        ];
-        run = ''
-          ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/which-build-tree"
-        '';
-      }
-    ]
-    ++ (lib.optional parts.split (steps.split "which.finalize"))
-    ++ [
-      (builtins.head parts.second)
-      {
-        name = "which.drop-build-tree";
-        tools = [ final.coreutils ];
-        run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/which-build-tree"'';
-      }
-    ]
-    ++ builtins.tail parts.second;
+  upstreamCheck =
+    (command "which.check" ''${final.gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash check'')
+    // {
+      enabled = final.doCheck;
+    };
 
+  meta = {
+    description = "GNU command path lookup";
+    homepage = "https://www.gnu.org/software/which/";
+    license = lib.licenses.gpl3Plus;
+    platforms = [ "x86_64-linux" ];
+    mainProgram = "which";
+  };
 }

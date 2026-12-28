@@ -4,11 +4,13 @@
   base,
   src,
   version,
+  static ? true,
 }:
 final:
 let
   inherit (tvp.builder.forBase final.base) steps outputs tools;
   command = steps.command { environment = final.environment; };
+  staticFlag = if final.buildFeatures.static then "--enable-static" else "--disable-static";
   make = ''${tools.gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${tools.bash}/bin/bash SUBDIRS="src ."'';
 in
 {
@@ -24,12 +26,14 @@ in
     tools.findutils
   ];
   runtime.libraries = [ ];
+  editableFeatures = [ "static" ];
   buildFeatures = {
     shared = true;
-    static = true;
+    inherit static;
     urandom = true;
     dtoa = true;
   };
+  tvp.features = final.buildFeatures;
   installedInterface = {
     pkgConfig = true;
     documentationSources = true;
@@ -43,7 +47,7 @@ in
     (command "jansson.configure" ''
       export CONFIG_SHELL=${tools.bash}/bin/bash
       ./configure --prefix="$out" --libdir="$out/lib" \
-        --enable-shared --enable-static --enable-urandom --enable-dtoa --disable-windows-cryptoapi
+        --enable-shared ${staticFlag} --enable-urandom --enable-dtoa --disable-windows-cryptoapi
     '')
     (command "jansson.build" make)
     (command "jansson.install" ''

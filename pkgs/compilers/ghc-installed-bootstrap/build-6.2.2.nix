@@ -71,6 +71,7 @@ in
     hsc2hs = "bin/hsc2hs";
     buildLogs = "share/doc/ghc-installed-bootstrap/build-logs";
   };
+  editableFeatures = [ "runtimeWays" ];
   buildFeatures = {
     profile = "original-configure-installed-unregisterised";
     originalConfigureInstallation = true;

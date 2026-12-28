@@ -10,10 +10,7 @@
   readline,
   ncurses,
   doCheck ? true,
-  buildFeatures ? {
-    cStandard = "gnu17";
-    configureCFlags = [ "-Wno-error=implicit-function-declaration" ];
-  },
+  buildFeatures ? { },
   sourceLayout ? {
     productionFrontends = [
       "awklib"
@@ -92,7 +89,16 @@ in
     ncurses
     doCheck
     ;
-  inherit buildFeatures sourceLayout;
+  editableFeatures = [
+    "cStandard"
+    "configureCFlags"
+  ];
+  buildFeatures = {
+    cStandard = "gnu17";
+    configureCFlags = [ "-Wno-error=implicit-function-declaration" ];
+  }
+  // buildFeatures;
+  inherit sourceLayout;
   configureFlags = [ ];
   stripFlags = [
     "-S"

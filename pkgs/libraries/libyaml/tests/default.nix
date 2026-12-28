@@ -20,13 +20,6 @@ in
   ];
   libraries = [ package ];
   tests = {
-    static = {
-      script = ''
-        cc ${./fixtures/parse.c} ${package}/lib/libyaml.a -o parse
-        ./parse
-      '';
-      expected = "north star name tvp";
-    };
     invalid-input = {
       script = ''
         cc ${./fixtures/invalid-event.c} -lyaml -o invalid
@@ -59,6 +52,16 @@ in
       '';
       expected = "tvp";
       tools = [ ];
+    };
+  }
+
+  // lib.optionalAttrs features.static {
+    static = {
+      script = ''
+        cc ${./fixtures/parse.c} ${package}/lib/libyaml.a -o parse
+        ./parse
+      '';
+      expected = "north star name tvp";
     };
   }
 
