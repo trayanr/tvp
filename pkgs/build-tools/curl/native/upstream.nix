@@ -8,6 +8,7 @@ let
     (package.testContext.mkTest {
       inherit package;
       name = "upstream-raw";
+      scope = "upstream";
       script = ":";
       expected = "";
     }).edit
@@ -50,6 +51,7 @@ in
 (package.testContext.mkTest {
   package = raw;
   name = "upstream";
+  scope = "upstream";
   tools = [ (package.tvp.deps.gnugrep or package.specification.base.tools.grep) ];
   script = ''
     cat ${raw}/raw/log >&2

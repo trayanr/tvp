@@ -19,6 +19,7 @@ let
     (package.testContext.mkTest {
       inherit package;
       name = "upstream-raw";
+      scope = "upstream";
       script = ":";
       expected = "";
     }).edit
@@ -64,6 +65,7 @@ in
 (package.testContext.mkTest {
   inherit package;
   name = "upstream";
+  scope = "upstream";
   script = ''
     test "$(cat ${raw}/status)" = ${if enabled then "0" else "disabled"}
     cat ${raw}/log >&2

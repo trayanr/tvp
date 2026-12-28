@@ -1,5 +1,8 @@
 # Internal Nixpkgs-backed tests and aggregation for remaining compatibility callers.
 { lib }:
+let
+  batch = import ./test-batch.nix { inherit lib; };
+in
 rec {
   # Keep the test builder on the selected base as well as the test compiler.
   # Overriding pkgs.stdenv alone does not change pkgs.runCommand's closure.
@@ -27,13 +30,15 @@ rec {
       name,
       script,
       expected,
+      scope ? "installed",
       extraInputs ? [ ],
     }:
+    assert batch.validScope name scope;
     pkgs.runCommand "${package.pname}-${package.version}-${name}"
       {
         nativeBuildInputs = [ package ] ++ extraInputs;
         passthru = {
-          inherit package;
+          inherit package scope;
           testName = name;
         };
         meta.description = "TVP ${name} test for ${package.pname} ${package.version}";
@@ -69,20 +74,25 @@ rec {
     {
       pkgs,
       name,
-      suite,
-    }:
+      checks ? null,
+      suite ? null,
+      productions ? { },
+    }@args:
+    let
+      selected = batch.checksFor args;
+    in
     if pkgs ? tvpTestBatch then
-      pkgs.tvpTestBatch { inherit name suite; }
+      pkgs.tvpTestBatch (builtins.removeAttrs args [ "pkgs" ])
     else
       (pkgs.linkFarm "tvp-tests-${name}" (
         lib.mapAttrsToList (name: drv: {
           inherit name;
           path = drv;
-        }) suite
+        }) (batch.links selected productions)
       )).overrideAttrs
         (old: {
           passthru = (old.passthru or { }) // {
-            testSuite = suite;
+            testSuite = selected;
           };
         });
 

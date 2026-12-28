@@ -96,6 +96,7 @@ in
 (context.mkTest {
   package = execution;
   name = "upstream";
+  scope = "upstream";
   tools = [ s.python ];
   script = "${s.python}/bin/python3 -B ${s.classifyScript} ${execution}/raw";
   expected = s.upstreamExpected;

@@ -100,6 +100,7 @@ context.mkSuite {
       expected = "loaded";
     };
     upstream-python = {
+      scope = "upstream";
       tools = [
         package.tvp.declaredTestDependencies.python3
         s.base.tools.gnutar

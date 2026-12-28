@@ -94,6 +94,7 @@ context.mkSuite {
       expected = "isolated";
     };
     upstream = {
+      scope = "upstream";
       tools = [
         testLinker
         tools.binutils
@@ -152,6 +153,7 @@ context.mkSuite {
   }
   // lib.optionalAttrs package.tvp.features.measuredProfile {
     upstream-profile = {
+      scope = "upstream";
       script = ''
         python3 -m test -v -j"$NIX_BUILD_CORES" test_decimal test_zstd test_ensurepip test_venv test_codecs > upstream-profile.log 2>&1 || { cat upstream-profile.log >&2; exit 1; }
         cat upstream-profile.log >&2

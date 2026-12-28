@@ -27,6 +27,7 @@ in
       expected = package.version;
     };
     upstream-metadata = {
+      scope = "installed";
       script =
         let
           upstream = package.tvp.upstream;

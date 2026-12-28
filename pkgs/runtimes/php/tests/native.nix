@@ -208,6 +208,7 @@ package.testContext.mkSuite {
         expected = "qualified";
       };
     upstream = {
+      scope = "upstream";
       tools = package.specification.environment.tools ++ [
         deps.gnutar
         deps.gzip
