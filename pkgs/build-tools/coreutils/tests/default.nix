@@ -54,18 +54,6 @@ context.mkSuite {
       expected = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  -";
     };
   }
-  // lib.optionalAttrs (features.xattr or false) {
-    installed-xattr = {
-      tools = [ package.tvp.declaredDependencies.attr ];
-      script = ''
-        printf data > sample
-        setfattr -n user.tvp -v preserved sample
-        ${package}/bin/cp --preserve=xattr sample copy
-        getfattr --only-values -n user.tvp copy
-      '';
-      expected = "preserved";
-    };
-  }
   // lib.optionalAttrs ((package.specification.installedInterface.extraPrograms or [ ]) != [ ]) {
     extra-commands = {
       script = ''
@@ -93,6 +81,38 @@ context.mkSuite {
       '';
       expected = "a\nb";
     };
+  };
+}
+
+// lib.optionalAttrs (features.xattr or false) {
+  installed-xattr = (import ../../../../lib/tests/recorded.nix) {
+    inherit package;
+    name = "installed-xattr";
+    tools = package.specification.environment.tools ++ [
+      package.tvp.cc
+      package.tvp.declaredDependencies.binutils
+      package.tvp.declaredDependencies.attr
+    ];
+    script = ''
+      mkdir "$out"
+      readelf -d ${package}/bin/${if singleBinary == null then "cp" else "coreutils"} \
+        | grep -F 'Shared library: [libattr.so.1]' > "$out/linkage.log"
+      "$CC" ${../../../../lib/tests/filesystem-capabilities.c} -o preflight
+      rc=0
+      ./preflight xattrs > "$out/preflight.log" 2>&1 || rc=$?
+      case "$rc" in
+        0) ;;
+        77) echo 'SKIP independent kernel xattr preflight unavailable' > "$out/status"; exit 0 ;;
+        *) cat "$out/preflight.log" >&2; exit "$rc" ;;
+      esac
+      printf data > sample
+      setfattr -n user.tvp -v preserved sample
+      ${package}/bin/cp --preserve=xattr sample copy
+      getfattr --only-values -n user.tvp copy > "$out/copied-xattr"
+      printf preserved > expected-xattr
+      cmp expected-xattr "$out/copied-xattr"
+      echo PASS > "$out/status"
+    '';
   };
 }
 
