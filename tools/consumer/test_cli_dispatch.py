@@ -48,6 +48,11 @@ class DependencyDispatchTests(unittest.TestCase):
         self.forwarded(["files", *arguments]).assert_called_once_with(
             "tvp-dependencies", ["tvp-dependencies", "--flake", PINNED_FLAKE, "--files", *arguments])
 
+    def test_step_inspection_uses_pinned_tvp(self):
+        self.forwarded(["steps", "ruby_2_7_0", "ruby.configure"]).assert_called_once_with(
+            "tvp-dependencies", ["tvp-dependencies", "--flake", PINNED_FLAKE, "--steps",
+                                 "ruby_2_7_0", "ruby.configure"])
+
     def test_default_argv_dispatches_the_script_invocation(self):
         with patch("sys.argv", ["tvp", "dependencies", "--json"]), \
                 patch("cli.dependency_flake", return_value=PINNED_FLAKE), \
@@ -89,7 +94,7 @@ class DependencyDispatchTests(unittest.TestCase):
         parser = cli.parser()
         choices = next(action.choices for action in parser._actions
                        if isinstance(action, argparse._SubParsersAction))
-        self.assertEqual(set(choices), {"used", "diff", "update", "audit", "dependencies", "files"})
+        self.assertEqual(set(choices), {"used", "diff", "update", "audit", "dependencies", "files", "steps"})
         help_text = parser.format_help()
         self.assertIn("dependencies", help_text)
         self.assertIn("files", help_text)

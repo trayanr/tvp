@@ -133,7 +133,24 @@ let
     ]
   );
   rejects = labels: !(builtins.tryEval (builtins.deepSeq (select allContext labels) true)).success;
+  full = import ../dependency-roots.nix {
+    inherit lib;
+    inherit (allContext) tools checks smokeBatches;
+    graph.entries = {
+      "bootstrap.real.seed" = a // { drv = a.drvPath; };
+      "bootstrapStages.earlier.seed" = a // { drv = a.drvPath; };
+    };
+    inventory = { consumers = [ ]; edges = [ ]; };
+    registry = [ ];
+    borrowed = { };
+    borrowedSource = "";
+  };
   contracts = {
+    rootScopesAgree =
+      full.roots."bootstrap.real.seed".scope == "bases"
+      && full.roots."bootstrapStages.earlier.seed".scope == "construction"
+      && builtins.all (label: all.roots.${label}.scope == full.roots.${label}.scope)
+        (builtins.attrNames full.roots);
     focusedBuilderReport =
       let
         row = builtins.head byBuilder;

@@ -280,9 +280,7 @@ let
     environment = tvp.__legacyBases.gcc_16_2_0.stdenv;
     compiler = tvp.__legacyBases.gcc_16_2_0.stdenv.cc;
   };
-  supportRows = builtins.filter (
-    row: row.scope == "build-test-support" && row.consumer == "owned-ruby"
-  ) tvp.dependencyInventory.support;
+  supportRows = tvp.dependencyInventory.buildTestSupport.owned-ruby;
   env = p.specification.base.environment {
     tools = [ p ];
     libraries = [
@@ -296,7 +294,9 @@ let
       builtins.length supportRows == builtins.length (builtins.attrNames supportInputs)
       && builtins.all (
         r:
-        r.resolved.drv == supportInputs.${r.dependency}.drvPath
+        r.scope == "build-test-support"
+        && r.consumer == "owned-ruby"
+        && r.resolved.drv == supportInputs.${r.dependency}.drvPath
         && r.resolved.out == supportInputs.${r.dependency}.outPath
       ) supportRows;
     nativeSourceEdit =

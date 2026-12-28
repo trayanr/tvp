@@ -61,11 +61,13 @@ the CLI does not update the consumer's TVP input.
 
 The existing `nix run` app remains available.
 
-The public `tvp dependencies` and `tvp files` commands inspect the TVP revision
+The `tvp steps`, `tvp dependencies` and `tvp files` commands inspect the TVP revision
 providing the CLI. They work outside a project. Pass `--flake` to select a
 different TVP source.
 
 ```sh
+tvp steps ruby_2_7_0
+tvp steps ruby_2_7_0 ruby.configure
 tvp dependencies mpfr --by-builder
 tvp dependencies mpfr_3_1_6 --details
 tvp dependencies --tree nodejs_22_13_0 --depth 1

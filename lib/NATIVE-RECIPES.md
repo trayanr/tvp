@@ -1,9 +1,10 @@
 # Writing an ordinary package family
 
-Use `tvp.lib.package` for families with standard aliases. [MPFR](../pkgs/libraries/mpfr/default.nix)
-is a complete example. Families with custom aliases or named variants can keep
-using the explicit registration functions in `tvp.lib.packages`. The
-[rollout plan](AUTHORING-MIGRATION.md) records the remaining runtime and base
+Use `tvp.lib.package` for ordinary package families. [MPFR](../pkgs/libraries/mpfr/default.nix)
+is a complete example. [Readline](../pkgs/libraries/readline/default.nix)
+also declares an alias line and a named variant. [PHP extensions](../pkgs/runtimes/php/extensions/README.md)
+use `tvp.lib.php.extension` for PHP SDK selection. The
+[rollout plan](AUTHORING-MIGRATION.md) records remaining runtime and base
 qualification work.
 
 [STRUCTURE.md](../STRUCTURE.md) defines repository layout and admission rules;
@@ -113,11 +114,21 @@ inputs change, start a new block. A single release can use
 entire block. For a single exception, put `sha256` and `status` together in
 that release's value.
 
-[The registration helper](package.nix) passes each block to `mkTable`. This
-generates the definition label from the earliest version and defaults missing
-`deps` to an empty set. `mkFamily` supplies the shared context, test factory and
-`instantiate` function. `mkVersions` and `mkAliases` generate the public sets.
-The result exposes `recipes.${pname}`, `canonical`, `aliases` and `instantiate`.
+[The registration helper](package.nix) derives the definition label from the
+earliest version in a block. Omitted `deps` defaults to an empty set. The result
+exposes `recipes.${pname}`, `canonical`, `aliases` and `instantiate`.
+
+Add any of these fields beside `versions` when needed.
+
+- `aliasLines = [ "6_2" ];` gives Readline a moving 6.2 selector even when its
+  only member is 6.2 itself.
+- `profiles.lib-only.versions."1.72.0".opts.hpackTools = false;` adds a
+  [named build](../STRUCTURE.md#named-package-variants) to nghttp2. Each
+  profile may override dependencies or options per release. It inherits the
+  release's base unless it declares another one. Profiles add `variants` to
+  the registration result.
+- `interface = import ./interface.nix { inherit tvp; };` gives each selected
+  [Ruby](../pkgs/runtimes/ruby/default.nix) its own language helpers.
 
 Download and release-discovery information live together in the source definition.
 Catalogue admission requires configured discovery or an explicit documented source
@@ -270,6 +281,69 @@ Edits replay after argument overrides. Unknown arguments, missing step targets
 and duplicate names fail. Named outputs and tests follow the customized package.
 `overrideAttrs` is not an owned-package interface.
 
+### Step inspection and editing
+
+Start with `tvp steps ruby_2_7_0` or `tvp steps ruby_2_7_0 ruby.configure`.
+In a downstream flake, the same plan is available through the public library.
+
+```nix
+let
+  inherit (tvp.lib) steps;
+  ruby = tvp.packages.${system}.ruby_2_7_0;
+in {
+  names = steps.names ruby.buildSteps;
+  configure = steps.get "ruby.configure" ruby.buildSteps;
+  customized = ruby.editSteps (steps.apply [
+    (steps.disable "output.strip")
+    (steps.insertAfter "ruby.relocate" [
+      { name = "local.verify"; run = ''test -x "$out/bin/ruby"''; }
+    ])
+  ]);
+}
+```
+
+`steps.modify` merges only the fields returned by the callback. This preserves
+the step's tools, environment and working directory when changing its command.
+
+```nix
+ruby.editSteps (steps.modify "ruby.configure" (step: {
+  run = step.run + "\necho 'Configured Ruby'\n";
+}))
+```
+
+Use `steps.enable`, `steps.insertBefore`, `steps.append`, `steps.delete` or
+`steps.replace` for other edits. A replacement supplies a complete step.
+Changing a command before the split changes the compilation artifact. Edits
+after the split reuse that artifact.
+
+### Build features
+
+A recipe declares the keys it supports in `editableFeatures`. Run
+`tvp dependencies jansson_2_15_1 --details` to see the editable values.
+JSON includes the full `buildFeatures` record and the allowed keys. Other
+features describe what the recipe guarantees or derives from an input.
+Changing those fields directly, removing a key or adding a typo fails at
+evaluation time.
+
+```nix
+let
+  jansson = tvp.packages.${system}.jansson_2_15_1;
+in {
+  sharedOnly = jansson.override { static = false; };
+  equivalent = jansson.edit (spec: spec // {
+    buildFeatures = spec.buildFeatures // { static = false; };
+  });
+}
+```
+
+Both forms disable static linking and select a check for the absence of the
+archive. When adding an editable feature, use its value from
+`final.buildFeatures` in the procedure and adapt the affected tests to the
+effective package. Only builders that declare a `buildFeatures` argument
+accept nested feature overrides.
+
+### Inputs and providers
+
 Argument overrides replace package inputs. Base edits also rebind automatic tools,
 helpers, commands, metadata and attached tests from the effective specification:
 
@@ -365,7 +439,7 @@ Compiled prefix/length fields require explicit source-bound relocation. See the
 
 The [low-level standalone example](examples/native-recipe.nix) demonstrates the
 underlying owned constructor and installed-output operations. It explicitly
-supplies wiring that `mkFamily` now provides for ordinary definitions. Building
+supplies wiring that `tvp.lib.package` provides for ordinary definitions. Building
 it may realize uncached tools; `--offline` prevents fetching, not local builds.
 
 This is an incremental API migration. Existing recipes may retain isolation debt

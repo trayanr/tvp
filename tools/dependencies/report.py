@@ -314,6 +314,8 @@ def print_human(inventory, args):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="tvp-dependencies", description=__doc__)
     parser.add_argument("package", nargs="?", help="Package to inspect, or a family with --by-builder")
+    parser.add_argument("step", nargs="?", help="Name of the command to inspect with --steps")
+    parser.add_argument("--steps", action="store_true", help="List ordered steps or show one command and its inputs")
     parser.add_argument("--by-builder", action="store_true", help="Group a family's releases by builder and show their direct dependencies")
     parser.add_argument("--files", action="store_true", help="List local final outputs, symlinks and propagated inputs for one package without building")
     parser.add_argument("--flake", default=".", help="Flake to snapshot once before evaluation (default: current directory)")
@@ -336,6 +338,10 @@ def main(argv=None):
         args.recursive = True
     if args.depth is not None and (not args.tree or args.depth < 0):
         parser.error("--depth requires --tree and a nonnegative depth")
+    if args.step and not args.steps:
+        parser.error("a second argument requires --steps")
+    if args.steps and (not args.package or args.files or args.by_builder or args.details or args.recursive):
+        parser.error("--steps requires a package and an optional step name, with --flake, --system or --json")
     if args.files and (not args.package or args.by_builder or args.details or args.recursive):
         parser.error("--files requires one package and accepts only --flake, --system and --json")
     if args.by_builder and (not args.package or args.recursive):

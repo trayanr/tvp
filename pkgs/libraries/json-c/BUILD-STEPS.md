@@ -1,46 +1,59 @@
-Canonical JSON-C 0.19 uses the source-GNU candidate base and an explicit
-package-owned test context. `packages.json-c_0_19.variants.build-steps` remains an explicit
-named tool-profile choice over the same family. Duplicate old factories are removed.
-Both use `tvp.builder`. The native procedure adds explicit Findutils for source
-epoch discovery and otherwise preserves the existing CMake procedure. Customize arguments with `.override`, specification data
-with `.edit`, or the ordered plan with `.editSteps`:
+# Reading and editing JSON-C 0.19
+
+Use `tvp steps` to see the ordered plan or inspect one command in detail.
+
+```sh
+tvp steps json-c_0_19
+tvp steps json-c_0_19 json-c.configure
+```
+
+The [builder](build-0.19-native.nix) declares the steps in execution order.
+To log a message after compilation, insert a step by name.
 
 ```nix
-package.editSteps (tvp.builder.steps.insertAfter "json-c.build" [
-  { name = "local.log"; run = "echo built >&2"; }
+let
+  package = tvp.packages.${system}.json-c_0_19;
+in
+package.editSteps (tvp.lib.steps.insertAfter "json-c.build" [
+  {
+    name = "local.log";
+    run = "echo built >&2";
+  }
 ])
 ```
 
-The explicit plan unpacks the selected release, applies the POSIX byte fixture
-patch, prepares the selected test shell, then configures, builds, checks and
-installs with `steps.cmake`. It preserves Unix Makefiles, the selected Make
-executable, Release, libdir=lib, disabled package registries and the generator's
-install target. `cmakeOptions` holds editable flags and source/build directories.
-The selected CMake tool contributes pure prefix discovery over
-declared library interfaces and the selected base libc. Native environment
-prefixes use colons; CMake cache lists use semicolons.
+Use `.override` for package arguments and `.edit` for specification fields such as
+`cmakeOptions.cmakeFlags` or `cmakeOptions.buildDirectory`. Argument overrides replay
+your edits. Each named command gets a fresh shell and temporary directory.
 
-All 28 upstream CTest cases run by default. `doCheck = false` skips test-shell
-preparation and execution; disabled command payloads remain lazy. Shared/static,
-app, pointer and patch options retain upstream defaults. Upstream builds the
-json_parse app but does not install it. The output has headers, both libraries,
-pkg-config and relative CMake exports, with no installed CLI.
+## Building the package
 
-Compilation installs an internal artifact. One explicit split starts a fresh
-final workspace: copy independently, relocate `.pc` text, strip ELF and
-archives, restore the archive index, configure RPATHs, publish the public
-development interface, and check symlinks and runtime paths. The source epoch
-is exported in `nix-support/source-date-epoch`. Nix rejects references from the
-finished output back to its internal artifact.
+1. Unpack the source and apply any production patches. The default patch fixes
+   a test fixture, so the default production plan skips `source.patch`.
+2. Run `json-c.configure`, `json-c.build` and `json-c.install`. CMake uses Unix
+   Makefiles, the selected GNU Make, Release mode, `lib` and `-DBUILD_TESTING=OFF`.
+3. Write the source epoch to `nix-support/source-date-epoch` and save the build
+   tree in the compilation artifact for upstream tests.
+4. At `json-c.finalize`, start a fresh workspace, copy the artifact and remove
+   the saved build tree. Relocate pkg-config paths, strip the shared library and
+   static archive, set RPATHs, publish the development interface and check
+   symlinks and runtime paths.
 
-JSON-C requires base/self/libm only by default. `runtime.libraries` and
-`runtime.dlopenDirectories` configure additional ELF lookup paths through
-`.editRuntime`, without claiming new linkage. Custom runtime fields can supply
-user-inserted steps. Finalization edits reuse the complete compilation derivation. Installed
-shared/static C, pkg-config and CMake consumers test the final copied output.
+Edits after the split reuse the compilation artifact. Use `.editRuntime` to
+change `runtime.libraries` or `runtime.dlopenDirectories` for ELF lookup.
+The finished package provides headers, shared and static libraries, pkg-config
+metadata and relative CMake exports. It does not install the `json_parse` CLI.
 
-The owned path executes no inherited setup or phase hooks. Each named command
-has a fresh shell and temporary directory. Argument overrides replay accumulated
-specification, step and runtime edits; tests and provenance bind to the edited
-output. There is no `withBuildSteps` or `overrideAttrs` interface. Coverage is
-native x86_64 Linux with the selected modern CMake and GNU Make.
+## Running tests
+
+`package.tests.upstream` restores the saved build tree in its own workspace,
+prepares the test scripts to use the selected shell and applies the POSIX byte
+fixture patch. It reconfigures CMake with `-DBUILD_TESTING=ON`, builds the tests
+and runs CTest with `cmakeOptions.checkFlags`.
+
+`package.override { doCheck = false; }` removes the upstream test and preserves
+the compilation artifact and final package. Installed C, pkg-config and CMake
+consumer tests exercise the finished output separately.
+
+The `package.variants.build-steps` tool profile uses the same builder. Both
+profiles target native x86_64 Linux.

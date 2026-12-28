@@ -72,7 +72,9 @@ let
       builtins.length supportRows == builtins.length (builtins.attrNames supportInputs)
       && builtins.all (
         row:
-        builtins.hasAttr row.dependency supportInputs
+        row.scope == "build-test-support"
+        && row.consumer == "ruby-build-steps"
+        && builtins.hasAttr row.dependency supportInputs
         && row.resolved.drv == supportInputs.${row.dependency}.drvPath
         && row.resolved.out == supportInputs.${row.dependency}.outPath
       ) supportRows;
@@ -169,9 +171,7 @@ let
     environment = checkEnvironment;
     compiler = checkEnvironment.cc;
   };
-  supportRows = builtins.filter (
-    row: row.scope == "build-test-support" && row.consumer == "ruby-build-steps"
-  ) tvp.dependencyInventory.support;
+  supportRows = tvp.dependencyInventory.buildTestSupport.ruby-build-steps;
 in
 assert failed == [ ] || throw "Ruby step contracts: ${lib.concatStringsSep ", " failed}";
 checkEnvironment.mkDerivation {

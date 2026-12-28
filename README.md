@@ -48,18 +48,40 @@ or `nix flake show github:trayanr/tvp` for the full output tree.
 To see which TVP packages your project's dev shell selects, or preview a TVP
 input update, use the [downstream TVP commands](tools/README.md#downstream-tvp-selections).
 
-To see which dependencies each builder uses, inspect a release, or list its
-locally installed files:
+## Read and edit a package
+
+Inspect the build in execution order, show one command with its inputs, or
+compare releases that use the same builder.
 
 ```sh
+tvp steps ruby_2_7_0
+tvp steps ruby_2_7_0 ruby.configure
 tvp dependencies mpfr --by-builder
 tvp dependencies mpfr_3_1_6 --details
 tvp files mpfr_4_2_2
 ```
 
-All three commands accept `--json`. A file listing reports unavailable outputs
+All these commands accept `--json`. A file listing reports unavailable outputs
 and exits with status 1 when the package is missing or only partly installed.
 It never requests a build.
+
+Use the same step names in your flake. For example, this keeps Ruby's cached
+compilation artifact and changes how the final output is prepared.
+
+```nix
+let
+  ruby = tvp.packages.${system}.ruby_2_7_0;
+  inherit (tvp.lib) steps;
+in
+ruby.editSteps (steps.disable "output.strip")
+```
+
+For a recipe option, use an override such as
+`tvp.packages.${system}.jansson_2_15_1.override { static = false; }`.
+See [customization](lib/NATIVE-RECIPES.md#customization) for inspecting,
+combining and validating edits.
+
+## Dependency inventory
 
 To inspect evaluated dependency choices across the catalogue:
 

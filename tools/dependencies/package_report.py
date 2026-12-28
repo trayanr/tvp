@@ -59,6 +59,9 @@ def print_release(row, details):
     if row.get("tests"):
         print("    Tests: " + ", ".join(row["tests"]))
     if details:
+        for key in row.get("editableFeatures", []):
+            value = json.dumps(row["buildFeatures"][key], sort_keys=True)
+            print(f"    Editable: buildFeatures.{key} = {value}")
         for step in row.get("steps", []):
             suffix = "" if step["enabled"] else " (disabled)"
             print(f"    Step: {step['name']}{suffix}")
@@ -68,7 +71,41 @@ def print_release(row, details):
             print(f"    Final {name}: {path}")
 
 
+def report_steps(args, snapshot):
+    steps = recursive.evaluate_selection(snapshot, "packageReport", {
+        "name": args.package, "steps": True, "step": args.step,
+    })
+    if args.json:
+        print(json.dumps({"schema": 1, "snapshot": snapshot, "package": args.package,
+                          "steps": steps}, indent=2, sort_keys=True))
+        return 0
+    if not args.step:
+        print("Compilation" if any(s["kind"] == "split" for s in steps) else "Build")
+    number = 0
+    for step in steps:
+        if step["kind"] == "split":
+            print(f"  {step['name']}  [cached artifact boundary]")
+            if not args.step:
+                print("Finalization")
+            continue
+        number += 1
+        prefix = "" if args.step else f"  {number:02}  "
+        suffix = "" if step["enabled"] else "  [disabled]"
+        print(prefix + step["name"] + suffix)
+        if "run" in step:
+            print("  Working directory: " + step["cwd"])
+            for field in ("tools", "libraries"):
+                for value in step[field]:
+                    print(f"  {field.title()}: {value}")
+            for key, value in step["env"].items():
+                print(f"  {key}={value}")
+            print(step["run"].rstrip())
+    return 0
+
+
 def report(args, snapshot):
+    if args.steps:
+        return report_steps(args, snapshot)
     rows = recursive.evaluate_selection(snapshot, "packageReport", {
         "name": args.package, "byBuilder": args.by_builder, "files": args.files,
         "details": args.details or args.json,

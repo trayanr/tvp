@@ -11,12 +11,21 @@
   name,
   byBuilder ? false,
   files ? false,
+  steps ? false,
+  step ? null,
   details ? true,
 }:
 let
   inherit (pkgs) lib;
+  inherit (import ../lib/test-batch.nix { inherit lib; }) scopeOf;
   plain = builtins.unsafeDiscardStringContext;
-  selected = canonical.${name} or packages.${name} or (throw "TVP: unknown package '${name}'");
+  variant = builtins.match "([^.]+)[.]variants[.]([^.]+)" name;
+  selected =
+    if variant != null then
+      packages.${builtins.head variant}.variants.${builtins.elemAt variant 1}
+      or (throw "TVP: unknown variant '${name}'")
+    else
+      canonical.${name} or packages.${name} or (throw "TVP: unknown package '${name}'");
   family = recipes.${name} or (throw "TVP: --by-builder expects a package family, got '${name}'");
   releases = builtins.sort lib.versionOlder (builtins.attrNames family.versionTable);
 
@@ -83,6 +92,9 @@ let
         inherit (step) name;
         enabled = step.enabled or true;
       }) (package.buildSteps or [ ]);
+      buildFeatures = package.specification.buildFeatures or { };
+      editableFeatures = package.specification.editableFeatures or [ ];
+      testScopes = lib.mapAttrs scopeOf (package.tests or { });
       support = inventory.support;
     };
 
@@ -93,7 +105,11 @@ let
     in
     describe consumer canonical.${consumer};
 in
-if files then
+if steps then
+  (import ../lib/build-steps.nix).inspect step (
+    selected.buildSteps or (throw "TVP: '${name}' does not expose a build plan")
+  )
+else if files then
   identity name selected
 else if byBuilder then
   map release releases

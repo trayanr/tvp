@@ -15,61 +15,48 @@ labels:
 let
   plain = builtins.unsafeDiscardStringContext;
   baseTree =
-    field:
-    lib.mapAttrs (name: base: if base.name == name then base.${field} or { } else { }) bases;
-  namespace = scope: values: allOutputs: {
-    inherit scope values allOutputs;
+    field: lib.mapAttrs (name: base: if base.name == name then base.${field} or { } else { }) bases;
+  scopeByPrefix = import ./dependency-scopes.nix;
+  scopes = lib.unique (builtins.attrValues scopeByPrefix);
+  values = {
+    packages = canonical;
+    inherit compositions tools checks;
+    bases = lib.mapAttrs (_: base: base.stdenv) bases;
+    components = baseTree "components";
+    bootstrap = baseTree "bootstrap";
+    consumers = baseTree "consumerPackages";
+    bootstrapVariants = construction.variants;
+    bootstrapBases = lib.mapAttrs (_: base: base.stdenv) construction.bases;
+    bootstrapComponents = lib.mapAttrs (_: base: base.components or { }) construction.bases;
+    bootstrapStages = lib.mapAttrs (_: base: base.bootstrap or { }) construction.bases;
+    bootstrapConsumers = lib.mapAttrs (_: base: base.consumerPackages or { }) construction.bases;
+    smoke = smokeBatches;
   };
-  namespaces = {
-    packages = namespace "canonical" canonical false;
-    compositions = namespace "composition" compositions false;
-    bases = namespace "bases" (lib.mapAttrs (_: base: base.stdenv) bases) false;
-    components = namespace "bases" (baseTree "components") false;
-    bootstrap = namespace "bases" (baseTree "bootstrap") false;
-    consumers = namespace "bases" (baseTree "consumerPackages") false;
-    bootstrapVariants = namespace "construction" construction.variants false;
-    bootstrapBases = namespace "construction" (
-      lib.mapAttrs (_: base: base.stdenv) construction.bases
-    ) false;
-    bootstrapComponents = namespace "construction" (
-      lib.mapAttrs (_: base: base.components or { }) construction.bases
-    ) false;
-    bootstrapStages = namespace "construction" (
-      lib.mapAttrs (_: base: base.bootstrap or { }) construction.bases
-    ) false;
-    bootstrapConsumers = namespace "construction" (
-      lib.mapAttrs (_: base: base.consumerPackages or { }) construction.bases
-    ) false;
-    tools = namespace "tools" tools true;
-    checks = namespace "checks" checks true;
-    smoke = namespace "smoke" smokeBatches true;
-  };
-  scopes = [
-    "canonical"
-    "variants"
-    "composition"
-    "construction"
-    "bases"
-    "tools"
-    "checks"
-    "smoke"
-  ];
+  namespaces = lib.mapAttrs (prefix: entries: {
+    scope = scopeByPrefix.${prefix};
+    values = entries;
+    allOutputs = builtins.elem prefix [
+      "tools"
+      "checks"
+      "smoke"
+    ];
+  }) values;
   broken = value: builtins.isAttrs value && (value.tvp.status.level or "ok") == "broken";
-  root =
-    ns: value:
-    {
-      inherit (ns) scope;
-      status = value.tvp.status or null;
-      drv = if broken value then null else plain value.drvPath;
-      outputs = if ns.allOutputs then value.outputs or [ "out" ] else [ (value.outputName or "out") ];
-      evidence = "evaluated selected TVP recipe definition";
-    };
-  variantNamespace = namespace "variants" { } false;
+  root = ns: value: {
+    inherit (ns) scope;
+    status = value.tvp.status or null;
+    drv = if broken value then null else plain value.drvPath;
+    outputs = if ns.allOutputs then value.outputs or [ "out" ] else [ (value.outputName or "out") ];
+    evidence = "evaluated selected TVP recipe definition";
+  };
+  variantNamespace = {
+    scope = scopeByPrefix.variants;
+    allOutputs = false;
+  };
   variantRoots = lib.concatMapAttrs (
     profile:
     lib.mapAttrs' (
-      name: value:
-      lib.nameValuePair "packages.${name}.variants.${profile}" (root variantNamespace value)
+      name: value: lib.nameValuePair "packages.${name}.variants.${profile}" (root variantNamespace value)
     )
   ) variants;
   walk =

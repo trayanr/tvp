@@ -56,8 +56,46 @@ class PackageReportTests(unittest.TestCase):
                        files=True, details=False)
         files.assert_called_once_with(row, {"revision": "abc"}, False)
 
+    def test_steps_show_order_boundary_and_disabled_commands(self):
+        plan = [
+            {"name": "example.build", "kind": "command", "enabled": True},
+            {"name": "example.finalize", "kind": "split", "enabled": True},
+            {"name": "output.strip", "kind": "command", "enabled": False},
+        ]
+        args = ["--steps", "example"]
+        request = {"name": "example", "steps": True, "step": None}
+        text = self.query(args, plan, **request)
+        self.assertEqual(text.splitlines(), [
+            "Compilation", "  01  example.build", "  example.finalize  [cached artifact boundary]",
+            "Finalization", "  02  output.strip  [disabled]",
+        ])
+        result = self.query(args + ["--json"], plan, **request)
+        self.assertEqual(json.loads(result)["steps"], plan)
+
+    def test_show_one_command_and_inputs(self):
+        command = {"name": "example.build", "kind": "command", "enabled": True,
+                   "cwd": "source", "tools": ["/make"], "libraries": ["/lib"],
+                   "env": {"DEBUG": "1"}, "run": "make all\n"}
+        name = "example_1.variants.debug"
+        text = self.query(["--steps", name, "example.build"], [command],
+                          name=name, steps=True, step="example.build")
+        self.assertEqual(text.splitlines(), [
+            "example.build", "  Working directory: source", "  Tools: /make",
+            "  Libraries: /lib", "  DEBUG=1", "make all",
+        ])
+
+    def test_details_distinguish_editable_features(self):
+        row = dict(release("2", "lib_1", "1.5"), outputs={}, editableFeatures=["static"],
+                   buildFeatures={"static": False, "shared": True})
+        text = self.query(["example_2", "--details"], [row], name="example_2",
+                          byBuilder=False, files=False, details=True)
+        self.assertIn("Editable: buildFeatures.static = false", text)
+        self.assertNotIn("Editable: buildFeatures.shared", text)
+
     def test_reject_incompatible_flags_before_snapshot(self):
-        for args in (["--by-builder"], ["--files"], ["--files", "example", "--by-builder"],
+        for args in (["--steps"], ["example", "example.build"], ["--steps", "example", "--files"],
+                     ["--steps", "example", "--by-builder"], ["--steps", "example", "--tree"],
+                     ["--by-builder"], ["--files"], ["--files", "example", "--by-builder"],
                      ["--by-builder", "example", "--tree"], ["example", "--compare", "old"],
                      ["example", "--scope", "ordinary"], ["--files", "example", "--recursive"]):
             with self.subTest(args=args), patch("report.snapshot") as snapshot, \

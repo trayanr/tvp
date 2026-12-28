@@ -24,58 +24,33 @@ let
       origin = "source-bootstrap";
       evidence = if dependency ? evidence then plain (toString dependency.evidence) else null;
     };
-  rows =
-    scope: consumer: package:
-    lib.mapAttrsToList (dependency: value: {
-      inherit consumer dependency;
-      dependencyScope = "recipe";
-      consumerVersion = package.version or null;
-      definition = package.tvp.definition or null;
-      family = package.pname or null;
-      scope =
-        if (package.tvp.status.level or "ok") == "broken" then
-          "broken"
-        else
-          value.__tvpSelection.category or scope;
-      ownerScope = scope;
-      selection = value.__tvpSelection or null;
-      resolved = resolved value;
-      reason =
-        package.tvp.dependencyReasons.${dependency} or value.__tvpSelection.reason or (
-          if scope == "construction" then
-            "Explicit private bootstrap/construction profile dependency."
-          else
-            null
-        );
-    }) (package.tvp.declaredDependencies or { });
-  namespace =
-    scope: entries:
-    lib.concatLists (
-      lib.mapAttrsToList (
-        consumer: package:
-        rows scope consumer package
-        ++
-          map
-            (
-              edge:
-              edge
-              // {
-                dependencyScope = "test";
-                dependency = "test:${edge.dependency}";
-              }
-            )
-            (
-              rows scope consumer (
-                package
-                // {
-                  tvp = package.tvp // {
-                    declaredDependencies = package.tvp.declaredTestDependencies or { };
-                  };
-                }
-              )
-            )
-      ) entries
-    );
+  packageEdges =
+    ownerScope: consumer: package:
+    let
+      broken = (package.tvp.status.level or "ok") == "broken";
+      edge = dependencyScope: name: value: {
+        inherit consumer ownerScope dependencyScope;
+        dependency = if dependencyScope == "test" then "test:${name}" else name;
+        consumerVersion = package.version or null;
+        definition = package.tvp.definition or null;
+        family = package.pname or null;
+        scope = if broken then "broken" else value.__tvpSelection.category or ownerScope;
+        selection = value.__tvpSelection or null;
+        resolved = resolved value;
+        reason =
+          package.tvp.dependencyReasons.${name} or value.__tvpSelection.reason or (
+            if ownerScope == "construction" then
+              "Explicit private bootstrap/construction profile dependency."
+            else
+              null
+          );
+      };
+    in
+    lib.mapAttrsToList (edge "recipe") (package.tvp.declaredDependencies or { })
+    ++ lib.mapAttrsToList (edge "test") (package.tvp.declaredTestDependencies or { });
+
+  dependencyRows = scope: entries: lib.concatLists (lib.mapAttrsToList (packageEdges scope) entries);
+
   owners =
     scope: entries:
     lib.mapAttrsToList (consumer: package: {
@@ -97,26 +72,19 @@ let
   );
   sdkProfiles = lib.getAttrs profilesByKind.right compositions;
   packageProfiles = lib.getAttrs profilesByKind.wrong compositions;
-  profileOwners =
-    scope: entries:
-    lib.concatLists (
-      lib.mapAttrsToList (
+  # Keep the existing per-profile order and evaluate only the requested report.
+  forProfiles =
+    collect: scope: profiles:
+    let
+      collectProfile =
         profile: packages:
-        owners scope (
-          lib.mapAttrs' (name: package: lib.nameValuePair "${profile}/${name}" package) packages
-        )
-      ) entries
-    );
-  profiles =
-    scope: entries:
-    lib.concatLists (
-      lib.mapAttrsToList (
-        profile: packages:
-        namespace scope (
-          lib.mapAttrs' (name: package: lib.nameValuePair "${profile}/${name}" package) packages
-        )
-      ) entries
-    );
+        let
+          named = lib.mapAttrs' (name: package: lib.nameValuePair "${profile}/${name}" package) packages;
+        in
+        collect scope named;
+    in
+    lib.concatLists (lib.mapAttrsToList collectProfile profiles);
+
   supportRows =
     scope: entries:
     lib.concatLists (
@@ -296,26 +264,6 @@ let
         )
       ) entries
     );
-  profileTestSupport =
-    scope: entries:
-    lib.concatLists (
-      lib.mapAttrsToList (
-        profile: packages:
-        testSupportRows scope (
-          lib.mapAttrs' (name: package: lib.nameValuePair "${profile}/${name}" package) packages
-        )
-      ) entries
-    );
-  profileSupport =
-    scope: entries:
-    lib.concatLists (
-      lib.mapAttrsToList (
-        profile: packages:
-        supportRows scope (
-          lib.mapAttrs' (name: package: lib.nameValuePair "${profile}/${name}" package) packages
-        )
-      ) entries
-    );
   # Scoped checks must not force every unrelated package test just to inspect
   # their own explicitly registered support providers.
   buildTestSupportRows = lib.mapAttrs (
@@ -336,8 +284,8 @@ in
   buildTestSupport = buildTestSupportRows;
   consumers =
     owners "ordinary" canonical
-    ++ profileOwners "public-variant" variants
-    ++ profileOwners "construction" construction.variants
+    ++ forProfiles owners "public-variant" variants
+    ++ forProfiles owners "construction" construction.variants
     ++ lib.mapAttrsToList (consumer: package: {
       inherit consumer;
       scope = "composition";
@@ -352,9 +300,9 @@ in
     }) sdkProfiles
     ++ owners "composition" packageProfiles;
   edges =
-    namespace "ordinary" canonical
-    ++ profiles "public-variant" variants
-    ++ profiles "construction" construction.variants
+    dependencyRows "ordinary" canonical
+    ++ forProfiles dependencyRows "public-variant" variants
+    ++ forProfiles dependencyRows "construction" construction.variants
     ++ lib.concatLists (
       lib.mapAttrsToList (
         consumer: package:
@@ -372,13 +320,13 @@ in
         }) package.components
       ) sdkProfiles
     )
-    ++ namespace "composition" packageProfiles;
+    ++ dependencyRows "composition" packageProfiles;
   support =
     lib.concatLists (builtins.attrValues buildTestSupportRows)
     ++ supportRows "ordinary" canonical
-    ++ profileSupport "public-variant" variants
-    ++ profileSupport "construction" construction.variants
+    ++ forProfiles supportRows "public-variant" variants
+    ++ forProfiles supportRows "construction" construction.variants
     ++ testSupportRows "ordinary" canonical
-    ++ profileTestSupport "public-variant" variants
-    ++ profileTestSupport "construction" construction.variants;
+    ++ forProfiles testSupportRows "public-variant" variants
+    ++ forProfiles testSupportRows "construction" construction.variants;
 }
