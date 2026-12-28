@@ -23,6 +23,7 @@ in
     platforms
     packages
     ;
+  steps = import ./build-steps.nix;
   sources = import ./sources { inherit lib; };
   upstreamTestIsolation = import ./upstream-test-isolation.nix { inherit lib; };
   recipeSplits = import ./recipe-splits.nix { inherit lib; };

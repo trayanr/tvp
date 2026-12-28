@@ -68,17 +68,18 @@ tvp_cleanup() {
 }
 
 tvp_step() {
-    local name=$1 script=$2 status
+    local name=$1 script=$2 status@temporaryLocal@
     tvp_reraise_cancel
     tvp_log start "$name" null || :
     tvp_phase "$name" || :
+@prepareTemporary@
     # Explicit environment boundary: no ambient functions, options, phase hooks,
     # search paths or previous step variables. Only build locations and the Nix
     # core budget cross into the fresh base environment.
     "$TVP_ENV" -i HOME="${HOME:-/homeless-shelter}" \
-        TMPDIR="${TMPDIR:-/tmp}" NIX_BUILD_TOP="${NIX_BUILD_TOP:-$TVP_SOURCE_ROOT}" \
+        TMPDIR="@temporaryDirectory@" NIX_BUILD_TOP="${NIX_BUILD_TOP:-$TVP_SOURCE_ROOT}" \
         NIX_BUILD_CORES="${NIX_BUILD_CORES:-1}" \
-        out="${out:-$TVP_SOURCE_ROOT/result}" \
+        @outputBindings@ \
         "$TVP_BASH" --noprofile --norc "$script" "$TVP_SOURCE_ROOT" &
     TVP_CURRENT=$!
     if [[ -n $TVP_CANCEL ]]; then tvp_signal "$TVP_CANCEL"; fi
@@ -88,7 +89,7 @@ tvp_step() {
     status=$?
     set -e
     # Cancellation can also arrive while residual descendants are cleaned up.
-    tvp_cleanup
+@cleanup@
     if [[ -n $TVP_CANCEL ]]; then
         # An interrupted wait may precede actual child termination. Reap it.
         set +e

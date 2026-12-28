@@ -167,40 +167,48 @@ let
       # Preserve explicitly selected provider metadata across no-op edits. The
       # update path drops only an inherited Binutils role when its driver changes.
       inputs = args;
-      replace =
-        editing: changes:
+      rebindBaseline =
+        nextTools:
+        let
+          nextShell = nextTools.bash;
+          nextCoreutils = nextTools.coreutils or null;
+        in
+        map (
+          tool:
+          if
+            coreutils != null
+            && nextCoreutils != null
+            && !sameProvider coreutils nextCoreutils
+            && sameProvider tool coreutils
+          then
+            nextCoreutils
+          else if !sameProvider shell nextShell && sameProvider tool shell then
+            nextShell
+          else
+            tool
+        ) baselineTools;
+
+      rebuild =
+        {
+          changes,
+          defaults,
+          inheritedBinutils,
+        }:
         let
           legacyTools = builtins.isList (changes.tools or { });
           named = changes.standardTools or { };
           toolChanges = if legacyTools then { } else changes.tools or { };
           aliased = mergeAliases changes (named // toolChanges);
-          mergedTools = (if editing && !legacyTools then { } else inputs.tools) // aliased;
+          inheritedTools = if legacyTools then inputs.tools else defaults.tools or { };
+          mergedTools = inheritedTools // aliased;
           nextCompiler = mergedTools.gcc;
-          inheritedBinutils =
-            !(toolChanges ? binutils)
-            || (editing && sameProvider (toolChanges.binutils or null) (tools.binutils or compiler.bintools));
           nextTools =
             if !sameProvider compiler nextCompiler && inheritedBinutils then
               builtins.removeAttrs mergedTools [ "binutils" ]
             else
               mergedTools;
-          nextShell = nextTools.bash;
-          nextCoreutils = nextTools.coreutils or null;
-          rebound = map (
-            tool:
-            if
-              coreutils != null
-              && nextCoreutils != null
-              && !sameProvider coreutils nextCoreutils
-              && sameProvider tool coreutils
-            then
-              nextCoreutils
-            else if !sameProvider shell nextShell && sameProvider tool shell then
-              nextShell
-            else
-              tool
-          ) baselineTools;
-          nextBaseline = if legacyTools then changes.tools else changes.baselineTools or rebound;
+          nextBaseline =
+            if legacyTools then changes.tools else changes.baselineTools or (rebindBaseline nextTools);
           extra = builtins.removeAttrs changes [
             "tools"
             "standardTools"
@@ -211,9 +219,7 @@ let
             "binutils"
           ];
           checkedChanges =
-            if editing && (!(changes ? name) || !(changes ? platform)) then
-              fail "an edit must retain name and platform"
-            else if !(mergedTools ? gcc && mergedTools ? bash) then
+            if !(mergedTools ? gcc && mergedTools ? bash) then
               fail "an edit must retain tools.gcc and tools.bash"
             else if !builtins.isAttrs named || builtins.any (role: named ? ${role}) reserved then
               fail "standardTools is a compatibility catalogue; select reserved roles through tools"
@@ -226,7 +232,7 @@ let
         in
         builtins.seq checkedChanges (
           make (
-            (if editing then { } else inputs)
+            defaults
             // extra
             // {
               tools = nextTools;
@@ -234,6 +240,18 @@ let
             }
           )
         );
+      # Patches retain every unspecified input. An explicit Binutils choice
+      # must agree with the new driver, even when it names the old provider.
+      override =
+        replacements:
+        let
+          changes = if builtins.isFunction replacements then replacements inputs else replacements;
+        in
+        rebuild {
+          inherit changes;
+          defaults = inputs;
+          inheritedBinutils = !(changes ? tools.binutils);
+        };
       base = {
         inherit
           name
@@ -249,9 +267,7 @@ let
         # Temporary compatibility for retained helpers; no second provider record.
         standardTools = builtins.removeAttrs catalogue reserved;
         environment = composeEnvironment;
-        override =
-          replacements:
-          replace false (if builtins.isFunction replacements then replacements inputs else replacements);
+        inherit override;
         edit = transform: makeEdited (transform inputs);
       }
       // lib.optionalAttrs (coreutils != null) { inherit coreutils; }
@@ -286,7 +302,17 @@ let
             else
               changes;
         in
-        replace true reboundChanges;
+        if !(edited ? name && edited ? platform) then
+          fail "an edit must retain name and platform"
+        else
+          # Whole-record edits can drop optional fields. Only a Binutils
+          # selection carried across unchanged follows the previous driver.
+          rebuild {
+            changes = reboundChanges;
+            defaults = { };
+            inheritedBinutils =
+              !(changes ? tools.binutils) || sameProvider changes.tools.binutils selectedBinutils;
+          };
     in
     builtins.seq checked base;
   # Translate the old constructor shape at one boundary. New definitions use a
