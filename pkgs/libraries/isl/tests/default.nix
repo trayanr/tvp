@@ -181,6 +181,33 @@ context.mkSuite {
         "tracker";
     };
   }
+  // lib.optionalAttrs installedPython {
+    python-bindings = {
+      tools = [
+        s.runtime.python
+        s.base.tools.coreutils
+      ];
+      script = ''
+        env -u LD_LIBRARY_PATH PYTHONPATH=${lib.escapeShellArg package.development.pythonModuleDirectory} \
+          timeout --kill-after=5s 20s ${s.runtime.python}/bin/python3 -B - \
+          ${lib.escapeShellArg package.development.pythonModuleDirectory} \
+          ${package}/lib/libisl.so.${s.installedInterface.sonameMajor} <<'PYTHON'
+        from pathlib import Path
+        import sys
+        import isl
+
+        assert Path(isl.__file__).resolve().parent == Path(sys.argv[1]).resolve()
+        assert Path(isl.isl._name).resolve() == Path(sys.argv[2]).resolve()
+        left = isl.set("{ [i] : 0 <= i <= 4 }")
+        right = isl.set("{ [i] : 2 <= i <= 6 }")
+        expected = isl.set("{ [i] : 2 <= i <= 4 }")
+        assert left.intersect(right).is_equal(expected)
+        print("python-bindings")
+        PYTHON
+      '';
+      expected = "python-bindings";
+    };
+  }
   // lib.optionalAttrs gmpBackend {
     customization = {
       script = "echo customization";
