@@ -1,0 +1,12 @@
+--- a/libevent_openssl.pc.in
++++ b/libevent_openssl.pc.in
+@@ -11,5 +11,6 @@
+-Requires: libevent
++Requires: libevent
++Requires.private: openssl
+ Conflicts:
+ Libs: -L${libdir} -levent_openssl
+-Libs.private: @LIBS@ @OPENSSL_LIBS@
+-Cflags: -I${includedir} @OPENSSL_INCS@
++Libs.private: @LIBS@
++Cflags: -I${includedir}
