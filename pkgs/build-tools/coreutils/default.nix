@@ -20,6 +20,22 @@ let
         "9.5" = "sha256-zTKO3qyS9qZl3p8yPJO3Eq8YWLwuDYjz9xAEaUcKG4o=";
       };
     }
+    {
+      def = {
+        builder = ./build-9.13.nix;
+        deps = {
+          gmp = tvp.packages.gmp_6;
+          acl = tvp.packages.acl_2;
+          attr = tvp.packages.attr_2;
+          openssl = tvp.packages.openssl;
+          timezoneData = tvp.lib.packages.withConstraint {
+            category = "artifact";
+            reason = "Zoneinfo data oracle for upstream gnulib Europe/Paris tests.";
+          } tvp.packages.tzdata;
+        };
+      };
+      releases."9.13" = "sha256-EO7NaeJIo8eMgQOsvtso6qQOjUEfDyvHebocAW2qePk=";
+    }
   ];
   testDeps = {
     locale =
@@ -37,10 +53,25 @@ let
     tests = import ./tests;
   };
   canonical = tvp.lib.packages.mkVersions family;
+  variants = tvp.lib.packages.mkVariants (
+    family
+    // {
+      inherit pkgs;
+      profiles = builtins.listToAttrs (
+        map (layout: {
+          name = "single-binary-${layout}";
+          value = {
+            inherit (family.versionTable."9.13".def) base;
+            versions."9.13".opts.singleBinary = layout;
+          };
+        }) [ "shebangs" "symlinks" ]
+      );
+    }
+  );
 in
 {
   recipes."coreutils" = family;
-  inherit canonical;
+  inherit canonical variants;
   inherit (family) instantiate;
   aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
 }
