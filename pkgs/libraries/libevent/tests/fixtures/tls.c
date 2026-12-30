@@ -69,7 +69,7 @@ int main(void)
     SSL *client_ssl = SSL_new(context);
     assert(server_ssl && client_ssl);
     SSL_set_verify(client_ssl, SSL_VERIFY_PEER, NULL);
-    assert(SSL_set1_host(client_ssl, "localhost") == 1);
+    assert(SSL_set1_dnsname(client_ssl, "localhost") == 1);
 
     struct exchange exchange = { .base = event_base_new() };
     assert(exchange.base);

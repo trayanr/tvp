@@ -92,7 +92,8 @@ context.mkSuite {
         flags=$(pkg-config --cflags --libs libevent_openssl openssl)
         "$CC" -Wall -Wextra -Werror ${./fixtures/tls.c} $flags -o tls
         timeout --kill-after=5s 20s openssl req -config /dev/null -x509 \
-          -newkey rsa:2048 -noenc -keyout key.pem -out cert.pem -days 1 -subj /CN=localhost >&2
+          -newkey rsa:2048 -noenc -keyout key.pem -out cert.pem -days 1 \
+          -subj /CN=localhost -addext 'subjectAltName=DNS:localhost' >&2
         timeout --kill-after=5s 20s ./tls
       '';
       expected = "tls-round-trip";
