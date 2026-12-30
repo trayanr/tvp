@@ -6,6 +6,17 @@
 }:
 let
   s = package.specification;
+  integerBackend = s.integerBackend or "gmp";
+  gmpBackend = integerBackend == "gmp";
+  backendSuffix =
+    {
+      gmp = "GMP";
+      imath = "IMath";
+      imath-32 = "IMath-32";
+    }
+    .${integerBackend};
+  gmpLink = lib.optionalString gmpBackend " -lgmp";
+  installedPython = s.installedInterface.pythonBindings or false;
   runtimeGmp = builtins.filter (p: (p.pname or null) == "gmp") s.runtime.libraries;
   gmp =
     assert builtins.length runtimeGmp == 1;
@@ -22,10 +33,6 @@ context.mkSuite {
   ];
   libraries = [ package ];
   tests = {
-    customization = {
-      script = "echo customization";
-      expected = import ./customization.nix { inherit package; };
-    };
     steps-replacement = {
       script =
         let
@@ -40,15 +47,25 @@ context.mkSuite {
       expected = "edited plan executed";
     };
     version = {
-      script = ''cc ${./fixtures/version.c} -lisl -lgmp -o version; ./version > version.log; grep -oE '[0-9]+\.[0-9]+' version.log'';
-      expected = package.version;
+      script =
+        if s ? integerBackend then
+          ''
+            cc ${./fixtures/version.c} -lisl${gmpLink} -o version
+            libisl=$(readlink -f ${package}/lib/libisl.so)
+            test -s "$libisl-gdb.py"
+            test -s ${package}/share/doc/isl/manual.pdf
+            ./version
+          ''
+        else
+          ''cc ${./fixtures/version.c} -lisl -lgmp -o version; ./version > version.log; grep -oE '[0-9]+\.[0-9]+' version.log'';
+      expected = if s ? integerBackend then "isl-${package.version}-${backendSuffix}" else package.version;
     };
     arithmetic = {
-      script = "cc ${./fixtures/arithmetic.c} -lisl -lgmp -o arithmetic; ./arithmetic";
+      script = "cc ${./fixtures/arithmetic.c} -lisl${gmpLink} -o arithmetic; ./arithmetic";
       expected = "5";
     };
     semantics = {
-      script = "cc -std=c99 -Wall -Wextra -Werror ${lib.optionalString modern "-DMODERN_API"} ${./fixtures/semantics.c} -lisl -lgmp -o semantics; ./semantics > semantics.log; cat semantics.log >&2; echo semantics";
+      script = "cc -std=c99 -Wall -Wextra -Werror ${lib.optionalString modern "-DMODERN_API"} ${./fixtures/semantics.c} -lisl${gmpLink} -o semantics; ./semantics > semantics.log; cat semantics.log >&2; echo semantics";
       expected = "semantics";
     };
     cpp11 = {
@@ -56,7 +73,7 @@ context.mkSuite {
         if !modern then
           "test ! -e ${package}/include/isl/cpp.h; echo 'SKIP ISL 0.20 has no installed C++ bindings' >&2; echo cpp11"
         else
-          "c++ -std=c++11 -Wall -Wextra -Werror ${./fixtures/consumer.cc} -lisl -lgmp -o consumer; ./consumer > consumer.log; cat consumer.log >&2; echo cpp11";
+          "c++ -std=c++11 -Wall -Wextra -Werror ${./fixtures/consumer.cc} -lisl${gmpLink} -o consumer; ./consumer > consumer.log; cat consumer.log >&2; echo cpp11";
       expected = "cpp11";
     };
     cpp17 = {
@@ -64,49 +81,62 @@ context.mkSuite {
         if !modern then
           "test ! -e ${package}/include/isl/cpp.h; echo 'SKIP ISL 0.20 has no installed C++ bindings' >&2; echo cpp17"
         else
-          "c++ -std=c++17 -Wall -Wextra -Werror ${./fixtures/consumer.cc} -lisl -lgmp -o consumer; ./consumer > consumer.log; cat consumer.log >&2; echo cpp17";
+          "c++ -std=c++17 -Wall -Wextra -Werror ${lib.optionalString (s ? integerBackend) "-include isl/typed_cpp.h "}${./fixtures/consumer.cc} -lisl${gmpLink} -o consumer; ./consumer > consumer.log; cat consumer.log >&2; echo cpp17";
       expected = "cpp17";
     };
     static = {
-      script = "cc ${./fixtures/arithmetic.c} ${package}/lib/libisl.a -lgmp -o arithmetic; ./arithmetic";
+      script = "cc ${./fixtures/arithmetic.c} ${package}/lib/libisl.a${gmpLink} -o arithmetic; ./arithmetic";
       expected = "5";
     };
     pkg-config = {
-      script = ''
-        pkg-config --static --libs isl > static-libs
-        grep -q -- '-lgmp' static-libs
-        cc ${./fixtures/arithmetic.c} $(pkg-config --cflags --libs isl) -o arithmetic
-        test "$(./arithmetic)" = 5
-        pkg-config --modversion isl
-      '';
+      script =
+        if gmpBackend then
+          ''
+            pkg-config --static --libs isl > static-libs
+            grep -q -- '-lgmp' static-libs
+            cc ${./fixtures/arithmetic.c} $(pkg-config --cflags --libs isl) -o arithmetic
+            test "$(./arithmetic)" = 5
+            pkg-config --modversion isl
+          ''
+        else
+          ''
+            pkg-config --static --libs isl > static-libs
+            pkg-config --cflags isl > cflags
+            if grep -Fq -- '-lgmp' static-libs || grep -Fq -- 'imath_wrap' cflags; then exit 1; fi
+            test ! -e ${package}/include/isl/val_gmp.h
+            cc ${./fixtures/arithmetic.c} $(pkg-config --cflags --libs isl) -o arithmetic
+            test "$(./arithmetic)" = 5
+            pkg-config --modversion isl
+          '';
       expected = package.version;
-    };
-    loaded-library = {
-      # Link the probe with the final runtime GMP; the package's development
-      # interface intentionally still records its construction headers/provider.
-      libraries = [ gmp ];
-      script = ''
-        cc -I${package}/include -I${lib.getDev s.gmp}/include -L${package}/lib -Wl,-rpath,${package}/lib \
-          ${./fixtures/loaded-native.c} -lisl -lgmp -ldl -o loaded
-        ./loaded ${package}/lib/libisl.so ${gmp}/lib/libgmp.so ${lib.escapeShellArg package.version} \
-          ${lib.escapeShellArg (s.gmp.tvp.reportedVersion or s.gmp.version)} \
-          ${lib.escapeShellArg (gmp.tvp.reportedVersion or gmp.version)} > loaded.log
-        cat loaded.log >&2
-        test "$(patchelf --print-soname ${package}/lib/libisl.so)" = libisl.so.${s.installedInterface.sonameMajor}
-        patchelf --print-needed ${package}/lib/libisl.so > needed
-        test "$(grep -cx libgmp.so.10 needed)" = 1
-        echo loaded
-      '';
-      expected = "loaded";
     };
     upstream-python = {
       tools = [
-        package.tvp.declaredTestDependencies.python3
+        (if installedPython then s.runtime.python else package.tvp.declaredTestDependencies.python3)
         s.base.tools.gnutar
         s.base.tools.xz
       ];
       script =
-        if lib.versionAtLeast package.version "0.28" then
+        if installedPython then
+          ''
+            tar -xJf ${package.src} --strip-components=1 isl-${package.version}/isl_test_python.py
+            env -u LD_LIBRARY_PATH PYTHONPATH=${lib.escapeShellArg package.development.pythonModuleDirectory} \
+              timeout --kill-after=5s 30s ${s.runtime.python}/bin/python3 -B - \
+              ${lib.escapeShellArg package.development.pythonModuleDirectory} \
+              ${package}/lib/libisl.so.${s.installedInterface.sonameMajor} <<'PYTHON'
+            from pathlib import Path
+            import runpy
+            import sys
+            import isl
+
+            assert Path(isl.__file__).resolve().parent == Path(sys.argv[1]).resolve()
+            assert Path(isl.isl._name).resolve() == Path(sys.argv[2]).resolve()
+            sys.argv = ["isl_test_python.py"]
+            runpy.run_path("isl_test_python.py", run_name="__main__")
+            PYTHON
+            echo upstream-python
+          ''
+        else if lib.versionAtLeast package.version "0.28" then
           ''
             tar -xJf ${package.src} --strip-components=1 isl-${package.version}/interface/isl.py isl-${package.version}/isl_test_python.py
             PYTHONPATH="$PWD/interface" LD_LIBRARY_PATH=${package}/lib python3 isl_test_python.py > upstream-python.log 2>&1 || { status=$?; cat upstream-python.log >&2; exit "$status"; }
@@ -149,6 +179,41 @@ context.mkSuite {
         assert package.tvp.upstream.normalise ''href="isl-0.28.tar.xz"'' == "0.28";
         assert package.tvp.upstream.normalise ''href="isl-0.28.tar.xz.junk"'' == null;
         "tracker";
+    };
+  }
+  // lib.optionalAttrs gmpBackend {
+    customization = {
+      script = "echo customization";
+      expected = import ./customization.nix { inherit package; };
+    };
+    loaded-library = {
+      # Link the probe with the final runtime GMP; the package's development
+      # interface intentionally still records its construction headers/provider.
+      libraries = [ gmp ];
+      script = ''
+        cc -I${package}/include -I${lib.getDev s.gmp}/include -L${package}/lib -Wl,-rpath,${package}/lib \
+          ${./fixtures/loaded-native.c} -lisl -lgmp -ldl -o loaded
+        ./loaded ${package}/lib/libisl.so ${gmp}/lib/libgmp.so ${lib.escapeShellArg package.version} \
+          ${lib.escapeShellArg (s.gmp.tvp.reportedVersion or s.gmp.version)} \
+          ${lib.escapeShellArg (gmp.tvp.reportedVersion or gmp.version)} > loaded.log
+        cat loaded.log >&2
+        test "$(patchelf --print-soname ${package}/lib/libisl.so)" = libisl.so.${s.installedInterface.sonameMajor}
+        patchelf --print-needed ${package}/lib/libisl.so > needed
+        test "$(grep -cx libgmp.so.10 needed)" = 1
+        echo loaded
+      '';
+      expected = "loaded";
+    };
+  }
+  // lib.optionalAttrs (!gmpBackend) {
+    loaded-library = {
+      script = ''
+        test "$(patchelf --print-soname ${package}/lib/libisl.so)" = libisl.so.${s.installedInterface.sonameMajor}
+        patchelf --print-needed ${package}/lib/libisl.so > needed
+        if grep -q '^libgmp\.so' needed; then exit 1; fi
+        echo loaded
+      '';
+      expected = "loaded";
     };
   };
 }

@@ -19,6 +19,19 @@ let
         "0.28" = "sha256-PcMbjhsYMp5C1d+/hN1V4VxZthVpoqskb2FJfZWS9yc=";
       };
     }
+    {
+      def = {
+        builder = ./build-0.28.1.nix;
+        deps = {
+          gmp = tvp.packages.gmp_6;
+          bindingPython = tvp.packages.python_3;
+        };
+        dependencyNames =
+          spec:
+          [ "bindingPython" ] ++ pkgs.lib.optional (spec.integerBackend == "gmp") "gmp";
+      };
+      releases."0.28.1" = "sha256-6M0ZwWR/mO6zMVQrBXUH5u1xWSiK4AEngdekgZkqFv8=";
+    }
   ];
 
   pname = "isl";
@@ -52,12 +65,30 @@ let
     tests = import ./tests;
   };
   canonical = tvp.lib.packages.mkVersions family;
+  variants = tvp.lib.packages.mkVariants (
+    family
+    // {
+      inherit pkgs;
+      profiles = builtins.listToAttrs (
+        map (integerBackend: {
+          name = integerBackend;
+          value = {
+            inherit (family.versionTable."0.28.1".def) base;
+            versions."0.28.1".opts = {
+              inherit integerBackend;
+              gmp = null;
+            };
+          };
+        }) [ "imath" "imath-32" ]
+      );
+    }
+  );
 in
 {
   recipes.isl = family // {
     # Frozen observers retain this exact historical definition until MIG-007.
   };
-  inherit canonical;
+  inherit canonical variants;
   inherit (family) instantiate;
   aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
 }
