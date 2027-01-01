@@ -102,6 +102,7 @@ tvp.lib.packages.mergeNamespaces {
   lcms2 = import ./lcms2 { inherit pkgs tvp; };
   openexr = import ./openexr { inherit pkgs tvp; };
   openjpeg = import ./openjpeg { inherit pkgs tvp; };
+  libcap = import ./libcap { inherit tvp; };
   libpam = import ./libpam { inherit pkgs tvp; };
   libuuid = import ./libuuid { inherit pkgs tvp; };
   sqlite = import ./sqlite { inherit pkgs tvp; };
