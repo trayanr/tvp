@@ -26,6 +26,9 @@ let
     else
       ../../python-minimal/tests/customization.nix;
   spec = package.specification;
+  modernMinimal = !buildProfile && lib.versionAtLeast package.version "3.14";
+  freeThreaded = package.tvp.features.freeThreaded or false;
+  pythonAbi = lib.versions.majorMinor package.version + lib.optionalString freeThreaded "t";
 in
 context.mkSuite {
   inherit package;
@@ -68,14 +71,33 @@ context.mkSuite {
       expected = "42";
     };
     profile = {
-      script = ''python3 -I -c 'import importlib.util, sys; assert all(importlib.util.find_spec(m) is None for m in sys.argv[1:]); assert importlib.util.find_spec("pip") is None; assert importlib.util.find_spec("_testcapi") is None; print("profile")' ${lib.escapeShellArgs package.tvp.disabledModules}'';
+      script =
+        lib.optionalString modernMinimal ''
+          python3 -I - <<'PY'
+          import _decimal
+          import decimal
+          import sys
+          import sysconfig
+
+          assert decimal.Decimal is _decimal.Decimal
+          assert sys.abiflags == "${lib.optionalString freeThreaded "t"}"
+          assert bool(sysconfig.get_config_var("Py_GIL_DISABLED")) == ${if freeThreaded then "True" else "False"}
+          PY
+        ''
+        + ''python3 -I -c 'import importlib.util, sys; assert all(importlib.util.find_spec(m) is None for m in sys.argv[1:]); assert importlib.util.find_spec("pip") is None; assert importlib.util.find_spec("_testcapi") is None; print("profile")' ${lib.escapeShellArgs package.tvp.disabledModules}'';
       expected = "profile";
     };
     embed = {
-      script = ''
-        cc ${embedFixture} $(python3-config --cflags --embed --ldflags) -o embed
-        ./embed
-      '';
+      script =
+        lib.optionalString modernMinimal ''
+          export PKG_CONFIG_PATH=${package}/lib/pkgconfig
+          cc ${embedFixture} $(${support.pkg-config}/bin/pkg-config --static --cflags --libs python3-embed) -o embed-pkg-config
+          test "$(./embed-pkg-config)" = 42
+        ''
+        + ''
+          cc ${embedFixture} $(python3-config --cflags --embed --ldflags) -o embed
+          ./embed
+        '';
       expected = "42";
     };
     development = {
@@ -84,8 +106,8 @@ context.mkSuite {
         suffix=$(python3 -I -c 'import sysconfig; print(sysconfig.get_config_var("EXT_SUFFIX"))')
         cc -shared -fPIC $(python3-config --includes) probe.c -o "tvp_probe$suffix"
         python3 -I -c 'import sys; sys.path.insert(0,"."); import tvp_probe; assert tvp_probe.answer()==42; print("42")'
-        test -f ${package}/lib/libpython3.12.a
-        test -f ${package}/include/python3.12/Python.h
+        test -f ${package}/lib/libpython${pythonAbi}.a
+        test -f ${package}/include/python${pythonAbi}/Python.h
       '';
       expected = "42";
     };
