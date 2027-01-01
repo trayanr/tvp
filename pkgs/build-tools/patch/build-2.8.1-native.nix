@@ -94,16 +94,6 @@ in
     libraries = [ ];
     dlopenDirectories = [ ];
   };
-  upstreamCheck =
-    (command "patch.check" ''
-      status=0
-      ${final.gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash check || status=$?
-      if (( status )); then cat tests/test-suite.log >&2 || :; fi
-      exit "$status"
-    '')
-    // {
-      enabled = final.doCheck;
-    };
   # Caller production patches run before configure; only this fixture patch is test-only.
   productionPatches = lib.filter (
     p: toString p != toString ./patches/bad-filenames-input.patch
@@ -111,18 +101,21 @@ in
   testPatches = lib.filter (
     p: toString p == toString ./patches/bad-filenames-input.patch
   ) final.patches;
-  originalPlan = steps.sequence [
+
+  plan = steps.sequence [
     (steps.unpack {
       src = final.src;
       xz = final.xz;
       tar = final.gnutar;
       findutils = final.findutils;
     })
-    (command "patch.sources" ''
-      for file in ${lib.escapeShellArgs (map (p: "${p}") final.productionPatches)}; do
-        ${final.patch}/bin/patch -p1 < "$file"
-      done
-    '')
+    (lib.optional (final.productionPatches != [ ]) (
+      command "patch.sources" ''
+        for file in ${lib.escapeShellArgs (map (p: "${p}") final.productionPatches)}; do
+          ${final.patch}/bin/patch -p1 < "$file"
+        done
+      ''
+    ))
     (steps.shebangs {
       name = "patch.source-shells";
       python = final.python;
@@ -143,8 +136,24 @@ in
     '')
     (command "patch.build" (productionMake "all"))
     (command "patch.install" (productionMake "install"))
+    {
+      name = "patch.save-build-tree";
+      tools = [
+        baseTools.python
+        final.coreutils
+      ];
+      run = ''
+        ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/patch-build-tree"
+      '';
+    }
+
     (steps.split "patch.finalize")
     (outputs.copyArtifacts { coreutils = final.coreutils; })
+    {
+      name = "patch.drop-build-tree";
+      tools = [ final.coreutils ];
+      run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/patch-build-tree"'';
+    }
     {
       name = "patch.relocate";
       tools = [ final.python ];
@@ -187,12 +196,7 @@ in
       paths = [ "bin/patch" ];
     })
   ];
-  meta = {
-    description = "GNU patch application utility";
-    license = lib.licenses.gpl3Plus;
-    platforms = [ "x86_64-linux" ];
-    mainProgram = "patch";
-  };
+
   upstreamPlan = artifact: [
     {
       name = "patch.restore-build-tree";
@@ -228,43 +232,21 @@ in
       '';
     }
   ];
-  plan =
-    let
-      parts = steps.partition final.originalPlan;
-      production =
-        builtins.filter
-          (
-            step:
-            !(builtins.elem step.name [
-              "patch.check"
-            ])
-          )
-          (
-            builtins.filter (step: step.name != "patch.sources" || final.productionPatches != [ ]) parts.first
-          );
-    in
-    production
-    ++ [
-      {
-        name = "patch.save-build-tree";
-        tools = [
-          baseTools.python
-          final.coreutils
-        ];
-        run = ''
-          ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/patch-build-tree"
-        '';
-      }
-    ]
-    ++ (lib.optional parts.split (steps.split "patch.finalize"))
-    ++ [
-      (builtins.head parts.second)
-      {
-        name = "patch.drop-build-tree";
-        tools = [ final.coreutils ];
-        run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/patch-build-tree"'';
-      }
-    ]
-    ++ builtins.tail parts.second;
+  upstreamCheck =
+    (command "patch.check" ''
+      status=0
+      ${final.gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash check || status=$?
+      if (( status )); then cat tests/test-suite.log >&2 || :; fi
+      exit "$status"
+    '')
+    // {
+      enabled = final.doCheck;
+    };
 
+  meta = {
+    description = "GNU patch application utility";
+    license = lib.licenses.gpl3Plus;
+    platforms = [ "x86_64-linux" ];
+    mainProgram = "patch";
+  };
 }

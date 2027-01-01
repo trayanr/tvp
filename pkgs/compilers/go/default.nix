@@ -1,35 +1,30 @@
 { pkgs, tvp }:
-let
+tvp.lib.package {
   pname = "go";
-  versionTable = tvp.lib.packages.mkTable [
+
+  versions = [
     {
-      def = {
-        builder = ./build-owned-1.17.13.nix;
-        deps.bootstrap = tvp.lib.packages.withConstraint {
-          category = "construction";
-          reason = "Explicit source-built preceding Go release; each stage uses the current family procedure and the preceding canonical source compiler.";
-        } tvp.packages.go-bootstrap_20171003;
-      };
+      builder = ./build-owned-1.17.13.nix;
+      deps.bootstrap = tvp.lib.packages.withConstraint {
+        category = "construction";
+        reason = "Explicit source-built preceding Go release; each stage uses the current family procedure and the preceding canonical source compiler.";
+      } tvp.packages.go-bootstrap_20171003;
       releases."1.17.13" = "sha256-oaSLI6+yBvlee7qpuJjZZfkIJvbx0fwMHXhK2gzTAP0=";
     }
     {
-      def = {
-        builder = ./build-owned-1.17.13.nix;
-        deps.bootstrap = tvp.lib.packages.withConstraint {
-          category = "construction";
-          reason = "Explicit source-built preceding Go release; each stage uses the current family procedure and the preceding canonical source compiler.";
-        } tvp.packages.go_1_17_13;
-      };
+      builder = ./build-owned-1.17.13.nix;
+      deps.bootstrap = tvp.lib.packages.withConstraint {
+        category = "construction";
+        reason = "Explicit source-built preceding Go release; each stage uses the current family procedure and the preceding canonical source compiler.";
+      } tvp.packages.go_1_17_13;
       releases."1.20.14" = "sha256-Gu8yGg4+OLfpHS1+tkBAZmyr3Md9OD3jyVItDWm2f04=";
     }
     {
-      def = {
-        builder = ./build-1.22.0.nix;
-        deps.bootstrap = tvp.lib.packages.withConstraint {
-          category = "construction";
-          reason = "Explicit source-built preceding Go release; each stage uses the current family procedure and the preceding canonical source compiler.";
-        } tvp.packages.go_1_20_14;
-      };
+      builder = ./build-1.22.0.nix;
+      deps.bootstrap = tvp.lib.packages.withConstraint {
+        category = "construction";
+        reason = "Explicit source-built preceding Go release; each stage uses the current family procedure and the preceding canonical source compiler.";
+      } tvp.packages.go_1_20_14;
       releases = {
         "1.22.0" = "sha256-TRlsPUGg1sHfxk0E48wfYIsMQ2vYe3Bgzj4jI04fTVw=";
         "1.22.1" = "sha256-ecm5HX8QlRWiX8Ps2q0SXWfmvbVPbU2YWA9GeZyuoyE=";
@@ -47,46 +42,32 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.22.0.nix;
-        deps.bootstrap = tvp.lib.packages.withConstraint {
-          category = "construction";
-          reason = "Explicit source-built preceding Go release; each stage uses the current family procedure and the preceding canonical source compiler.";
-        } tvp.packages.go_1_22_12;
-      };
+      builder = ./build-1.22.0.nix;
+      deps.bootstrap = tvp.lib.packages.withConstraint {
+        category = "construction";
+        reason = "Explicit source-built preceding Go release; each stage uses the current family procedure and the preceding canonical source compiler.";
+      } tvp.packages.go_1_22_12;
       releases."1.24.13" = "sha256-Y5piBMJIaxN98etueO4+0Dj5h30OS1pGXnlqIVP4WNc=";
     }
     {
-      def = {
-        builder = ./build-owned-1.27.3.nix;
-        deps.bootstrap = tvp.lib.packages.withConstraint {
-          category = "construction";
-          reason = "Exact source-built Go 1.24.13 predecessor for the latest Go release; no duplicate retained bootstrap ladder.";
-        } tvp.packages.go_1_24_13;
-      };
+      builder = ./build-owned-1.27.3.nix;
+      deps.bootstrap = tvp.lib.packages.withConstraint {
+        category = "construction";
+        reason = "Exact source-built Go 1.24.13 predecessor for the latest Go release; no duplicate retained bootstrap ladder.";
+      } tvp.packages.go_1_24_13;
       releases."1.27.3" = "sha256-bndJA1zzYPBrJXXRYup535/ajvZxiJ5cN1+OUHd/Jrs=";
     }
   ];
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
 
-    source = tvp.lib.sources.directory {
-      url = "https://dl.google.com/go/";
-      archive = "go{version}.src.tar.gz";
-      discovery = {
-        type = "git-tags";
-        url = "https://github.com/golang/go";
-        normalise = tag: if pkgs.lib.hasPrefix "go" tag then pkgs.lib.removePrefix "go" tag else null;
-        include = version: builtins.match "[0-9]+\\.[0-9]+(\\.[0-9]+)?" version != null;
-      };
+  source = tvp.lib.sources.directory {
+    url = "https://dl.google.com/go/";
+    archive = "go{version}.src.tar.gz";
+    discovery = {
+      type = "git-tags";
+      url = "https://github.com/golang/go";
+      normalise = tag: if pkgs.lib.hasPrefix "go" tag then pkgs.lib.removePrefix "go" tag else null;
+      include = version: builtins.match "[0-9]+\\.[0-9]+(\\.[0-9]+)?" version != null;
     };
-    tests = import ./tests/installed.nix;
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.go = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests/installed.nix;
 }

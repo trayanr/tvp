@@ -26,7 +26,7 @@ let
     base = final.base;
     environment = final.environment;
   };
-  make = ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${bash}/bin/bash'';
+  make = ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash'';
 in
 {
   pname = "zlib";
@@ -36,6 +36,7 @@ in
     version
     bash
     coreutils
+    doCheck
     ;
   environment = {
     tools = [ gnumake ];
@@ -44,7 +45,8 @@ in
   runtime.libraries = [ ];
   plan = steps.sequence [
     (steps.unpack {
-      inherit src gzip;
+      src = final.src;
+      inherit gzip;
       tar = gnutar;
       compression = "gzip";
     })
@@ -53,11 +55,11 @@ in
       inherit python;
       paths = [ "configure" ];
       names = [ "sh" ];
-      interpreter = "${bash}/bin/bash";
+      interpreter = "${final.bash}/bin/bash";
     })
     (command "zlib.configure" ''./configure --prefix="$out" --shared'')
     (command "zlib.build" make)
-    ((command "zlib.check" "${make} check") // { enabled = doCheck; })
+    ((command "zlib.check" "${make} check") // { enabled = final.doCheck; })
     (command "zlib.install" ''
       ${make} install
       mkdir -p "$out/nix-support"
@@ -99,7 +101,7 @@ in
     })
   ];
   tvp = {
-    reportedVersion = version;
+    reportedVersion = final.version;
     features = {
       libName = "z";
       versionFunction = true;

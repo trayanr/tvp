@@ -4,7 +4,10 @@
   tvp,
   minPHP,
   beforePHP ? null,
-  def,
+  builder,
+  deps ? { },
+  opts ? { },
+  source ? null,
 }:
 let
   phpFamily = (import ../. { inherit pkgs tvp; }).recipes.php;
@@ -16,27 +19,24 @@ let
 in
 {
   inherit (phpFamily) source;
-  versionTable = tvp.lib.packages.mkTable (
-    pkgs.lib.mapAttrsToList (
-      version: release:
-      let
-        definition = if builtins.isFunction def then def release else def;
-      in
-      {
-        def = definition // {
-          # A mixed family may give its standalone releases a different source.
-          source = definition.source or phpFamily.source;
-          deps = (definition.deps or { }) // {
-            php = tvp.lib.packages.withConstraint {
-              reason = "Bundled modules use their PHP release's source and installed SDK.";
-            } tvp.packages.${tvp.lib.versions.attrName "php" version};
-          };
-          opts = (definition.opts or { }) // {
-            phpCompatibility.exact = version;
-          };
-        };
-        releases.${version} = release.sha256;
-      }
-    ) releases
-  );
+  versions = pkgs.lib.mapAttrsToList (
+    version: release:
+    let
+      libraries = if builtins.isFunction deps then deps release else deps;
+    in
+    {
+      inherit builder;
+      # A mixed family may give its standalone releases a different source.
+      source = if source == null then phpFamily.source else source;
+      deps = libraries // {
+        php = tvp.lib.packages.withConstraint {
+          reason = "Bundled modules use their PHP release's source and installed SDK.";
+        } tvp.packages.${tvp.lib.versions.attrName "php" version};
+      };
+      opts = opts // {
+        phpCompatibility.exact = version;
+      };
+      releases.${version} = release.sha256;
+    }
+  ) releases;
 }

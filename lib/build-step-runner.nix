@@ -1,42 +1,46 @@
 # Internal native fixture adapter; deliberately not exported by lib/default.nix.
 let
   template = builtins.readFile ./build-step-runner.sh;
-  # The temporary-directory rewrite depends only on the shared shell template.
-  temporaryTemplate =
+  # Render only named template slots. Keep both modes byte-compatible with
+  # previously cached runners, including indentation of the cleanup block.
+  renderTemplate =
+    slots:
     let
-      markers = [
-        "local name=$1 script=$2 status"
-        "tvp_phase \"$name\" || :"
-        ''TMPDIR="''${TMPDIR:-/tmp}"''
-        "    tvp_cleanup\n"
-      ];
+      keys = builtins.attrNames slots;
     in
-    assert builtins.all (
-      marker: builtins.replaceStrings [ marker ] [ "" ] template != template
-    ) markers;
-    builtins.replaceStrings markers [
-      "local name=$1 script=$2 status temporary"
-      ''
-        tvp_phase "$name" || :
-            if temporary=$(mktemp -d "''${TMPDIR:-/tmp}/tvp-step.XXXXXXXXXX"); then
-                :
-            else
-                status=$?
-                TVP_FINISHING=1
-                tvp_log failure "$name" "$status" || :
-                tvp_reraise_cancel
-                exit "$status"
-            fi
-      ''
-      ''TMPDIR="$temporary"''
-      ''
-        tvp_cleanup
-        if ! rm -rf -- "$temporary"; then
-            printf 'TVP step %s: temporary cleanup failed: %s\n' "$name" "$temporary" >&2 || :
-            if (( status == 0 )); then status=74; fi
-        fi
-      ''
-    ] template;
+    assert builtins.all (key: builtins.replaceStrings [ key ] [ "" ] template != template) keys;
+    builtins.replaceStrings keys (map (key: slots.${key}) keys) template;
+
+  sharedTemplate = renderTemplate {
+    "@temporaryLocal@" = "";
+    "@prepareTemporary@\n" = "";
+    "@temporaryDirectory@" = "\${TMPDIR:-/tmp}";
+    "@cleanup@\n" = "    tvp_cleanup\n";
+  };
+
+  temporaryTemplate = renderTemplate {
+    "@temporaryLocal@" = " temporary";
+    "@prepareTemporary@\n" = ''
+      ${"    "}if temporary=$(mktemp -d "''${TMPDIR:-/tmp}/tvp-step.XXXXXXXXXX"); then
+              :
+          else
+              status=$?
+              TVP_FINISHING=1
+              tvp_log failure "$name" "$status" || :
+              tvp_reraise_cancel
+              exit "$status"
+          fi
+
+    '';
+    "@temporaryDirectory@" = "$temporary";
+    "@cleanup@\n" = ''
+      tvp_cleanup
+      if ! rm -rf -- "$temporary"; then
+          printf 'TVP step %s: temporary cleanup failed: %s\n' "$name" "$temporary" >&2 || :
+          if (( status == 0 )); then status=74; fi
+      fi
+    '';
+  };
 in
 {
   lib,
@@ -58,36 +62,7 @@ let
   quote = lib.escapeShellArg;
   outputNames = import ./named-outputs.nix { inherit lib; } outputs;
   multiOutput = outputNames != [ "out" ];
-  reserved =
-    key:
-    builtins.match "[a-zA-Z_][a-zA-Z0-9_]*" key == null
-    ||
-      builtins.match "(BASH.*|SHELLOPTS|SHELL|ENV|IFS|PATH|CDPATH|GLOBIGNORE|POSIXLY_CORRECT|TVP_.*|LD_.*)" key
-      != null
-    || (
-      lib.hasPrefix "NIX_" key
-      && !(builtins.elem key [
-        "NIX_CFLAGS_COMPILE"
-        "NIX_CFLAGS_LINK"
-        "NIX_LDFLAGS"
-      ])
-    )
-    || builtins.elem key [
-      "out"
-      "outputs"
-      "HOME"
-      "TMPDIR"
-      "PWD"
-      "OLDPWD"
-      "SHLVL"
-      "BASH_ENV"
-      "buildInputs"
-      "nativeBuildInputs"
-      "initialPath"
-      "noDumpEnvVars"
-      "preHook"
-      "postHook"
-    ];
+  reserved = import ./reserved-environment.nix { inherit lib; };
   writeScript =
     name: text:
     builtins.derivation {
@@ -187,6 +162,17 @@ let
         script = writeScript "tvp-step-${step.name}.sh" scriptText;
       };
   active = map render selected;
+  outputBindings =
+    if multiOutput then
+      assert owned || throw "TVP named outputs: requires the owned runner";
+      lib.concatMapStringsSep " " (name: ''${name}="''${${name}:?missing output ${name}}"'') outputNames
+    else
+      ''out="''${out:-$TVP_SOURCE_ROOT/result}"'';
+  stageTemplate =
+    assert lib.hasInfix "@outputBindings@" template;
+    builtins.replaceStrings [ "@outputBindings@" ] [ outputBindings ] (
+      if temporaryDirectories then temporaryTemplate else sharedTemplate
+    );
   renderRunner = stepCommand: ''
     #!${bash}/bin/bash
     set -euo pipefail
@@ -194,7 +180,7 @@ let
     export PATH=${quote "${coreutils}/bin"}
     readonly TVP_BASH=${quote "${bash}/bin/bash"}
     readonly TVP_ENV=${quote "${coreutils}/bin/env"}
-    ${if temporaryDirectories then temporaryTemplate else template}
+    ${stageTemplate}
     ${lib.concatStringsSep "\n" (
       builtins.genList (index: stepCommand index (builtins.elemAt active index)) (builtins.length active)
     )}
@@ -202,25 +188,9 @@ let
     TVP_FINISHING=1
     tvp_reraise_cancel
   '';
-  # Only named-output runners replace the single-output binding. Keep the shared
-  # shell file and all default/split-singleout script bytes unchanged.
-  binding = ''out="''${out:-$TVP_SOURCE_ROOT/result}"'';
-  bindOutputs =
-    originalText:
-    if multiOutput then
-      assert owned || throw "TVP named outputs: requires the owned runner";
-      assert lib.hasInfix binding originalText;
-      lib.replaceStrings
-        [ binding ]
-        [
-          (lib.concatMapStringsSep " " (name: ''${name}="''${${name}:?missing output ${name}}"'') outputNames)
-        ]
-        originalText
-    else
-      originalText;
-  text = bindOutputs (renderRunner (_: s: "tvp_step ${quote s.name} ${quote s.script}"));
-  inlineText = bindOutputs (
-    renderRunner (index: s: ''tvp_step ${quote s.name} "$TVP_STEP_DIR/${toString index}"'')
+  text = renderRunner (_: s: "tvp_step ${quote s.name} ${quote s.script}");
+  inlineText = renderRunner (
+    index: s: ''tvp_step ${quote s.name} "$TVP_STEP_DIR/${toString index}"''
   );
   childScripts = map (s: s.scriptText) active;
 in

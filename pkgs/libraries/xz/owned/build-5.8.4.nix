@@ -32,7 +32,7 @@ let
     base = final.base;
     environment = final.environment;
   };
-  make = ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${bash}/bin/bash'';
+  make = ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash'';
 in
 {
   pname = "xz";
@@ -42,6 +42,7 @@ in
     version
     bash
     coreutils
+    doCheck
     ;
   environment = {
     tools = [ gnumake ];
@@ -49,17 +50,19 @@ in
   };
   runtime = {
     libraries = [ ];
-    shell = bash;
+    shell = final.bash;
   };
   plan = steps.sequence [
     (steps.unpack {
-      inherit src gzip;
+      src = final.src;
+      inherit gzip;
       tar = gnutar;
       compression = "gzip";
     })
     (steps.prepareAutotools {
       name = "xz.prepare";
-      inherit bash python;
+      bash = final.bash;
+      inherit python;
       base = final.base;
     })
     (steps.shebangs {
@@ -70,15 +73,15 @@ in
         "build-aux"
       ];
       names = [ "sh" ];
-      interpreter = "${bash}/bin/bash";
+      interpreter = "${final.bash}/bin/bash";
     })
     (command "xz.configure" ''
-      export CONFIG_SHELL=${bash}/bin/bash
+      export CONFIG_SHELL=${final.bash}/bin/bash
       ./configure --prefix="$out" --enable-shared --enable-static --enable-threads=posix \
         gl_cv_posix_shell=${final.runtime.shell}/bin/bash
     '')
     (command "xz.build" make)
-    ((command "xz.check" "${make} check") // { enabled = doCheck; })
+    ((command "xz.check" "${make} check") // { enabled = final.doCheck; })
     (command "xz.install" ''
       ${make} install
       mkdir -p "$out/nix-support"

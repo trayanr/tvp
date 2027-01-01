@@ -165,11 +165,15 @@
         cp ${../tools/dependencies/test_report.py} test_report.py
         cp ${../tools/dependencies/recursive.py} recursive.py
         cp ${../tools/dependencies/test_recursive.py} test_recursive.py
+        cp ${../tools/dependencies/package_report.py} package_report.py
+        cp ${../tools/dependencies/test_package_report.py} test_package_report.py
+        cp ${../tools/dependencies/output_files.py} output_files.py
+        cp ${../tools/dependencies/test_output_files.py} test_output_files.py
         cp ${../tools/dependencies/tree.py} tree.py
         cp ${../tools/dependencies/test_tree.py} test_tree.py
         cp ${../tools/provenance.py} provenance.py
         cp ${../tools/dependencies/test_provenance.py} test_provenance.py
-        python3 -m unittest -v test_report test_recursive test_tree test_provenance >&2
+        python3 -m unittest -v test_report test_recursive test_tree test_provenance test_package_report test_output_files >&2
         PYTHONPATH=${../tools/consumer} python3 -B ${../tools/consumer/test_cli_dispatch.py} -v >&2
         printf '%s\n' 'Dependency inventory contracts passed.' > "$out"
       '';

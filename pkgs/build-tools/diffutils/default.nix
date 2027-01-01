@@ -6,13 +6,15 @@ let
       builder = tvp.builder;
       base = testBase;
     }).gnuLocale;
-  versionTable = tvp.lib.packages.mkTable [
+in
+tvp.lib.package {
+  pname = "diffutils";
+
+  versions = [
     {
-      def = {
-        builder = ./build-3.10.nix;
-        deps = {
-          coreutils = tvp.packages.coreutils;
-        };
+      builder = ./build-3.10.nix;
+      deps = {
+        coreutils = tvp.packages.coreutils;
       };
       releases = {
         "3.10" = "sha256-kOXpPMck5OvhLt6A3xY0Bjx6hVaSaFkZv+YLVWyb0J4=";
@@ -20,47 +22,34 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.12.nix;
-        deps = {
-          coreutils = tvp.packages.coreutils;
-        };
+      builder = ./build-3.12.nix;
+      deps = {
+        coreutils = tvp.packages.coreutils;
       };
       releases = {
         "3.12" = "sha256-fIt/n8hgkUH96pzs6FJJ0whiQ5H/Yd7a9Sj8szdyff0=";
       };
     }
   ];
-  pname = "diffutils";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
 
-    source = tvp.lib.sources.directory {
-      url = "https://mirrors.kernel.org/gnu/diffutils/";
-      archive = "diffutils-{version}.tar.xz";
-      discovery = {
+  source = tvp.lib.sources.directory {
+    url = "https://mirrors.kernel.org/gnu/diffutils/";
+    archive = "diffutils-{version}.tar.xz";
+    discovery = {
 
-        # Capture whole filenames, including any README, signature or diff suffix.
-        # Normalising a matched prefix would falsely count those as archives.
-        pattern = ''[^"<>/[:space:]]+\.tar\.[^"<>/[:space:]]+'';
-        normalise =
-          file:
-          let
-            archive = builtins.match "diffutils-([0-9]+(\\.[0-9]+)*)\\.tar\\.(gz|xz|bz2)" file;
-          in
-          if archive == null then null else builtins.head archive;
-      };
-    };
-    tests = import ./tests;
-    testDeps = {
-      inherit locale;
+      # Capture whole filenames, including any README, signature or diff suffix.
+      # Normalising a matched prefix would falsely count those as archives.
+      pattern = ''[^"<>/[:space:]]+\.tar\.[^"<>/[:space:]]+'';
+      normalise =
+        file:
+        let
+          archive = builtins.match "diffutils-([0-9]+(\\.[0-9]+)*)\\.tar\\.(gz|xz|bz2)" file;
+        in
+        if archive == null then null else builtins.head archive;
     };
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.diffutils = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests;
+  testDeps = {
+    inherit locale;
+  };
 }

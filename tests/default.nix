@@ -135,64 +135,29 @@ let
     phpExtensions = tvp.php.extensionMatrix;
     installedInterfaces = interfaceSubjects;
   };
-  # Older tests use named upstream leaves. Newer checkpoints also expose the
-  # separate raw execution. Keep installed checks which exercise upstream data.
-  installedChecks = pkgs.lib.filterAttrs (
-    name: test:
-    !(builtins.elem name [
-      "upstream"
-      "upstream-audit"
-      "upstream-basic"
-      "upstream-evidence"
-      "upstream-profile"
-      "upstream-python"
-      "upstream-record"
-      "upstream-shipped"
-      "upstream-ssl"
-    ])
-    && !(test ? upstreamExecution || test ? passthru.upstreamExecution)
-  );
-  outputSet = producer: pkgs.lib.genAttrs (producer.outputs or [ "out" ]) (name: producer.${name});
+  batch = import ../lib/test-batch.nix { inherit (pkgs) lib; };
   catalogueJobs = builtins.mapAttrs (
     name: subject:
     let
-      checks = installedChecks subject.tests;
-      producers = {
+      checks = tvpLib.tests.installedChecks subject.tests;
+      productions = {
         package = subject.package;
       }
       // pkgs.lib.optionalAttrs (subject.package ? artifact) {
         inherit (subject.package) artifact;
       };
-      # Link each selected output, including split compilation products whose
-      # paths deliberately do not survive in the final package.
-      builds = builtins.listToAttrs (
-        builtins.concatLists (
-          pkgs.lib.mapAttrsToList (
-            role: producer:
-            pkgs.lib.mapAttrsToList (output: value: pkgs.lib.nameValuePair "produce-${role}-${output}" value) (
-              outputSet producer
-            )
-          ) producers
-        )
-      );
-      batch = compatibility.mkBatch {
-        inherit pkgs;
-        name = "catalogue-${name}";
-        suite = tvpLib.packages.merge { inherit builds checks; };
-      };
     in
     assert checks != { } || throw "TVP catalogue: ${name} has no installed checks";
     {
-      # Production dependencies are real links in the batch. Keep the result
-      # counts and the named test metadata specific to installed checks.
-      batch = batch // {
-        testSuite = checks;
+      batch = compatibility.mkBatch {
+        inherit pkgs checks productions;
+        name = "catalogue-${name}";
       };
       productions = pkgs.lib.mapAttrsToList (role: producer: {
         inherit role;
         drv = builtins.unsafeDiscardOutputDependency producer.drvPath;
-        outputs = builtins.mapAttrs (_: output: plain output.outPath) (outputSet producer);
-      }) producers;
+        outputs = builtins.mapAttrs (_: output: plain output.outPath) (batch.outputs producer);
+      }) productions;
     }
   ) catalogueSubjects;
   cataloguePlan =

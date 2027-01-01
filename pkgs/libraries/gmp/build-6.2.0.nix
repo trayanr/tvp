@@ -38,6 +38,10 @@ in
     reportedVersion
     doCheck
     ;
+  editableFeatures = [
+    "assembly"
+    "cxx"
+  ];
   buildFeatures = {
     cxx = final.cxx;
     assembly = true;

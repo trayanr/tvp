@@ -12,6 +12,7 @@ in
 context.mkTest {
   inherit package;
   name = "upstream";
+  scope = "upstream";
   tools = s.environment.tools ++ [
     tools.gnutar
     tools.gzip

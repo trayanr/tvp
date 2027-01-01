@@ -155,19 +155,8 @@ in
   # consumer needs Ncurses in the GNU linker's indirect DSO search path.
   # libgettextpo consumers need no additional public provider.
   developmentLibraries = [ final.providers.ncurses ];
-  upstreamCheck =
-    (command "check" ''
-      status=0
-      ${make} -j"$NIX_BUILD_CORES" check > upstream-check.log 2>&1 || status=$?
-      cat upstream-check.log
-      printf '%s\n' "$status" > upstream-check.status
-      exit "$status"
-    '')
-    // {
-      enabled = final.doCheck;
-    };
 
-  originalPlan = steps.sequence [
+  plan = steps.sequence [
     (steps.unpack {
       src = final.src;
       tar = final.tools.gnutar;
@@ -207,8 +196,24 @@ in
       mkdir -p "$out/nix-support"
       cp "$TVP_SOURCE_ROOT/source-date-epoch" "$out/nix-support/source-date-epoch"
     '')
+    {
+      name = "gettext.save-build-tree";
+      tools = [
+        baseTools.python
+        final.coreutils
+      ];
+      run = ''
+        ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/gettext-build-tree"
+      '';
+    }
+
     (steps.split "gettext.finalize")
     (outputs.copyArtifacts { coreutils = final.coreutils; })
+    {
+      name = "gettext.drop-build-tree";
+      tools = [ final.coreutils ];
+      run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/gettext-build-tree"'';
+    }
     {
       name = "gettext.relocate";
       tools = [ final.tools.python ];
@@ -300,24 +305,6 @@ in
       paths = elfPaths;
     })
   ];
-  tvp.features = {
-    doCheck = final.doCheck;
-    nls = true;
-    nativeSpit = true;
-    xml = true;
-    styling = true;
-    java = true;
-  };
-  meta = {
-    description = "GNU translation tools, text styling and native machine translation frontend";
-    homepage = "https://www.gnu.org/software/gettext/";
-    license = [
-      lib.licenses.gpl3Plus
-      lib.licenses.lgpl21Plus
-    ];
-    platforms = [ "x86_64-linux" ];
-    mainProgram = "gettext";
-  };
 
   upstreamPlan = artifact: [
     {
@@ -345,31 +332,34 @@ in
       '';
     }
   ];
-  plan =
-    let
-      parts = steps.partition final.originalPlan;
-    in
-    parts.first
-    ++ [
-      {
-        name = "gettext.save-build-tree";
-        tools = [
-          baseTools.python
-          final.coreutils
-        ];
-        run = ''
-          ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/gettext-build-tree"
-        '';
-      }
-    ]
-    ++ (lib.optional parts.split (steps.split "gettext.finalize"))
-    ++ [
-      (builtins.head parts.second)
-      {
-        name = "gettext.drop-build-tree";
-        tools = [ final.coreutils ];
-        run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/gettext-build-tree"'';
-      }
-    ]
-    ++ builtins.tail parts.second;
+  upstreamCheck =
+    (command "check" ''
+      status=0
+      ${make} -j"$NIX_BUILD_CORES" check > upstream-check.log 2>&1 || status=$?
+      cat upstream-check.log
+      printf '%s\n' "$status" > upstream-check.status
+      exit "$status"
+    '')
+    // {
+      enabled = final.doCheck;
+    };
+
+  tvp.features = {
+    doCheck = final.doCheck;
+    nls = true;
+    nativeSpit = true;
+    xml = true;
+    styling = true;
+    java = true;
+  };
+  meta = {
+    description = "GNU translation tools, text styling and native machine translation frontend";
+    homepage = "https://www.gnu.org/software/gettext/";
+    license = [
+      lib.licenses.gpl3Plus
+      lib.licenses.lgpl21Plus
+    ];
+    platforms = [ "x86_64-linux" ];
+    mainProgram = "gettext";
+  };
 }

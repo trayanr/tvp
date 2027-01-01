@@ -149,6 +149,7 @@ mkSuite {
       ((package.tvp.features.doCheck or false) && !(package.specification ? upstreamPlan))
       {
         upstream = {
+          scope = "upstream";
           script = ''
             test "$(cat ${package}/nix-support/upstream-tests.status)" = 0
             grep -F 'TESTDONE: 10 tests out of 10 reported OK' ${package}/nix-support/upstream-summary >&2

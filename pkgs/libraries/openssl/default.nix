@@ -1,26 +1,26 @@
 { pkgs, tvp }:
-let
-  versionTable = tvp.lib.packages.mkTable [
+tvp.lib.package {
+  pname = "openssl";
+
+  versions = [
     {
-      def = {
-        builder = ./build-0.9.7.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts.cStandard = "gnu17";
-        patches = [
-          {
-            file = ./ordinary/0.9.7-build-order.patch;
-            reason = "The original recursive crypto and SSL targets start shared linking before their archive writers finish.";
-          }
-        ];
+      builder = ./build-0.9.7.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
+      opts.cStandard = "gnu17";
+      patches = [
+        {
+          file = ./ordinary/0.9.7-build-order.patch;
+          reason = "The original recursive crypto and SSL targets start shared linking before their archive writers finish.";
+        }
+      ];
       releases = {
         "0.9.7" = "sha256-CoBRPltBb69HBMbi2/3hG0gmlHm+QX8JIKooNg0lkQA=";
         "0.9.7a" = "sha256-1cVx3PPCLCrKa50tL5oILmDgfu45eqNFIxgXfR9QlaI=";
@@ -29,39 +29,35 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-0.9.7.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts.cStandard = "gnu17";
-        # This release installs dangling aliases even in a non-FIPS build.
-        opts.removeUnbuiltFipsAliases = true;
+      builder = ./build-0.9.7.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
+      opts.cStandard = "gnu17";
+      # This release installs dangling aliases even in a non-FIPS build.
+      opts.removeUnbuiltFipsAliases = true;
       releases = {
         "0.9.7e" = "sha256-JRIbXb0rgwkpUZMl4DMIbORYYc/y0AANko9IJhseC3w=";
       };
     }
     {
-      def = {
-        builder = ./build-0.9.7.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts.cStandard = "gnu17";
+      builder = ./build-0.9.7.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
+      opts.cStandard = "gnu17";
       releases = {
         "0.9.7d" = "sha256-Bf39B+iBz+tYTneRnt3HTaw/laziOsvqAIwq+Ut2wUc=";
         "0.9.7f" = "sha256-Nn2z7nXmMySyCQB0sSqBcCGLps7ziydWOQ0IlBwWJgg=";
@@ -75,39 +71,37 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-0.9.7.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts = {
-          hardeningDisable = [ "format" ];
-          installedInterface = {
-            sha256 = true;
-            pbkdf2 = false;
-            providers = false;
-            engines = true;
-            engineModules = true;
-            splitPkgConfig = true;
-            rehash = true;
-            tlsMethod = false;
-            modernCli = false;
-            cmake = false;
-          };
-        };
-        patches = [
-          {
-            file = ./ordinary/0.9.8-build-order.patch;
-            reason = "Before 0.9.8j, the archive submakes re-enter top-level shared linking. Separate the archive and shared targets and order writers to libcrypto.a.";
-          }
-        ];
+      builder = ./build-0.9.7.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
+      opts = {
+        hardeningDisable = [ "format" ];
+        installedInterface = {
+          sha256 = true;
+          pbkdf2 = false;
+          providers = false;
+          engines = true;
+          engineModules = true;
+          splitPkgConfig = true;
+          rehash = true;
+          tlsMethod = false;
+          modernCli = false;
+          cmake = false;
+        };
+      };
+      patches = [
+        {
+          file = ./ordinary/0.9.8-build-order.patch;
+          reason = "Before 0.9.8j, the archive submakes re-enter top-level shared linking. Separate the archive and shared targets and order writers to libcrypto.a.";
+        }
+      ];
       releases = {
         "0.9.8" = "sha256-wRVLimpFFodA7MnzjUbfrUDrJ65Rq9doM6GNTJpktR0=";
         "0.9.8a" = "sha256-MPj2H7Exb0+1FBDHQLSHm44mtBfI2HDkhhRLELgEHHM=";
@@ -122,106 +116,100 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-0.9.7.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts = {
-          hardeningDisable = [ "format" ];
-          installedInterface = {
-            sha256 = true;
-            pbkdf2 = false;
-            providers = false;
-            engines = true;
-            engineModules = true;
-            splitPkgConfig = true;
-            rehash = true;
-            tlsMethod = false;
-            modernCli = false;
-            cmake = false;
-          };
-        };
-        patches = [
-          {
-            file = ./ordinary/0.9.8j-build-order.patch;
-            reason = "The new shared-link targets must precede the applications, and crypto subdirectories must wait for the top-level archive writer.";
-          }
-        ];
+      builder = ./build-0.9.7.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
+      opts = {
+        hardeningDisable = [ "format" ];
+        installedInterface = {
+          sha256 = true;
+          pbkdf2 = false;
+          providers = false;
+          engines = true;
+          engineModules = true;
+          splitPkgConfig = true;
+          rehash = true;
+          tlsMethod = false;
+          modernCli = false;
+          cmake = false;
+        };
+      };
+      patches = [
+        {
+          file = ./ordinary/0.9.8j-build-order.patch;
+          reason = "The new shared-link targets must precede the applications, and crypto subdirectories must wait for the top-level archive writer.";
+        }
+      ];
       releases = {
         "0.9.8j" = "sha256-cTEkIELb1jH72DQ29CrqF3Xnwy9Yf6StpaAd9MOujos=";
       };
     }
     {
-      def = {
-        builder = ./build-0.9.7.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts = {
-          installedInterface = {
-            sha256 = true;
-            pbkdf2 = false;
-            providers = false;
-            engines = true;
-            engineModules = true;
-            splitPkgConfig = true;
-            rehash = true;
-            tlsMethod = false;
-            modernCli = false;
-            cmake = false;
-          };
-        };
-        patches = [
-          {
-            file = ./ordinary/0.9.8j-build-order.patch;
-            reason = "The new shared-link targets must precede the applications, and crypto subdirectories must wait for the top-level archive writer.";
-          }
-        ];
+      builder = ./build-0.9.7.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
+      opts = {
+        installedInterface = {
+          sha256 = true;
+          pbkdf2 = false;
+          providers = false;
+          engines = true;
+          engineModules = true;
+          splitPkgConfig = true;
+          rehash = true;
+          tlsMethod = false;
+          modernCli = false;
+          cmake = false;
+        };
+      };
+      patches = [
+        {
+          file = ./ordinary/0.9.8j-build-order.patch;
+          reason = "The new shared-link targets must precede the applications, and crypto subdirectories must wait for the top-level archive writer.";
+        }
+      ];
       releases = {
         "0.9.8k" = "sha256-fnzU85dBmbcp5uOgrwi9Qnn94DcKESDBo7NRqwkMYQE=";
         "0.9.8l" = "sha256-7NBU6e7S6cFiC6FSV+b8TYgsmkrqZj0jt2niE43oyRo=";
       };
     }
     {
-      def = {
-        builder = ./build-0.9.7.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts = {
-          installedInterface = {
-            sha256 = true;
-            pbkdf2 = false;
-            providers = false;
-            engines = true;
-            engineModules = true;
-            splitPkgConfig = true;
-            rehash = true;
-            tlsMethod = false;
-            modernCli = false;
-            cmake = false;
-          };
+      builder = ./build-0.9.7.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
+      };
+      opts = {
+        installedInterface = {
+          sha256 = true;
+          pbkdf2 = false;
+          providers = false;
+          engines = true;
+          engineModules = true;
+          splitPkgConfig = true;
+          rehash = true;
+          tlsMethod = false;
+          modernCli = false;
+          cmake = false;
         };
       };
       releases = {
@@ -248,31 +236,29 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-0.9.7.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts = {
-          testCompileFlags = [ "-Wno-error=incompatible-pointer-types" ];
-          installedInterface = {
-            sha256 = true;
-            pbkdf2 = false;
-            providers = false;
-            engines = true;
-            engineModules = true;
-            splitPkgConfig = true;
-            rehash = true;
-            tlsMethod = false;
-            modernCli = false;
-            cmake = false;
-          };
+      builder = ./build-0.9.7.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
+      };
+      opts = {
+        testCompileFlags = [ "-Wno-error=incompatible-pointer-types" ];
+        installedInterface = {
+          sha256 = true;
+          pbkdf2 = false;
+          providers = false;
+          engines = true;
+          engineModules = true;
+          splitPkgConfig = true;
+          rehash = true;
+          tlsMethod = false;
+          modernCli = false;
+          cmake = false;
         };
       };
       releases = {
@@ -280,28 +266,26 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.0.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts = {
-          forceGccName = true;
-          cStandard = "gnu17";
-        };
-        patches = [
-          {
-            file = ./ordinary/1.0-build-order.patch;
-            reason = "Backport recursive build prerequisites from OpenSSL 1.0.1p and 1.0.2d.";
-          }
-        ];
+      builder = ./build-1.0.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
+      opts = {
+        forceGccName = true;
+        cStandard = "gnu17";
+      };
+      patches = [
+        {
+          file = ./ordinary/1.0-build-order.patch;
+          reason = "Backport recursive build prerequisites from OpenSSL 1.0.1p and 1.0.2d.";
+        }
+      ];
       releases = {
         "1.0.0b" = "sha256-TntOL7M+4tl8XhQ1YatJXbv8CPCoY+YXoMetyhkBczE=";
         "1.0.0c" = "sha256-9zGzbePtqjYRea5vRJZoskijYONOMekpAtl26bnWBOs=";
@@ -312,57 +296,53 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.0.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts = {
-          forceGccName = true;
-          cStandard = "gnu17";
-          # The first two releases default to lib64 for a new x86_64 prefix.
-          installLibraryDirectory = "lib";
-        };
-        patches = [
-          {
-            file = ./ordinary/1.0-build-order.patch;
-            reason = "Backport recursive build prerequisites from OpenSSL 1.0.1p and 1.0.2d.";
-          }
-        ];
+      builder = ./build-1.0.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
+      opts = {
+        forceGccName = true;
+        cStandard = "gnu17";
+        # The first two releases default to lib64 for a new x86_64 prefix.
+        installLibraryDirectory = "lib";
+      };
+      patches = [
+        {
+          file = ./ordinary/1.0-build-order.patch;
+          reason = "Backport recursive build prerequisites from OpenSSL 1.0.1p and 1.0.2d.";
+        }
+      ];
       releases = {
         "1.0.0" = "sha256-G7+a/FpiFRIawJQUfQqEF4KU/kw9CiMXMQOP03F7p8o=";
         "1.0.0a" = "sha256-GKm9H8ArjvkN3tNPr6qQibqq/vJ4oZ/E6JwqsNz3D2M=";
       };
     }
     {
-      def = {
-        builder = ./build-1.0.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts = {
-          forceGccName = true;
-        };
-        patches = [
-          {
-            file = ./ordinary/1.0-build-order.patch;
-            reason = "Backport recursive build prerequisites from OpenSSL 1.0.1p and 1.0.2d.";
-          }
-        ];
+      builder = ./build-1.0.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
+      opts = {
+        forceGccName = true;
+      };
+      patches = [
+        {
+          file = ./ordinary/1.0-build-order.patch;
+          reason = "Backport recursive build prerequisites from OpenSSL 1.0.1p and 1.0.2d.";
+        }
+      ];
       releases = {
         "1.0.0i" = "sha256-VIJi0Vd3xQS+Grm7j6vvHhSj3lSDemWTyPQD3YQ9Xlc=";
         "1.0.0j" = "sha256-Ym+4/LPrfpZu2+cVU/+ZPRN/boqHsFBRo2leYhCYuK8=";
@@ -398,20 +378,18 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.0.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts = {
-          forceGccName = true;
-        };
+      builder = ./build-1.0.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
+      };
+      opts = {
+        forceGccName = true;
       };
       releases = {
         "1.0.1p" = "sha256-vV7mgDFlwPtgu+y6ys8kTx+Q0qoNcTU69hDCkSHpsvE=";
@@ -435,44 +413,40 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.0.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts = {
-          forceGccName = true;
-          cStandard = "gnu17";
-        };
-        patches = [
-          {
-            file = ./ordinary/1.0-build-order.patch;
-            reason = "Backport recursive build prerequisites from OpenSSL 1.0.1p and 1.0.2d.";
-          }
-        ];
+      builder = ./build-1.0.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
+      opts = {
+        forceGccName = true;
+        cStandard = "gnu17";
+      };
+      patches = [
+        {
+          file = ./ordinary/1.0-build-order.patch;
+          reason = "Backport recursive build prerequisites from OpenSSL 1.0.1p and 1.0.2d.";
+        }
+      ];
       releases = {
         "1.0.1" = "sha256-TZ8KWUqaibKOGgSpUEwEEE9lCO4nrR4O/dF6em277u4=";
       };
     }
     {
-      def = {
-        builder = ./build-1.0.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
+      builder = ./build-1.0.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
       releases = {
         "1.0.2p" = "sha256-UKmOB7Gonrj2qZR38mLfccb6e+93303IMCWihFyCfQA=";
@@ -484,21 +458,19 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.1.0.nix;
-        deps = {
-          buildPerl = tvp.lib.packages.withConstraint {
-            reason = "OpenSSL 1.1.0–1.1.0g Configure imports File::Glob qw/glob/; Perl 5.30 removed that export. Eight consumer holds remain unwaived.";
-          } tvp.packages.perl_5_28;
-          perl = tvp.lib.packages.withConstraint {
-            reason = "OpenSSL 1.1.0–1.1.0g Configure imports File::Glob qw/glob/; Perl 5.30 removed that export. Eight consumer holds remain unwaived.";
-          } tvp.packages.perl_5_28;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
+      builder = ./build-1.1.0.nix;
+      deps = {
+        buildPerl = tvp.lib.packages.withConstraint {
+          reason = "OpenSSL 1.1.0–1.1.0g Configure imports File::Glob qw/glob/; Perl 5.30 removed that export. Eight consumer holds remain unwaived.";
+        } tvp.packages.perl_5_28;
+        perl = tvp.lib.packages.withConstraint {
+          reason = "OpenSSL 1.1.0–1.1.0g Configure imports File::Glob qw/glob/; Perl 5.30 removed that export. Eight consumer holds remain unwaived.";
+        } tvp.packages.perl_5_28;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
       releases = {
         "1.1.0" = "sha256-9caf+awUcsgLho78HBwNjc/HRtKevlY94jZd1W29jII=";
@@ -512,43 +484,39 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.1.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        # This generated frontend leaves the Perl path assignments unquoted.
-        opts.quoteRehashPaths = true;
+      builder = ./build-1.1.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
+      # This generated frontend leaves the Perl path assignments unquoted.
+      opts.quoteRehashPaths = true;
       releases = {
         "1.1.0h" = "sha256-WDVibN6emWVlhfx6qiMCpzp+E0C/jBT9Y1pixmgCpRc=";
       };
     }
     {
-      def = {
-        builder = ./build-1.1.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        patches = [
-          {
-            file = ./ordinary/1.1.0j-install-order.patch;
-            reason = "Use direct build targets during install after the initial make all. Concurrent recursive depend targets rewrite the same Makefile.new.";
-          }
-        ];
+      builder = ./build-1.1.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
+      patches = [
+        {
+          file = ./ordinary/1.1.0j-install-order.patch;
+          reason = "Use direct build targets during install after the initial make all. Concurrent recursive depend targets rewrite the same Makefile.new.";
+        }
+      ];
       releases = {
         "1.1.0j" = "sha256-Mb7GwgPOGo6T1ZlPTtMExjzPB2dhGLZjTt3tEq0bMkY=";
         "1.1.0k" = "sha256-76SWX093NXTWy9oc+HTbvkVascDU+QYRX4Z9MEREcLE=";
@@ -556,47 +524,43 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.1.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
+      builder = ./build-1.1.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
       releases = {
         "1.1.0i" = "sha256-67/IRKjIzA6l3BC4bJzpf0AYN/P6CMF7LNrcEYJTz5k=";
       };
     }
     {
-      def = {
-        builder = ./build-1.1.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts = {
-          installedInterface = {
-            sha256 = true;
-            pbkdf2 = true;
-            providers = false;
-            engines = true;
-            engineModules = true;
-            splitPkgConfig = true;
-            rehash = true;
-            tlsMethod = true;
-            modernCli = false;
-            cmake = false;
-          };
+      builder = ./build-1.1.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
+      };
+      opts = {
+        installedInterface = {
+          sha256 = true;
+          pbkdf2 = true;
+          providers = false;
+          engines = true;
+          engineModules = true;
+          splitPkgConfig = true;
+          rehash = true;
+          tlsMethod = true;
+          modernCli = false;
+          cmake = false;
         };
       };
       releases = {
@@ -625,59 +589,55 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-1.0.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts = {
-          forceGccName = true;
-          testCompileFlags = [ "-Wno-error=incompatible-pointer-types" ];
-          cStandard = "gnu17";
-        };
-        patches = [
-          {
-            file = ./ordinary/1.0-build-order.patch;
-            reason = "Backport recursive build prerequisites from OpenSSL 1.0.1p and 1.0.2d.";
-          }
-        ];
+      builder = ./build-1.0.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
+      opts = {
+        forceGccName = true;
+        testCompileFlags = [ "-Wno-error=incompatible-pointer-types" ];
+        cStandard = "gnu17";
+      };
+      patches = [
+        {
+          file = ./ordinary/1.0-build-order.patch;
+          reason = "Backport recursive build prerequisites from OpenSSL 1.0.1p and 1.0.2d.";
+        }
+      ];
       releases = {
         "1.0.0f" = "sha256-+vHqsO+F/Ww77KJxw1azG1zIMeLGt/I89nLnq0aA/eE=";
       };
     }
     {
-      def = {
-        builder = ./build-1.1.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts = {
-          testCompileFlags = [ "-Wno-error=implicit-function-declaration" ];
-          installedInterface = {
-            sha256 = true;
-            pbkdf2 = true;
-            providers = false;
-            engines = true;
-            engineModules = true;
-            splitPkgConfig = true;
-            rehash = true;
-            tlsMethod = true;
-            modernCli = false;
-            cmake = false;
-          };
+      builder = ./build-1.1.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
+      };
+      opts = {
+        testCompileFlags = [ "-Wno-error=implicit-function-declaration" ];
+        installedInterface = {
+          sha256 = true;
+          pbkdf2 = true;
+          providers = false;
+          engines = true;
+          engineModules = true;
+          splitPkgConfig = true;
+          rehash = true;
+          tlsMethod = true;
+          modernCli = false;
+          cmake = false;
         };
       };
       releases = {
@@ -685,17 +645,15 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
+      builder = ./build-3.0.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
       releases = {
         "3.0.0" = "sha256-We7fy0bCUhTJvTftYHgpe03wHQEiZ/6enu4x9hvHBTY=";
@@ -705,17 +663,15 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
+      builder = ./build-3.0.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
       status = {
         level = "degraded";
@@ -728,30 +684,26 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.6.3.nix;
-        deps.buildPerl = tvp.lib.packages.withConstraint {
-          category = "construction";
-          reason = "The earlier source-GNU Perl is the isolated Configure/diagnostic build-host role; runtime Perl remains a separately selectable provider.";
-        } (import ../../../bases/source-gnu { }).tools.perl;
-        deps.perl = tvp.packages.perl_5;
-      };
+      builder = ./build-3.6.3.nix;
+      deps.buildPerl = tvp.lib.packages.withConstraint {
+        category = "construction";
+        reason = "The earlier source-GNU Perl is the isolated Configure/diagnostic build-host role; runtime Perl remains a separately selectable provider.";
+      } (import ../../../bases/source-gnu { }).tools.perl;
+      deps.perl = tvp.packages.perl_5;
       releases = {
         "3.6.3" = "sha256-JDqGZJz28j7rai/yRW4J5dd92QGKVNPZawxr3Wumx/E=";
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
+      builder = ./build-3.0.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
       releases = {
         "3.0.5" = "sha256-qn2Nm+9xrWUlxVuhHl9Dl4ic5Jwsk0nc6m0+TwsCSno=";
@@ -789,31 +741,29 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts = {
-          installedInterface = {
-            sha256 = true;
-            pbkdf2 = true;
-            providers = true;
-            engines = true;
-            engineModules = true;
-            splitPkgConfig = true;
-            pkgConfigPrefix = false;
-            rehash = true;
-            tlsMethod = true;
-            modernCli = true;
-            cmake = true;
-          };
+      builder = ./build-3.0.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
+      };
+      opts = {
+        installedInterface = {
+          sha256 = true;
+          pbkdf2 = true;
+          providers = true;
+          engines = true;
+          engineModules = true;
+          splitPkgConfig = true;
+          pkgConfigPrefix = false;
+          rehash = true;
+          tlsMethod = true;
+          modernCli = true;
+          cmake = true;
         };
       };
       releases = {
@@ -822,30 +772,28 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.0.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
-        opts = {
-          installedInterface = {
-            sha256 = true;
-            pbkdf2 = true;
-            providers = true;
-            engines = true;
-            engineModules = true;
-            splitPkgConfig = true;
-            rehash = true;
-            tlsMethod = true;
-            modernCli = true;
-            cmake = true;
-          };
+      builder = ./build-3.0.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
+      };
+      opts = {
+        installedInterface = {
+          sha256 = true;
+          pbkdf2 = true;
+          providers = true;
+          engines = true;
+          engineModules = true;
+          splitPkgConfig = true;
+          rehash = true;
+          tlsMethod = true;
+          modernCli = true;
+          cmake = true;
         };
       };
       releases = {
@@ -876,46 +824,40 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-4.0.1.nix;
-        deps.buildPerl = tvp.lib.packages.withConstraint {
-          category = "construction";
-          reason = "The earlier source-GNU Perl is the isolated Configure/diagnostic build-host role; runtime Perl remains a separately selectable provider.";
-        } (import ../../../bases/source-gnu { }).tools.perl;
-      };
+      builder = ./build-4.0.1.nix;
+      deps.buildPerl = tvp.lib.packages.withConstraint {
+        category = "construction";
+        reason = "The earlier source-GNU Perl is the isolated Configure/diagnostic build-host role; runtime Perl remains a separately selectable provider.";
+      } (import ../../../bases/source-gnu { }).tools.perl;
       releases = {
         "4.0.1" = "sha256-LbPzoNbqS1nh8JSs4sjNU23/uHzcOQhMWvoeb3833Qk=";
       };
     }
     {
-      def = {
-        builder = ./build-4.0.0.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
+      builder = ./build-4.0.0.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
       releases = {
         "4.0.0" = "sha256-wyz0mpWcTzRflgaYLdNufSj3xYsZwuJddWJNKz0veaw=";
       };
     }
     {
-      def = {
-        builder = ./build-0.9.6.nix;
-        deps = {
-          buildPerl = tvp.packages.perl_5;
-          perl = tvp.packages.perl_5;
-          runtimeCoreutils = tvp.packages.coreutils;
-          runtimeSed = tvp.packages.gnused;
-          runtimeGrep = tvp.packages.gnugrep;
-          runtimeGawk = tvp.packages.gawk;
-          runtimeFindutils = tvp.packages.findutils;
-        };
+      builder = ./build-0.9.6.nix;
+      deps = {
+        buildPerl = tvp.packages.perl_5;
+        perl = tvp.packages.perl_5;
+        runtimeCoreutils = tvp.packages.coreutils;
+        runtimeSed = tvp.packages.gnused;
+        runtimeGrep = tvp.packages.gnugrep;
+        runtimeGawk = tvp.packages.gawk;
+        runtimeFindutils = tvp.packages.findutils;
       };
       status = {
         level = "broken";
@@ -935,123 +877,110 @@ let
       };
     }
   ];
-  pname = "openssl";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    packageMeta.security =
-      { version }:
-      {
-        schema = 1;
-        forVersion = version;
-        purl = "pkg:generic/openssl";
-        cpe = {
-          vendor = "openssl";
-          product = "openssl";
-        };
-      }
-      //
-        pkgs.lib.optionalAttrs
-          (
-            builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+" version != null && pkgs.lib.versionAtLeast version "3.0.0"
-          )
-          {
-            osv = {
-              ecosystem = "GIT";
-              name = "https://github.com/openssl/openssl";
-              version = "openssl-${version}";
-            };
-          };
 
-    source = tvp.lib.sources.archive {
-      url =
-        version:
-        if pkgs.lib.versionOlder version "3.0.0" then
-          "https://github.com/openssl/openssl/releases/download/OpenSSL_${
-            builtins.replaceStrings [ "." ] [ "_" ] version
-          }/openssl-${version}.tar.gz"
-        else
-          "https://github.com/openssl/openssl/releases/download/openssl-${version}/openssl-${version}.tar.gz";
-      discovery = {
-        type = "git-tags";
-        url = "https://github.com/openssl/openssl";
-
-        # Releases that exist upstream and cannot be packaged at all. Listed so
-        # the delta separates work from dead ends, rather than showing both as
-        # "not packaged" forever.
-        unavailable = [
-          {
-            versions = [
-              "0.9.1c"
-              "0.9.2b"
-              "0.9.3"
-              "0.9.3a"
-              "0.9.4"
-              "0.9.5"
-              "0.9.5a"
-              "0.9.6a"
-              "0.9.6b"
-              "0.9.6c"
-              "0.9.6d"
-              "0.9.6e"
-              "0.9.6f"
-              "0.9.6g"
-              "0.9.6h"
-            ];
-            reason = "No tarball is served by openssl.org or by GitHub releases. Only git-archive snapshots survive, and a snapshot is a different artifact from the release.";
-          }
-        ];
-
-        # Two tag conventions, split at 3.0: OpenSSL_1_1_1w and openssl-3.0.0.
-        # Anything else (rsaref, the fips branches) is not a release.
-        normalise =
-          tag:
-          if pkgs.lib.hasPrefix "OpenSSL_" tag then
-            pkgs.lib.replaceStrings [ "_" ] [ "." ] (pkgs.lib.removePrefix "OpenSSL_" tag)
-          else if pkgs.lib.hasPrefix "openssl-" tag then
-            pkgs.lib.removePrefix "openssl-" tag
-          else
-            null;
-
-        # A release version starts with a digit. That rule, rather than another
-        # blacklist entry, is what drops OpenSSL_FIPS_1_0 — the separately
-        # distributed FIPS Object Module, which has no openssl-*.tar.gz at all.
-        # "-post-reformat" and friends tag repository maintenance, not releases.
-        include =
-          version:
-          let
-            # Published, then pulled: no tarball is served for either, and 3.0.6's
-            # tag no longer exists. A rule cannot express this, so the predicate
-            # closes over the list rather than a separate `exclude` field.
-            withdrawn = [
-              "1.1.1r" # withdrawn 2022-10-11, superseded same day by 1.1.1s
-              "3.0.6" # withdrawn 2022-10-11, superseded same day by 3.0.7
-            ];
-          in
-          builtins.match "[0-9].*" version != null
-          && !(pkgs.lib.elem version withdrawn)
-          && !(
-            pkgs.lib.hasInfix "pre" version
-            || pkgs.lib.hasInfix "alpha" version
-            || pkgs.lib.hasInfix "beta" version
-            || pkgs.lib.hasInfix "rc" version
-            || pkgs.lib.hasInfix "-post-" version
-          );
+  packageMeta.security =
+    { version }:
+    {
+      schema = 1;
+      forVersion = version;
+      purl = "pkg:generic/openssl";
+      cpe = {
+        vendor = "openssl";
+        product = "openssl";
       };
-    };
-    tests = import ./tests;
-    testDeps = {
-      pkg-config = tvp.packages.pkg-config;
-      cmake = tvp.packages.cmake;
+    }
+    //
+      pkgs.lib.optionalAttrs
+        (
+          builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+" version != null && pkgs.lib.versionAtLeast version "3.0.0"
+        )
+        {
+          osv = {
+            ecosystem = "GIT";
+            name = "https://github.com/openssl/openssl";
+            version = "openssl-${version}";
+          };
+        };
+
+  source = tvp.lib.sources.archive {
+    url =
+      version:
+      if pkgs.lib.versionOlder version "3.0.0" then
+        "https://github.com/openssl/openssl/releases/download/OpenSSL_${
+          builtins.replaceStrings [ "." ] [ "_" ] version
+        }/openssl-${version}.tar.gz"
+      else
+        "https://github.com/openssl/openssl/releases/download/openssl-${version}/openssl-${version}.tar.gz";
+    discovery = {
+      type = "git-tags";
+      url = "https://github.com/openssl/openssl";
+
+      # Releases that exist upstream and cannot be packaged at all. Listed so
+      # the delta separates work from dead ends, rather than showing both as
+      # "not packaged" forever.
+      unavailable = [
+        {
+          versions = [
+            "0.9.1c"
+            "0.9.2b"
+            "0.9.3"
+            "0.9.3a"
+            "0.9.4"
+            "0.9.5"
+            "0.9.5a"
+            "0.9.6a"
+            "0.9.6b"
+            "0.9.6c"
+            "0.9.6d"
+            "0.9.6e"
+            "0.9.6f"
+            "0.9.6g"
+            "0.9.6h"
+          ];
+          reason = "No tarball is served by openssl.org or by GitHub releases. Only git-archive snapshots survive, and a snapshot is a different artifact from the release.";
+        }
+      ];
+
+      # Two tag conventions, split at 3.0: OpenSSL_1_1_1w and openssl-3.0.0.
+      # Anything else (rsaref, the fips branches) is not a release.
+      normalise =
+        tag:
+        if pkgs.lib.hasPrefix "OpenSSL_" tag then
+          pkgs.lib.replaceStrings [ "_" ] [ "." ] (pkgs.lib.removePrefix "OpenSSL_" tag)
+        else if pkgs.lib.hasPrefix "openssl-" tag then
+          pkgs.lib.removePrefix "openssl-" tag
+        else
+          null;
+
+      # A release version starts with a digit. That rule, rather than another
+      # blacklist entry, is what drops OpenSSL_FIPS_1_0 — the separately
+      # distributed FIPS Object Module, which has no openssl-*.tar.gz at all.
+      # "-post-reformat" and friends tag repository maintenance, not releases.
+      include =
+        version:
+        let
+          # Published, then pulled: no tarball is served for either, and 3.0.6's
+          # tag no longer exists. A rule cannot express this, so the predicate
+          # closes over the list rather than a separate `exclude` field.
+          withdrawn = [
+            "1.1.1r" # withdrawn 2022-10-11, superseded same day by 1.1.1s
+            "3.0.6" # withdrawn 2022-10-11, superseded same day by 3.0.7
+          ];
+        in
+        builtins.match "[0-9].*" version != null
+        && !(pkgs.lib.elem version withdrawn)
+        && !(
+          pkgs.lib.hasInfix "pre" version
+          || pkgs.lib.hasInfix "alpha" version
+          || pkgs.lib.hasInfix "beta" version
+          || pkgs.lib.hasInfix "rc" version
+          || pkgs.lib.hasInfix "-post-" version
+        );
     };
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.openssl = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases {
-    inherit pname canonical;
-    inherit versionTable;
+  tests = import ./tests;
+  testDeps = {
+    pkg-config = tvp.packages.pkg-config;
+    cmake = tvp.packages.cmake;
   };
 }

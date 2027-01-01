@@ -289,15 +289,17 @@ def collect_manifest(manifest, labels, target=None, list_roots=False):
     return result
 
 
+def evaluate_selection(snapshot, attribute, request):
+    # Package names and root labels are literal data, never Nix expressions.
+    literal = json.dumps(json.dumps(request)).replace("${", "\\${")
+    return evaluate(snapshot, attribute, "select: select (builtins.fromJSON %s)" % literal)
+
+
 def collect(snapshot, labels, target=None, list_roots=False):
     if list_roots:
         manifest = evaluate(snapshot, "dependencyRoots")
     else:
-        # JSON encoding is a Nix string literal, never an expression supplied by
-        # a root label. The exported selector validates labels and groups.
-        literal = json.dumps(json.dumps(labels or ["@canonical"])).replace("${", "\\${")
-        apply = "select: select (builtins.fromJSON %s)" % literal
-        manifest = evaluate(snapshot, "dependencyRootsFor", apply)
+        manifest = evaluate_selection(snapshot, "dependencyRootsFor", labels or ["@canonical"])
     return collect_manifest(manifest, labels, target, list_roots)
 
 

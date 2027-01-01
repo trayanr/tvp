@@ -33,6 +33,7 @@ in
     doCheck
     ;
   inherit additionalSourceScripts;
+  editableFeatures = [ "float128" ];
   buildFeatures.float128 = false;
   sourceLayout.scripts = [
     "configure"

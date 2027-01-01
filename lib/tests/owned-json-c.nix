@@ -76,15 +76,15 @@ let
     environment = base.compiler;
     compiler = p.tvp.cc;
   };
-  supportRows = builtins.filter (
-    row: row.scope == "build-test-support" && row.consumer == "owned-json-c"
-  ) tvp.dependencyInventory.support;
+  supportRows = tvp.dependencyInventory.buildTestSupport.owned-json-c;
   contracts = {
     inventorySupport =
       builtins.length supportRows == builtins.length (builtins.attrNames supportInputs)
       && builtins.all (
         r:
-        r.resolved.drv == supportInputs.${r.dependency}.drvPath
+        r.scope == "build-test-support"
+        && r.consumer == "owned-json-c"
+        && r.resolved.drv == supportInputs.${r.dependency}.drvPath
         && r.resolved.out == supportInputs.${r.dependency}.outPath
       ) supportRows;
     generations =
@@ -133,6 +133,30 @@ let
       !(lib.any (s: s.name == "json-c.check" || s.name == "source.prepare-tests") (
         steps.active (steps.partition disabled.buildSteps).first
       ));
+    productionSteps =
+      map (s: s.name) (steps.partition p.buildSteps).first == [
+        "source.unpack"
+        "json-c.configure"
+        "json-c.build"
+        "json-c.install"
+        "json-c.epoch"
+        "json-c.save-build-tree"
+      ];
+    productionCmake =
+      map (s: s.name) (
+        steps.cmake {
+          name = "external";
+          cmake = p.tvp.deps.cmake;
+          make = p.tvp.deps.gnumake;
+          includeCheck = false;
+          doCheck = throw "upstream checks cannot affect production";
+          checkFlags = throw "separate CTest flags";
+        }
+      ) == [
+        "external.configure"
+        "external.build"
+        "external.install"
+      ];
     helperLazy =
       builtins.length (
         steps.active (

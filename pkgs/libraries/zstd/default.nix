@@ -15,74 +15,58 @@ let
       patchelf = tvp.packages.patchelf_0;
     };
   };
+  testDeps = {
+    gzip = tvp.packages.gzip;
+    python = tvp.packages.python_3;
+  };
+in
+tvp.lib.package {
   pname = "zstd";
-  versionTable = tvp.lib.packages.mkTable [
-    {
-      def = {
-        builder = ./build-1.5.6-native.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          xz = tvp.packages.xz_5;
+  inherit testDeps;
 
-        };
+  versions = [
+    {
+      builder = ./build-1.5.6-native.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        xz = tvp.packages.xz_5;
+
       };
       releases = {
         "1.5.6" = "sha256-jCngbPQqrMHq/EB3ri7Gxvy5amJhV+BZPV6Co0/UA8E=";
       };
     }
     {
-      def = {
-        builder = ./build-1.5.7-native.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          xz = tvp.packages.xz_5;
+      builder = ./build-1.5.7-native.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        xz = tvp.packages.xz_5;
 
-        };
       };
       releases = {
         "1.5.7" = "sha256-6zPlH0mhXgI5UM14Jcp0pKK0Pbg1SCWsJPwbfuCeb6M=";
       };
     }
   ];
-  testDeps = {
-    gzip = tvp.packages.gzip;
-    python = tvp.packages.python_3;
-  };
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable testDeps;
 
-    source = tvp.lib.sources.archive {
-      url =
-        version: "https://github.com/facebook/zstd/releases/download/v${version}/zstd-${version}.tar.gz";
-      discovery = {
-        type = "git-tags";
-        url = "https://github.com/facebook/zstd";
-        normalise = tag: if pkgs.lib.hasPrefix "v" tag then pkgs.lib.removePrefix "v" tag else null;
-        include = version: builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+" version != null;
-      };
+  source = tvp.lib.sources.archive {
+    url =
+      version: "https://github.com/facebook/zstd/releases/download/v${version}/zstd-${version}.tar.gz";
+    discovery = {
+      type = "git-tags";
+      url = "https://github.com/facebook/zstd";
+      normalise = tag: if pkgs.lib.hasPrefix "v" tag then pkgs.lib.removePrefix "v" tag else null;
+      include = version: builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+" version != null;
     };
-    tests = import ./tests;
   };
-  canonical = tvp.lib.packages.mkVersions family;
-  variants = tvp.lib.packages.mkVariants (
-    family
-    // {
-      inherit pkgs;
-      profiles.build-steps = {
-        base = variantBase;
-        versions."1.5.7".deps = {
-          zlib = tvp.packages.zlib_1;
-          xz = tvp.packages.xz_5;
-          binutils = full.compiler.bintools;
-        };
-      };
-    }
-  );
-in
-{
-  recipes."zstd" = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  inherit variants;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests;
+
+  profiles.build-steps = {
+    base = variantBase;
+    versions."1.5.7".deps = {
+      zlib = tvp.packages.zlib_1;
+      xz = tvp.packages.xz_5;
+      binutils = full.compiler.bintools;
+    };
+  };
 }

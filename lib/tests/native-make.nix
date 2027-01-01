@@ -278,6 +278,15 @@ let
     packageReplay = customized.drvPath == (zstdEdits (selectMake p)).drvPath;
     metadataCurrent = customized.tvp.deps.gnumake.drvPath == make.drvPath;
     featuresCurrent = !customized.tvp.features.doCheck;
+    editedCheck =
+      let
+        package = tvp.canonical.nghttp2_1_70_0;
+        edited = package.edit (s: s // { doCheck = false; });
+      in
+      !edited.tvp.features.doCheck
+      && !(edited.tests ? upstream)
+      && edited.artifact.drvPath == package.artifact.drvPath
+      && edited.drvPath == package.drvPath;
     sourceRetained = customized.src == p.src;
     selectionCurrent = customized.__tvpSelection.kind == "override";
     testsRebound =

@@ -79,6 +79,7 @@ mkSuite {
       expected = "ok";
     };
     upstream-tags = {
+      scope = "installed";
       script =
         let
           normalise = package.tvp.upstream.normalise;

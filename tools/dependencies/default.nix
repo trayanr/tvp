@@ -5,6 +5,8 @@ ownedCLI.python {
   files = {
     "report.py" = ./report.py;
     "recursive.py" = ./recursive.py;
+    "package_report.py" = ./package_report.py;
+    "output_files.py" = ./output_files.py;
     "tree.py" = ./tree.py;
   };
   entrypoint = "report.py";

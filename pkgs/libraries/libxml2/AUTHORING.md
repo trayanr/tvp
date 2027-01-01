@@ -1,7 +1,7 @@
 # Libxml2 family authoring
 
-All 69 public rows use the ordinary `mkFamily` authoring API in the literal family table:
-68 source-contract rows through 2.15.3 and the distinct native 2.15.4 profile.
+`default.nix` uses `tvp.lib.package` to register 68 source-contract rows
+through 2.15.3 and the distinct native 2.15.4 profile.
 Literal release blocks retain hashes and API/feature boundaries. Standard
 build/helper/pkg-config/fixture-codec roles come from the effective base;
 Zlib and the 2.8–2.14 linked LZMA provider remain explicit TVP dependencies.

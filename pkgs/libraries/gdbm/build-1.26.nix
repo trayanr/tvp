@@ -53,6 +53,7 @@ in
     finalizerControls
     ;
   inherit (tools) bash coreutils;
+  editableFeatures = [ "static" ];
   buildFeatures = {
     shared = true;
     static = false;

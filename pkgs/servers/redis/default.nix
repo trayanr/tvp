@@ -1,14 +1,13 @@
 { tvp, ... }:
-let
+tvp.lib.package {
   pname = "redis";
-  versionTable = tvp.lib.packages.mkTable [
+
+  versions = [
     {
-      def = {
-        builder = ./build-8.10.3.nix;
-        deps = {
-          openssl = tvp.packages.openssl_3;
-          zstd = tvp.packages.zstd_1;
-        };
+      builder = ./build-8.10.3.nix;
+      deps = {
+        openssl = tvp.packages.openssl_3;
+        zstd = tvp.packages.zstd_1;
       };
       releases = {
         "8.10.3" = "sha256-7d53j2ve51geQvwTnKngfigiISCS91AfmZiWVuNinQI=";
@@ -16,20 +15,11 @@ let
       };
     }
   ];
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    source = tvp.lib.sources.directory {
-      url = "https://download.redis.io/releases/";
-      archive = "redis-{version}.tar.gz";
-      discovery.include = version: builtins.match "[0-9]+[.][0-9]+[.][0-9]+" version != null;
-    };
-    tests = import ./tests.nix;
+
+  source = tvp.lib.sources.directory {
+    url = "https://download.redis.io/releases/";
+    archive = "redis-{version}.tar.gz";
+    discovery.include = version: builtins.match "[0-9]+[.][0-9]+[.][0-9]+" version != null;
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.redis = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests.nix;
 }

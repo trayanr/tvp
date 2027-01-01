@@ -34,6 +34,7 @@ in
     version
     bash
     coreutils
+    doCheck
     ;
   environment = {
     tools = [ gnumake ];
@@ -44,29 +45,31 @@ in
   };
   plan = steps.sequence [
     (steps.unpack {
-      inherit src gzip;
+      src = final.src;
+      inherit gzip;
       tar = gnutar;
       compression = "gzip";
     })
     (steps.prepareAutotools {
       name = "which.prepare";
-      inherit bash python;
+      bash = final.bash;
+      inherit python;
       base = final.base;
     })
 
     (command "which.configure" ''
-      export CONFIG_SHELL=${bash}/bin/bash
+      export CONFIG_SHELL=${final.bash}/bin/bash
       ./configure --prefix="$out"
     '')
-    (command "which.build" ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${bash}/bin/bash'')
+    (command "which.build" ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash'')
     (
-      (command "which.check" ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${bash}/bin/bash check'')
+      (command "which.check" ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash check'')
       // {
-        enabled = doCheck;
+        enabled = final.doCheck;
       }
     )
     (command "which.install" ''
-      ${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${bash}/bin/bash install
+      ${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash install
       mkdir -p "$out/nix-support"
       cp "$TVP_SOURCE_ROOT/source-date-epoch" "$out/nix-support/source-date-epoch"
     '')

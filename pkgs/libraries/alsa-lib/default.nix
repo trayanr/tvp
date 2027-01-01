@@ -1,29 +1,19 @@
 { tvp, ... }:
-let
-  versionTable = tvp.lib.packages.mkTable [
-    {
-      def = {
-        builder = ./build.nix;
+tvp.lib.package {
+  pname = "alsa-lib";
 
-      };
+  versions = [
+    {
+      builder = ./build.nix;
+
       releases."1.2.16.1" = "sha256-90Dbf0iCVZRP/UQoQW7jOQqWdChWkWQz30aMKBQ2SA4=";
     }
   ];
-  pname = "alsa-lib";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    source = tvp.lib.sources.directory {
-      url = "https://www.alsa-project.org/files/pub/lib/";
-      archive = "alsa-lib-{version}.tar.bz2";
-    };
-    tests = import ./tests/owned.nix;
-    testDeps.pkgConfig = tvp.packages.pkg-config;
+
+  source = tvp.lib.sources.directory {
+    url = "https://www.alsa-project.org/files/pub/lib/";
+    archive = "alsa-lib-{version}.tar.bz2";
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.alsa-lib = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests/owned.nix;
+  testDeps.pkgConfig = tvp.packages.pkg-config;
 }

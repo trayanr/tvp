@@ -1,7 +1,7 @@
 # Ordinary family defaults; only declared procedure arguments are supplied.
 {
   lib,
-  api,
+  makeVersion,
   defaultContext ? null,
 }:
 {
@@ -135,24 +135,13 @@ let
     }:
     let
       entry = versionTable.${version};
-      selected = api.mkVersions (
-        family
-        // {
-          versionTable = {
-            ${version} = prepareEntry (
-              entry
-              // {
-                def = entry.def // {
-                  inherit base;
-                  deps = entry.def.deps // deps;
-                  opts = (entry.def.opts or { }) // opts;
-                };
-              }
-            );
-          };
-        }
-      );
+      definition = entry.def // {
+        inherit base;
+        deps = entry.def.deps // deps;
+        opts = (entry.def.opts or { }) // opts;
+      };
+      release = prepareEntry (entry // { def = definition; });
     in
-    builtins.head (builtins.attrValues selected);
+    makeVersion family version release;
 in
 family

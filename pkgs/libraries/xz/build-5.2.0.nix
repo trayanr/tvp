@@ -61,6 +61,7 @@ in
     configureFlags
     ;
   inherit (tools) bash coreutils;
+  editableFeatures = [ "threading" ];
   buildFeatures = {
     multithreadedEncoder = true;
     threading = "posix";

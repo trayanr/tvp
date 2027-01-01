@@ -39,6 +39,7 @@ in
     version
     bash
     coreutils
+    doCheck
     ;
   environment = {
     tools = [ gnumake ];
@@ -47,13 +48,15 @@ in
   runtime.libraries = [ ];
   plan = steps.sequence [
     (steps.unpack {
-      inherit src gzip;
+      src = final.src;
+      inherit gzip;
       tar = gnutar;
       compression = "gzip";
     })
     (steps.prepareAutotools {
       name = "attr.prepare";
-      inherit bash python;
+      bash = final.bash;
+      inherit python;
       base = final.base;
     })
     (steps.shebangs {
@@ -67,7 +70,7 @@ in
       interpreter = "${perl}/bin/perl";
     })
     (command "attr.configure" ''
-      export CONFIG_SHELL=${bash}/bin/bash
+      export CONFIG_SHELL=${final.bash}/bin/bash
       export lt_cv_deplibs_check_method=pass_all
       ./configure --prefix="$out" --enable-shared --enable-static
     '')
@@ -83,7 +86,7 @@ in
         exit "$status"
       '')
       // {
-        enabled = doCheck;
+        enabled = final.doCheck;
         tools = environment.tools ++ [
           perl
           python

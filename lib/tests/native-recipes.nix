@@ -24,7 +24,50 @@ let
   rejects = x: !(builtins.tryEval (builtins.deepSeq x true)).success;
   otherBase = p.specification.base.override { name = "native-recipe-other-base"; };
   other = p.override { base = otherBase; };
+  jansson = tvp.packages.jansson_2_15_1;
+  noStatic = jansson.override { static = false; };
+  withFeatures =
+    package: changes:
+    package.edit (
+      s:
+      s
+      // {
+        buildFeatures = s.buildFeatures // changes;
+      }
+    );
+  editedJansson = withFeatures jansson { static = false; };
+  expat = tvp.packages.expat;
+  libyaml = withFeatures tvp.packages.libyaml { static = false; };
   contracts = {
+    featureChangesBuild =
+      noStatic.artifact.drvPath != jansson.artifact.drvPath
+      && editedJansson.drvPath == noStatic.drvPath
+      && !(editedJansson.tvp.features.static)
+      && lib.hasInfix "--disable-static" (steps.get "jansson.configure" editedJansson.buildSteps).run;
+    featureChangesTests =
+      jansson.tests ? static-consumer
+      && !(noStatic.tests ? static-consumer)
+      && noStatic.tests ? no-static-archive
+      && noStatic.tests.shared-consumer.drvPath == editedJansson.tests.shared-consumer.drvPath
+      && !(libyaml.tests ? static)
+      && !(steps.get "output.strip-archives" libyaml.buildSteps).enabled;
+    fixedFeatures = rejects (withFeatures jansson { shared = false; }).drvPath;
+    unknownFeatures =
+      rejects (withFeatures jansson { staitc = false; }).drvPath
+      && rejects (expat.override { buildFeatures.staitc = false; }).drvPath;
+    featureOverrides =
+      (expat.override { buildFeatures.shared = false; }).drvPath
+      == (withFeatures expat { shared = false; }).drvPath;
+    partialFeatureOverrides =
+      let
+        gawk = tvp.packages.gawk_4_1_4;
+        jpeg = tvp.packages.libjpeg-turbo_3_2_1;
+      in
+      (gawk.override { buildFeatures.cStandard = null; }).drvPath
+      == (withFeatures gawk { cStandard = null; }).drvPath
+      &&
+        (jpeg.override { buildFeatures.static = true; }).drvPath == (withFeatures jpeg { static = true; })
+        .drvPath;
     overrideReplay = a.drvPath == b.drvPath;
     retainedArguments = a.version == p.version && a.src == p.src;
     editsAccumulate = builtins.length a.buildSteps == builtins.length p.buildSteps + 1;
@@ -124,15 +167,15 @@ let
           }
         ]
       )).editSteps
-        (
-          steps.replace "fixture.log" (
-            old:
-            old
-            // {
-              run = old.run + ''; test "$(wc -l < "$out/log")" = 1'';
-            }
-          )
+      (
+        steps.replace "fixture.log" (
+          old:
+          old
+          // {
+            run = old.run + ''; test "$(wc -l < "$out/log")" = 1'';
+          }
         )
+      )
     ).override
       { inherit gmp; };
   runtimeContext = tvp.lib.tests.forBase {

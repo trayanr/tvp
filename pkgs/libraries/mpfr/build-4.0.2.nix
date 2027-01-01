@@ -30,6 +30,7 @@ in
     checkCFlags
     doCheck
     ;
+  editableFeatures = [ "float128" ];
   buildFeatures.float128 = true;
   sourceLayout.scripts = [
     "configure"

@@ -41,6 +41,7 @@ let
   accepted = context.mkTest {
     inherit package;
     name = "upstream";
+    scope = "upstream";
     tools = [ d.coreutils ];
     script =
       if !d.doCheck then

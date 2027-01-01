@@ -118,6 +118,7 @@ context.mkSuite {
       tools = [ zip ] ++ tools;
     };
     upstream-record = {
+      scope = "upstream";
       script = ''
         test "$(grep -c '#####  testing' ${
           (import ../native/upstream.nix { inherit package; }).passthru.upstreamExecution

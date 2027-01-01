@@ -80,6 +80,39 @@ let
     name = "model";
     inherit suite;
   };
+  upstream = context.mkTest (spec // { scope = "upstream"; });
+  selected = tests.installedChecks {
+    upstream = p;
+    upstream-tags = p;
+    regression = upstream;
+    legacy.upstreamExecution = throw "execution must stay lazy";
+    raw.passthru.upstreamExecution = throw "execution must stay lazy";
+    custom.passthru.scope = "upstream";
+  };
+  productions = {
+    package = {
+      outputs = [
+        "out"
+        "dev"
+      ];
+      out = pkg "final";
+      dev = pkg "headers";
+    };
+    artifact.out = pkg "compiled";
+  };
+  catalogue = context.mkBatch {
+    name = "catalogue";
+    inherit productions;
+    checks = suite;
+  };
+  combined = context.mkBatch {
+    name = "catalogue";
+    suite = suite // {
+      produce-package-out = productions.package.out;
+      produce-package-dev = productions.package.dev;
+      produce-artifact-out = productions.artifact.out;
+    };
+  };
   replacement = package // {
     pname = "replacement";
     outPath = "${data}/replacement";
@@ -133,8 +166,51 @@ let
             inherit builder coreutils;
             base = base.override { };
           }).mkTest
-            spec
+          spec
         ).drvPath == p.drvPath;
+    scopeIsMetadata =
+      p.scope == "installed"
+      && upstream.scope == "upstream"
+      && upstream.passthru.scope == upstream.scope
+      && upstream.drvPath == p.drvPath
+      && (upstream.editSteps (steps: steps)).scope == "upstream";
+    scopeSelectsChecks =
+      builtins.attrNames selected == [
+        "upstream"
+        "upstream-tags"
+      ];
+    rejectsUnknownScope = rejects (context.mkTest (spec // { scope = "other"; }));
+    legacyBatchArguments =
+      (tests.compatibility.mkBatch {
+        pkgs.tvpTestBatch = { name, suite }: builtins.attrNames suite;
+        name = "legacy";
+        inherit suite;
+      }) == builtins.attrNames suite;
+    delegatedBatch =
+      (tests.compatibility.mkBatch {
+        pkgs.tvpTestBatch = context.mkBatch;
+        name = "catalogue";
+        inherit productions;
+        checks = suite;
+      }).drvPath == catalogue.drvPath;
+    ambiguousBatchRejected =
+      rejects
+        (context.mkBatch {
+          name = "catalogue";
+          inherit suite;
+          checks = suite;
+        }).drvPath;
+    productionLinksRetained =
+      catalogue.drvPath == combined.drvPath
+      && builtins.attrNames catalogue.testSuite == builtins.attrNames suite
+      && builtins.attrNames catalogue.passthru.testSuite == builtins.attrNames suite;
+    productionCollisionsRejected =
+      rejects
+        (context.mkBatch {
+          name = "catalogue";
+          inherit productions;
+          suite.produce-package-out = p;
+        }).drvPath;
     expectedRequired = (builtins.functionArgs context.mkTest).expected == false;
     expectedType = rejects (context.mkTest (spec // { expected = 42; }));
     scriptType = rejects (context.mkTest (spec // { script = [ ]; }));

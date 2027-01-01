@@ -29,6 +29,7 @@ let
     (package.testContext.mkTest {
       inherit package;
       name = "upstream-raw";
+      scope = "upstream";
       script = ":";
       expected = "";
     }).edit
@@ -69,6 +70,7 @@ in
 (package.testContext.mkTest {
   package = raw;
   name = "upstream";
+  scope = "upstream";
   script = ''
     cat ${raw}/raw/log >&2
     test "$(cat ${raw}/raw/status)" = 0

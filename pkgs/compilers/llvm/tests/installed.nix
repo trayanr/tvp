@@ -28,6 +28,7 @@ context.mkSuite {
   ];
   tests = {
     upstream = {
+      scope = "upstream";
       script = "test -d ${upstream}; printf passed";
       expected = "passed";
     };

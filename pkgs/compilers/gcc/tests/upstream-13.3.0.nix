@@ -76,6 +76,7 @@ let
   acceptance = package.testContext.mkTest {
     package = execution;
     name = "upstream-audit";
+    scope = "upstream";
     tools = [
       s.python
       s.grep

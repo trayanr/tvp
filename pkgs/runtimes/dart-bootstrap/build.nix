@@ -33,6 +33,7 @@ in
     channel = "stable";
   }
   // sourceLayout;
+  editableFeatures = [ "startupSmoke" ];
   buildFeatures = {
     startupSmoke = true;
   }

@@ -61,12 +61,21 @@ the CLI does not update the consumer's TVP input.
 
 The existing `nix run` app remains available.
 
-The public CLI also exposes `tvp dependencies`, which inspects TVP's own package
-build graph. It forwards all dependency-tool options and defaults to the TVP
-source providing the CLI, independently of the current directory. For example,
-`tvp dependencies --tree nodejs_22_13_0 --depth 1` prints a bounded text tree;
-use `--flake` to select another TVP source. Catalogue-maintenance tools remain
-separate apps rather than public `tvp` subcommands.
+The `tvp steps`, `tvp dependencies` and `tvp files` commands inspect the TVP revision
+providing the CLI. They work outside a project. Pass `--flake` to select a
+different TVP source.
+
+```sh
+tvp steps ruby_2_7_0
+tvp steps ruby_2_7_0 ruby.configure
+tvp dependencies mpfr --by-builder
+tvp dependencies mpfr_3_1_6 --details
+tvp dependencies --tree nodejs_22_13_0 --depth 1
+tvp files mpfr_4_2_2 --json
+```
+
+See [dependency queries](dependencies/README.md) for the distinction between
+declared dependencies, native build inputs and locally installed files.
 
 Without `--attr`, all four consumer commands discover the current platform's
 `devShells`, `packages`, `checks` and `formatter` outputs. This evaluates their

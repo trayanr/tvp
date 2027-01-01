@@ -111,6 +111,7 @@ context.mkSuite {
       expected = package.version;
     };
     upstream-python = {
+      scope = "upstream";
       tools = [
         (if installedPython then s.runtime.python else package.tvp.declaredTestDependencies.python3)
         s.base.tools.gnutar

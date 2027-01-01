@@ -23,35 +23,7 @@ let
           "${lib.getDev p}/share/pkgconfig"
         ];
     };
-  protected =
-    key:
-    builtins.match "[a-zA-Z_][a-zA-Z0-9_]*" key == null
-    ||
-      builtins.match "(BASH.*|SHELLOPTS|SHELL|ENV|IFS|PATH|CDPATH|GLOBIGNORE|POSIXLY_CORRECT|TVP_.*|LD_.*)" key
-      != null
-    || (
-      lib.hasPrefix "NIX_" key
-      && !(builtins.elem key [
-        "NIX_CFLAGS_COMPILE"
-        "NIX_CFLAGS_LINK"
-        "NIX_LDFLAGS"
-      ])
-    )
-    || builtins.elem key [
-      "out"
-      "outputs"
-      "HOME"
-      "TMPDIR"
-      "PWD"
-      "OLDPWD"
-      "SHLVL"
-      "buildInputs"
-      "nativeBuildInputs"
-      "initialPath"
-      "noDumpEnvVars"
-      "preHook"
-      "postHook"
-    ];
+  protected = import ./reserved-environment.nix { inherit lib; };
   encode =
     key: args:
     if
@@ -159,62 +131,69 @@ let
       c: builtins.filter (e: !(builtins.elem e.key replaced)) (entries c.origin c.data)
     ) contributions
     ++ replacements;
-  merged = builtins.foldl' (
-    acc: e:
+  validPaths =
+    paths:
+    builtins.isAttrs paths
+    && paths ? separator
+    && paths ? entries
+    && builtins.isString paths.separator
+    && paths.separator != ""
+    && builtins.isList paths.entries
+    && builtins.all (
+      p: builtins.isString p && p != "" && !lib.hasInfix paths.separator p
+    ) paths.entries;
+
+  validateEntry =
+    entry@{
+      key,
+      kind,
+      value,
+      origin,
+    }:
+    if protected key then
+      fail "protected variable ${key} from ${origin}"
+    else if kind == "values" && !builtins.isString value then
+      fail "${key}: scalar from ${origin} must be a string"
+    else if kind == "flags" && !(builtins.isList value && builtins.all builtins.isString value) then
+      fail "${key}: flags from ${origin} must be strings"
+    else if kind == "paths" && !validPaths value then
+      fail "${key}: invalid paths from ${origin}"
+    else
+      entry;
+
+  # Preserve contribution order. Deduplicate paths only when rendering.
+  mergeValues =
+    old: entry:
     let
-      old = acc.${e.key} or null;
-      conflict = fail "${e.key}: conflict between ${old.origin} (${old.kind}) and ${e.origin} (${e.kind})";
-      checked =
-        if protected e.key then
-          fail "protected variable ${e.key} from ${e.origin}"
-        else if e.kind == "values" && !builtins.isString e.value then
-          fail "${e.key}: scalar from ${e.origin} must be a string"
-        else if
-          e.kind == "flags" && (!builtins.isList e.value || !builtins.all builtins.isString e.value)
-        then
-          fail "${e.key}: flags from ${e.origin} must be strings"
-        else if
-          e.kind == "paths"
-          && (
-            !builtins.isAttrs e.value
-            || !(e.value ? separator)
-            || !(e.value ? entries)
-            || !builtins.isString e.value.separator
-            || e.value.separator == ""
-            || !builtins.isList e.value.entries
-            || !builtins.all (
-              p: builtins.isString p && p != "" && !lib.hasInfix e.value.separator p
-            ) e.value.entries
-          )
-        then
-          fail "${e.key}: invalid paths from ${e.origin}"
-        else
-          e;
+      conflict = fail "${entry.key}: conflict between ${old.origin} (${old.kind}) and ${entry.origin} (${entry.kind})";
     in
-    builtins.seq checked (
-      acc
+    if old == null then
+      entry
+    else if old.kind != entry.kind then
+      conflict
+    else if entry.kind == "values" then
+      if old.value == entry.value then old else conflict
+    else if entry.kind == "flags" then
+      old // { value = old.value ++ entry.value; }
+    else if old.value.separator != entry.value.separator then
+      conflict
+    else
+      old
       // {
-        ${e.key} =
-          if old == null then
-            e
-          else if old.kind != e.kind then
-            conflict
-          else if e.kind == "values" then
-            if old.value == e.value then old else conflict
-          else if e.kind == "flags" then
-            old // { value = old.value ++ e.value; }
-          else if old.value.separator != e.value.separator then
-            conflict
-          else
-            old
-            // {
-              value = old.value // {
-                entries = old.value.entries ++ e.value.entries;
-              };
-            };
-      }
-    )
-  ) { } all;
+        value = old.value // {
+          entries = old.value.entries ++ entry.value.entries;
+        };
+      };
+
+  mergeEntry =
+    environment: entry:
+    let
+      checked = validateEntry entry;
+      previous = environment.${checked.key} or null;
+    in
+    environment // { ${checked.key} = mergeValues previous checked; };
+
+  merged = builtins.foldl' mergeEntry { } all;
   env = lib.mapAttrs (
     key: e:
     if e.kind == "values" then

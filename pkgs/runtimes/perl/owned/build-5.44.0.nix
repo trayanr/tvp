@@ -30,7 +30,7 @@ let
     base = final.base;
     environment = final.environment;
   };
-  make = ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${bash}/bin/bash'';
+  make = ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash'';
   rpaths = outputs.rpaths {
     inherit python binutils patchelf;
     base = final.base;
@@ -50,6 +50,7 @@ in
     version
     bash
     coreutils
+    doCheck
     ;
   environment = {
     tools = [
@@ -65,7 +66,8 @@ in
   runtime.libraries = [ ];
   plan = steps.sequence [
     (steps.unpack {
-      inherit src gzip findutils;
+      src = final.src;
+      inherit gzip findutils;
       tar = gnutar;
       compression = "gzip";
     })
@@ -77,13 +79,13 @@ in
         "hints"
       ];
       names = [ "sh" ];
-      interpreter = "${bash}/bin/bash";
+      interpreter = "${final.bash}/bin/bash";
     })
     {
       name = "perl.test-tools";
       cwd = "source";
       tools = [ python ];
-      enabled = doCheck;
+      enabled = final.doCheck;
       # Pod::Html's fixture changes expect_fail semantics when neither hardcoded
       # host diff path exists. Bind the real declared diff, retaining its tests.
       run = ''
@@ -98,17 +100,17 @@ in
       '';
     }
     (command "perl.configure" ''
-      export SHELL=${bash}/bin/bash CONFIG_SHELL=${bash}/bin/bash
-      ${bash}/bin/bash ./Configure -des -Dprefix="$out" -Duseshrplib \
+      export SHELL=${final.bash}/bin/bash CONFIG_SHELL=${final.bash}/bin/bash
+      ${final.bash}/bin/bash ./Configure -des -Dprefix="$out" -Duseshrplib \
         '-Dlocincpth= ' '-Dloclibpth= ' -Dcc="$CC" -Dld="$CC" \
         -Dar="$AR" -Dnm="$NM" -Dranlib="$RANLIB" -Dmake=${gnumake}/bin/make \
-        -Dsh=${bash}/bin/bash
+        -Dsh=${final.bash}/bin/bash
     '')
     (command "perl.build" make)
     (
       (command "perl.check" ''TEST_JOBS="$NIX_BUILD_CORES" ${make} test_harness'')
       // {
-        enabled = doCheck;
+        enabled = final.doCheck;
       }
     )
     (command "perl.install" "${make} install")
@@ -134,7 +136,7 @@ in
                       mode = stat.S_IMODE(path.stat().st_mode)
                       modes.append((path, mode))
                       path.chmod(mode | stat.S_IWUSR)
-              subprocess.run(['${bash}/bin/bash', '-euc', sys.argv[2]], check=True)
+              subprocess.run(['${final.bash}/bin/bash', '-euc', sys.argv[2]], check=True)
           finally:
               for path, mode in modes:
                   path.chmod(mode)

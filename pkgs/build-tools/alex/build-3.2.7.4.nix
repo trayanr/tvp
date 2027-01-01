@@ -45,6 +45,7 @@ in
     generatedScannerDirectory = "share/alex/generated-scanners";
     nativeExecutable = "libexec/alex/alex";
   };
+  editableFeatures = [ "templateFiles" ];
   buildFeatures = {
     nativeGhc = true;
     upstreamCabalSetup = true;

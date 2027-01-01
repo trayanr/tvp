@@ -32,6 +32,10 @@ in
     doCheck
     ;
   inherit (tools) bash coreutils;
+  editableFeatures = [
+    "cStandard"
+    "configureFlags"
+  ];
   buildFeatures = {
     cStandard = "gnu17";
     configureFlags = [ ];

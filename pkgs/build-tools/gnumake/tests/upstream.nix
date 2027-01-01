@@ -33,6 +33,7 @@ in
 (context.mkTest {
   inherit package;
   name = "upstream";
+  scope = "upstream";
   tools = [ python ];
   script = ''
     test -s ${raw}/raw/upstream.log

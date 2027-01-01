@@ -60,6 +60,7 @@ in
   tools = commonTools;
   tests = {
     upstream-filenames = {
+      scope = "installed";
       script =
         let
           cases = [

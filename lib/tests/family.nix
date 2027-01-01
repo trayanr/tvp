@@ -45,11 +45,11 @@ let
       unused = throw "unused helper forced";
     };
   };
-  api =
-    (import ../default.nix {
-      inherit lib;
-      familyContext = context;
-    }).packages;
+  library = import ../default.nix {
+    inherit lib;
+    familyContext = context;
+  };
+  api = library.packages;
   defs = api.mkDefs {
     "1" = {
       builder = ./fixtures/family-recipe.nix;
@@ -80,6 +80,61 @@ let
   aliases = api.mkAliases {
     inherit (family) pname versionTable;
     inherit canonical;
+  };
+  shorthand = library.package {
+    inherit (args) pname source tests;
+    versions = [
+      {
+        inherit (defs."1") builder deps;
+        releases."1" = "model";
+        status.level = "ok";
+      }
+    ];
+  };
+  profiled = library.package {
+    inherit (args) pname source tests;
+    versions = [
+      {
+        inherit (defs."1") builder deps;
+        releases."1" = "model";
+      }
+    ];
+    aliasLines = [ "1" ];
+    profiles.alternative.versions."1".opts.message = "profile";
+    profiles.otherBase = {
+      base = replacement;
+      versions."1".deps.dependency = customDependency;
+    };
+    interface =
+      value:
+      value
+      // {
+        readMessage = value.runtime.message;
+        selectedKind = value.__tvpSelection.kind;
+      };
+  };
+  alternative = profiled.variants.alternative.family-model_1;
+  otherBase = profiled.variants.otherBase.family-model_1;
+  extension = library.php.extension {
+    tvp = {
+      lib = library;
+      packages = throw "listing PHP extensions forced the PHP SDK";
+    };
+    name = "model";
+    inherit (args) source tests;
+    bundled.versions = [
+      {
+        releases."8.3" = "bundled";
+        opts.phpCompatibility.exact = "8.3";
+      }
+    ];
+    versions = [
+      {
+        releases."1.0" = "standalone";
+        opts.phpCompatibility.min = "8.4";
+      }
+    ];
+    requires = [ "mysqlnd" ];
   };
   p = canonical.family-model_1;
   documentedPackage =
@@ -196,6 +251,17 @@ let
     version = "1";
     inherit base;
     deps.dependency = package "dependency";
+  };
+  namesOnly = api.mkVersions {
+    pname = "lazy";
+    infra = { };
+    versionTable."1" = throw "listing names forced the release";
+  };
+  customDependency = package "custom-dependency";
+  custom = family.instantiate {
+    version = "1";
+    deps.dependency = customDependency;
+    opts.message = "custom";
   };
   rejects = value: !(builtins.tryEval (builtins.deepSeq value true)).success;
   inlineTable = api.mkTable [
@@ -336,8 +402,55 @@ let
     testDependencyOverride = probeTestDependency.drvPath == (package "selected-test-tool").drvPath;
     testDependencyPreservesProduction = dependencyPackage.drvPath == p.drvPath;
     explicitComposition = family ? versionTable && !(family ? canonical) && !(family ? aliases);
+    shorthandPreservesRegistration =
+      shorthand.recipes.family-model.authoring == family.authoring
+      && shorthand.aliases.family-model.drvPath == p.drvPath
+      && (shorthand.instantiate { version = "1"; }).drvPath == p.drvPath;
+    shorthandPreservesOutputs =
+      shorthand.canonical.family-model_1.artifact.drvPath == p.artifact.drvPath
+      && shorthand.canonical.family-model_1.drvPath == p.drvPath
+      && shorthand.canonical.family-model_1.tests.message.drvPath == p.tests.message.drvPath;
+    shorthandKeepsBlockStatus =
+      let
+        release = shorthand.recipes.family-model.versionTable."1";
+      in
+      release.status.level == "ok" && !(release.def ? status);
+    explicitAliasLine =
+      profiled.aliases.family-model_1.__tvpSelection.kind == "major"
+      && profiled.canonical.family-model_1.__tvpSelection.kind == "exact";
+    interfaceFollowsSelection =
+      profiled.canonical.family-model_1.readMessage == "first"
+      && profiled.aliases.family-model.readMessage == "first"
+      && alternative.readMessage == "profile"
+      && profiled.aliases.family-model_1.selectedKind == "major"
+      && alternative.selectedKind == "variant";
+    extensionReleasesAreLazy =
+      builtins.attrNames extension.canonical == [
+        "php-model_1_0"
+        "php-model_8_3"
+      ]
+      && extension.aliases ? php-model
+      && extension.requires == [ "mysqlnd" ];
+    extensionKeepsCompatibility =
+      extension.versionTable."8.3".def.opts.phpCompatibility.exact == "8.3"
+      && extension.versionTable."1.0".def.opts.phpCompatibility.min == "8.4"
+      && extension.recipes.php-model.versionTable."1.0".def.opts.extensionName == "model";
+    profileDefaultsToReleaseBase =
+      alternative.tvp.variant == "alternative"
+      && alternative.artifact.drvPath == p.artifact.drvPath
+      && alternative.drvPath != p.drvPath;
+    profileRebindsBaseAndDependency =
+      otherBase.tvp.declaredDependencies.dependency.drvPath == customDependency.drvPath
+      && otherBase.specification.base.compiler.drvPath == replacement.compiler.drvPath;
     generatedAliases = aliases.family-model.drvPath == p.drvPath;
     stageLocalInstantiation = constructed.drvPath == p.drvPath;
+    listingVersionsIsLazy = builtins.attrNames namesOnly == [ "lazy_1" ];
+    instantiateRetainsMetadata =
+      custom.tvp.builder == p.tvp.builder
+      && custom.tvp.definition == p.tvp.definition
+      && custom.__tvpSelection == p.__tvpSelection
+      && custom.tvp.declaredDependencies.dependency.drvPath == customDependency.drvPath
+      && custom.runtime.message == "custom";
     omittedBaseHonorsDefinition =
       definitionBaseDefault.specification.base.compiler.drvPath == replacement.compiler.drvPath
       && definitionBaseDefault.drvPath == definitionBaseCanonical.drvPath

@@ -59,6 +59,7 @@ in
     ;
   inherit (tools) bash coreutils;
   artifactName = "${final.pname}-${final.version}";
+  editableFeatures = [ "disabledModules" ];
   buildFeatures = {
     disabledModules = [
       "_bz2"

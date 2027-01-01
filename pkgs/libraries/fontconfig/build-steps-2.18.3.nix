@@ -49,6 +49,7 @@ in
     version
     bash
     coreutils
+    doCheck
     ;
   environment = {
     tools = [
@@ -98,7 +99,7 @@ in
     (
       (command "fontconfig.check" "source/build" "${meson}/bin/meson test --print-errorlogs")
       // {
-        enabled = doCheck;
+        enabled = final.doCheck;
       }
     )
     (command "fontconfig.install" "source/build" ''
@@ -154,7 +155,7 @@ in
     })
   ];
   tvp.features = {
-    inherit doCheck;
+    inherit (final) doCheck;
     tests = true;
     tools = true;
     doc = false;

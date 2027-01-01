@@ -4,6 +4,7 @@
   tvp,
   tvpLib,
   canonical,
+  recipes,
   variants,
   variantPackages,
   construction,
@@ -28,9 +29,6 @@ let
     inherit compositions;
   };
   policyInventories = tvpLib.upstreamTestIsolation.inventories { inherit canonical variants; };
-in
-{
-  inherit runtimeRegistry;
   provenanceDeclarations = import ./provenance.nix {
     inherit (pkgs) lib;
     inherit tvpLib canonical variantPackages;
@@ -39,21 +37,21 @@ in
   upstreamIsolationInventory = policyInventories.upstreamIsolation;
   upstreamIsolationReport =
     (tvpLib.upstreamTestIsolation.validate {
-      inventory = tvp.upstreamIsolationInventory;
+      inventory = upstreamIsolationInventory;
     })
     // {
-      artifactFinalizationDebt = tvp.recipeSplitReport.counts.remainingDebt;
+      artifactFinalizationDebt = recipeSplitReport.counts.remainingDebt;
     };
   upstreamIsolationStrict = tvpLib.upstreamTestIsolation.enforce (
     tvpLib.upstreamTestIsolation.validate {
-      inventory = tvp.upstreamIsolationInventory;
+      inventory = upstreamIsolationInventory;
       strict = true;
     }
   );
   recipeSplitInventory = policyInventories.recipeSplits;
   recipeSplitReport =
     (tvpLib.recipeSplits.validate {
-      inventory = tvp.recipeSplitInventory;
+      inventory = recipeSplitInventory;
       baseline = tvpLib.recipeSplits.baselineFromJSON (builtins.readFile ../audits/split-baseline.json);
     })
     // {
@@ -69,7 +67,7 @@ in
             (
               pkgs.lib.filterAttrs (
                 id: _: !(pkgs.lib.hasPrefix "packages." id || pkgs.lib.hasPrefix "variants." id)
-              ) tvp.graph.entries
+              ) graph.entries
             );
         repositoryChecks = builtins.attrNames checks;
         testBatches = builtins.attrNames testBatchEntries;
@@ -78,13 +76,20 @@ in
     };
   recipeSplitStrict = tvpLib.recipeSplits.enforce (
     tvpLib.recipeSplits.validate {
-      inventory = tvp.recipeSplitInventory;
+      inventory = recipeSplitInventory;
       strict = true;
     }
   );
   dependencyRootsFor = import ../lib/dependency-selection.nix {
     inherit (pkgs) lib;
-    inherit canonical variants construction compositions tools checks;
+    inherit
+      canonical
+      variants
+      construction
+      compositions
+      tools
+      checks
+      ;
     bases = legacyBases;
     smokeBatches = tvp.smokeTests.batches;
   };
@@ -102,7 +107,7 @@ in
       bases = legacyBases;
       inherit compositions;
     };
-    inventory = tvp.dependencyInventory;
+    inventory = dependencyInventory;
     registry = runtimeRegistry;
     borrowed = {
       inherit (pkgs)
@@ -136,6 +141,11 @@ in
     };
     borrowedSource = toString pkgs.path;
   };
+  packageReport = import ./package.nix {
+    inherit pkgs recipes canonical;
+    inherit (tvp) packages;
+    inherit (tvpLib.versions) attrName;
+  };
   dependencyInventory = import ../lib/dependencies.nix {
     inherit
       pkgs
@@ -155,4 +165,21 @@ in
     bases = legacyBases;
     inherit compositions;
   };
+in
+{
+  inherit
+    runtimeRegistry
+    provenanceDeclarations
+    upstreamIsolationInventory
+    upstreamIsolationReport
+    upstreamIsolationStrict
+    recipeSplitInventory
+    recipeSplitReport
+    recipeSplitStrict
+    dependencyRootsFor
+    dependencyRoots
+    packageReport
+    dependencyInventory
+    graph
+    ;
 }

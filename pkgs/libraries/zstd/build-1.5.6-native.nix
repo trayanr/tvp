@@ -169,16 +169,8 @@ in
       final.tools.diffutils
     ];
   };
-  upstreamCheck =
-    (builtins.head (
-      builtins.filter (
-        step: step.name == "zstd.check" || step.name == "zstd.check-upstream" || step.name == "check"
-      ) (steps.partition final.originalPlan).first
-    ))
-    // {
-      enabled = final.doCheck;
-    };
-  originalPlan = steps.sequence [
+
+  plan = steps.sequence [
     (steps.unpack {
       src = final.src;
       gzip = final.tools.gzip;
@@ -194,24 +186,29 @@ in
       run = "${final.tools.python}/bin/python3 -B ${../ordinary-compression-source.py} zstd ${final.bash}/bin/bash";
     }
     (command "zstd.build" make)
-    (
-      (command "zstd.check" ''
-        ${make} -C tests datagen
-        ${final.tools.python}/bin/python3 tests/cli-tests/run.py --zstd "$PWD/programs/zstd" --datagen "$PWD/tests/datagen" ${lib.escapeShellArgs upstreamTests}
-      '')
-      // {
-        enabled = final.doCheck;
-        tools = checkEnvironment.tools;
-        env = checkEnvironment.env;
-      }
-    )
     (command "zstd.install" ''
       ${make} install
       mkdir -p "$out/nix-support"
       cp "$TVP_SOURCE_ROOT/source-date-epoch" "$out/nix-support/source-date-epoch"
     '')
+    {
+      name = "zstd.save-build-tree";
+      tools = [
+        baseTools.python
+        final.coreutils
+      ];
+      run = ''
+        ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/zstd-build-tree"
+      '';
+    }
+
     (steps.split "zstd.finalize")
     (outputs.copyArtifacts { coreutils = final.coreutils; })
+    {
+      name = "zstd.drop-build-tree";
+      tools = [ final.coreutils ];
+      run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/zstd-build-tree"'';
+    }
     {
       name = "zstd.relocate-runtime";
       tools = [
@@ -312,6 +309,28 @@ in
       paths = elfPaths;
     })
   ];
+
+  upstreamPlan = artifact: [
+    {
+      name = "zstd.restore-build-tree";
+      tools = [ baseTools.python ];
+      run = ''
+        ${baseTools.python}/bin/python3 -B ${../../../lib/restore-checkpoint.py} ${artifact}/nix-support/zstd-build-tree "$TVP_SOURCE_ROOT"
+        printf '%s\n' ${artifact} > "$TVP_SOURCE_ROOT/production-artifact"
+      '';
+    }
+  ];
+  upstreamCheck =
+    (command "zstd.check" ''
+      ${make} -C tests datagen
+      ${final.tools.python}/bin/python3 tests/cli-tests/run.py --zstd "$PWD/programs/zstd" --datagen "$PWD/tests/datagen" ${lib.escapeShellArgs upstreamTests}
+    '')
+    // {
+      enabled = final.doCheck;
+      tools = checkEnvironment.tools;
+      env = checkEnvironment.env;
+    };
+
   tvp.features = {
     doCheck = final.doCheck;
     inherit upstreamTests;
@@ -326,49 +345,4 @@ in
     platforms = lib.platforms.unix;
     mainProgram = "zstd";
   };
-  upstreamPlan = artifact: [
-    {
-      name = "zstd.restore-build-tree";
-      tools = [ baseTools.python ];
-      run = ''
-        ${baseTools.python}/bin/python3 -B ${../../../lib/restore-checkpoint.py} ${artifact}/nix-support/zstd-build-tree "$TVP_SOURCE_ROOT"
-        printf '%s\n' ${artifact} > "$TVP_SOURCE_ROOT/production-artifact"
-      '';
-    }
-  ];
-  plan =
-    let
-      parts = steps.partition final.originalPlan;
-      production = builtins.filter (
-        step:
-        !(builtins.elem step.name [
-          "zstd.prepare-tests"
-          "zstd.check"
-        ])
-      ) parts.first;
-    in
-    production
-    ++ [
-      {
-        name = "zstd.save-build-tree";
-        tools = [
-          baseTools.python
-          final.coreutils
-        ];
-        run = ''
-          ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/zstd-build-tree"
-        '';
-      }
-    ]
-    ++ (lib.optional parts.split (steps.split "zstd.finalize"))
-    ++ [
-      (builtins.head parts.second)
-      {
-        name = "zstd.drop-build-tree";
-        tools = [ final.coreutils ];
-        run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/zstd-build-tree"'';
-      }
-    ]
-    ++ builtins.tail parts.second;
-
 }

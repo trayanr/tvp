@@ -180,6 +180,13 @@ in
     zstd
     ;
   inherit (tools) bash coreutils;
+  editableFeatures = [
+    "hdri"
+    "jpeg"
+    "openmp"
+    "png"
+    "quantumDepth"
+  ];
   buildFeatures = {
     jpeg = true;
     png = final.png != null;

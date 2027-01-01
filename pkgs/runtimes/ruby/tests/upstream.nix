@@ -15,6 +15,7 @@ else
     upstream-basic = context.mkTest {
       inherit package;
       name = "upstream-basic";
+      scope = "upstream";
       tools = [
         tools.gnutar
         tools.gzip

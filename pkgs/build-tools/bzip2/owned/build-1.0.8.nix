@@ -32,7 +32,7 @@ let
     base = final.base;
     environment = final.environment;
   };
-  make = ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${bash}/bin/bash CC=cc'';
+  make = ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash CC=cc'';
 in
 {
   pname = "bzip2";
@@ -42,6 +42,7 @@ in
     version
     bash
     coreutils
+    doCheck
     ;
   environment = {
     tools = [ gnumake ];
@@ -49,11 +50,12 @@ in
   };
   runtime = {
     libraries = [ ];
-    shell = bash;
+    shell = final.bash;
   };
   plan = steps.sequence [
     (steps.unpack {
-      inherit src gzip;
+      src = final.src;
+      inherit gzip;
       tar = gnutar;
       compression = "gzip";
     })
@@ -63,7 +65,7 @@ in
       ${make} -f Makefile-libbz2_so
       ${make} libbz2.a bzip2 bzip2recover
     '')
-    ((command "bzip2.check" "${make} check") // { enabled = doCheck; })
+    ((command "bzip2.check" "${make} check") // { enabled = final.doCheck; })
     (command "bzip2.install" ''
       ${make} install PREFIX="$out"
       for pair in 'bzegrep bzgrep' 'bzfgrep bzgrep' 'bzless bzmore' 'bzcmp bzdiff'; do

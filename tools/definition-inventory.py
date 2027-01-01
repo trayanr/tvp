@@ -17,6 +17,8 @@ PATTERNS = {
     "legacyEnvironment calls": CALL_PREFIX + r"legacyEnvironment\s*\{",
     "legacyEnvironment definitions": r"^\s*legacyEnvironment\s*=",
     "mkDefs calls": CALL_PREFIX + r"mkDefs\s*\{",
+    "tvp.lib.package calls": r"(?<![\w.-])tvp\.lib\.package\s*\{",
+    "tvp.lib.php.extension calls": r"(?<![\w.-])tvp\.lib\.php\.extension\s*\{",
     "mkFamily calls": CALL_PREFIX + r"mkFamily\s*\{",
     "mkVersions mentions": CALL_PREFIX + r"mkVersions\b",
     "packageArgs assignments": r"^\s*packageArgs(?:\.[\w-]+)*\s*=",

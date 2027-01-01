@@ -25,18 +25,8 @@ let
   owners = builtins.listToAttrs (
     map (row: lib.nameValuePair (consumerLabels row) row) inventory.consumers
   );
-  scope =
-    name:
-    if lib.hasPrefix "packages." name then
-      "canonical"
-    else if lib.hasPrefix "variants." name then
-      "variants"
-    else if lib.hasPrefix "compositions." name then
-      "composition"
-    else if lib.hasPrefix "bootstrap" name then
-      "construction"
-    else
-      "bases";
+  scopes = import ./dependency-scopes.nix;
+  scope = name: scopes.${builtins.head (lib.splitString "." name)};
   roots =
     lib.mapAttrs' (
       name: value:
@@ -61,7 +51,7 @@ let
     // lib.mapAttrs' (
       name: value:
       lib.nameValuePair "tools.${name}" {
-        scope = "tools";
+        scope = scopes.tools;
         status = null;
         drv = plain value.drvPath;
         outputs = value.outputs or [ "out" ];
@@ -71,7 +61,7 @@ let
     // lib.mapAttrs' (
       name: value:
       lib.nameValuePair "checks.${name}" {
-        scope = "checks";
+        scope = scopes.checks;
         status = null;
         drv = plain value.drvPath;
         outputs = value.outputs or [ "out" ];
@@ -81,7 +71,7 @@ let
     // lib.mapAttrs' (
       name: value:
       lib.nameValuePair "smoke.${name}" {
-        scope = "smoke";
+        scope = scopes.smoke;
         status = null;
         drv = plain value.drvPath;
         outputs = value.outputs or [ "out" ];
@@ -96,23 +86,12 @@ in
   schema = 1;
   inherit roots;
   groups = builtins.listToAttrs (
-    map
-      (
-        s:
-        lib.nameValuePair s (
-          builtins.attrNames (lib.filterAttrs (_: r: r.scope == s && r.drv != null) roots)
-        )
+    map (
+      s:
+      lib.nameValuePair s (
+        builtins.attrNames (lib.filterAttrs (_: r: r.scope == s && r.drv != null) roots)
       )
-      [
-        "canonical"
-        "variants"
-        "composition"
-        "construction"
-        "bases"
-        "tools"
-        "checks"
-        "smoke"
-      ]
+    ) (lib.unique (builtins.attrValues scopes))
   );
   defaultGroup = "canonical";
   outputRegistrations = registry;

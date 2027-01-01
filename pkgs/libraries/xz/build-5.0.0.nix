@@ -63,6 +63,10 @@ in
     less
     ;
   inherit (tools) bash coreutils;
+  editableFeatures = [
+    "boundLess"
+    "threading"
+  ];
   buildFeatures = {
     multithreadedEncoder = false;
     threading = "yes";

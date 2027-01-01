@@ -6,10 +6,7 @@
   version,
   zlib ? null,
   jpegABI ? 62,
-  buildFeatures ? {
-    static = false;
-    commandLine = false;
-  },
+  buildFeatures ? { },
 }:
 final:
 let
@@ -26,8 +23,16 @@ in
     version
     zlib
     jpegABI
-    buildFeatures
     ;
+  editableFeatures = [
+    "commandLine"
+    "static"
+  ];
+  buildFeatures = {
+    static = false;
+    commandLine = false;
+  }
+  // buildFeatures;
   inherit (tools) bash coreutils;
   environment = {
     tools = [ tools.cmake ];

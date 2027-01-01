@@ -1,6 +1,6 @@
 # Public python-build profile
 
-`default.nix` uses a literal release/recipe record and implicit `mkFamily` wiring.
+`default.nix` registers its release and recipe with `tvp.lib.package`.
 `build.nix` is the complete public profile, with its unchanged disabled-module and
 configure/install contracts. Standard tools are effective-base roles. Actual
 libraries and File/pkg-config choices remain explicit package dependencies.
