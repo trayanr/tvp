@@ -18,7 +18,28 @@ tvp.lib.package {
         "0.28" = "sha256-PcMbjhsYMp5C1d+/hN1V4VxZthVpoqskb2FJfZWS9yc=";
       };
     }
+    {
+      builder = ./build-0.28.1.nix;
+      deps = {
+        gmp = tvp.packages.gmp_6;
+        bindingPython = tvp.packages.python_3;
+      };
+      dependencyNames =
+        spec:
+        [ "bindingPython" ] ++ pkgs.lib.optional (spec.integerBackend == "gmp") "gmp";
+      releases."0.28.1" = "sha256-6M0ZwWR/mO6zMVQrBXUH5u1xWSiK4AEngdekgZkqFv8=";
+    }
   ];
+
+  profiles = pkgs.lib.genAttrs [
+    "imath"
+    "imath-32"
+  ] (integerBackend: {
+    versions."0.28.1".opts = {
+      inherit integerBackend;
+      gmp = null;
+    };
+  });
 
   source = tvp.lib.sources.directory {
     url = "https://libisl.sourceforge.io/";

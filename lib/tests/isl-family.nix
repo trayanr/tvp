@@ -44,7 +44,13 @@ let
   };
   text = value: builtins.unsafeDiscardStringContext value;
   results = {
-    fourReleases = builtins.length (builtins.attrNames family.canonical) == 4;
+    releases = builtins.attrNames family.canonical == [
+      "isl_0_20"
+      "isl_0_26"
+      "isl_0_27"
+      "isl_0_28"
+      "isl_0_28_1"
+    ];
     ownedEras = builtins.all (
       version:
       let
@@ -86,7 +92,7 @@ let
     shellEditRebindsCommand = lib.hasInfix (text "${marker}/bin/bash") (step "isl.configure" shell).run;
     shellEditRebindsTests = shell.tests.version.specification.base.shell.drvPath == marker.drvPath;
     publicGmp = p.tvp.deps.gmp.drvPath == tvp.packages.gmp_6.drvPath;
-    defaultAlias = tvp.packages.isl.drvPath == p.drvPath;
+    defaultAlias = tvp.packages.isl.drvPath == family.canonical.isl_0_28_1.drvPath;
     stageLocalBase = constructed.specification.base.name == tvp.bases.gcc_16.seed.name;
     stageLocalGmp = constructed.tvp.deps.gmp.drvPath == bootstrap.gnu-gmp.drvPath;
     customizationEveryVersion = builtins.all (
