@@ -13,6 +13,9 @@ final:
 let
   context = tvp.builder.forBase final.base;
   inherit (context) steps outputs tools;
+  modernLayout = lib.versionAtLeast final.version "3.14";
+  freeThreaded = final.buildFeatures.freeThreaded or false;
+  pythonAbi = lib.versions.majorMinor final.version + lib.optionalString freeThreaded "t";
   command =
     name: run:
     (final.base.environment final.environment)
@@ -41,6 +44,24 @@ let
   prefix =
     action:
     ''${tools.python}/bin/python3 -B ${./native/prefix.py} "$out" ${lib.escapeShellArg config} ${action}'';
+  prepareSource =
+    if modernLayout then
+      lib.escapeShellArgs [
+        "${tools.python}/bin/python3"
+        "-B"
+        "${../python/native/prepare.py}"
+        "${final.bash}/bin/bash"
+        "${final.bash}/bin/bash"
+        "${final.coreutils}/bin"
+        "${tools.sed}/bin/sed"
+      ]
+    else
+      ''${tools.python}/bin/python3 -B ${./native/prefix.py} "$PWD" ${lib.escapeShellArg sourceConfig} prepare'';
+  prepareInstalledLayout =
+    if modernLayout then
+      ''rm "$out/lib/python${pythonAbi}/ctypes/macholib/fetch_macholib"''
+    else
+      prefix "install";
   transform =
     step:
     step
@@ -59,7 +80,7 @@ in
     ;
   inherit (tools) bash coreutils;
   artifactName = "${final.pname}-${final.version}";
-  editableFeatures = [ "disabledModules" ];
+  editableFeatures = [ "disabledModules" ] ++ lib.optional modernLayout "freeThreaded";
   buildFeatures = {
     disabledModules = [
       "_bz2"
@@ -78,8 +99,10 @@ in
       "nis"
       "readline"
       "zlib"
-    ];
+    ]
+    ++ lib.optional modernLayout "_zstd";
   }
+  // lib.optionalAttrs modernLayout { freeThreaded = false; }
   // buildFeatures;
   dependencyProviders = {
     inherit (final) file;
@@ -102,7 +125,7 @@ in
     libraries = [ ];
   };
   development = {
-    includeDirectories = [ "include/python3.12" ];
+    includeDirectories = [ "include/python${pythonAbi}" ];
     libraries = [ ];
   };
   plan = steps.sequence [
@@ -117,8 +140,10 @@ in
       name = "python.autotools";
     })
     (sourceCommand "python.prepare" ''
-      ${lib.concatMapStringsSep "\n" (p: "${tools.patch}/bin/patch -p1 < ${p}") final.patches}
-      ${tools.python}/bin/python3 -B ${./native/prefix.py} "$PWD" ${lib.escapeShellArg sourceConfig} prepare
+      ${lib.concatMapStringsSep "\n" (
+        p: "${tools.patch}/bin/patch ${lib.optionalString modernLayout "--batch --fuzz=0 "}-p1 < ${p}"
+      ) final.patches}
+      ${prepareSource}
       printf '%s\n' '*disabled*' ${lib.escapeShellArgs final.buildFeatures.disabledModules} > Modules/Setup.local
     '')
     (sourceCommand "python.configure" ''
@@ -137,7 +162,7 @@ in
     (outputs.copyArtifacts { })
     (command "python.relocate-prefix" ''
       ${tools.python}/bin/python3 -B ${../python/native/relocate.py} "$out"
-      ${prefix "install"}
+      ${prepareInstalledLayout}
       ${tools.python}/bin/python3 -B ${../python/native/install.py} "$out" ${final.runtime.shell}/bin/bash ${
         lib.escapeShellArg (
           lib.makeBinPath [
@@ -191,14 +216,20 @@ in
     "--without-readline"
     "--disable-test-modules"
     "--with-platlibdir=lib"
-  ];
+  ]
+  ++ lib.optionals modernLayout [
+    "--with-pkg-config=no"
+    "--without-system-libmpdec"
+  ]
+  ++ lib.optional freeThreaded "--disable-gil";
   tvp = {
     disabledModules = final.buildFeatures.disabledModules;
     profile = "build";
     features = {
       externalModules = false;
       pipInstalled = false;
-    };
+    }
+    // lib.optionalAttrs modernLayout { inherit freeThreaded; };
   };
   meta = {
     description = "CPython build profile on the source-GNU base";
