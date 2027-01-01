@@ -58,6 +58,7 @@ in
       gnumake
       gnutar
       grep
+      patch
       sed
       xz
       final.gperf
@@ -90,6 +91,8 @@ in
       ${make} GOLANG=no -C pam_cap pam_cap.so
     '')
     (command "libcap.build-captree" ''
+      # Building captree directly requires both bundled modules before Go runs.
+      ${tools.patch}/bin/patch --batch --fuzz=0 -p1 < ${./patches/captree-psx-prerequisite.patch}
       export GOENV=off GOWORK=off GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local
       export GOCACHE="$PWD/.go-cache" GOMODCACHE="$PWD/.go-mod-cache"
       export GOFLAGS="-trimpath -p=$NIX_BUILD_CORES"

@@ -1,0 +1,6 @@
+diff --git a/go/Makefile b/go/Makefile
+--- a/go/Makefile
++++ b/go/Makefile
+@@ -58 +58 @@
+-CAPGOPACKAGE: vendor/$(IMPORTDIR)/cap ../cap/*.go good-names.go $(PSXGOPACKAGE)
++CAPGOPACKAGE: vendor/$(IMPORTDIR)/cap ../cap/*.go good-names.go PSXGOPACKAGE
