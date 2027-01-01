@@ -1,48 +1,42 @@
 { tvp, ... }:
 let
-  versionTable = tvp.lib.packages.mkTable [
+  inherit (tvp.packages) gmp_6;
+  gmp_5_0 = tvp.lib.packages.withConstraint {
+    reason = "MPFR 2.4.2/3.0.1 headers use __gmp_const, removed by GMP 5.1; use the compatible GMP 5.0 line.";
+  } tvp.packages.gmp_5_0;
+in
+tvp.lib.package {
+  pname = "mpfr";
+  tests = import ./tests;
+
+  versions = [
     {
-      def = {
-        builder = ./build-2.4.2.nix;
-        deps.gmp = tvp.lib.packages.withConstraint {
-          reason = "MPFR 2.4.2/3.0.1 headers use __gmp_const, removed by GMP 5.1; use the compatible GMP 5.0 line.";
-        } tvp.packages.gmp_5_0;
-        opts.installedInterface = {
-          sonameMajor = "1";
-          mpfrRoundingNames = false;
-        };
+      builder = ./build-2.4.2.nix;
+      deps.gmp = gmp_5_0;
+      opts.installedInterface = {
+        sonameMajor = "1";
+        mpfrRoundingNames = false;
       };
-      releases = {
-        "2.4.2" = "sha256-1ycbv7yd3zh9ORnfgxjNcZLGeyMpGb+hyzIC0HhD2hs=";
-      };
+      releases."2.4.2" = "sha256-1ycbv7yd3zh9ORnfgxjNcZLGeyMpGb+hyzIC0HhD2hs=";
     }
+
     {
-      def = {
-        builder = ./build-2.4.2.nix;
-        deps.gmp = tvp.lib.packages.withConstraint {
-          reason = "MPFR 2.4.2/3.0.1 headers use __gmp_const, removed by GMP 5.1; use the compatible GMP 5.0 line.";
-        } tvp.packages.gmp_5_0;
-      };
-      releases = {
-        "3.0.1" = "sha256-KKltWPJ2NSipebKgFpWdziq7yP74FC+hhgZwwkh2AGE=";
-      };
+      builder = ./build-2.4.2.nix;
+      deps.gmp = gmp_5_0;
+      releases."3.0.1" = "sha256-KKltWPJ2NSipebKgFpWdziq7yP74FC+hhgZwwkh2AGE=";
     }
+
     {
-      def = {
-        builder = ./build-2.4.2.nix;
-        deps.gmp = tvp.packages.gmp_6;
-        opts.additionalSourceScripts = [ "test-driver" ];
-      };
-      releases = {
-        "3.1.6" = "sha256-emKsGgRAhhT8zcUG5IRLEM8K0sKxZ3CX+PNdOhNEqVA=";
-      };
+      builder = ./build-2.4.2.nix;
+      deps.gmp = gmp_6;
+      opts.additionalSourceScripts = [ "test-driver" ];
+      releases."3.1.6" = "sha256-emKsGgRAhhT8zcUG5IRLEM8K0sKxZ3CX+PNdOhNEqVA=";
     }
+
     {
-      def = {
-        builder = ./build-4.0.2.nix;
-        deps.gmp = tvp.packages.gmp_6;
-        opts.checkCFlags = [ "-std=gnu17" ];
-      };
+      builder = ./build-4.0.2.nix;
+      deps.gmp = gmp_6;
+      opts.checkCFlags = [ "-std=gnu17" ];
       releases = {
         "4.0.2" = "sha256-HTvnCGBOrg5C1Xi6k7OQwqFF8XdDp0TY8/jCrVhVo4o=";
         "4.1.0" = "sha256-DJij8XMv9spOppBVIHnanFl4ctMOluwoQU7iPJVVin8=";
@@ -50,11 +44,10 @@ let
         "4.2.0" = "sha256-BqN43xNQEkjBsttaqXeiyBJq6Emp2be+JUb7Spwm2ZM=";
       };
     }
+
     {
-      def = {
-        builder = ./build-4.0.2.nix;
-        deps.gmp = tvp.packages.gmp_6;
-      };
+      builder = ./build-4.0.2.nix;
+      deps.gmp = gmp_6;
       releases = {
         "4.2.1" = "sha256-J3gHNTpnJpeJlpRa8T5Sgp46vXqaW3+yeTiU4Y8fy7I=";
         "4.2.2" = "sha256-tnugOD736KhWNzTi6InvXsPDuJigHQD6CmhprYHGzgE=";
@@ -62,31 +55,18 @@ let
     }
   ];
 
-  pname = "mpfr";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    source = tvp.lib.sources.directory {
-      url = "https://mirrors.kernel.org/gnu/mpfr/";
-      archive = "mpfr-{version}.tar.xz";
-      discovery = {
-
-        pattern = "mpfr-[0-9][^\"]*\\.tar\\.(gz|bz2|xz)";
-        normalise =
-          file:
-          let
-            match = builtins.match "mpfr-([0-9]+(\\.[0-9]+)*)\\.tar\\.(gz|bz2|xz)" file;
-          in
-          if match == null then null else builtins.head match;
-        include = version: builtins.match "[0-9]+(\\.[0-9]+)*" version != null;
-      };
+  source = tvp.lib.sources.directory {
+    url = "https://mirrors.kernel.org/gnu/mpfr/";
+    archive = "mpfr-{version}.tar.xz";
+    discovery = {
+      pattern = "mpfr-[0-9][^\"]*\\.tar\\.(gz|bz2|xz)";
+      normalise =
+        file:
+        let
+          match = builtins.match "mpfr-([0-9]+(\\.[0-9]+)*)\\.tar\\.(gz|bz2|xz)" file;
+        in
+        if match == null then null else builtins.head match;
+      include = version: builtins.match "[0-9]+(\\.[0-9]+)*" version != null;
     };
-    tests = import ./tests;
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.mpfr = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
 }

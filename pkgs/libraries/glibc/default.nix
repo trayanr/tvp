@@ -1,46 +1,35 @@
 { tvp, ... }:
-let
+tvp.lib.package {
   pname = "glibc";
-  versionTable = tvp.lib.packages.mkTable [
+
+  versions = [
     {
-      def = {
-        builder = ./build-owned-2.39.nix;
-        deps = {
-          # Raw target GCC; distinct from BUILD_CC from the closed host base.
-          gcc = tvp.packages.gcc;
-          binutils = tvp.packages.binutils_2;
-          linuxHeaders = tvp.packages.linux-headers;
-          bison = tvp.packages.bison;
-          python3Minimal = tvp.packages.python-minimal_3;
-        };
-        patches = [
-          {
-            file = ./patches/store-cache.patch;
-            reason = "Retain per-store ld.so.cache and ld.so.conf, including loader diagnostics, instead of host /etc.";
-          }
-          {
-            file = ./patches/fnmatch-gcc16.patch;
-            reason = "GCC16 -O2 diagnoses four already documented fnmatch false positives outside the old -Os suppression. Extend those local diagnostic regions, as qualified in the source-GNU bootstrap reference.";
-          }
-        ];
+      builder = ./build-owned-2.39.nix;
+      deps = {
+        # Raw target GCC; distinct from BUILD_CC from the closed host base.
+        gcc = tvp.packages.gcc;
+        binutils = tvp.packages.binutils_2;
+        linuxHeaders = tvp.packages.linux-headers;
+        bison = tvp.packages.bison;
+        python3Minimal = tvp.packages.python-minimal_3;
       };
+      patches = [
+        {
+          file = ./patches/store-cache.patch;
+          reason = "Retain per-store ld.so.cache and ld.so.conf, including loader diagnostics, instead of host /etc.";
+        }
+        {
+          file = ./patches/fnmatch-gcc16.patch;
+          reason = "GCC16 -O2 diagnoses four already documented fnmatch false positives outside the old -Os suppression. Extend those local diagnostic regions, as qualified in the source-GNU bootstrap reference.";
+        }
+      ];
       releases."2.39" = "sha256-93vUfPgXDFc2Wue/hmlsEYrbOxINMlnGTFAtPcHi2SY=";
     }
   ];
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    source = tvp.lib.sources.directory {
-      url = "https://mirrors.kernel.org/gnu/glibc/";
-      archive = "glibc-{version}.tar.xz";
-    };
-    tests = (import ./tests/installed.nix);
-  };
-  canonical = tvp.lib.packages.mkVersions family;
 
-in
-{
-  recipes.glibc = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  source = tvp.lib.sources.directory {
+    url = "https://mirrors.kernel.org/gnu/glibc/";
+    archive = "glibc-{version}.tar.xz";
+  };
+  tests = (import ./tests/installed.nix);
 }

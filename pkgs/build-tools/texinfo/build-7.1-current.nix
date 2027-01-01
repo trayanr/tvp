@@ -88,18 +88,8 @@ in
     libraries = [ ncurses ];
   };
   runtime.libraries = [ ncurses ];
-  upstreamCheck =
-    (command "upstream" ''
-      export CONFIG_SHELL=${final.bash}/bin/bash SHELL=${final.bash}/bin/bash
-      status=0
-      ${gnumake}/bin/make -j"$NIX_BUILD_CORES" check || status=$?
-      find . \( -name 'test-suite.log' -o -name '*.trs' \) -exec cat {} \; >&2
-      if (( status )); then exit "$status"; fi
-    '')
-    // {
-      enabled = true;
-    };
-  originalPlan = steps.sequence [
+
+  plan = steps.sequence [
     (steps.unpack {
       src = final.src;
       inherit xz findutils;
@@ -148,8 +138,24 @@ in
       mkdir -p "$out/nix-support"
       cp "$TVP_SOURCE_ROOT/source-date-epoch" "$out/nix-support/source-date-epoch"
     '')
+    {
+      name = "texinfo.save-build-tree";
+      tools = [
+        baseTools.python
+        final.coreutils
+      ];
+      run = ''
+        ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/texinfo-build-tree"
+      '';
+    }
+
     (steps.split "texinfo.finalize")
     (outputs.copyArtifacts { coreutils = final.coreutils; })
+    {
+      name = "texinfo.drop-build-tree";
+      tools = [ final.coreutils ];
+      run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/texinfo-build-tree"'';
+    }
     {
       name = "texinfo.relocate";
       tools = [ python ];
@@ -234,6 +240,28 @@ in
       ];
     })
   ];
+
+  upstreamPlan = artifact: [
+    {
+      name = "texinfo.restore-build-tree";
+      tools = [ baseTools.python ];
+      run = ''
+        ${baseTools.python}/bin/python3 -B ${../../../lib/restore-checkpoint.py} ${artifact}/nix-support/texinfo-build-tree "$TVP_SOURCE_ROOT"
+      '';
+    }
+  ];
+  upstreamCheck =
+    (command "upstream" ''
+      export CONFIG_SHELL=${final.bash}/bin/bash SHELL=${final.bash}/bin/bash
+      status=0
+      ${gnumake}/bin/make -j"$NIX_BUILD_CORES" check || status=$?
+      find . \( -name 'test-suite.log' -o -name '*.trs' \) -exec cat {} \; >&2
+      if (( status )); then exit "$status"; fi
+    '')
+    // {
+      enabled = true;
+    };
+
   tvp.features = {
     perlXS = true;
     infoReader = true;
@@ -246,41 +274,4 @@ in
     platforms = [ "x86_64-linux" ];
     mainProgram = "makeinfo";
   };
-
-  upstreamPlan = artifact: [
-    {
-      name = "texinfo.restore-build-tree";
-      tools = [ baseTools.python ];
-      run = ''
-        ${baseTools.python}/bin/python3 -B ${../../../lib/restore-checkpoint.py} ${artifact}/nix-support/texinfo-build-tree "$TVP_SOURCE_ROOT"
-      '';
-    }
-  ];
-  plan =
-    let
-      parts = steps.partition final.originalPlan;
-    in
-    parts.first
-    ++ [
-      {
-        name = "texinfo.save-build-tree";
-        tools = [
-          baseTools.python
-          final.coreutils
-        ];
-        run = ''
-          ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/texinfo-build-tree"
-        '';
-      }
-    ]
-    ++ (lib.optional parts.split (steps.split "texinfo.finalize"))
-    ++ [
-      (builtins.head parts.second)
-      {
-        name = "texinfo.drop-build-tree";
-        tools = [ final.coreutils ];
-        run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/texinfo-build-tree"'';
-      }
-    ]
-    ++ builtins.tail parts.second;
 }

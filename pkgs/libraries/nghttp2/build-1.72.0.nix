@@ -45,6 +45,7 @@ in
     doCheck
     ;
   inherit (tools) bash coreutils;
+  editableFeatures = [ "hpackTools" ];
   buildFeatures = {
     inherit hpackTools;
     shared = true;

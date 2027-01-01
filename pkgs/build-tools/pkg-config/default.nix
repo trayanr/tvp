@@ -1,30 +1,28 @@
 { tvp, ... }:
-let
-  versionTable = tvp.lib.packages.mkTable [
+tvp.lib.package {
+  pname = "pkg-config";
+
+  versions = [
     {
-      def = {
-        builder = ./build-0.27.nix;
-        # The bundled GLib 2.32.3 configure requires msgfmt.
-        deps.gettext = tvp.packages.gettext;
-        patches = [
-          {
-            file = ./patches/charset-directory.patch;
-            reason = "Use the final base libc charset directory instead of a build prefix; preserve CHARSETALIASDIR and missing-file fallback.";
-          }
-        ];
-      };
+      builder = ./build-0.27.nix;
+      # The bundled GLib 2.32.3 configure requires msgfmt.
+      deps.gettext = tvp.packages.gettext;
+      patches = [
+        {
+          file = ./patches/charset-directory.patch;
+          reason = "Use the final base libc charset directory instead of a build prefix; preserve CHARSETALIASDIR and missing-file fallback.";
+        }
+      ];
       releases."0.27" = "sha256-eaa0PuZjPJ5swD6xcGNwu3qEUGWYRbeCQR+WnqumVqQ=";
     }
     {
-      def = {
-        builder = ./build-0.27.1.nix;
-        patches = [
-          {
-            file = ./patches/charset-directory.patch;
-            reason = "Use the final base libc charset directory instead of a build prefix; preserve CHARSETALIASDIR and missing-file fallback.";
-          }
-        ];
-      };
+      builder = ./build-0.27.1.nix;
+      patches = [
+        {
+          file = ./patches/charset-directory.patch;
+          reason = "Use the final base libc charset directory instead of a build prefix; preserve CHARSETALIASDIR and missing-file fallback.";
+        }
+      ];
       releases = {
         "0.27.1" = "sha256-T2PQ3zA1EBsSlJJQ2lIxr0njw6/Nj7GFVPp8PLktjBc=";
         "0.28" = "sha256-a26zHG7EQhF0V4ZSx+FB/ari2rrRAh9CDYcTIGrB+EU=";
@@ -33,52 +31,39 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-0.29.2.nix;
-        patches = [
-          {
-            file = ./patches/charset-directory.patch;
-            reason = "Use the final base libc charset directory instead of a build prefix; preserve CHARSETALIASDIR and missing-file fallback.";
-          }
-        ];
-      };
+      builder = ./build-0.29.2.nix;
+      patches = [
+        {
+          file = ./patches/charset-directory.patch;
+          reason = "Use the final base libc charset directory instead of a build prefix; preserve CHARSETALIASDIR and missing-file fallback.";
+        }
+      ];
       releases."0.29.2" = "sha256-b8acAWiMlFilfrmhZkyaujcszaQgoCv0Qp/mEOfn1ZE=";
     }
   ];
 
-  pname = "pkg-config";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    source = tvp.lib.sources.directory {
-      url = "https://pkg-config.freedesktop.org/releases/";
-      archive = "pkg-config-{version}.tar.gz";
-      discovery = {
+  source = tvp.lib.sources.directory {
+    url = "https://pkg-config.freedesktop.org/releases/";
+    archive = "pkg-config-{version}.tar.gz";
+    discovery = {
 
-        pattern = "pkg-config-[0-9][^\"]*\\.tar\\.gz";
+      pattern = "pkg-config-[0-9][^\"]*\\.tar\\.gz";
 
-        normalise = tvp.lib.versions.fromArchiveName {
-          prefix = "pkg-config-";
-          suffixes = [ ".tar.gz" ];
-        };
-
-        include = version: builtins.match "[0-9].*" version != null;
+      normalise = tvp.lib.versions.fromArchiveName {
+        prefix = "pkg-config-";
+        suffixes = [ ".tar.gz" ];
       };
+
+      include = version: builtins.match "[0-9].*" version != null;
     };
-    testDeps = {
-      mpfr = tvp.packages.mpfr;
-      pkgConfig = tvp.packages.pkg-config;
-      runtimeShell = tvp.packages.bash_5;
-      alternateCoreutils = tvp.packages.coreutils;
-      sentinel = tvp.lib.tests.fixtures.sentinel;
-      alternateSource = tvp.lib.tests.fixtures.alternateSource;
-    };
-    tests = import ./tests;
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.pkg-config = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  testDeps = {
+    mpfr = tvp.packages.mpfr;
+    pkgConfig = tvp.packages.pkg-config;
+    runtimeShell = tvp.packages.bash_5;
+    alternateCoreutils = tvp.packages.coreutils;
+    sentinel = tvp.lib.tests.fixtures.sentinel;
+    alternateSource = tvp.lib.tests.fixtures.alternateSource;
+  };
+  tests = import ./tests;
 }

@@ -1,9 +1,11 @@
 { tvp, ... }:
 let
-  pname = "android-ndk";
-  versionTable = tvp.lib.packages.mkTable [
-    {
-      def = {
+  versionTable = android-ndk.recipes.android-ndk.versionTable;
+  android-ndk = tvp.lib.package {
+    pname = "android-ndk";
+
+    versions = [
+      {
         builder = ./build-r28.nix;
         deps = {
           runtimeLibc = tvp.lib.packages.withConstraint {
@@ -28,11 +30,9 @@ let
           needs = "A source Android toolchain and component build graph.";
           blocked.package = "android-sdk-from-source";
         };
-      };
-      releases."28.2.13676358" = "sha256-37INOW3yjKAqjHCDFLgUpNlh3JB0+aFhkydG+BWqVS8=";
-    }
-    {
-      def = {
+        releases."28.2.13676358" = "sha256-37INOW3yjKAqjHCDFLgUpNlh3JB0+aFhkydG+BWqVS8=";
+      }
+      {
         builder = ./build-r28.nix;
         deps = {
           runtimeLibc = tvp.lib.packages.withConstraint {
@@ -60,11 +60,9 @@ let
           needs = "A source Android toolchain and component build graph.";
           blocked.package = "android-sdk-from-source";
         };
-      };
-      releases."29.0.14206865" = "sha256-Sru83IQvPUh5IG6WldUnCWA+Ut1o08H/8Es7Xnowjs8=";
-    }
-    {
-      def = {
+        releases."29.0.14206865" = "sha256-Sru83IQvPUh5IG6WldUnCWA+Ut1o08H/8Es7Xnowjs8=";
+      }
+      {
         builder = ./build-r30.nix;
         deps = {
           runtimeLibc = tvp.lib.packages.withConstraint {
@@ -89,12 +87,10 @@ let
           needs = "A source Android toolchain and component build graph.";
           blocked.package = "android-sdk-from-source";
         };
-      };
-      releases."30.0.16248370" = "sha256-dTYR9BDQAs/NPz3C70mq1TIInTGAtDbAYKkL8Py2TfI=";
-    }
-  ];
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
+        releases."30.0.16248370" = "sha256-dTYR9BDQAs/NPz3C70mq1TIInTGAtDbAYKkL8Py2TfI=";
+      }
+    ];
+
     source = tvp.lib.sources.archive {
       url = version: versionTable.${version}.def.opts.sourceLayout.url;
       discovery = {
@@ -107,11 +103,5 @@ let
     tests = import ./tests/installed.nix;
     testDeps = { };
   };
-  canonical = tvp.lib.packages.mkVersions family;
 in
-{
-  recipes."android-ndk" = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
-}
+android-ndk

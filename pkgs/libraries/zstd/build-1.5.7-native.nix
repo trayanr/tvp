@@ -109,16 +109,8 @@ in
     zlib
     xz
   ];
-  upstreamCheck =
-    (builtins.head (
-      builtins.filter (
-        step: step.name == "zstd.check" || step.name == "zstd.check-upstream" || step.name == "check"
-      ) (steps.partition final.originalPlan).first
-    ))
-    // {
-      enabled = final.doCheck;
-    };
-  originalPlan = steps.sequence [
+
+  plan = steps.sequence [
     (steps.unpack {
       src = final.src;
       inherit gzip findutils;
@@ -130,40 +122,31 @@ in
       # Upstream realpath/__FILE__ assertions embed this source placement in code.
       run = ''mv source "../zstd-${version}"'';
     }
-    (
-      (steps.shebangs {
-        name = "zstd.prepare-tests";
-        inherit python cwd;
-        paths = [ "tests/cli-tests" ];
-        names = [
-          "sh"
-          "bash"
-        ];
-        interpreter = "${bash}/bin/bash";
-      })
-      // {
-        enabled = final.doCheck;
-      }
-    )
     (command "zstd.build" make)
-    (
-      (command "zstd.check" ''
-        ${make} -C tests datagen
-        ${python}/bin/python3 tests/cli-tests/run.py --zstd "$PWD/programs/zstd" --datagen "$PWD/tests/datagen" ${lib.escapeShellArgs upstreamTests}
-      '')
-      // {
-        enabled = final.doCheck;
-        tools = checkEnvironment.tools;
-        env = checkEnvironment.env;
-      }
-    )
     (command "zstd.install" ''
       ${make} install
       mkdir -p "$out/nix-support"
       cp "$TVP_SOURCE_ROOT/source-date-epoch" "$out/nix-support/source-date-epoch"
     '')
+    {
+      name = "zstd.save-build-tree";
+      tools = [
+        baseTools.python
+        final.coreutils
+      ];
+      run = ''
+        sourcePath=$(${final.coreutils}/bin/realpath "$TVP_SOURCE_ROOT/../zstd-${final.version}")
+        ${baseTools.python}/bin/python3 -B ${../../../lib/utilities-checkpoint.py} save "$TVP_SOURCE_ROOT" "$out/nix-support/zstd-build-tree" "[\"$sourcePath\"]" "$sourcePath"
+      '';
+    }
+
     (steps.split "zstd.finalize")
     (outputs.copyArtifacts { inherit coreutils; })
+    {
+      name = "zstd.drop-build-tree";
+      tools = [ final.coreutils ];
+      run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/zstd-build-tree"'';
+    }
     (outputs.relocateText {
       inherit python;
       paths = [ "lib/pkgconfig/libzstd.pc" ];
@@ -239,20 +222,7 @@ in
       paths = elfPaths;
     })
   ];
-  tvp.features = {
-    inherit upstreamTests;
-    doCheck = final.doCheck;
-    gzip = true;
-    lzma = true;
-    lz4 = false;
-  };
-  meta = {
-    description = "Zstandard compression library and command-line tools";
-    homepage = "https://facebook.github.io/zstd/";
-    license = lib.licenses.bsd3;
-    platforms = [ "x86_64-linux" ];
-    mainProgram = "zstd";
-  };
+
   upstreamPlan = artifact: [
     {
       name = "zstd.restore-build-tree";
@@ -281,40 +251,29 @@ in
       '';
     }
   ];
-  plan =
-    let
-      parts = steps.partition final.originalPlan;
-      production = builtins.filter (
-        step:
-        !(builtins.elem step.name [
-          "zstd.prepare-tests"
-          "zstd.check"
-        ])
-      ) parts.first;
-    in
-    production
-    ++ [
-      {
-        name = "zstd.save-build-tree";
-        tools = [
-          baseTools.python
-          final.coreutils
-        ];
-        run = ''
-          sourcePath=$(${final.coreutils}/bin/realpath "$TVP_SOURCE_ROOT/../zstd-${final.version}")
-          ${baseTools.python}/bin/python3 -B ${../../../lib/utilities-checkpoint.py} save "$TVP_SOURCE_ROOT" "$out/nix-support/zstd-build-tree" "[\"$sourcePath\"]" "$sourcePath"
-        '';
-      }
-    ]
-    ++ (lib.optional parts.split (steps.split "zstd.finalize"))
-    ++ [
-      (builtins.head parts.second)
-      {
-        name = "zstd.drop-build-tree";
-        tools = [ final.coreutils ];
-        run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/zstd-build-tree"'';
-      }
-    ]
-    ++ builtins.tail parts.second;
+  upstreamCheck =
+    (command "zstd.check" ''
+      ${make} -C tests datagen
+      ${python}/bin/python3 tests/cli-tests/run.py --zstd "$PWD/programs/zstd" --datagen "$PWD/tests/datagen" ${lib.escapeShellArgs upstreamTests}
+    '')
+    // {
+      enabled = final.doCheck;
+      tools = checkEnvironment.tools;
+      env = checkEnvironment.env;
+    };
 
+  tvp.features = {
+    inherit upstreamTests;
+    doCheck = final.doCheck;
+    gzip = true;
+    lzma = true;
+    lz4 = false;
+  };
+  meta = {
+    description = "Zstandard compression library and command-line tools";
+    homepage = "https://facebook.github.io/zstd/";
+    license = lib.licenses.bsd3;
+    platforms = [ "x86_64-linux" ];
+    mainProgram = "zstd";
+  };
 }

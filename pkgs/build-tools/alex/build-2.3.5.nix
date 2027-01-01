@@ -28,6 +28,7 @@ in
     generatedScannerDirectory = "share/alex/generated-scanners";
     nativeExecutable = "libexec/alex/alex";
   };
+  editableFeatures = [ "templateFiles" ];
   buildFeatures = {
     profile = "native-ghc612-authored-grammars";
     nativeGhc = true;

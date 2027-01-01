@@ -1,429 +1,416 @@
 { pkgs, tvp }:
 let
-  versionTable = tvp.lib.packages.mkTable [
+  extensionCatalogue = import ./extensions { inherit pkgs tvp; };
+in
+tvp.lib.package {
+  pname = "php";
+  interface =
+    php:
+    import ./interface.nix {
+      inherit tvp php;
+      inherit (pkgs) lib;
+      catalogue = extensionCatalogue;
+    };
 
+  versions = [
     {
-      def = {
-        builder = ./build-owned-5.0.5.nix;
+      builder = ./build-owned-5.0.5.nix;
 
-        # The old iconv runtime probes include a header below this prefix.
-        opts.iconvFromBase = true;
-        # Original iconv returns partial output while reporting illegal input.
-        opts.testFeatures.iconvPartialOutputOnError = true;
-        # This configure generation uses implicit-int compiler probes.
-        opts.cStandard = "gnu89";
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "ext/openssl uses the LHASH type removed in OpenSSL 1.0; native PHP 5.0.5 fails compilation with 1.0.2u. The moving 0.9.8 letter line preserves that public API.";
-            } tvp.packages.openssl_0_9_8
-          );
-          zlib = tvp.packages.zlib_1;
-          libxml2 = (
-            tvp.lib.packages.withConstraint {
-              reason = "DOM documenttype reads xmlOutputBuffer.buffer->content/use directly; libxml2 2.9 changes buffer to opaque xmlBuf. Native PHP 5.0.5/5.1.6/5.2.17 fail against 2.9.7; the 2.8 line retains the public buffer layout.";
-            } tvp.packages.libxml2_2_8
-          );
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          libxcrypt = tvp.packages.libxcrypt_4;
-          flex = tvp.packages.flex;
+      # The old iconv runtime probes include a header below this prefix.
+      opts.iconvFromBase = true;
+      # Original iconv returns partial output while reporting illegal input.
+      opts.testFeatures.iconvPartialOutputOnError = true;
+      # This configure generation uses implicit-int compiler probes.
+      opts.cStandard = "gnu89";
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "ext/openssl uses the LHASH type removed in OpenSSL 1.0; native PHP 5.0.5 fails compilation with 1.0.2u. The moving 0.9.8 letter line preserves that public API.";
+          } tvp.packages.openssl_0_9_8
+        );
+        zlib = tvp.packages.zlib_1;
+        libxml2 = (
+          tvp.lib.packages.withConstraint {
+            reason = "DOM documenttype reads xmlOutputBuffer.buffer->content/use directly; libxml2 2.9 changes buffer to opaque xmlBuf. Native PHP 5.0.5/5.1.6/5.2.17 fail against 2.9.7; the 2.8 line retains the public buffer layout.";
+          } tvp.packages.libxml2_2_8
+        );
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        libxcrypt = tvp.packages.libxcrypt_4;
+        flex = tvp.packages.flex;
 
-        };
-        opts = {
-          testFeatures.passwordApi = false;
-          testFeatures.shortArraySyntax = false;
-          testFeatures.sqlite3Api = false;
-          testFeatures.functionEntryEnd = false;
-          testFeatures.digestApi = false;
-          testFeatures.sqlite2Api = true;
-        };
+      };
+      opts = {
+        testFeatures.passwordApi = false;
+        testFeatures.shortArraySyntax = false;
+        testFeatures.sqlite3Api = false;
+        testFeatures.functionEntryEnd = false;
+        testFeatures.digestApi = false;
+        testFeatures.sqlite2Api = true;
       };
       releases."5.0.5" = "sha256-k1LxeKOtXPhYIO6bbnTelrmX71WVjF8DFbbo6xNp1VI=";
     }
     {
-      def = {
-        builder = ./build-owned-5.1.6.nix;
+      builder = ./build-owned-5.1.6.nix;
 
-        # The old iconv runtime probes include a header below this prefix.
-        opts.iconvFromBase = true;
-        # Original iconv returns partial output while reporting illegal input.
-        opts.testFeatures.iconvPartialOutputOnError = true;
-        # This configure generation uses implicit-int compiler probes.
-        opts.cStandard = "gnu89";
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "ext/openssl uses the LHASH type removed in OpenSSL 1.0; native PHP 5.0.5 fails compilation with 1.0.2u. The moving 0.9.8 letter line preserves that public API.";
-            } tvp.packages.openssl_0_9_8
-          );
-          zlib = tvp.packages.zlib_1;
-          libxml2 = (
-            tvp.lib.packages.withConstraint {
-              reason = "DOM documenttype reads xmlOutputBuffer.buffer->content/use directly; libxml2 2.9 changes buffer to opaque xmlBuf. Native PHP 5.0.5/5.1.6/5.2.17 fail against 2.9.7; the 2.8 line retains the public buffer layout.";
-            } tvp.packages.libxml2_2_8
-          );
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          libxcrypt = tvp.packages.libxcrypt_4;
-          sqlite = tvp.packages.sqlite_3;
-          flex = tvp.packages.flex;
+      # The old iconv runtime probes include a header below this prefix.
+      opts.iconvFromBase = true;
+      # Original iconv returns partial output while reporting illegal input.
+      opts.testFeatures.iconvPartialOutputOnError = true;
+      # This configure generation uses implicit-int compiler probes.
+      opts.cStandard = "gnu89";
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "ext/openssl uses the LHASH type removed in OpenSSL 1.0; native PHP 5.0.5 fails compilation with 1.0.2u. The moving 0.9.8 letter line preserves that public API.";
+          } tvp.packages.openssl_0_9_8
+        );
+        zlib = tvp.packages.zlib_1;
+        libxml2 = (
+          tvp.lib.packages.withConstraint {
+            reason = "DOM documenttype reads xmlOutputBuffer.buffer->content/use directly; libxml2 2.9 changes buffer to opaque xmlBuf. Native PHP 5.0.5/5.1.6/5.2.17 fail against 2.9.7; the 2.8 line retains the public buffer layout.";
+          } tvp.packages.libxml2_2_8
+        );
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        libxcrypt = tvp.packages.libxcrypt_4;
+        sqlite = tvp.packages.sqlite_3;
+        flex = tvp.packages.flex;
 
-        };
-        opts = {
-          testFeatures.passwordApi = false;
-          testFeatures.shortArraySyntax = false;
-          testFeatures.sqlite3Api = false;
-          testFeatures.functionEntryEnd = false;
-          testFeatures.digestApi = false;
-          testFeatures.sqlite2Api = true;
-        };
+      };
+      opts = {
+        testFeatures.passwordApi = false;
+        testFeatures.shortArraySyntax = false;
+        testFeatures.sqlite3Api = false;
+        testFeatures.functionEntryEnd = false;
+        testFeatures.digestApi = false;
+        testFeatures.sqlite2Api = true;
       };
       releases."5.1.6" = "sha256-XHlj/1kVwVsQq5z6tIl2xV+kWVUWFRmmG8iF74mjNaU=";
     }
     {
-      def = {
-        builder = ./build-owned-5.2.17.nix;
+      builder = ./build-owned-5.2.17.nix;
 
-        # The old iconv runtime probes include a header below this prefix.
-        opts.iconvFromBase = true;
-        # Original iconv returns partial output while reporting illegal input.
-        opts.testFeatures.iconvPartialOutputOnError = true;
-        # This configure generation uses implicit-int compiler probes.
-        opts.cStandard = "gnu89";
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
-            } tvp.packages.openssl_1_0
-          );
-          zlib = tvp.packages.zlib_1;
-          libxml2 = (
-            tvp.lib.packages.withConstraint {
-              reason = "DOM documenttype reads xmlOutputBuffer.buffer->content/use directly; libxml2 2.9 changes buffer to opaque xmlBuf. Native PHP 5.0.5/5.1.6/5.2.17 fail against 2.9.7; the 2.8 line retains the public buffer layout.";
-            } tvp.packages.libxml2_2_8
-          );
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          libxcrypt = tvp.packages.libxcrypt_4;
-          sqlite = tvp.packages.sqlite_3;
+      # The old iconv runtime probes include a header below this prefix.
+      opts.iconvFromBase = true;
+      # Original iconv returns partial output while reporting illegal input.
+      opts.testFeatures.iconvPartialOutputOnError = true;
+      # This configure generation uses implicit-int compiler probes.
+      opts.cStandard = "gnu89";
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
+          } tvp.packages.openssl_1_0
+        );
+        zlib = tvp.packages.zlib_1;
+        libxml2 = (
+          tvp.lib.packages.withConstraint {
+            reason = "DOM documenttype reads xmlOutputBuffer.buffer->content/use directly; libxml2 2.9 changes buffer to opaque xmlBuf. Native PHP 5.0.5/5.1.6/5.2.17 fail against 2.9.7; the 2.8 line retains the public buffer layout.";
+          } tvp.packages.libxml2_2_8
+        );
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        libxcrypt = tvp.packages.libxcrypt_4;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
-        opts = {
-          testFeatures.passwordApi = false;
-          testFeatures.shortArraySyntax = false;
-          testFeatures.sqlite3Api = false;
-          testFeatures.functionEntryEnd = false;
-          testFeatures.digestApi = false;
-          testFeatures.sqlite2Api = true;
-        };
+      };
+      opts = {
+        testFeatures.passwordApi = false;
+        testFeatures.shortArraySyntax = false;
+        testFeatures.sqlite3Api = false;
+        testFeatures.functionEntryEnd = false;
+        testFeatures.digestApi = false;
+        testFeatures.sqlite2Api = true;
       };
       releases."5.2.17" = "sha256-Gr4Hwf3WQYRwijuheavPzKVmKk4NIDfrJ0i3WrxC52c=";
     }
     {
-      def = {
-        builder = ./build-owned-5.3.29.nix;
+      builder = ./build-owned-5.3.29.nix;
 
-        # The old iconv runtime probes include a header below this prefix.
-        opts.iconvFromBase = true;
-        # Original iconv returns partial output while reporting illegal input.
-        opts.testFeatures.iconvPartialOutputOnError = true;
-        # This configure generation uses implicit-int compiler probes.
-        opts.cStandard = "gnu89";
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
-            } tvp.packages.openssl_1_0
-          );
-          zlib = tvp.packages.zlib_1;
-          libxml2 = (
-            tvp.lib.packages.withConstraint {
-              reason = "The existing C dialect/warning policy accepts const callbacks. ext/libxml still uses ATTRIBUTE_UNUSED, removed from public libxml2 headers in 2.14. Complete native suites pass with 2.13.9; 2.15.4 fails compilation.";
-            } tvp.packages.libxml2_2_13
-          );
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          libxcrypt = tvp.packages.libxcrypt_4;
-          sqlite = tvp.packages.sqlite_3;
+      # The old iconv runtime probes include a header below this prefix.
+      opts.iconvFromBase = true;
+      # Original iconv returns partial output while reporting illegal input.
+      opts.testFeatures.iconvPartialOutputOnError = true;
+      # This configure generation uses implicit-int compiler probes.
+      opts.cStandard = "gnu89";
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
+          } tvp.packages.openssl_1_0
+        );
+        zlib = tvp.packages.zlib_1;
+        libxml2 = (
+          tvp.lib.packages.withConstraint {
+            reason = "The existing C dialect/warning policy accepts const callbacks. ext/libxml still uses ATTRIBUTE_UNUSED, removed from public libxml2 headers in 2.14. Complete native suites pass with 2.13.9; 2.15.4 fails compilation.";
+          } tvp.packages.libxml2_2_13
+        );
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        libxcrypt = tvp.packages.libxcrypt_4;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
-        opts = {
-          testFeatures.passwordApi = false;
-          testFeatures.shortArraySyntax = false;
-          testFeatures.sqlite2Api = true;
-        };
+      };
+      opts = {
+        testFeatures.passwordApi = false;
+        testFeatures.shortArraySyntax = false;
+        testFeatures.sqlite2Api = true;
       };
       releases."5.3.29" = "sha256-V88JfePWwxUt2jQvYrGy6cmI9M/jAMz+PBHzwgeg4xc=";
     }
     {
-      def = {
-        builder = ./build-owned-5.3.29.nix;
+      builder = ./build-owned-5.3.29.nix;
 
-        # The old iconv runtime probes include a header below this prefix.
-        opts.iconvFromBase = true;
-        # scanf’s original conversion callbacks use pre-C23 unspecified arguments.
-        opts.cStandard = "gnu17";
-        # Preserve execution of the original POSIX readdir_r runtime probe.
-        opts.configureProbeFlags = [
-          "-Wno-error=implicit-int"
-          "-Wno-error=implicit-function-declaration"
-        ];
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
-            } tvp.packages.openssl_1_0
-          );
-          zlib = tvp.packages.zlib_1;
-          libxml2 = (
-            tvp.lib.packages.withConstraint {
-              reason = "The existing C dialect/warning policy accepts const callbacks. ext/libxml still uses ATTRIBUTE_UNUSED, removed from public libxml2 headers in 2.14. Complete native suites pass with 2.13.9; 2.15.4 fails compilation.";
-            } tvp.packages.libxml2_2_13
-          );
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          libxcrypt = tvp.packages.libxcrypt_4;
-          sqlite = tvp.packages.sqlite_3;
+      # The old iconv runtime probes include a header below this prefix.
+      opts.iconvFromBase = true;
+      # scanf’s original conversion callbacks use pre-C23 unspecified arguments.
+      opts.cStandard = "gnu17";
+      # Preserve execution of the original POSIX readdir_r runtime probe.
+      opts.configureProbeFlags = [
+        "-Wno-error=implicit-int"
+        "-Wno-error=implicit-function-declaration"
+      ];
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
+          } tvp.packages.openssl_1_0
+        );
+        zlib = tvp.packages.zlib_1;
+        libxml2 = (
+          tvp.lib.packages.withConstraint {
+            reason = "The existing C dialect/warning policy accepts const callbacks. ext/libxml still uses ATTRIBUTE_UNUSED, removed from public libxml2 headers in 2.14. Complete native suites pass with 2.13.9; 2.15.4 fails compilation.";
+          } tvp.packages.libxml2_2_13
+        );
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        libxcrypt = tvp.packages.libxcrypt_4;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
-        # The historical typed zlib globals constructor predates this callback API.
-        opts.compileFlags = [ "-Wno-error=incompatible-pointer-types" ];
-        opts.testFeatures.passwordApi = false;
       };
+      # The historical typed zlib globals constructor predates this callback API.
+      opts.compileFlags = [ "-Wno-error=incompatible-pointer-types" ];
+      opts.testFeatures.passwordApi = false;
       releases."5.4.45" = "sha256-JbxHI5VfTjUpNSWAAq8UoUqYELSRoZQA12/N+p0Eso8=";
     }
     {
-      def = {
-        builder = ./build-owned-5.3.29.nix;
+      builder = ./build-owned-5.3.29.nix;
 
-        # The old iconv runtime probes include a header below this prefix.
-        opts.iconvFromBase = true;
-        # scanf’s original conversion callbacks use pre-C23 unspecified arguments.
-        opts.cStandard = "gnu17";
-        # Preserve execution of the original POSIX readdir_r runtime probe.
-        opts.configureProbeFlags = [
-          "-Wno-error=implicit-int"
-          "-Wno-error=implicit-function-declaration"
-        ];
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
-            } tvp.packages.openssl_1_0
-          );
-          zlib = tvp.packages.zlib_1;
-          libxml2 = (
-            tvp.lib.packages.withConstraint {
-              reason = "The existing C dialect/warning policy accepts const callbacks. ext/libxml still uses ATTRIBUTE_UNUSED, removed from public libxml2 headers in 2.14. Complete native suites pass with 2.13.9; 2.15.4 fails compilation.";
-            } tvp.packages.libxml2_2_13
-          );
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          libxcrypt = tvp.packages.libxcrypt_4;
-          sqlite = tvp.packages.sqlite_3;
+      # The old iconv runtime probes include a header below this prefix.
+      opts.iconvFromBase = true;
+      # scanf’s original conversion callbacks use pre-C23 unspecified arguments.
+      opts.cStandard = "gnu17";
+      # Preserve execution of the original POSIX readdir_r runtime probe.
+      opts.configureProbeFlags = [
+        "-Wno-error=implicit-int"
+        "-Wno-error=implicit-function-declaration"
+      ];
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
+          } tvp.packages.openssl_1_0
+        );
+        zlib = tvp.packages.zlib_1;
+        libxml2 = (
+          tvp.lib.packages.withConstraint {
+            reason = "The existing C dialect/warning policy accepts const callbacks. ext/libxml still uses ATTRIBUTE_UNUSED, removed from public libxml2 headers in 2.14. Complete native suites pass with 2.13.9; 2.15.4 fails compilation.";
+          } tvp.packages.libxml2_2_13
+        );
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        libxcrypt = tvp.packages.libxcrypt_4;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
-        # 7.0 adds an explicit cast for the typed zlib globals constructor.
-        opts.compileFlags = [
-          "-Wno-error=incompatible-pointer-types"
-          # libmagic file_replace omits its int return type in this release.
-          "-Wno-error=implicit-int"
-        ];
       };
+      # 7.0 adds an explicit cast for the typed zlib globals constructor.
+      opts.compileFlags = [
+        "-Wno-error=incompatible-pointer-types"
+        # libmagic file_replace omits its int return type in this release.
+        "-Wno-error=implicit-int"
+      ];
       releases."5.6.40" = "sha256-VvuYeNEv3ZIfagiX6Rn06YDZMBYOFUy94sxtkgaifKw=";
     }
     {
-      def = {
-        builder = ./build-owned-5.3.29.nix;
+      builder = ./build-owned-5.3.29.nix;
 
-        # The old iconv runtime probes include a header below this prefix.
-        opts.iconvFromBase = true;
-        # scanf’s original conversion callbacks use pre-C23 unspecified arguments.
-        opts.cStandard = "gnu17";
-        # Preserve execution of the original POSIX readdir_r runtime probe.
-        opts.configureProbeFlags = [
-          "-Wno-error=implicit-int"
-          "-Wno-error=implicit-function-declaration"
-        ];
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
-            } tvp.packages.openssl_1_0
-          );
-          zlib = tvp.packages.zlib_1;
-          libxml2 = (
-            tvp.lib.packages.withConstraint {
-              reason = "The existing C dialect/warning policy accepts const callbacks. ext/libxml still uses ATTRIBUTE_UNUSED, removed from public libxml2 headers in 2.14. Complete native suites pass with 2.13.9; 2.15.4 fails compilation.";
-            } tvp.packages.libxml2_2_13
-          );
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          libxcrypt = tvp.packages.libxcrypt_4;
-          sqlite = tvp.packages.sqlite_3;
+      # The old iconv runtime probes include a header below this prefix.
+      opts.iconvFromBase = true;
+      # scanf’s original conversion callbacks use pre-C23 unspecified arguments.
+      opts.cStandard = "gnu17";
+      # Preserve execution of the original POSIX readdir_r runtime probe.
+      opts.configureProbeFlags = [
+        "-Wno-error=implicit-int"
+        "-Wno-error=implicit-function-declaration"
+      ];
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
+          } tvp.packages.openssl_1_0
+        );
+        zlib = tvp.packages.zlib_1;
+        libxml2 = (
+          tvp.lib.packages.withConstraint {
+            reason = "The existing C dialect/warning policy accepts const callbacks. ext/libxml still uses ATTRIBUTE_UNUSED, removed from public libxml2 headers in 2.14. Complete native suites pass with 2.13.9; 2.15.4 fails compilation.";
+          } tvp.packages.libxml2_2_13
+        );
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        libxcrypt = tvp.packages.libxcrypt_4;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
-        # 7.0 adds an explicit cast for the typed zlib globals constructor.
-        opts.compileFlags = [ "-Wno-error=incompatible-pointer-types" ];
       };
+      # 7.0 adds an explicit cast for the typed zlib globals constructor.
+      opts.compileFlags = [ "-Wno-error=incompatible-pointer-types" ];
       releases."5.5.38" = "sha256-T0WMm1BCaWFXFaYvGCt8L4m7goT0hL78IhtWoVcbUG4=";
     }
 
     {
-      def = {
-        builder = ./build-owned-5.3.29.nix;
+      builder = ./build-owned-5.3.29.nix;
 
-        # The old iconv runtime probes include a header below this prefix.
-        opts.iconvFromBase = true;
-        # scanf’s original conversion callbacks use pre-C23 unspecified arguments.
-        opts.cStandard = "gnu17";
-        # Preserve execution of the original POSIX readdir_r runtime probe.
-        opts.configureProbeFlags = [
-          "-Wno-error=implicit-int"
-          "-Wno-error=implicit-function-declaration"
-        ];
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "ext/openssl uses RSA_SSLV23_PADDING, removed in OpenSSL 3; retain the pre-3 1.1 API line.";
-            } tvp.packages.openssl_1_1
-          );
-          zlib = tvp.packages.zlib_1;
-          libxml2 = (
-            tvp.lib.packages.withConstraint {
-              reason = "DOM itemHashScanner requires mutable xmlChar callback names; libxml2 2.9.8 makes xmlHashScan names const. 2.9.7 is the newest working control; 2.9.8 fails native compilation.";
-            } tvp.canonical.libxml2_2_9_7
-          );
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          libxcrypt = tvp.packages.libxcrypt_4;
-          sqlite = tvp.packages.sqlite_3;
+      # The old iconv runtime probes include a header below this prefix.
+      opts.iconvFromBase = true;
+      # scanf’s original conversion callbacks use pre-C23 unspecified arguments.
+      opts.cStandard = "gnu17";
+      # Preserve execution of the original POSIX readdir_r runtime probe.
+      opts.configureProbeFlags = [
+        "-Wno-error=implicit-int"
+        "-Wno-error=implicit-function-declaration"
+      ];
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "ext/openssl uses RSA_SSLV23_PADDING, removed in OpenSSL 3; retain the pre-3 1.1 API line.";
+          } tvp.packages.openssl_1_1
+        );
+        zlib = tvp.packages.zlib_1;
+        libxml2 = (
+          tvp.lib.packages.withConstraint {
+            reason = "DOM itemHashScanner requires mutable xmlChar callback names; libxml2 2.9.8 makes xmlHashScan names const. 2.9.7 is the newest working control; 2.9.8 fails native compilation.";
+          } tvp.canonical.libxml2_2_9_7
+        );
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        libxcrypt = tvp.packages.libxcrypt_4;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
       };
       releases."7.0.33" = "sha256-1xpuy2sT3FP+11Mqf4+UnEBEgG8GdQL4+2+frLtARSo=";
     }
     {
-      def = {
-        builder = ./build-owned-7.1.33.nix;
+      builder = ./build-owned-7.1.33.nix;
 
-        # The old iconv runtime probes include a header below this prefix.
-        opts.iconvFromBase = true;
-        # scanf’s original conversion callbacks use pre-C23 unspecified arguments.
-        opts.cStandard = "gnu17";
-        # Preserve execution of the original POSIX readdir_r runtime probe.
-        opts.configureProbeFlags = [
-          "-Wno-error=implicit-int"
-          "-Wno-error=implicit-function-declaration"
-        ];
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "ext/openssl uses RSA_SSLV23_PADDING, removed in OpenSSL 3; retain the pre-3 1.1 API line.";
-            } tvp.packages.openssl_1_1
-          );
-          zlib = tvp.packages.zlib_1;
-          libxml2 = (
-            tvp.lib.packages.withConstraint {
-              reason = "Mutable structured-error callbacks predate the const callback API introduced in libxml2 2.12.";
-            } tvp.packages.libxml2_2_11
-          );
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          sqlite = tvp.packages.sqlite_3;
+      # The old iconv runtime probes include a header below this prefix.
+      opts.iconvFromBase = true;
+      # scanf’s original conversion callbacks use pre-C23 unspecified arguments.
+      opts.cStandard = "gnu17";
+      # Preserve execution of the original POSIX readdir_r runtime probe.
+      opts.configureProbeFlags = [
+        "-Wno-error=implicit-int"
+        "-Wno-error=implicit-function-declaration"
+      ];
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "ext/openssl uses RSA_SSLV23_PADDING, removed in OpenSSL 3; retain the pre-3 1.1 API line.";
+          } tvp.packages.openssl_1_1
+        );
+        zlib = tvp.packages.zlib_1;
+        libxml2 = (
+          tvp.lib.packages.withConstraint {
+            reason = "Mutable structured-error callbacks predate the const callback API introduced in libxml2 2.12.";
+          } tvp.packages.libxml2_2_11
+        );
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
       };
       releases."7.1.33" = "sha256-AFXzaP/v5R1aRIN1W9F0deiOdDAsCLcnlSgxxbJoLqI=";
       releases."7.2.34" = "sha256-iyd3x0HoPxiNPKbY6Y7OcmSsr+6GeHKY+uV+BdDd3Hg=";
 
     }
     {
-      def = {
-        builder = ./build-owned-7.1.33.nix;
+      builder = ./build-owned-7.1.33.nix;
 
-        # The old iconv runtime probes include a header below this prefix.
-        opts.iconvFromBase = true;
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "ext/openssl uses RSA_SSLV23_PADDING, removed in OpenSSL 3; retain the pre-3 1.1 API line.";
-            } tvp.packages.openssl_1_1
-          );
-          zlib = tvp.packages.zlib_1;
-          libxml2 = (
-            tvp.lib.packages.withConstraint {
-              reason = "Mutable structured-error callbacks predate the const callback API introduced in libxml2 2.12.";
-            } tvp.packages.libxml2_2_11
-          );
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          sqlite = tvp.packages.sqlite_3;
+      # The old iconv runtime probes include a header below this prefix.
+      opts.iconvFromBase = true;
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "ext/openssl uses RSA_SSLV23_PADDING, removed in OpenSSL 3; retain the pre-3 1.1 API line.";
+          } tvp.packages.openssl_1_1
+        );
+        zlib = tvp.packages.zlib_1;
+        libxml2 = (
+          tvp.lib.packages.withConstraint {
+            reason = "Mutable structured-error callbacks predate the const callback API introduced in libxml2 2.12.";
+          } tvp.packages.libxml2_2_11
+        );
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
-        # php_time() has the old unspecified-argument declaration.
-        opts.cStandard = "gnu17";
-        # The runtime probe calls close(DIR*) and ignores that result.
-        opts.configureProbeFlags = [ "-Wno-error=int-conversion" ];
       };
+      # php_time() has the old unspecified-argument declaration.
+      opts.cStandard = "gnu17";
+      # The runtime probe calls close(DIR*) and ignores that result.
+      opts.configureProbeFlags = [ "-Wno-error=int-conversion" ];
       releases."7.3.33" = "sha256-mjacMsb1IDawqJDykDJ/FIoZBO5mqlbiyadUbaZSXsg=";
     }
     {
-      def = {
-        builder = ./build-owned-7.4.33.nix;
+      builder = ./build-owned-7.4.33.nix;
 
-        # The old iconv runtime probes include a header below this prefix.
-        opts.iconvFromBase = true;
-        # scanf’s original conversion callbacks use pre-C23 unspecified arguments.
-        opts.cStandard = "gnu17";
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "ext/openssl uses RSA_SSLV23_PADDING, removed in OpenSSL 3; retain the pre-3 1.1 API line.";
-            } tvp.packages.openssl_1_1
-          );
-          zlib = tvp.packages.zlib_1;
-          libxml2 = (
-            tvp.lib.packages.withConstraint {
-              reason = "Mutable structured-error callbacks predate the const callback API introduced in libxml2 2.12.";
-            } tvp.packages.libxml2_2_11
-          );
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          sqlite = tvp.packages.sqlite_3;
+      # The old iconv runtime probes include a header below this prefix.
+      opts.iconvFromBase = true;
+      # scanf’s original conversion callbacks use pre-C23 unspecified arguments.
+      opts.cStandard = "gnu17";
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "ext/openssl uses RSA_SSLV23_PADDING, removed in OpenSSL 3; retain the pre-3 1.1 API line.";
+          } tvp.packages.openssl_1_1
+        );
+        zlib = tvp.packages.zlib_1;
+        libxml2 = (
+          tvp.lib.packages.withConstraint {
+            reason = "Mutable structured-error callbacks predate the const callback API introduced in libxml2 2.12.";
+          } tvp.packages.libxml2_2_11
+        );
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
       };
       releases."7.4.33" = "sha256-WiM3mW8HyKCX4D1GJjtcmNLI41Uid1Y1FCEAO+qPRj4=";
     }
 
     {
-      def = {
-        builder = ./build-owned-7.4.33.nix;
+      builder = ./build-owned-7.4.33.nix;
 
-        # scanf’s original conversion callbacks use pre-C23 unspecified arguments.
-        opts.cStandard = "gnu17";
-        deps = {
+      # scanf’s original conversion callbacks use pre-C23 unspecified arguments.
+      opts.cStandard = "gnu17";
+      deps = {
 
-          # 8.0 predates PHP's OpenSSL 3 support: ext/openssl uses
-          # RSA_SSLV23_PADDING, which 3.0.0 removed.
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "ext/openssl uses RSA_SSLV23_PADDING, removed in OpenSSL 3; retain the pre-3 1.1 API line.";
-            } tvp.packages.openssl_1_1
-          );
-          zlib = tvp.packages.zlib_1;
-          libxml2 = (
-            tvp.lib.packages.withConstraint {
-              reason = "Mutable structured-error callbacks predate the const callback API introduced in libxml2 2.12.";
-            } tvp.packages.libxml2_2_11
-          );
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          sqlite = tvp.packages.sqlite_3;
+        # 8.0 predates PHP's OpenSSL 3 support: ext/openssl uses
+        # RSA_SSLV23_PADDING, which 3.0.0 removed.
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "ext/openssl uses RSA_SSLV23_PADDING, removed in OpenSSL 3; retain the pre-3 1.1 API line.";
+          } tvp.packages.openssl_1_1
+        );
+        zlib = tvp.packages.zlib_1;
+        libxml2 = (
+          tvp.lib.packages.withConstraint {
+            reason = "Mutable structured-error callbacks predate the const callback API introduced in libxml2 2.12.";
+          } tvp.packages.libxml2_2_11
+        );
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
       };
       releases = {
         "8.0.17" = "sha256-vb15KQHBVsTRcQydJmcy08F/b/Y4UNZmC52NNBEYhCQ=";
@@ -460,24 +447,22 @@ let
     }
 
     {
-      def = {
-        builder = ./build-owned-7.4.33.nix;
+      builder = ./build-owned-7.4.33.nix;
 
-        deps = {
+      deps = {
 
-          openssl = tvp.packages.openssl_3;
-          zlib = tvp.packages.zlib_1;
-          # Mutable xmlError callbacks require libxml2 before its 2.12 API change.
-          libxml2 = (
-            tvp.lib.packages.withConstraint {
-              reason = "Mutable structured-error callbacks predate the const callback API introduced in libxml2 2.12.";
-            } tvp.packages.libxml2_2_11
-          );
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          sqlite = tvp.packages.sqlite_3;
+        openssl = tvp.packages.openssl_3;
+        zlib = tvp.packages.zlib_1;
+        # Mutable xmlError callbacks require libxml2 before its 2.12 API change.
+        libxml2 = (
+          tvp.lib.packages.withConstraint {
+            reason = "Mutable structured-error callbacks predate the const callback API introduced in libxml2 2.12.";
+          } tvp.packages.libxml2_2_11
+        );
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
       };
       releases = {
         "8.1.0" = "sha256-hIcFBD6kpuAiJGrhKhv/avz1xz6pjGrE0hCNYCjFwSU=";
@@ -515,19 +500,17 @@ let
     }
 
     {
-      def = {
-        builder = ./build-owned-7.4.33.nix;
+      builder = ./build-owned-7.4.33.nix;
 
-        deps = {
+      deps = {
 
-          openssl = tvp.packages.openssl_3;
-          zlib = tvp.packages.zlib_1;
-          libxml2 = tvp.packages.libxml2_2;
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          sqlite = tvp.packages.sqlite_3;
+        openssl = tvp.packages.openssl_3;
+        zlib = tvp.packages.zlib_1;
+        libxml2 = tvp.packages.libxml2_2;
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
       };
       releases = {
         "8.1.31" = "sha256-YYkjtAfEV1v+4IXwDEqqFqXMhtSx64k8DzUtYVQbv7E=";
@@ -538,29 +521,27 @@ let
     }
 
     {
-      def = {
-        builder = ./build-owned-7.4.33.nix;
+      builder = ./build-owned-7.4.33.nix;
 
-        # C99 is upstream’s minimum. It selects the existing GNU atomic branch
-        # before upstream guarded Clang-only __c11 builtins at 8.2.16/8.3.3.
-        opts.cStandard = "gnu99";
-        # Installed atomic headers need the same supported dialect in extensions.
-        opts.testFeatures.consumerCStandard = "gnu99";
-        deps = {
+      # C99 is upstream’s minimum. It selects the existing GNU atomic branch
+      # before upstream guarded Clang-only __c11 builtins at 8.2.16/8.3.3.
+      opts.cStandard = "gnu99";
+      # Installed atomic headers need the same supported dialect in extensions.
+      opts.testFeatures.consumerCStandard = "gnu99";
+      deps = {
 
-          openssl = tvp.packages.openssl_3;
-          zlib = tvp.packages.zlib_1;
-          # Mutable xmlError callbacks require libxml2 before its 2.12 API change.
-          libxml2 = (
-            tvp.lib.packages.withConstraint {
-              reason = "Mutable structured-error callbacks predate the const callback API introduced in libxml2 2.12.";
-            } tvp.packages.libxml2_2_11
-          );
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          sqlite = tvp.packages.sqlite_3;
+        openssl = tvp.packages.openssl_3;
+        zlib = tvp.packages.zlib_1;
+        # Mutable xmlError callbacks require libxml2 before its 2.12 API change.
+        libxml2 = (
+          tvp.lib.packages.withConstraint {
+            reason = "Mutable structured-error callbacks predate the const callback API introduced in libxml2 2.12.";
+          } tvp.packages.libxml2_2_11
+        );
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
       };
       releases = {
         "8.2.0" = "sha256-Q1xMJDnbZIzfNCNvfNRZ+T+UP7eItmcjoDNhDUoFn8Y=";
@@ -582,30 +563,28 @@ let
     }
 
     {
-      def = {
-        builder = ./build-owned-7.4.33.nix;
+      builder = ./build-owned-7.4.33.nix;
 
-        # C99 is upstream’s minimum. It selects the existing GNU atomic branch
-        # before upstream guarded Clang-only __c11 builtins at 8.2.16/8.3.3.
-        opts.cStandard = "gnu99";
-        # Installed atomic headers need the same supported dialect in extensions.
-        opts.testFeatures.consumerCStandard = "gnu99";
-        deps = {
+      # C99 is upstream’s minimum. It selects the existing GNU atomic branch
+      # before upstream guarded Clang-only __c11 builtins at 8.2.16/8.3.3.
+      opts.cStandard = "gnu99";
+      # Installed atomic headers need the same supported dialect in extensions.
+      opts.testFeatures.consumerCStandard = "gnu99";
+      deps = {
 
-          openssl = tvp.packages.openssl_3;
-          zlib = tvp.packages.zlib_1;
-          # Const callbacks were added at 8.2.14/8.3.1; ATTRIBUTE_UNUSED
-          # still requires libxml2 before 2.14.
-          libxml2 = (
-            tvp.lib.packages.withConstraint {
-              reason = "Callbacks support const, but this definition still uses ATTRIBUTE_UNUSED, removed in libxml2 2.14.";
-            } tvp.packages.libxml2_2_13
-          );
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          sqlite = tvp.packages.sqlite_3;
+        openssl = tvp.packages.openssl_3;
+        zlib = tvp.packages.zlib_1;
+        # Const callbacks were added at 8.2.14/8.3.1; ATTRIBUTE_UNUSED
+        # still requires libxml2 before 2.14.
+        libxml2 = (
+          tvp.lib.packages.withConstraint {
+            reason = "Callbacks support const, but this definition still uses ATTRIBUTE_UNUSED, removed in libxml2 2.14.";
+          } tvp.packages.libxml2_2_13
+        );
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
       };
       releases = {
         "8.2.14" = "sha256-TB+7VaEOzn9FMv66nz+IubIRwRMgdCl3WIc4N0wDJV8=";
@@ -616,25 +595,23 @@ let
     }
 
     {
-      def = {
-        builder = ./build-owned-7.4.33.nix;
+      builder = ./build-owned-7.4.33.nix;
 
-        deps = {
+      deps = {
 
-          openssl = tvp.packages.openssl_3;
-          zlib = tvp.packages.zlib_1;
-          # Const callbacks were added at 8.2.14/8.3.1; ATTRIBUTE_UNUSED
-          # still requires libxml2 before 2.14.
-          libxml2 = (
-            tvp.lib.packages.withConstraint {
-              reason = "Callbacks support const, but this definition still uses ATTRIBUTE_UNUSED, removed in libxml2 2.14.";
-            } tvp.packages.libxml2_2_13
-          );
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          sqlite = tvp.packages.sqlite_3;
+        openssl = tvp.packages.openssl_3;
+        zlib = tvp.packages.zlib_1;
+        # Const callbacks were added at 8.2.14/8.3.1; ATTRIBUTE_UNUSED
+        # still requires libxml2 before 2.14.
+        libxml2 = (
+          tvp.lib.packages.withConstraint {
+            reason = "Callbacks support const, but this definition still uses ATTRIBUTE_UNUSED, removed in libxml2 2.14.";
+          } tvp.packages.libxml2_2_13
+        );
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
       };
       releases = {
         "8.2.16" = "sha256-Yqku98LG9EsS5FnY89ZJqo66xeBYRfdHn+VadYDNLdA=";
@@ -653,19 +630,17 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-7.4.33.nix;
+      builder = ./build-owned-7.4.33.nix;
 
-        deps = {
+      deps = {
 
-          openssl = tvp.packages.openssl_3;
-          zlib = tvp.packages.zlib_1;
-          libxml2 = tvp.packages.libxml2_2;
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          sqlite = tvp.packages.sqlite_3;
+        openssl = tvp.packages.openssl_3;
+        zlib = tvp.packages.zlib_1;
+        libxml2 = tvp.packages.libxml2_2;
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
       };
       releases = {
         "8.2.22" = "sha256-RBlwFsnu7VxQUj4g60StxN2dhKwIvfnkYHfnddRn19A=";
@@ -680,19 +655,17 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-7.4.33.nix;
+      builder = ./build-owned-7.4.33.nix;
 
-        deps = {
+      deps = {
 
-          openssl = tvp.packages.openssl;
-          zlib = tvp.packages.zlib_1;
-          libxml2 = tvp.packages.libxml2_2;
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          sqlite = tvp.packages.sqlite_3;
+        openssl = tvp.packages.openssl;
+        zlib = tvp.packages.zlib_1;
+        libxml2 = tvp.packages.libxml2_2;
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
       };
       releases = {
         "8.2.31" = "sha256-CDwvYcxfUn6yk8TEaKka9GqWeHhZV+AjsnlqnbKQ2HA=";
@@ -705,19 +678,17 @@ let
     }
 
     {
-      def = {
-        builder = ./build-owned-7.4.33.nix;
+      builder = ./build-owned-7.4.33.nix;
 
-        deps = {
+      deps = {
 
-          openssl = tvp.packages.openssl_3;
-          zlib = tvp.packages.zlib_1;
-          libxml2 = tvp.packages.libxml2_2;
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          sqlite = tvp.packages.sqlite_3;
+        openssl = tvp.packages.openssl_3;
+        zlib = tvp.packages.zlib_1;
+        libxml2 = tvp.packages.libxml2_2;
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
       };
       releases = {
         "8.3.10" = "sha256-0LTdX/RlBTJI/Sjazy/gvted6q72V4kM7La/y3OZbc0=";
@@ -773,19 +744,17 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-7.4.33.nix;
+      builder = ./build-owned-7.4.33.nix;
 
-        deps = {
+      deps = {
 
-          openssl = tvp.packages.openssl;
-          zlib = tvp.packages.zlib_1;
-          libxml2 = tvp.packages.libxml2_2;
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          sqlite = tvp.packages.sqlite_3;
+        openssl = tvp.packages.openssl;
+        zlib = tvp.packages.zlib_1;
+        libxml2 = tvp.packages.libxml2_2;
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
       };
       releases = {
         "8.3.31" = "sha256-Tnuq8KaQ6VSiDnztPdYzzoy4CU4ra2EqVecD7Lvcv08=";
@@ -797,19 +766,17 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-7.4.33.nix;
+      builder = ./build-owned-7.4.33.nix;
 
-        deps = {
+      deps = {
 
-          openssl = tvp.packages.openssl;
-          zlib = tvp.packages.zlib_1;
-          libxml2 = tvp.packages.libxml2_2;
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          sqlite = tvp.packages.sqlite_3;
+        openssl = tvp.packages.openssl;
+        zlib = tvp.packages.zlib_1;
+        libxml2 = tvp.packages.libxml2_2;
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
       };
       releases = {
         "8.4.22" = "sha256-oBLCyXJLryFKcLQbQKfhMJBriFXlQmivpbxK4XvJ2CM=";
@@ -822,19 +789,17 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-7.4.33.nix;
+      builder = ./build-owned-7.4.33.nix;
 
-        deps = {
+      deps = {
 
-          openssl = tvp.packages.openssl;
-          zlib = tvp.packages.zlib_1;
-          libxml2 = tvp.packages.libxml2_2;
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          sqlite = tvp.packages.sqlite_3;
+        openssl = tvp.packages.openssl;
+        zlib = tvp.packages.zlib_1;
+        libxml2 = tvp.packages.libxml2_2;
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
       };
       releases = {
         "8.5.7" = "sha256-5eupP9bdMkHQ5h6TLrmaN4O0BWhVP7DlEbZg7NhjoEk=";
@@ -845,19 +810,17 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-native-8.5.12.nix;
+      builder = ./build-native-8.5.12.nix;
 
-        deps = {
+      deps = {
 
-          openssl = tvp.packages.openssl;
-          zlib = tvp.packages.zlib_1;
-          libxml2 = tvp.packages.libxml2_2;
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          sqlite = tvp.packages.sqlite_3;
+        openssl = tvp.packages.openssl;
+        zlib = tvp.packages.zlib_1;
+        libxml2 = tvp.packages.libxml2_2;
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        sqlite = tvp.packages.sqlite_3;
 
-        };
       };
       releases = {
         "8.5.12" = "sha256-gaD0UDSehLCOtD+qhfikyDVoTzzBxQRxd10TF6BGxSU=";
@@ -865,86 +828,65 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-native-8.5.12.nix;
-        # PHP and Zend sources switch to BSD-3-Clause starting with PHP 8.6.
-        opts.packageLicense = pkgs.lib.licenses.bsd3;
-        deps = {
-          openssl = tvp.packages.openssl;
-          zlib = tvp.packages.zlib_1;
-          libxml2 = tvp.packages.libxml2_2;
-          readline = tvp.packages.readline_8;
-          ncurses = tvp.packages.ncurses_6;
-          sqlite = tvp.packages.sqlite_3;
-        };
+      builder = ./build-native-8.5.12.nix;
+      # PHP and Zend sources switch to BSD-3-Clause starting with PHP 8.6.
+      opts.packageLicense = pkgs.lib.licenses.bsd3;
+      deps = {
+        openssl = tvp.packages.openssl;
+        zlib = tvp.packages.zlib_1;
+        libxml2 = tvp.packages.libxml2_2;
+        readline = tvp.packages.readline_8;
+        ncurses = tvp.packages.ncurses_6;
+        sqlite = tvp.packages.sqlite_3;
       };
       releases."8.6.0" = "sha256-YjN9zN49n8w5eX1FKfQmN2EwNurzh1NTwgaHTlgTo8E=";
     }
 
   ];
-  pname = "php";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    packageMeta.security = { version }: {
-      schema = 1;
-      forVersion = version;
-      purl = "pkg:generic/php";
-      cpe = {
-        vendor = "php";
-        product = "php";
-      };
-      osv = {
-        ecosystem = "GIT";
-        name = "https://github.com/php/php-src";
-        version = "php-${version}";
-      };
-    };
-    source = tvp.lib.sources.archive {
-      url =
-        version:
-        if
-          builtins.elem version [
-            "5.0.5"
-            "5.1.6"
-            "5.2.17"
-          ]
-        then
-          "https://museum.php.net/php5/php-${version}.tar.gz"
-        else
-          "https://www.php.net/distributions/php-${version}.tar.gz";
-      discovery = {
-        type = "git-tags";
-        url = "https://github.com/php/php-src";
-        normalise =
-          tag:
-          if pkgs.lib.hasPrefix "php-" tag then
-            pkgs.lib.removeSuffix "REL" (pkgs.lib.removePrefix "php-" tag)
-          else
-            null;
-        include = version: builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+(pl[0-9]+)?" version != null;
-      };
-    };
-    tests = import ./tests/installed.nix;
-    testDeps = {
-      autoconf = tvp.packages.autoconf_2;
-      automake = tvp.packages.automake_1;
-      libtool = tvp.packages.libtool_2;
-    };
 
+  packageMeta.security = { version }: {
+    schema = 1;
+    forVersion = version;
+    purl = "pkg:generic/php";
+    cpe = {
+      vendor = "php";
+      product = "php";
+    };
+    osv = {
+      ecosystem = "GIT";
+      name = "https://github.com/php/php-src";
+      version = "php-${version}";
+    };
   };
-  extensionCatalogue = import ./extensions { inherit pkgs tvp; };
-  canonical = builtins.mapAttrs (
-    _: php:
-    import ./interface.nix {
-      inherit tvp php;
-      inherit (pkgs) lib;
-      catalogue = extensionCatalogue;
-    }
-  ) (tvp.lib.packages.mkVersions family);
-in
-{
-  recipes.php = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  source = tvp.lib.sources.archive {
+    url =
+      version:
+      if
+        builtins.elem version [
+          "5.0.5"
+          "5.1.6"
+          "5.2.17"
+        ]
+      then
+        "https://museum.php.net/php5/php-${version}.tar.gz"
+      else
+        "https://www.php.net/distributions/php-${version}.tar.gz";
+    discovery = {
+      type = "git-tags";
+      url = "https://github.com/php/php-src";
+      normalise =
+        tag:
+        if pkgs.lib.hasPrefix "php-" tag then
+          pkgs.lib.removeSuffix "REL" (pkgs.lib.removePrefix "php-" tag)
+        else
+          null;
+      include = version: builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+(pl[0-9]+)?" version != null;
+    };
+  };
+  tests = import ./tests/installed.nix;
+  testDeps = {
+    autoconf = tvp.packages.autoconf_2;
+    automake = tvp.packages.automake_1;
+    libtool = tvp.packages.libtool_2;
+  };
 }

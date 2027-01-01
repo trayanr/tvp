@@ -41,6 +41,7 @@ in
     version
     bash
     coreutils
+    doCheck
     ;
   environment = {
     tools = [
@@ -89,7 +90,7 @@ in
     (
       (command "check" ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash SHLIB_LIBS=-lncursesw check'')
       // {
-        enabled = doCheck;
+        enabled = final.doCheck;
       }
     )
     (command "install" ''

@@ -25,6 +25,7 @@ in
     patches
     ;
   inherit (tools) bash coreutils;
+  editableFeatures = [ "packages" ];
   buildFeatures = {
     profile = "compiler-bootstrap";
     ffi = true;

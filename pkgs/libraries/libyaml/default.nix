@@ -1,29 +1,29 @@
 { pkgs, tvp }:
-let
-  versionTable = tvp.lib.packages.mkTable [
+tvp.lib.package {
+  pname = "libyaml";
+
+  versions = [
     {
-      def = {
-        builder = ./build-0.0.1.nix;
-        deps.file = tvp.packages.file;
-        opts = {
-          document = false;
-          hasPkgConfig = false;
-          sourceLayout = {
-            selections = [
-              "configure"
-              "config/config.guess"
-              "config/config.sub"
-              "config/depcomp"
-              "config/install-sh"
-              "config/ltmain.sh"
-              "config/missing"
-            ];
-            shellFragments = {
-              "config/ltmain.sh" = [ "# ltmain.sh - Provide generalized library-building support services." ];
-            };
-            libtoolAnchors = {
-              "config/ltmain.sh" = 1;
-            };
+      builder = ./build-0.0.1.nix;
+      deps.file = tvp.packages.file;
+      opts = {
+        document = false;
+        hasPkgConfig = false;
+        sourceLayout = {
+          selections = [
+            "configure"
+            "config/config.guess"
+            "config/config.sub"
+            "config/depcomp"
+            "config/install-sh"
+            "config/ltmain.sh"
+            "config/missing"
+          ];
+          shellFragments = {
+            "config/ltmain.sh" = [ "# ltmain.sh - Provide generalized library-building support services." ];
+          };
+          libtoolAnchors = {
+            "config/ltmain.sh" = 1;
           };
         };
       };
@@ -32,30 +32,28 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-0.0.1.nix;
-        deps.file = tvp.packages.file;
-        opts = {
-          hasPkgConfig = false;
-          sourceLayout = {
-            selections = [
-              "configure"
-              "config/config.guess"
-              "config/config.sub"
-              "config/depcomp"
-              "config/install-sh"
-              "config/ltmain.sh"
-              "config/missing"
+      builder = ./build-0.0.1.nix;
+      deps.file = tvp.packages.file;
+      opts = {
+        hasPkgConfig = false;
+        sourceLayout = {
+          selections = [
+            "configure"
+            "config/config.guess"
+            "config/config.sub"
+            "config/depcomp"
+            "config/install-sh"
+            "config/ltmain.sh"
+            "config/missing"
+          ];
+          shellFragments = {
+            "config/ltmain.sh" = [
+              "# ltmain.sh - Provide generalized library-building support services."
+              "# Generated from ltmain.m4sh."
             ];
-            shellFragments = {
-              "config/ltmain.sh" = [
-                "# ltmain.sh - Provide generalized library-building support services."
-                "# Generated from ltmain.m4sh."
-              ];
-            };
-            libtoolAnchors = {
-              "config/ltmain.sh" = 1;
-            };
+          };
+          libtoolAnchors = {
+            "config/ltmain.sh" = 1;
           };
         };
       };
@@ -66,10 +64,8 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-0.0.1.nix;
-        deps.file = tvp.packages.file;
-      };
+      builder = ./build-0.0.1.nix;
+      deps.file = tvp.packages.file;
       releases = {
         "0.1.4" = "sha256-e/gVVK5astm2l32jmOp4lyLg23W4a//a605m2WHeajc=";
         "0.1.5" = "sha256-+ofuj7e5NuwERXvARM1WEVXhAApNJQKYZ3UuVDwtO+8=";
@@ -77,20 +73,18 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-0.0.1.nix;
-        deps.file = tvp.packages.file;
-        opts.sourceLayout.selections = [
-          "configure"
-          "config/config.guess"
-          "config/config.sub"
-          "config/depcomp"
-          "config/install-sh"
-          "config/ltmain.sh"
-          "config/missing"
-          "config/compile"
-        ];
-      };
+      builder = ./build-0.0.1.nix;
+      deps.file = tvp.packages.file;
+      opts.sourceLayout.selections = [
+        "configure"
+        "config/config.guess"
+        "config/config.sub"
+        "config/depcomp"
+        "config/install-sh"
+        "config/ltmain.sh"
+        "config/missing"
+        "config/compile"
+      ];
       releases = {
         "0.1.7" = "sha256-gIjkVyZKmLpFGpC4Zh/LT51vR49yZdSDIqGWzsJIByk=";
         "0.2.1" = "sha256-eCgRRWQaCA+zLW56h7nAZk1hHctNVC6Quvcx9Ry7Wc0=";
@@ -101,34 +95,23 @@ let
       };
     }
   ];
-  pname = "libyaml";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
 
-    source = tvp.lib.sources.directory {
-      url = "https://pyyaml.org/download/libyaml/";
-      archive = "yaml-{version}.tar.gz";
-      discovery = {
-        type = "git-tags";
-        url = "https://github.com/yaml/libyaml";
+  source = tvp.lib.sources.directory {
+    url = "https://pyyaml.org/download/libyaml/";
+    archive = "yaml-{version}.tar.gz";
+    discovery = {
+      type = "git-tags";
+      url = "https://github.com/yaml/libyaml";
 
-        # `dist-X` duplicates the release tag it was cut from.
-        normalise = tag: if pkgs.lib.hasPrefix "dist-" tag then null else tag;
+      # `dist-X` duplicates the release tag it was cut from.
+      normalise = tag: if pkgs.lib.hasPrefix "dist-" tag then null else tag;
 
-        include =
-          version:
-          builtins.match "[0-9].*" version != null
-          && !(pkgs.lib.hasInfix "rc" version || pkgs.lib.hasInfix "pre" version);
-      };
+      include =
+        version:
+        builtins.match "[0-9].*" version != null
+        && !(pkgs.lib.hasInfix "rc" version || pkgs.lib.hasInfix "pre" version);
     };
-    tests = import ./tests;
-    testDeps.pkgConfig = tvp.packages.pkg-config;
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.libyaml = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests;
+  testDeps.pkgConfig = tvp.packages.pkg-config;
 }

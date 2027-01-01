@@ -12,6 +12,9 @@
   buildDirectory ? "build",
   cmakeFlags ? [ ],
   checkFlags ? [ ],
+  # A separate upstream test can own CTest completely. In a combined
+  # plan, doCheck controls whether the named check step is enabled.
+  includeCheck ? true,
   doCheck ? true,
 }:
 let
@@ -34,11 +37,13 @@ in
       -DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY=OFF ${lib.escapeShellArgs cmakeFlags}
   '')
   (record "build" ''${cmake}/bin/cmake --build ${lib.escapeShellArg buildDirectory} --parallel "$NIX_BUILD_CORES"'')
-  (
-    (record "check" ''${cmake}/bin/ctest --test-dir ${lib.escapeShellArg buildDirectory} --output-on-failure -j "$NIX_BUILD_CORES" ${lib.escapeShellArgs checkFlags}'')
-    // {
-      enabled = doCheck;
-    }
-  )
+]
+++ lib.optional includeCheck (
+  (record "check" ''${cmake}/bin/ctest --test-dir ${lib.escapeShellArg buildDirectory} --output-on-failure -j "$NIX_BUILD_CORES" ${lib.escapeShellArgs checkFlags}'')
+  // {
+    enabled = doCheck;
+  }
+)
+++ [
   (record "install" ''${cmake}/bin/cmake --build ${lib.escapeShellArg buildDirectory} --target install --parallel "$NIX_BUILD_CORES"'')
 ]

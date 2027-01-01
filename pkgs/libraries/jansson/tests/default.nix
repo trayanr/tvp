@@ -1,4 +1,9 @@
-{ package, context, ... }:
+{
+  package,
+  context,
+  lib,
+  ...
+}:
 let
   pkg-config = package.specification.base.tools.pkg-config;
   expected = ''{"enabled":true,"value":0.1}'';
@@ -17,6 +22,8 @@ context.mkSuite {
       '';
       inherit expected;
     };
+  }
+  // lib.optionalAttrs package.specification.buildFeatures.static {
     static-consumer = {
       tools = [ pkg-config ];
       script = ''
@@ -26,6 +33,12 @@ context.mkSuite {
         ./consumer
       '';
       inherit expected;
+    };
+  }
+  // lib.optionalAttrs (!package.specification.buildFeatures.static) {
+    no-static-archive = {
+      script = ''test ! -e "${package}/lib/libjansson.a" && echo absent'';
+      expected = "absent";
     };
   };
 }

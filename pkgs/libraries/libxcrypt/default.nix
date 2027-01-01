@@ -1,31 +1,27 @@
 { tvp, ... }:
 let
-  versionTable = tvp.lib.packages.mkTable [
-    {
-      def = {
+  libxcrypt = tvp.lib.package {
+    pname = "libxcrypt";
+
+    versions = [
+      {
         builder = ./build.nix;
         deps.perl = tvp.packages.perl_5;
         # Preserve the existing GCC15+ warning demotion; all other Werror stays.
         opts.compileFlags = [ "-Wno-error=unterminated-string-initialization" ];
-      };
-      releases."4.4.36" = "sha256-5eH0yu4KAd4q7ibjE4gH1tPKK45nKHlm0f79ZeH9iUM=";
-    }
-    {
-      def = {
+        releases."4.4.36" = "sha256-5eH0yu4KAd4q7ibjE4gH1tPKK45nKHlm0f79ZeH9iUM=";
+      }
+      {
         builder = ./build.nix;
         deps.perl = tvp.packages.perl_5;
-      };
-      releases = {
-        "4.5.0" = "sha256-gl52Tk/y5jBK24FM2ilwdLIi1UoE7b2OvHz1j8OvhX0=";
-        "4.5.1" = "sha256-6bRqYjl8FTcpNfanXcOSnGIWHyYgvnt/V/A9aRAsGoY=";
-        "4.5.2" = "sha256-cVE6McAaQovM1TZ6Mv2V8RXW2sUPtbYMd51ceUKuwHE=";
-      };
-    }
-  ];
+        releases = {
+          "4.5.0" = "sha256-gl52Tk/y5jBK24FM2ilwdLIi1UoE7b2OvHz1j8OvhX0=";
+          "4.5.1" = "sha256-6bRqYjl8FTcpNfanXcOSnGIWHyYgvnt/V/A9aRAsGoY=";
+          "4.5.2" = "sha256-cVE6McAaQovM1TZ6Mv2V8RXW2sUPtbYMd51ceUKuwHE=";
+        };
+      }
+    ];
 
-  pname = "libxcrypt";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
     source = tvp.lib.sources.archive {
       url =
         version:
@@ -47,14 +43,8 @@ let
       baseline = tvp.lib.packages.withConstraint {
         category = "artifact";
         reason = "Historical libxcrypt 4.4.36 crypt-format ABI baseline, instantiated from the current family.";
-      } (family.instantiate { version = "4.4.36"; });
+      } (libxcrypt.instantiate { version = "4.4.36"; });
     };
   };
-  canonical = tvp.lib.packages.mkVersions family;
 in
-{
-  recipes.libxcrypt = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
-}
+libxcrypt

@@ -21,31 +21,63 @@ let
   toolProviders = import ./tool-providers.nix;
   build = import (if owned then ./owned-build.nix else ./native-build.nix) { inherit lib; };
   declared = recipe.__functionArgs or (builtins.functionArgs recipe);
+  resolveArguments =
+    current: specification:
+    if argumentDefaults == null then
+      current
+    else
+      builtins.intersectAttrs declared (argumentDefaults {
+        arguments = current;
+        inherit specification;
+      })
+      // current;
+
+  # A build feature is editable only if the recipe wires it into the build.
+  # Derived facts may still change through the inputs they describe.
+  validateFeatures =
+    original: specification:
+    let
+      editable = original.editableFeatures or [ ];
+      before = original.buildFeatures or { };
+      after = specification.buildFeatures or { };
+      unsupported = builtins.filter (
+        key:
+        !(before ? ${key} && after ? ${key})
+        || (!(builtins.elem key editable) && before.${key} != after.${key})
+      ) (builtins.attrNames (before // after));
+    in
+    if editable != specification.editableFeatures or [ ] then
+      throw "TVP: editableFeatures is declared by the recipe"
+    else if unsupported != [ ] then
+      throw "TVP: fixed or unknown buildFeatures: ${lib.concatStringsSep ", " unsupported}"
+    else
+      true;
+
   call =
     current: edits: customized:
     let
       unknown = lib.subtractLists (builtins.attrNames declared) (builtins.attrNames current);
-      resolved =
-        if argumentDefaults == null then
-          current
-        else
-          builtins.intersectAttrs declared (argumentDefaults {
-            arguments = current;
-            inherit specification;
-          })
-          // current;
+      resolved = resolveArguments current specification;
       definition = recipe resolved;
-      # A field introduced by an arbitrary edit is not automatically a recipe
-      # input. Only published fields or an explicit projection describe providers.
-      published = builtins.attrNames (
-        if builtins.isFunction definition then definition specification else definition
-      );
-      specification = lib.fix (
-        final:
-        builtins.foldl' (spec: edit: edit spec) (
-          if builtins.isFunction definition then definition final else definition
-        ) edits
-      );
+      # The recipe reads the final result, so derived fields follow every edit.
+      original = if builtins.isFunction definition then definition specification else definition;
+      specification = builtins.foldl' (spec: edit: edit spec) original edits;
+      published = builtins.attrNames original;
+
+      overrideArguments =
+        overrides:
+        let
+          changes = if builtins.isFunction overrides then overrides resolved else overrides;
+        in
+        if !(changes ? buildFeatures) then
+          current // changes
+        else
+          let
+            features = (original.buildFeatures or { }) // changes.buildFeatures;
+          in
+          assert validateFeatures original (original // { buildFeatures = features; });
+          current // changes // { buildFeatures = (current.buildFeatures or { }) // changes.buildFeatures; };
+
       plan = specification.plan;
       package = build specification;
       # Edits change the effective providers as well as their build steps.
@@ -140,13 +172,7 @@ let
           tvp = finalMetadata;
           tests = finalTests;
           all = finalAll;
-          override =
-            overrides:
-            reselect (
-              call (
-                current // (if builtins.isFunction overrides then overrides resolved else overrides)
-              ) edits true
-            );
+          override = overrides: reselect (call (overrideArguments overrides) edits true);
           edit = edit: reselect (call current (edits ++ [ edit ]) true);
           editSteps =
             edit: reselect (call current (edits ++ [ (spec: spec // { plan = edit spec.plan; }) ]) true);
@@ -179,6 +205,7 @@ let
           all = finalAll;
         };
     in
+    assert edits == [ ] || validateFeatures original specification;
     if unknown != [ ] then
       throw "TVP native recipe: unknown arguments: ${lib.concatStringsSep ", " unknown}"
     else if

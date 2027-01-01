@@ -1,9 +1,11 @@
 { tvp, ... }:
 let
-  pname = "android-commandline-tools";
-  versionTable = tvp.lib.packages.mkTable [
-    {
-      def = {
+  versionTable = android-commandline-tools.recipes.android-commandline-tools.versionTable;
+  android-commandline-tools = tvp.lib.package {
+    pname = "android-commandline-tools";
+
+    versions = [
+      {
         builder = ./build.nix;
         deps = {
           runtimeLibc = tvp.lib.packages.withConstraint {
@@ -36,11 +38,9 @@ let
           needs = "A source Android toolchain and component build graph.";
           blocked.package = "android-sdk-from-source";
         };
-      };
-      releases."22.0" = "sha256-TkxGTxRadRK1fQiKxsJ4wDye6mEIhrNaXggE507t9YM=";
-    }
-    {
-      def = {
+        releases."22.0" = "sha256-TkxGTxRadRK1fQiKxsJ4wDye6mEIhrNaXggE507t9YM=";
+      }
+      {
         builder = ./build.nix;
         deps = {
           runtimeLibc = tvp.lib.packages.withConstraint {
@@ -68,11 +68,9 @@ let
           needs = "A source Android toolchain and component build graph.";
           blocked.package = "android-sdk-from-source";
         };
-      };
-      releases."23.0" = "sha256-CHeh0Ej+SiTv4u/1NspCI/et61hki7gZCdM8RGkYz6g=";
-    }
-    {
-      def = {
+        releases."23.0" = "sha256-CHeh0Ej+SiTv4u/1NspCI/et61hki7gZCdM8RGkYz6g=";
+      }
+      {
         builder = ./build.nix;
         deps = {
           runtimeLibc = tvp.lib.packages.withConstraint {
@@ -105,12 +103,10 @@ let
           needs = "A source Android toolchain and component build graph.";
           blocked.package = "android-sdk-from-source";
         };
-      };
-      releases."24.0" = "sha256-xxpa0Cj4zQ7XRLCHa+sAB/k9CCp7o+IVaFuytkINqdM=";
-    }
-  ];
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
+        releases."24.0" = "sha256-xxpa0Cj4zQ7XRLCHa+sAB/k9CCp7o+IVaFuytkINqdM=";
+      }
+    ];
+
     source = tvp.lib.sources.archive {
       url = version: versionTable.${version}.def.opts.sourceLayout.url;
       discovery = {
@@ -123,11 +119,5 @@ let
     tests = import ./tests/installed.nix;
     testDeps = { };
   };
-  canonical = tvp.lib.packages.mkVersions family;
 in
-{
-  recipes."android-commandline-tools" = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
-}
+android-commandline-tools

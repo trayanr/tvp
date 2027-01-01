@@ -1,4 +1,4 @@
-# Internal pure build-step editing. No runner or public API yet.
+# Public, pure operations for inspecting and editing ordered build steps.
 # Plans are ordered record lists. Names are context-free, dot-separated components
 # ([a-zA-Z][a-zA-Z0-9_-]*), with at least a namespace and a local name.
 # Edits: insertBefore/insertAfter target records plan; replace target (old: ...)
@@ -59,6 +59,15 @@ let
       else
         validate (builtins.concatMap (step: if step.name == name then transform step else [ step ]) checked)
     );
+  get =
+    target: plan:
+    let
+      name = checkName target;
+      matching = builtins.filter (step: step.name == name) (validate plan);
+    in
+    if matching == [ ] then fail "missing target '${name}'" else builtins.head matching;
+  modify = target: update: edit target (old: [ (old // update old) ]);
+
   # Defaults are data only. "." denotes the future prepared source root; this
   # module implements neither cwd changes nor shell/environment isolation.
   defaults = {
@@ -87,7 +96,51 @@ let
       step;
 in
 {
-  inherit validate;
+  inherit validate get modify;
+  names = plan: map (step: step.name) (validate plan);
+  disable =
+    target:
+    modify target (_: {
+      enabled = false;
+    });
+  enable =
+    target:
+    modify target (_: {
+      enabled = true;
+    });
+  apply =
+    edits: plan: builtins.foldl' (current: change: validate (change current)) (validate plan) edits;
+
+  # Inspect commands only on request. Disabled commands can refer to inputs
+  # that intentionally do not exist on the selected platform.
+  inspect =
+    target: plan:
+    let
+      describe =
+        step:
+        let
+          kind = step.kind or "command";
+          enabled = step.enabled or true;
+          summary = {
+            inherit (step) name;
+            inherit kind enabled;
+          };
+        in
+        if target == null || !enabled || kind == "split" then
+          summary
+        else
+          let
+            command = activeShape step;
+          in
+          summary
+          // {
+            inherit (command) run cwd env;
+            tools = map toString command.tools;
+            libraries = map toString command.libraries;
+          };
+    in
+    if target == null then map describe (validate plan) else [ (describe (get target plan)) ];
+
   split = name: {
     kind = "split";
     name = checkName name;

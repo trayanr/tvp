@@ -1,9 +1,11 @@
 { tvp, ... }:
 let
-  pname = "android-platform-tools";
-  versionTable = tvp.lib.packages.mkTable [
-    {
-      def = {
+  versionTable = android-platform-tools.recipes.android-platform-tools.versionTable;
+  android-platform-tools = tvp.lib.package {
+    pname = "android-platform-tools";
+
+    versions = [
+      {
         builder = ./build.nix;
         deps = {
           runtimeLibc = tvp.lib.packages.withConstraint {
@@ -26,11 +28,9 @@ let
           needs = "A source Android toolchain and component build graph.";
           blocked.package = "android-sdk-from-source";
         };
-      };
-      releases."37.0.1" = "sha256-0jDxOEL2D3gqhkX5yBP4+EW/NgiepyifKMSPF5eTE/E=";
-    }
-    {
-      def = {
+        releases."37.0.1" = "sha256-0jDxOEL2D3gqhkX5yBP4+EW/NgiepyifKMSPF5eTE/E=";
+      }
+      {
         builder = ./build.nix;
         deps = {
           runtimeLibc = tvp.lib.packages.withConstraint {
@@ -52,12 +52,10 @@ let
           needs = "A source Android toolchain and component build graph.";
           blocked.package = "android-sdk-from-source";
         };
-      };
-      releases."37.0.3" = "sha256-IUVIFGytsso1CBQ9ih1L5MWd5buDclPj7eie10z0UNE=";
-    }
-  ];
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
+        releases."37.0.3" = "sha256-IUVIFGytsso1CBQ9ih1L5MWd5buDclPj7eie10z0UNE=";
+      }
+    ];
+
     source = tvp.lib.sources.archive {
       url = version: versionTable.${version}.def.opts.sourceLayout.url;
       discovery = {
@@ -70,11 +68,5 @@ let
     tests = import ./tests/installed.nix;
     testDeps = { };
   };
-  canonical = tvp.lib.packages.mkVersions family;
 in
-{
-  recipes."android-platform-tools" = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
-}
+android-platform-tools

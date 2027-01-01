@@ -1,9 +1,10 @@
 { tvp, ... }:
 let
-  pname = "llvm";
-  versionTable = tvp.lib.packages.mkTable [
-    {
-      def = {
+  llvm = tvp.lib.package {
+    pname = "llvm";
+
+    versions = [
+      {
         builder = ./build-3.0.0.nix;
         base = tvp.bases.gcc_9.full;
         deps = {
@@ -20,13 +21,11 @@ let
             reason = "Use the actual C++/libgcc runtime of the source-owned GCC9 construction base selected for this C++98 LLVM source era.";
           } tvp.bases.gcc_9.full.tools.gcc.cc;
         };
-      };
-      # Upstream's tag/discovery version is 3.0.0; the official archive and
-      # llvm-config identify that same release as 3.0. Preserve both identities.
-      releases."3.0.0" = "519eb11d3499ce99c6ffdb8718651fc91425ed7690eac91c8d6853474f7c0477";
-    }
-    {
-      def = {
+        # Upstream's tag/discovery version is 3.0.0; the official archive and
+        # llvm-config identify that same release as 3.0. Preserve both identities.
+        releases."3.0.0" = "519eb11d3499ce99c6ffdb8718651fc91425ed7690eac91c8d6853474f7c0477";
+      }
+      {
         builder = ./build-3.7.1.nix;
         base = tvp.bases.gcc_9.full;
         deps = {
@@ -46,11 +45,9 @@ let
             reason = "Match the actual C++ runtime of the source-owned GCC9 base used for LLVM3.7's original C++11 ABI.";
           } tvp.bases.gcc_9.full.tools.gcc.cc;
         };
-      };
-      releases."3.7.1" = "be7794ed0cec42d6c682ca8e3517535b54555a3defabec83554dbc74db545ad5";
-    }
-    {
-      def = {
+        releases."3.7.1" = "be7794ed0cec42d6c682ca8e3517535b54555a3defabec83554dbc74db545ad5";
+      }
+      {
         builder = ./build-7.1.0.nix;
         base = tvp.bases.gcc_9.full;
         deps = {
@@ -74,11 +71,9 @@ let
             reason = "Match the actual C++ runtime of the source-owned GCC9 base used for LLVM7's C++11 core SDK.";
           } tvp.bases.gcc_9.full.tools.gcc.cc;
         };
-      };
-      releases."7.1.0" = "1bcc9b285074ded87b88faaedddb88e6b5d6c331dfcfb57d7f3393dd622b3764";
-    }
-    {
-      def = {
+        releases."7.1.0" = "1bcc9b285074ded87b88faaedddb88e6b5d6c331dfcfb57d7f3393dd622b3764";
+      }
+      {
         builder = ./build-11.1.0.nix;
         # Older sources assume transitive standard-library includes that fail
         # on GCC 13 and newer. Use the retained source-owned construction base.
@@ -97,14 +92,12 @@ let
           libc = tvp.packages.glibc_2;
           targetBinutils = tvp.packages.binutils_2;
         };
-      };
-      releases = {
-        "11.1.0" = "sha256-dNJSkVn9EYw+rG+QEHtWEbzMb2R/3qEEAkGD6NXiWDE=";
-        "14.0.6" = "sha256-izz9e8aVvWzqDzf1PwmB80+HSW554lKYdP0DovndOoo=";
-      };
-    }
-    {
-      def = {
+        releases = {
+          "11.1.0" = "sha256-dNJSkVn9EYw+rG+QEHtWEbzMb2R/3qEEAkGD6NXiWDE=";
+          "14.0.6" = "sha256-izz9e8aVvWzqDzf1PwmB80+HSW554lKYdP0DovndOoo=";
+        };
+      }
+      {
         builder = ./build-owned-23.1.4.nix;
         deps = {
           zlib = tvp.packages.zlib_1;
@@ -118,12 +111,10 @@ let
           libc = tvp.packages.glibc_2;
           targetBinutils = tvp.packages.binutils_2;
         };
-      };
-      releases."23.1.4" = "sha256-gZ7Pc1Hxpm92stcB2JQvqvX66zJMuQydWwkN4UJDS7I=";
-    }
-  ];
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
+        releases."23.1.4" = "sha256-gZ7Pc1Hxpm92stcB2JQvqvX66zJMuQydWwkN4UJDS7I=";
+      }
+    ];
+
     source = tvp.lib.sources.archive {
       url =
         version:
@@ -159,24 +150,21 @@ let
             { }
         );
   };
-  canonical = tvp.lib.packages.mkVersions family;
 in
-{
-  recipes.llvm = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; } // {
-    clang = canonical.llvm_23_1_4;
-    clang_11 = canonical.llvm_11_1_0;
-    clang_11_1_0 = canonical.llvm_11_1_0;
-    clang_14 = canonical.llvm_14_0_6;
-    clang_14_0_6 = canonical.llvm_14_0_6;
-    clang_23_1_4 = canonical.llvm_23_1_4;
-    lld = canonical.llvm_23_1_4;
-    lld_11 = canonical.llvm_11_1_0;
-    lld_11_1_0 = canonical.llvm_11_1_0;
-    lld_14 = canonical.llvm_14_0_6;
-    lld_14_0_6 = canonical.llvm_14_0_6;
-    lld_23_1_4 = canonical.llvm_23_1_4;
+llvm
+// {
+  aliases = llvm.aliases // {
+    clang = llvm.canonical.llvm_23_1_4;
+    clang_11 = llvm.canonical.llvm_11_1_0;
+    clang_11_1_0 = llvm.canonical.llvm_11_1_0;
+    clang_14 = llvm.canonical.llvm_14_0_6;
+    clang_14_0_6 = llvm.canonical.llvm_14_0_6;
+    clang_23_1_4 = llvm.canonical.llvm_23_1_4;
+    lld = llvm.canonical.llvm_23_1_4;
+    lld_11 = llvm.canonical.llvm_11_1_0;
+    lld_11_1_0 = llvm.canonical.llvm_11_1_0;
+    lld_14 = llvm.canonical.llvm_14_0_6;
+    lld_14_0_6 = llvm.canonical.llvm_14_0_6;
+    lld_23_1_4 = llvm.canonical.llvm_23_1_4;
   };
 }

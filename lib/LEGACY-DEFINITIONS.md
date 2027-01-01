@@ -1,11 +1,11 @@
 # Remaining authoring boundaries
 
-All 110 ordinary family indexes now define their releases independently through
-`mkFamily`. Construction callers use the same family's `instantiate` method with
+Ordinary family indexes define release blocks with `tvp.lib.package`, which
+calls `mkFamily`. Construction callers use the same family's `instantiate` method with
 explicit earlier inputs. No ordinary index imports an old table or exports
-`constructionRecipe`. All 1,535 canonical rows and five public variants have
-owned artifact/final splits. The twenty declared-broken statuses are unchanged;
-structural compliance does not make those sources buildable.
+`constructionRecipe`. The original migration covered 1,535 canonical rows
+and five public variants across 110 families. Twenty releases were still
+declared broken at that point.
 
 The cleanup removed 136 obsolete indexes and 559 files in their detached source
 closure. Actual source-bootstrap procedures and their helpers remain where they

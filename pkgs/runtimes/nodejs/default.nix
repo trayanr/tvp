@@ -1,31 +1,30 @@
 { pkgs, tvp }:
-let
+tvp.lib.package {
   pname = "nodejs";
-  versionTable = tvp.lib.packages.mkTable [
+
+  versions = [
     {
-      def = {
-        builder = ./build-14.21.0.nix;
-        # Keep this V8 generation on an era-compatible GCC toolchain.
-        base = tvp.bases.gcc_9.full;
-        deps = {
-          # All four configure scripts accept Python 3.10.
-          python = tvp.packages.python_3_10;
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the compiler-free Node subprocess and npm lifecycle shell.";
-          } tvp.bases.gcc_16.full.shell;
-          openssl = tvp.lib.packages.withConstraint {
-            reason = "Node.js 14 uses the OpenSSL 1.1.1 API.";
-          } tvp.packages.openssl_1_1;
-          zlib = tvp.packages.zlib_1;
-        };
-        patches = [
-          {
-            file = ./patches/store-shell-14.21.0.patch;
-            reason = "Bind Node subprocess and npm 6 lifecycle shells to the explicitly selected Bash.";
-          }
-        ];
+      builder = ./build-14.21.0.nix;
+      # Keep this V8 generation on an era-compatible GCC toolchain.
+      base = tvp.bases.gcc_9.full;
+      deps = {
+        # All four configure scripts accept Python 3.10.
+        python = tvp.packages.python_3_10;
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the compiler-free Node subprocess and npm lifecycle shell.";
+        } tvp.bases.gcc_16.full.shell;
+        openssl = tvp.lib.packages.withConstraint {
+          reason = "Node.js 14 uses the OpenSSL 1.1.1 API.";
+        } tvp.packages.openssl_1_1;
+        zlib = tvp.packages.zlib_1;
       };
+      patches = [
+        {
+          file = ./patches/store-shell-14.21.0.patch;
+          reason = "Bind Node subprocess and npm 6 lifecycle shells to the explicitly selected Bash.";
+        }
+      ];
       releases = {
         "14.21.0" = "sha256-O0vawbrMxUuu4uPbyre7Y1Ikxxbudu5Jqk9vVMKPeZE=";
         "14.21.1" = "sha256-PbldbKcolXvwkLYwGnqdLYBxSyoG2Jih22XG5Csdp6w=";
@@ -34,27 +33,25 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-18.14.0.nix;
-        # Keep this V8 era on the GCC 9 source profile.
-        base = tvp.bases.gcc_9.full;
-        deps = {
-          # Configure accepts this Python release and GYP requires ctypes.
-          python = tvp.packages.python_3_11;
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          openssl = tvp.packages.openssl_3_0;
-          zlib = tvp.packages.zlib_1;
-        };
-        patches = [
-          {
-            file = ./patches/store-shell-24.0.0.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-        ];
+      builder = ./build-18.14.0.nix;
+      # Keep this V8 era on the GCC 9 source profile.
+      base = tvp.bases.gcc_9.full;
+      deps = {
+        # Configure accepts this Python release and GYP requires ctypes.
+        python = tvp.packages.python_3_11;
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        openssl = tvp.packages.openssl_3_0;
+        zlib = tvp.packages.zlib_1;
       };
+      patches = [
+        {
+          file = ./patches/store-shell-24.0.0.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+      ];
       releases = {
         "18.14.0" = "sha256-Qu+d0xmT1cjoKwqwlpE1CT5qKW76J7G+mvwErADwJno=";
         "18.14.1" = "sha256-7sNTQ4Jm/QrvU6lEa+ELMu5udNCOMt1UVLOC/2eT2gQ=";
@@ -62,47 +59,45 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          # Python 3.12 is accepted throughout the Node.js 22 line.
-          python = tvp.packages.python_3_12;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          # Match the upstream OpenSSL minor line.
-          openssl = tvp.packages.openssl_3_0;
-          zlib = tvp.packages.zlib_1;
-        };
-        # This release line has no Temporal configure flag.
-        opts.temporal = false;
-        # Built-in SQLite first shipped in Node.js 22.5.0.
-        opts.sqlite = false;
-        patches = [
-          {
-            file = ./patches/store-shell-24.0.0.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-          {
-            file = ./patches/v8-type-hints-stdint.patch;
-            reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
-          }
-          {
-            file = ./patches/worker-inspector-stdint.patch;
-            reason = "Include the declaration of uint64_t used by the worker inspector, as in newer Node.js.";
-          }
-          {
-            file = ./patches/simdjson-formatter-gcc16.patch;
-            reason = "Backport simdjson's explicit CRTP formatter dispatch for GCC 16.";
-          }
-        ];
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        # Python 3.12 is accepted throughout the Node.js 22 line.
+        python = tvp.packages.python_3_12;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        # Match the upstream OpenSSL minor line.
+        openssl = tvp.packages.openssl_3_0;
+        zlib = tvp.packages.zlib_1;
       };
+      # This release line has no Temporal configure flag.
+      opts.temporal = false;
+      # Built-in SQLite first shipped in Node.js 22.5.0.
+      opts.sqlite = false;
+      patches = [
+        {
+          file = ./patches/store-shell-24.0.0.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+        {
+          file = ./patches/v8-type-hints-stdint.patch;
+          reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
+        }
+        {
+          file = ./patches/worker-inspector-stdint.patch;
+          reason = "Include the declaration of uint64_t used by the worker inspector, as in newer Node.js.";
+        }
+        {
+          file = ./patches/simdjson-formatter-gcc16.patch;
+          reason = "Backport simdjson's explicit CRTP formatter dispatch for GCC 16.";
+        }
+      ];
       releases = {
         "22.0.0" = "sha256-IuKPv/MfaQc7gCTLQnReUQX4QEHzR1smC5fVoUEDnRo=";
         "22.1.0" = "sha256-nX1fQNnb1iYMmbXklLX5vHVejw/6xw4SGtzl+0QvI8s=";
@@ -110,71 +105,67 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-20.16.0.nix;
-        # Keep this V8 era on the GCC 13 source profile.
-        base = tvp.bases.gcc_13.full;
-        deps = {
-          # Configure accepts this Python release and GYP requires ctypes.
-          python = tvp.packages.python_3_12;
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          openssl = tvp.packages.openssl_3_0;
-          zlib = tvp.packages.zlib_1;
-        };
-        patches = [
-          {
-            file = ./patches/store-shell-24.0.0.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-          {
-            file = ./patches/worker-inspector-stdint.patch;
-            reason = "Include the declaration of uint64_t used by the worker inspector, as in newer Node.js.";
-          }
-        ];
+      builder = ./build-20.16.0.nix;
+      # Keep this V8 era on the GCC 13 source profile.
+      base = tvp.bases.gcc_13.full;
+      deps = {
+        # Configure accepts this Python release and GYP requires ctypes.
+        python = tvp.packages.python_3_12;
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        openssl = tvp.packages.openssl_3_0;
+        zlib = tvp.packages.zlib_1;
       };
+      patches = [
+        {
+          file = ./patches/store-shell-24.0.0.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+        {
+          file = ./patches/worker-inspector-stdint.patch;
+          reason = "Include the declaration of uint64_t used by the worker inspector, as in newer Node.js.";
+        }
+      ];
       releases."20.16.0" = "sha256-zWyPw/8mBqrbxxVdtvfnckfS0AZawY4vfwSQlVhLi0Y=";
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          # Python 3.12 is accepted throughout the Node.js 22 line.
-          python = tvp.packages.python_3_12;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          # Match the upstream OpenSSL minor line.
-          openssl = tvp.packages.openssl_3_0;
-          zlib = tvp.packages.zlib_1;
-        };
-        # This release line has no Temporal configure flag.
-        opts.temporal = false;
-        # Built-in SQLite first shipped in Node.js 22.5.0.
-        opts.sqlite = false;
-        patches = [
-          {
-            file = ./patches/store-shell-24.0.0.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-          {
-            file = ./patches/v8-type-hints-stdint.patch;
-            reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
-          }
-          {
-            file = ./patches/worker-inspector-stdint.patch;
-            reason = "Include the declaration of uint64_t used by the worker inspector, as in newer Node.js.";
-          }
-        ];
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        # Python 3.12 is accepted throughout the Node.js 22 line.
+        python = tvp.packages.python_3_12;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        # Match the upstream OpenSSL minor line.
+        openssl = tvp.packages.openssl_3_0;
+        zlib = tvp.packages.zlib_1;
       };
+      # This release line has no Temporal configure flag.
+      opts.temporal = false;
+      # Built-in SQLite first shipped in Node.js 22.5.0.
+      opts.sqlite = false;
+      patches = [
+        {
+          file = ./patches/store-shell-24.0.0.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+        {
+          file = ./patches/v8-type-hints-stdint.patch;
+          reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
+        }
+        {
+          file = ./patches/worker-inspector-stdint.patch;
+          reason = "Include the declaration of uint64_t used by the worker inspector, as in newer Node.js.";
+        }
+      ];
       releases = {
         "22.3.0" = "sha256-v7hb0dylF3YfkEbWFgD4MNGZNdbWw27e0BV4oZMmEEw=";
         "22.4.0" = "sha256-KStDAITy8ykT3H2k6y+8iWklJ3Kp0b/ormxLSpjKOtM=";
@@ -182,43 +173,41 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          # Python 3.12 is accepted throughout the Node.js 22 line.
-          python = tvp.packages.python_3_12;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          # Match the upstream OpenSSL minor line.
-          openssl = tvp.packages.openssl_3_0;
-          zlib = tvp.packages.zlib_1;
-        };
-        # This release line has no Temporal configure flag.
-        opts.temporal = false;
-        # Built-in SQLite requires a CLI flag until Node.js 22.13.0.
-        opts.sqliteRequiresFlag = true;
-        patches = [
-          {
-            file = ./patches/store-shell-24.0.0.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-          {
-            file = ./patches/v8-type-hints-stdint.patch;
-            reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
-          }
-          {
-            file = ./patches/worker-inspector-stdint.patch;
-            reason = "Include the declaration of uint64_t used by the worker inspector, as in newer Node.js.";
-          }
-        ];
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        # Python 3.12 is accepted throughout the Node.js 22 line.
+        python = tvp.packages.python_3_12;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        # Match the upstream OpenSSL minor line.
+        openssl = tvp.packages.openssl_3_0;
+        zlib = tvp.packages.zlib_1;
       };
+      # This release line has no Temporal configure flag.
+      opts.temporal = false;
+      # Built-in SQLite requires a CLI flag until Node.js 22.13.0.
+      opts.sqliteRequiresFlag = true;
+      patches = [
+        {
+          file = ./patches/store-shell-24.0.0.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+        {
+          file = ./patches/v8-type-hints-stdint.patch;
+          reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
+        }
+        {
+          file = ./patches/worker-inspector-stdint.patch;
+          reason = "Include the declaration of uint64_t used by the worker inspector, as in newer Node.js.";
+        }
+      ];
       releases = {
         "22.5.0" = "sha256-WoYjjwA5NxagPNME98Y/TCcUSInQWjk4uw8kLI0p1i8=";
         "22.5.1" = "sha256-kk84GjLPJra+2+lf7t3jSEUPT9MhKD078/eWWqRc6DE=";
@@ -232,78 +221,74 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          # Python 3.12 is accepted throughout the Node.js 22 line.
-          python = tvp.packages.python_3_12;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          # Match the upstream OpenSSL minor line.
-          openssl = tvp.packages.openssl_3_0;
-          zlib = tvp.packages.zlib_1;
-        };
-        # This release line has no Temporal configure flag.
-        opts.temporal = false;
-        patches = [
-          {
-            file = ./patches/store-shell-24.0.0.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-          {
-            file = ./patches/v8-type-hints-stdint.patch;
-            reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
-          }
-          {
-            file = ./patches/worker-inspector-stdint.patch;
-            reason = "Include the declaration of uint64_t used by the worker inspector, as in newer Node.js.";
-          }
-        ];
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        # Python 3.12 is accepted throughout the Node.js 22 line.
+        python = tvp.packages.python_3_12;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        # Match the upstream OpenSSL minor line.
+        openssl = tvp.packages.openssl_3_0;
+        zlib = tvp.packages.zlib_1;
       };
+      # This release line has no Temporal configure flag.
+      opts.temporal = false;
+      patches = [
+        {
+          file = ./patches/store-shell-24.0.0.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+        {
+          file = ./patches/v8-type-hints-stdint.patch;
+          reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
+        }
+        {
+          file = ./patches/worker-inspector-stdint.patch;
+          reason = "Include the declaration of uint64_t used by the worker inspector, as in newer Node.js.";
+        }
+      ];
       releases = {
         "22.13.0" = "sha256-5Q22cwcWuirpU8+Z0QyAKVvTO7ctPIKdnpn2r1bWJsc=";
         "22.13.1" = "sha256-z84oIRk5D34MIiBBCSRCjpDa3LLfF0TAxKDnuq44fMI=";
       };
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          # Python 3.12 is accepted throughout the Node.js 22 line.
-          python = tvp.packages.python_3_12;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          # Match the upstream OpenSSL minor line.
-          openssl = tvp.packages.openssl_3_0;
-          zlib = tvp.packages.zlib_1;
-        };
-        # This release line has no Temporal configure flag.
-        opts.temporal = false;
-        patches = [
-          {
-            file = ./patches/store-shell-24.0.0.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-          {
-            file = ./patches/v8-type-hints-stdint.patch;
-            reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
-          }
-        ];
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        # Python 3.12 is accepted throughout the Node.js 22 line.
+        python = tvp.packages.python_3_12;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        # Match the upstream OpenSSL minor line.
+        openssl = tvp.packages.openssl_3_0;
+        zlib = tvp.packages.zlib_1;
       };
+      # This release line has no Temporal configure flag.
+      opts.temporal = false;
+      patches = [
+        {
+          file = ./patches/store-shell-24.0.0.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+        {
+          file = ./patches/v8-type-hints-stdint.patch;
+          reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
+        }
+      ];
       releases = {
         "22.14.0" = "sha256-xgmUa/eTtVx5VMJlgnYICNVMFhhdecsvuIBl5S3iGRQ=";
         "22.15.0" = "sha256-58QibR2S8zrYVNbaT35RnndpC45z+TSWiB+MU5F02d8=";
@@ -316,37 +301,35 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          # Python 3.12 is accepted throughout the Node.js 22 line.
-          python = tvp.packages.python_3_12;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          # Match the upstream OpenSSL minor line.
-          openssl = tvp.packages.openssl_3_5;
-          zlib = tvp.packages.zlib_1;
-        };
-        # This release line has no Temporal configure flag.
-        opts.temporal = false;
-        patches = [
-          {
-            file = ./patches/store-shell-24.0.0.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-          {
-            file = ./patches/v8-type-hints-stdint.patch;
-            reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
-          }
-        ];
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        # Python 3.12 is accepted throughout the Node.js 22 line.
+        python = tvp.packages.python_3_12;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        # Match the upstream OpenSSL minor line.
+        openssl = tvp.packages.openssl_3_5;
+        zlib = tvp.packages.zlib_1;
       };
+      # This release line has no Temporal configure flag.
+      opts.temporal = false;
+      patches = [
+        {
+          file = ./patches/store-shell-24.0.0.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+        {
+          file = ./patches/v8-type-hints-stdint.patch;
+          reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
+        }
+      ];
       releases = {
         "22.20.0" = "sha256-/3pqbooTEq9YdeQAWDUcT4kNKKtkwy8SsswZmvoiAC0=";
         "22.21.0" = "sha256-eRsY6WnqIsyVIQjujqr7sSzd/Zc7u7C3/BFjlcDZqBw=";
@@ -356,37 +339,35 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          # Python 3.12 is accepted throughout the Node.js 22 line.
-          python = tvp.packages.python_3_12;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          # Match the upstream OpenSSL minor line.
-          openssl = tvp.packages.openssl_3_5;
-          zlib = tvp.packages.zlib_1;
-        };
-        # This release line has no Temporal configure flag.
-        opts.temporal = false;
-        patches = [
-          {
-            file = ./patches/store-shell.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-          {
-            file = ./patches/v8-type-hints-stdint.patch;
-            reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
-          }
-        ];
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        # Python 3.12 is accepted throughout the Node.js 22 line.
+        python = tvp.packages.python_3_12;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        # Match the upstream OpenSSL minor line.
+        openssl = tvp.packages.openssl_3_5;
+        zlib = tvp.packages.zlib_1;
       };
+      # This release line has no Temporal configure flag.
+      opts.temporal = false;
+      patches = [
+        {
+          file = ./patches/store-shell.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+        {
+          file = ./patches/v8-type-hints-stdint.patch;
+          reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
+        }
+      ];
       releases = {
         "22.22.2" = "sha256-tr7dOoys1d998BWlCIJksSx0one6YGhMuWQq6Ot0MTI=";
         "22.22.3" = "sha256-8+aleNsaszWkpyeFweh60Yos9tL8JXR6HXQfs0rwvQ8=";
@@ -399,43 +380,41 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          # Python 3.13 is accepted throughout the Node.js 23 line.
-          python = tvp.packages.python_3_13;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          # Upstream ships OpenSSL 3.0 throughout this release line.
-          openssl = tvp.packages.openssl_3_0;
-          zlib = tvp.packages.zlib_1;
-        };
-        # This release line has no Temporal configure flag.
-        opts.temporal = false;
-        # The built-in SQLite module is gated by its CLI flag before 23.4.0.
-        opts.sqliteRequiresFlag = true;
-        patches = [
-          {
-            file = ./patches/store-shell-24.0.0.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-          {
-            file = ./patches/v8-type-hints-stdint.patch;
-            reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
-          }
-          {
-            file = ./patches/worker-inspector-stdint.patch;
-            reason = "Include the declaration of uint64_t used by the worker inspector, as in newer Node.js.";
-          }
-        ];
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        # Python 3.13 is accepted throughout the Node.js 23 line.
+        python = tvp.packages.python_3_13;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        # Upstream ships OpenSSL 3.0 throughout this release line.
+        openssl = tvp.packages.openssl_3_0;
+        zlib = tvp.packages.zlib_1;
       };
+      # This release line has no Temporal configure flag.
+      opts.temporal = false;
+      # The built-in SQLite module is gated by its CLI flag before 23.4.0.
+      opts.sqliteRequiresFlag = true;
+      patches = [
+        {
+          file = ./patches/store-shell-24.0.0.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+        {
+          file = ./patches/v8-type-hints-stdint.patch;
+          reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
+        }
+        {
+          file = ./patches/worker-inspector-stdint.patch;
+          reason = "Include the declaration of uint64_t used by the worker inspector, as in newer Node.js.";
+        }
+      ];
       releases = {
         "23.0.0" = "sha256-ecgAssl8SXv33iGsdDXcX1h8fUc191AFasYxDUO3nso=";
         "23.1.0" = "sha256-V8v9PdUfkwDqK45gqO0hWx6qcfveTDkDp9MaRDpKRCM=";
@@ -444,41 +423,39 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          # Python 3.13 is accepted throughout the Node.js 23 line.
-          python = tvp.packages.python_3_13;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          # Upstream ships OpenSSL 3.0 throughout this release line.
-          openssl = tvp.packages.openssl_3_0;
-          zlib = tvp.packages.zlib_1;
-        };
-        # This release line has no Temporal configure flag.
-        opts.temporal = false;
-        patches = [
-          {
-            file = ./patches/store-shell-24.0.0.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-          {
-            file = ./patches/v8-type-hints-stdint.patch;
-            reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
-          }
-          {
-            file = ./patches/worker-inspector-stdint.patch;
-            reason = "Include the declaration of uint64_t used by the worker inspector, as in newer Node.js.";
-          }
-        ];
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        # Python 3.13 is accepted throughout the Node.js 23 line.
+        python = tvp.packages.python_3_13;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        # Upstream ships OpenSSL 3.0 throughout this release line.
+        openssl = tvp.packages.openssl_3_0;
+        zlib = tvp.packages.zlib_1;
       };
+      # This release line has no Temporal configure flag.
+      opts.temporal = false;
+      patches = [
+        {
+          file = ./patches/store-shell-24.0.0.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+        {
+          file = ./patches/v8-type-hints-stdint.patch;
+          reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
+        }
+        {
+          file = ./patches/worker-inspector-stdint.patch;
+          reason = "Include the declaration of uint64_t used by the worker inspector, as in newer Node.js.";
+        }
+      ];
       releases = {
         "23.4.0" = "sha256-S7FL8/r3kLsSKlN7Bde/QAb8UeeHYbFXzkU7Y/p+M3E=";
         "23.5.0" = "sha256-Mud7NsB3TGi6q0G8fCrMWGY8oKK3xNPpvsb3YcFf2sA=";
@@ -487,37 +464,35 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          # Python 3.13 is accepted throughout the Node.js 23 line.
-          python = tvp.packages.python_3_13;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          # Upstream ships OpenSSL 3.0 throughout this release line.
-          openssl = tvp.packages.openssl_3_0;
-          zlib = tvp.packages.zlib_1;
-        };
-        # This release line has no Temporal configure flag.
-        opts.temporal = false;
-        patches = [
-          {
-            file = ./patches/store-shell-24.0.0.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-          {
-            file = ./patches/v8-type-hints-stdint.patch;
-            reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
-          }
-        ];
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        # Python 3.13 is accepted throughout the Node.js 23 line.
+        python = tvp.packages.python_3_13;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        # Upstream ships OpenSSL 3.0 throughout this release line.
+        openssl = tvp.packages.openssl_3_0;
+        zlib = tvp.packages.zlib_1;
       };
+      # This release line has no Temporal configure flag.
+      opts.temporal = false;
+      patches = [
+        {
+          file = ./patches/store-shell-24.0.0.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+        {
+          file = ./patches/v8-type-hints-stdint.patch;
+          reason = "Include the declaration of uint8_t used in this V8 header, as in newer V8.";
+        }
+      ];
       releases = {
         "23.7.0" = "sha256-jeGS7y/uLuiiMN2NDpruGC7pyYVszbX9lRiKvoT3ckI=";
         "23.8.0" = "sha256-bsXVTQ6EI/xZhvbvpPZh6DcGWYGLFPRYzcnRufddO4g=";
@@ -528,33 +503,31 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          # Python 3.13 is accepted throughout the Node.js 24 line.
-          python = tvp.packages.python_3_13;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          # Match the OpenSSL minor line shipped in these upstream releases.
-          openssl = tvp.packages.openssl_3_0;
-          zlib = tvp.packages.zlib_1;
-        };
-        # This release line has no Temporal configure flag.
-        opts.temporal = false;
-        patches = [
-          {
-            file = ./patches/store-shell-24.0.0.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-        ];
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        # Python 3.13 is accepted throughout the Node.js 24 line.
+        python = tvp.packages.python_3_13;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        # Match the OpenSSL minor line shipped in these upstream releases.
+        openssl = tvp.packages.openssl_3_0;
+        zlib = tvp.packages.zlib_1;
       };
+      # This release line has no Temporal configure flag.
+      opts.temporal = false;
+      patches = [
+        {
+          file = ./patches/store-shell-24.0.0.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+      ];
       releases = {
         "24.0.0" = "sha256-kU8/GwP4SgmU1zV/GQ/xPAOIAMaTtsBtoikOtYjIJ2E=";
         "24.0.1" = "sha256-cCcQJpcYCECaftZEQ2DV/j70FGwcpT8sopDGDSFL6E4=";
@@ -567,33 +540,31 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          # Python 3.13 is accepted throughout the Node.js 24 line.
-          python = tvp.packages.python_3_13;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          # Match the OpenSSL minor line shipped in these upstream releases.
-          openssl = tvp.packages.openssl_3_5;
-          zlib = tvp.packages.zlib_1;
-        };
-        # This release line has no Temporal configure flag.
-        opts.temporal = false;
-        patches = [
-          {
-            file = ./patches/store-shell-24.0.0.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-        ];
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        # Python 3.13 is accepted throughout the Node.js 24 line.
+        python = tvp.packages.python_3_13;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        # Match the OpenSSL minor line shipped in these upstream releases.
+        openssl = tvp.packages.openssl_3_5;
+        zlib = tvp.packages.zlib_1;
       };
+      # This release line has no Temporal configure flag.
+      opts.temporal = false;
+      patches = [
+        {
+          file = ./patches/store-shell-24.0.0.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+      ];
       releases = {
         "24.5.0" = "sha256-8bqWIEckvRxt53WOCLNxi6C0XYf7O+vX4wCXh0zMgTA=";
         "24.6.0" = "sha256-itXDh7XVXY87eDsPGyG64Do7OxCsiaJdJmz/p7eV6EI=";
@@ -603,33 +574,31 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          # Python 3.13 is accepted throughout the Node.js 24 line.
-          python = tvp.packages.python_3_13;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          # Match the OpenSSL minor line shipped in these upstream releases.
-          openssl = tvp.packages.openssl_3_5;
-          zlib = tvp.packages.zlib_1;
-        };
-        # This release line has no Temporal configure flag.
-        opts.temporal = false;
-        patches = [
-          {
-            file = ./patches/store-shell.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-        ];
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        # Python 3.13 is accepted throughout the Node.js 24 line.
+        python = tvp.packages.python_3_13;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        # Match the OpenSSL minor line shipped in these upstream releases.
+        openssl = tvp.packages.openssl_3_5;
+        zlib = tvp.packages.zlib_1;
       };
+      # This release line has no Temporal configure flag.
+      opts.temporal = false;
+      patches = [
+        {
+          file = ./patches/store-shell.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+      ];
       releases = {
         "24.10.0" = "sha256-8X42yyzIw0qSFbpXtVznkbEC4pNDLtR61jy68V94Z48=";
         "24.11.0" = "sha256-z5yQbUZEZHH5VbHyxqzopGFQHYLSfhroWV3LOw4sMSo=";
@@ -654,33 +623,31 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          # Upstream configure accepts Python 3.14 and rejects Python 3.15.
-          python = tvp.packages.python_3_14;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          # OpenSSL 4 makes the ASN.1 types used by ncrypto opaque.
-          openssl = tvp.packages.openssl_3_5;
-          zlib = tvp.packages.zlib_1;
-        };
-        # Upstream defaults to Temporal off; the opt-in V8 build fails in this era.
-        opts.temporal = false;
-        patches = [
-          {
-            file = ./patches/store-shell.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-        ];
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        # Upstream configure accepts Python 3.14 and rejects Python 3.15.
+        python = tvp.packages.python_3_14;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        # OpenSSL 4 makes the ASN.1 types used by ncrypto opaque.
+        openssl = tvp.packages.openssl_3_5;
+        zlib = tvp.packages.zlib_1;
       };
+      # Upstream defaults to Temporal off; the opt-in V8 build fails in this era.
+      opts.temporal = false;
+      patches = [
+        {
+          file = ./patches/store-shell.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+      ];
       releases = {
         "25.0.0" = "sha256-KCLNe1EMlV+MTUSPpIPwHSg5JRd0Igo1amubwqsgOa4=";
         "25.1.0" = "sha256-7ndBGQ5HQC38YhVHrCPT9Y5kY6hoeNwYefuejeHOMiY=";
@@ -698,61 +665,57 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          # Upstream configure accepts Python 3.14 and rejects Python 3.15.
-          python = tvp.packages.python_3_14;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          openssl = tvp.packages.openssl;
-          zlib = tvp.packages.zlib_1;
-        };
-        patches = [
-          {
-            file = ./patches/store-shell.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-        ];
-        # This release defaults to Temporal off; the opt-in V8 build fails.
-        opts.temporal = false;
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        # Upstream configure accepts Python 3.14 and rejects Python 3.15.
+        python = tvp.packages.python_3_14;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        openssl = tvp.packages.openssl;
+        zlib = tvp.packages.zlib_1;
       };
+      patches = [
+        {
+          file = ./patches/store-shell.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+      ];
+      # This release defaults to Temporal off; the opt-in V8 build fails.
+      opts.temporal = false;
       releases = {
         "25.9.0" = "sha256-j3ivPuVfsnhmi1+AHbWL0aOOoWExjrXOISjdvJzYE6o=";
       };
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          # Upstream configure accepts Python 3.14 and rejects Python 3.15.
-          python = tvp.packages.python_3_14;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          openssl = tvp.packages.openssl;
-          zlib = tvp.packages.zlib_1;
-        };
-        patches = [
-          {
-            file = ./patches/store-shell.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-        ];
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        # Upstream configure accepts Python 3.14 and rejects Python 3.15.
+        python = tvp.packages.python_3_14;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        openssl = tvp.packages.openssl;
+        zlib = tvp.packages.zlib_1;
       };
+      patches = [
+        {
+          file = ./patches/store-shell.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+      ];
       releases = {
         "26.0.0" = "sha256-/LXlwGpcLsnmaYASSGV6r6oikfh2Dax7+2Ofh4MYxZI=";
         "26.1.0" = "sha256-d5oTZIiVddROAhWtw4GAa70NlDdVe1mJPhcvW501qZA=";
@@ -773,62 +736,58 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          # Upstream configure accepts Python 3.14 and rejects Python 3.15.
-          python = tvp.packages.python_3_14;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          openssl = tvp.packages.openssl;
-          zlib = tvp.packages.zlib_1;
-        };
-        patches = [
-          {
-            file = ./patches/store-shell.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-          {
-            file = ./patches/release-tag-26.8.0.patch;
-            reason = "Match the published stable release by removing its stale alpha macros, as in 26.8.1.";
-          }
-        ];
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        # Upstream configure accepts Python 3.14 and rejects Python 3.15.
+        python = tvp.packages.python_3_14;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        openssl = tvp.packages.openssl;
+        zlib = tvp.packages.zlib_1;
       };
+      patches = [
+        {
+          file = ./patches/store-shell.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+        {
+          file = ./patches/release-tag-26.8.0.patch;
+          reason = "Match the published stable release by removing its stale alpha macros, as in 26.8.1.";
+        }
+      ];
       releases = {
         "26.8.0" = "sha256-IodhPKpx+auN/0y+x9oy8Prj6IB6aHand2SswW1Mykw=";
       };
     }
     {
-      def = {
-        builder = ./build-owned-22.0.0.nix;
-        deps = {
-          # GYP's Ninja generator imports ctypes; the base's small helper Python
-          # deliberately omits it. Keep this requirement local to Node.
-          python = tvp.packages.python_3;
-          # Exact previous runtime shell; independent of public Bash's bashbug.
-          runtimeBash = tvp.lib.packages.withConstraint {
-            category = "construction";
-            reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
-          } tvp.bases.gcc_16.full.shell;
-          rustc = tvp.packages.rustc_1;
-          cargo = tvp.packages.cargo-bootstrap_1;
-          openssl = tvp.packages.openssl;
-          zlib = tvp.packages.zlib_1;
-        };
-        patches = [
-          {
-            file = ./patches/store-shell.patch;
-            reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
-          }
-        ];
+      builder = ./build-owned-22.0.0.nix;
+      deps = {
+        # GYP's Ninja generator imports ctypes; the base's small helper Python
+        # deliberately omits it. Keep this requirement local to Node.
+        python = tvp.packages.python_3;
+        # Exact previous runtime shell; independent of public Bash's bashbug.
+        runtimeBash = tvp.lib.packages.withConstraint {
+          category = "construction";
+          reason = "Retained source-GNU Bash provides the existing compiler-free Node subprocess/npm shell.";
+        } tvp.bases.gcc_16.full.shell;
+        rustc = tvp.packages.rustc_1;
+        cargo = tvp.packages.cargo-bootstrap_1;
+        openssl = tvp.packages.openssl;
+        zlib = tvp.packages.zlib_1;
       };
+      patches = [
+        {
+          file = ./patches/store-shell.patch;
+          reason = "Bind subprocess and npm shells to the explicitly selected Bash.";
+        }
+      ];
       releases = {
         "26.12.0" = "sha256-zln5A43aDmN2VvscNs9SwHxjeSL9gdQZ27ouwSmvvTU=";
         "26.12.1" = "sha256-BT47KWhZttjZP5nvl/qc7BxO4XHHKWgQDGSZeMHb04w=";
@@ -837,26 +796,17 @@ let
       };
     }
   ];
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    source = tvp.lib.sources.archive {
-      url = version: "https://nodejs.org/dist/v${version}/node-v${version}.tar.xz";
-      discovery = {
-        type = "json-index";
-        url = "https://nodejs.org/dist/index.json";
-        selector = ".[].version";
-        normalise = tag: if pkgs.lib.hasPrefix "v" tag then pkgs.lib.removePrefix "v" tag else null;
-        include = version: builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+" version != null;
-      };
+
+  source = tvp.lib.sources.archive {
+    url = version: "https://nodejs.org/dist/v${version}/node-v${version}.tar.xz";
+    discovery = {
+      type = "json-index";
+      url = "https://nodejs.org/dist/index.json";
+      selector = ".[].version";
+      normalise = tag: if pkgs.lib.hasPrefix "v" tag then pkgs.lib.removePrefix "v" tag else null;
+      include = version: builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+" version != null;
     };
-    tests = (import ./tests/provider-context.nix { inherit pkgs; });
-    testDeps.shell = tvp.packages.bash_5;
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.nodejs = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = (import ./tests/provider-context.nix { inherit pkgs; });
+  testDeps.shell = tvp.packages.bash_5;
 }

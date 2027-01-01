@@ -83,8 +83,8 @@ The range describes your source's intended compatibility; it is not evidence
 that those PHP versions have been tested. Optional `tests` and `testDeps` use
 the same installed-test factory and dependency conventions as extension
 families. A standalone custom extension is not automatically added to the
-repository's version matrix. Use
-`tvp.lib.php.mkExtensionFamily` and a release table for a versioned family.
+repository's version matrix. Register versioned families with
+`tvp.lib.php.extension`.
 
 ## Adding an extension to TVP
 
@@ -97,11 +97,14 @@ effective specification. The [ZIP definition](zip/default.nix) names `libzip`
 and its [builder](zip/build.nix) uses `final.libzip`. Callers can replace it
 with `php.extensions.zip.override { libzip = otherLibzip; }`.
 
-Standalone extensions declare their version and source hashes. Bundled
-extensions derive those from the corresponding PHP releases because the module
-uses that release's source and SDK. The bundled release helper supplies that
-mapping. The extension still declares its own builder, dependencies, tests and
-compatibility policy.
+[Redis](redis/default.nix) declares standalone releases in `versions`.
+Each block lists its PHP dependency, compatibility limits and release hashes.
+[ZIP](zip/default.nix) uses `bundled = import ../bundled-releases.nix { … };`
+to select matching PHP sources and installed SDKs. Set `minPHP` and optionally
+an exclusive `beforePHP` limit. A dependency that follows PHP's own provider
+can use a function of the selected release, as [FTP](ftp/default.nix) does
+for OpenSSL. [IMAP](imap/default.nix) combines bundled PHP releases with
+standalone PECL releases in the same family.
 
 ## Redis release selection
 

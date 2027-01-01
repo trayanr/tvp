@@ -143,6 +143,10 @@ assert builtins.elem profile [
     buildLogs = "share/doc/ghc/build-logs";
     sourceComparisonDirectory = "share/doc/ghc/source-comparison";
   };
+  editableFeatures = [
+    "libraryWays"
+    "runtimeWays"
+  ];
   buildFeatures = {
     inherit (final) profile;
     registered = true;

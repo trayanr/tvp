@@ -1,29 +1,30 @@
 { pkgs, tvp }:
-let
-  versionTable = tvp.lib.packages.mkTable [
+tvp.lib.package {
+  pname = "ruby";
+  interface = import ./interface.nix { inherit tvp; };
+
+  versions = [
     {
-      def = {
-        builder = ./build-2.0.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
-            } tvp.packages.openssl_1_0
-          );
-          readline = (
-            tvp.lib.packages.withConstraint {
-              reason = "Ruby 2.0 ext/readline casts to Function; readline 6.3 removed the obsolete typedef present in 6.2.";
-            } tvp.packages.readline_6_2
-          );
-          zlib = tvp.packages.zlib_1;
-          gdbm = tvp.packages.gdbm_1;
-          libffi = tvp.packages.libffi_3;
-        };
-        opts = {
-          cStandard = "gnu17";
-          mkmfProbeFlags = [ "-Wno-error=implicit-function-declaration" ];
-        };
+      builder = ./build-2.0.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
+          } tvp.packages.openssl_1_0
+        );
+        readline = (
+          tvp.lib.packages.withConstraint {
+            reason = "Ruby 2.0 ext/readline casts to Function; readline 6.3 removed the obsolete typedef present in 6.2.";
+          } tvp.packages.readline_6_2
+        );
+        zlib = tvp.packages.zlib_1;
+        gdbm = tvp.packages.gdbm_1;
+        libffi = tvp.packages.libffi_3;
+      };
+      opts = {
+        cStandard = "gnu17";
+        mkmfProbeFlags = [ "-Wno-error=implicit-function-declaration" ];
       };
       releases = {
         "2.0.0-p0" = "sha256-r/hbpc63AwPLf7YW9duLlexHqIIBFhmNHIZsxP/xUe0=";
@@ -44,24 +45,22 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-2.0.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
-            } tvp.packages.openssl_1_0
-          );
-          readline = tvp.packages.readline_8;
-          zlib = tvp.packages.zlib_1;
-          gdbm = tvp.packages.gdbm_1;
-          libffi = tvp.packages.libffi_3;
-        };
-        opts = {
-          cStandard = "gnu17";
-          mkmfProbeFlags = [ "-Wno-error=implicit-function-declaration" ];
-        };
+      builder = ./build-2.0.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
+          } tvp.packages.openssl_1_0
+        );
+        readline = tvp.packages.readline_8;
+        zlib = tvp.packages.zlib_1;
+        gdbm = tvp.packages.gdbm_1;
+        libffi = tvp.packages.libffi_3;
+      };
+      opts = {
+        cStandard = "gnu17";
+        mkmfProbeFlags = [ "-Wno-error=implicit-function-declaration" ];
       };
       releases = {
         "2.1.2" = "sha256-8ipkR4EagfPICNHCpc47X18JVcaMmnSRgv60JVieZjU=";
@@ -76,23 +75,21 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-2.2.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
-            } tvp.packages.openssl_1_0
-          );
-          readline = tvp.packages.readline_8;
-          zlib = tvp.packages.zlib_1;
-          gdbm = tvp.packages.gdbm_1;
-        };
-        opts = {
-          cStandard = "gnu17";
-          mkmfProbeFlags = [ "-Wno-error=implicit-function-declaration" ];
-        };
+      builder = ./build-2.2.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
+          } tvp.packages.openssl_1_0
+        );
+        readline = tvp.packages.readline_8;
+        zlib = tvp.packages.zlib_1;
+        gdbm = tvp.packages.gdbm_1;
+      };
+      opts = {
+        cStandard = "gnu17";
+        mkmfProbeFlags = [ "-Wno-error=implicit-function-declaration" ];
       };
       releases = {
         "2.2.0" = "sha256-dnHjlKv7XSYvvNOyenG/eHN8fpNH+iHDnliwu5xIQPw=";
@@ -109,22 +106,20 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-2.2.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
-            } tvp.packages.openssl_1_1
-          );
-          readline = tvp.packages.readline_8;
-          zlib = tvp.packages.zlib_1;
-          gdbm = tvp.packages.gdbm_1;
-        };
-        opts = {
-          cStandard = "gnu17";
-        };
+      builder = ./build-2.2.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
+          } tvp.packages.openssl_1_1
+        );
+        readline = tvp.packages.readline_8;
+        zlib = tvp.packages.zlib_1;
+        gdbm = tvp.packages.gdbm_1;
+      };
+      opts = {
+        cStandard = "gnu17";
       };
       releases = {
         "2.4.0" = "sha256-FS/QvRWpC0oYITRI9IXUtT6fdmLhUIGQqltwJEaynj0=";
@@ -138,50 +133,46 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-2.2.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
-            } tvp.packages.openssl_1_1
-          );
-          readline = tvp.packages.readline_8;
-          zlib = tvp.packages.zlib_1;
-          gdbm = tvp.packages.gdbm_1;
-        };
-        opts = {
-          cStandard = "gnu17";
-        };
-        patches = [
-          {
-            file = ./patches/rbinstall-gem-dir-umask.patch;
-            reason = "2.4.8's tarball ships its bundled gems only as .gem files, and the .gem path creates each gem directory under rbinstall's own umask of 0222, so the first file written into it fails with EACCES. Every other 2.4 release also ships them unpacked and takes a path that chmods the directory itself.";
-          }
-        ];
+      builder = ./build-2.2.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
+          } tvp.packages.openssl_1_1
+        );
+        readline = tvp.packages.readline_8;
+        zlib = tvp.packages.zlib_1;
+        gdbm = tvp.packages.gdbm_1;
       };
+      opts = {
+        cStandard = "gnu17";
+      };
+      patches = [
+        {
+          file = ./patches/rbinstall-gem-dir-umask.patch;
+          reason = "2.4.8's tarball ships its bundled gems only as .gem files, and the .gem path creates each gem directory under rbinstall's own umask of 0222, so the first file written into it fails with EACCES. Every other 2.4 release also ships them unpacked and takes a path that chmods the directory itself.";
+        }
+      ];
       releases = {
         "2.4.8" = "sha256-N/DRgK+lbsPno2acbxtu6KR6gRJh8OGvqPgXyLV3vWg=";
       };
     }
     {
-      def = {
-        builder = ./build-2.2.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
-            } tvp.packages.openssl_1_1
-          );
-          readline = tvp.packages.readline_8;
-          zlib = tvp.packages.zlib_1;
-          gdbm = tvp.packages.gdbm_1;
-        };
-        opts = {
-          cStandard = "gnu17";
-        };
+      builder = ./build-2.2.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
+          } tvp.packages.openssl_1_1
+        );
+        readline = tvp.packages.readline_8;
+        zlib = tvp.packages.zlib_1;
+        gdbm = tvp.packages.gdbm_1;
+      };
+      opts = {
+        cStandard = "gnu17";
       };
       releases = {
         "2.4.9" = "sha256-+ZtrXjqlPVeaSetxndDTg01ZEkFZptQ1HR4DkVaxxq4=";
@@ -191,22 +182,20 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-2.6.0.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
-            } tvp.packages.openssl_1_1
-          );
-          readline = tvp.packages.readline_8;
-          zlib = tvp.packages.zlib_1;
-          gdbm = tvp.packages.gdbm_1;
-        };
-        opts = {
-          cStandard = "gnu17";
-        };
+      builder = ./build-2.6.0.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
+          } tvp.packages.openssl_1_1
+        );
+        readline = tvp.packages.readline_8;
+        zlib = tvp.packages.zlib_1;
+        gdbm = tvp.packages.gdbm_1;
+      };
+      opts = {
+        cStandard = "gnu17";
       };
       releases = {
         "2.6.0" = "sha256-88NbkkoRyI/xEfCVbe083BLJDAS3KyZqxhB202l/wHI=";
@@ -222,68 +211,62 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-2.6.0.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
-            } tvp.packages.openssl_1_1
-          );
-          readline = tvp.packages.readline_8;
-          zlib = tvp.packages.zlib_1;
-          gdbm = tvp.packages.gdbm_1;
-        };
-        opts = {
-          cStandard = "gnu17";
-          compileFlags = [ "-Wno-error=implicit-function-declaration" ];
-        };
+      builder = ./build-2.6.0.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
+          } tvp.packages.openssl_1_1
+        );
+        readline = tvp.packages.readline_8;
+        zlib = tvp.packages.zlib_1;
+        gdbm = tvp.packages.gdbm_1;
+      };
+      opts = {
+        cStandard = "gnu17";
+        compileFlags = [ "-Wno-error=implicit-function-declaration" ];
       };
       releases = {
         "2.6.7" = "sha256-5CJ+i39lSF7Lczl6g+DQnc058l79QRx4K2lCTlXHqZ4=";
       };
     }
     {
-      def = {
-        builder = ./build-2.2.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
-            } tvp.packages.openssl_1_1
-          );
-          readline = tvp.packages.readline_8;
-          zlib = tvp.packages.zlib_1;
-          gdbm = tvp.packages.gdbm_1;
-        };
-        opts = {
-          cStandard = "gnu17";
-          restoreConfigScripts = true;
-        };
+      builder = ./build-2.2.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
+          } tvp.packages.openssl_1_1
+        );
+        readline = tvp.packages.readline_8;
+        zlib = tvp.packages.zlib_1;
+        gdbm = tvp.packages.gdbm_1;
+      };
+      opts = {
+        cStandard = "gnu17";
+        restoreConfigScripts = true;
       };
       releases = {
         "2.5.2" = "sha256-syNA5koMfsvzFIbEH+QppVx5hNmA7KengTg2fZIJ9HE=";
       };
     }
     {
-      def = {
-        builder = ./build-2.2.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
-            } tvp.packages.openssl_1_1
-          );
-          readline = tvp.packages.readline_8;
-          zlib = tvp.packages.zlib_1;
-          gdbm = tvp.packages.gdbm_1;
-        };
-        opts = {
-          cStandard = "gnu17";
-        };
+      builder = ./build-2.2.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
+          } tvp.packages.openssl_1_1
+        );
+        readline = tvp.packages.readline_8;
+        zlib = tvp.packages.zlib_1;
+        gdbm = tvp.packages.gdbm_1;
+      };
+      opts = {
+        cStandard = "gnu17";
       };
       releases = {
         "2.5.3" = "sha256-mCjQOFLDfCD6MzoCZPJJDwczhXZzTZEO4/1TjJUghGw=";
@@ -300,22 +283,20 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-2.2.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
-            } tvp.packages.openssl_1_0
-          );
-          readline = tvp.packages.readline_8;
-          zlib = tvp.packages.zlib_1;
-          gdbm = tvp.packages.gdbm_1;
-        };
-        opts = {
-          cStandard = "gnu17";
-        };
+      builder = ./build-2.2.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Consumer reaches OpenSSL structures made opaque in 1.1; use the 1.0 API line.";
+          } tvp.packages.openssl_1_0
+        );
+        readline = tvp.packages.readline_8;
+        zlib = tvp.packages.zlib_1;
+        gdbm = tvp.packages.gdbm_1;
+      };
+      opts = {
+        cStandard = "gnu17";
       };
       releases = {
         "2.3.0" = "sha256-ulumDl8aohtO+Om/NbndtXKGy1RqrEtaKMcfRZRn5Qc=";
@@ -330,22 +311,20 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-2.7.4.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
-            } tvp.packages.openssl_1_1
-          );
-          readline = tvp.packages.readline_8;
-          zlib = tvp.packages.zlib_1;
-          gdbm = tvp.packages.gdbm_1;
-        };
-        opts = {
-          cStandard = "gnu17";
-        };
+      builder = ./build-2.7.4.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
+          } tvp.packages.openssl_1_1
+        );
+        readline = tvp.packages.readline_8;
+        zlib = tvp.packages.zlib_1;
+        gdbm = tvp.packages.gdbm_1;
+      };
+      opts = {
+        cStandard = "gnu17";
       };
       releases = {
         "2.7.4" = "sha256-MEMJkIlgiFn8jM5/n9zKofU6RiRX44OOw7JafWCfvFs=";
@@ -356,22 +335,20 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-2.2.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = (
-            tvp.lib.packages.withConstraint {
-              reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
-            } tvp.packages.openssl_1_1
-          );
-          readline = tvp.packages.readline_8;
-          zlib = tvp.packages.zlib_1;
-          gdbm = tvp.packages.gdbm_1;
-        };
-        opts = {
-          cStandard = "gnu17";
-        };
+      builder = ./build-2.2.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = (
+          tvp.lib.packages.withConstraint {
+            reason = "Bundled ext/openssl uses APIs incompatible with OpenSSL 3; retain the verified 1.1 API line.";
+          } tvp.packages.openssl_1_1
+        );
+        readline = tvp.packages.readline_8;
+        zlib = tvp.packages.zlib_1;
+        gdbm = tvp.packages.gdbm_1;
+      };
+      opts = {
+        cStandard = "gnu17";
       };
       releases = {
         "3.0.0" = "sha256-oT7RQaHBjrlnqsHjP01q1fIb4axUPDRODW/u7lSvjig=";
@@ -385,18 +362,16 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.1.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = tvp.packages.openssl_3;
-          readline = tvp.packages.readline_8;
-          zlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          cStandard = "gnu17";
-          extraWarnFlags = [ "-Wno-old-style-definition" ];
-        };
+      builder = ./build-3.1.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = tvp.packages.openssl_3;
+        readline = tvp.packages.readline_8;
+        zlib = tvp.packages.zlib_1;
+      };
+      opts = {
+        cStandard = "gnu17";
+        extraWarnFlags = [ "-Wno-old-style-definition" ];
       };
       releases = {
         "3.1.0" = "sha256-UKBQTG7ctNYc5rjP292qlXBxlfqw7Ne16SZUsqlBKFQ=";
@@ -405,17 +380,15 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.1.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = tvp.packages.openssl_3;
-          readline = tvp.packages.readline_8;
-          zlib = tvp.packages.zlib_1;
-        };
-        opts = {
-          cStandard = "gnu17";
-        };
+      builder = ./build-3.1.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = tvp.packages.openssl_3;
+        readline = tvp.packages.readline_8;
+        zlib = tvp.packages.zlib_1;
+      };
+      opts = {
+        cStandard = "gnu17";
       };
       releases = {
         "3.1.3" = "sha256-XqSYo19M0Vh1IApS3eQrbrF54SZOF9eHMsOlfNHGq54=";
@@ -426,25 +399,23 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.2.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = tvp.packages.openssl_3;
-          readline = tvp.packages.readline_8;
-          zlib = tvp.packages.zlib_1;
-          libyaml = tvp.packages.libyaml;
-          libffi = tvp.packages.libffi_3;
-          rustc = (
-            tvp.lib.packages.withConstraint {
-              category = "construction";
-              reason = "Exact Rust distribution for the named Ruby source profile.";
-            } tvp.packages.rustc_1_97_1
-          );
-        };
-        opts = {
-          cStandard = "gnu17";
-        };
+      builder = ./build-3.2.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = tvp.packages.openssl_3;
+        readline = tvp.packages.readline_8;
+        zlib = tvp.packages.zlib_1;
+        libyaml = tvp.packages.libyaml;
+        libffi = tvp.packages.libffi_3;
+        rustc = (
+          tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Exact Rust distribution for the named Ruby source profile.";
+          } tvp.packages.rustc_1_97_1
+        );
+      };
+      opts = {
+        cStandard = "gnu17";
       };
       releases = {
         "3.2.0" = "sha256-2qp44TYLJ4P5je7OtnetkA86NsD/puK2sZCQvnerwnI=";
@@ -462,24 +433,22 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.3.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = tvp.packages.openssl_3;
-          zlib = tvp.packages.zlib_1;
-          libyaml = tvp.packages.libyaml;
-          libffi = tvp.packages.libffi_3;
-          rustc = (
-            tvp.lib.packages.withConstraint {
-              category = "construction";
-              reason = "Exact Rust distribution for the named Ruby source profile.";
-            } tvp.packages.rustc_1_97_1
-          );
-        };
-        opts = {
-          cStandard = "gnu17";
-        };
+      builder = ./build-3.3.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = tvp.packages.openssl_3;
+        zlib = tvp.packages.zlib_1;
+        libyaml = tvp.packages.libyaml;
+        libffi = tvp.packages.libffi_3;
+        rustc = (
+          tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Exact Rust distribution for the named Ruby source profile.";
+          } tvp.packages.rustc_1_97_1
+        );
+      };
+      opts = {
+        cStandard = "gnu17";
       };
       releases = {
         "3.3.0" = "sha256-llGIFNmDK+zpKoVBWoGdSJOzB9tZIa4fD3Uamomla30=";
@@ -494,49 +463,45 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.3.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = tvp.packages.openssl_3;
-          zlib = tvp.packages.zlib_1;
-          libyaml = tvp.packages.libyaml;
-          libffi = tvp.packages.libffi_3;
-          rustc = (
-            tvp.lib.packages.withConstraint {
-              category = "construction";
-              reason = "Exact Rust distribution for the named Ruby source profile.";
-            } tvp.packages.rustc_1_97_1
-          );
-        };
-        opts = {
-          cStandard = "gnu17";
-          libDir = "3.4.0+1";
-        };
+      builder = ./build-3.3.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = tvp.packages.openssl_3;
+        zlib = tvp.packages.zlib_1;
+        libyaml = tvp.packages.libyaml;
+        libffi = tvp.packages.libffi_3;
+        rustc = (
+          tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Exact Rust distribution for the named Ruby source profile.";
+          } tvp.packages.rustc_1_97_1
+        );
+      };
+      opts = {
+        cStandard = "gnu17";
+        libDir = "3.4.0+1";
       };
       releases = {
         "3.4.0" = "sha256-BoyFI0QhdL00AOeG9KaVI1LIKxufYhD9F/tIIwhtM3k=";
       };
     }
     {
-      def = {
-        builder = ./build-3.3.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = tvp.packages.openssl_3;
-          zlib = tvp.packages.zlib_1;
-          libyaml = tvp.packages.libyaml;
-          libffi = tvp.packages.libffi_3;
-          rustc = (
-            tvp.lib.packages.withConstraint {
-              category = "construction";
-              reason = "Exact Rust distribution for the named Ruby source profile.";
-            } tvp.packages.rustc_1_97_1
-          );
-        };
-        opts = {
-          cStandard = "gnu17";
-        };
+      builder = ./build-3.3.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = tvp.packages.openssl_3;
+        zlib = tvp.packages.zlib_1;
+        libyaml = tvp.packages.libyaml;
+        libffi = tvp.packages.libffi_3;
+        rustc = (
+          tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Exact Rust distribution for the named Ruby source profile.";
+          } tvp.packages.rustc_1_97_1
+        );
+      };
+      opts = {
+        cStandard = "gnu17";
       };
       releases = {
         "3.4.1" = "sha256-PTheXSLTaLBkyBehPtjjzD9xp3BdftG654ATwzqnyH8=";
@@ -546,21 +511,19 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.3.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = tvp.packages.openssl_3;
-          zlib = tvp.packages.zlib_1;
-          libyaml = tvp.packages.libyaml;
-          libffi = tvp.packages.libffi_3;
-          rustc = (
-            tvp.lib.packages.withConstraint {
-              category = "construction";
-              reason = "Exact Rust distribution for the named Ruby source profile.";
-            } tvp.packages.rustc_1_97_1
-          );
-        };
+      builder = ./build-3.3.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = tvp.packages.openssl_3;
+        zlib = tvp.packages.zlib_1;
+        libyaml = tvp.packages.libyaml;
+        libffi = tvp.packages.libffi_3;
+        rustc = (
+          tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Exact Rust distribution for the named Ruby source profile.";
+          } tvp.packages.rustc_1_97_1
+        );
       };
       releases = {
         "3.3.9" = "sha256-0ZkWkKThcjPsazx4RMHhJFwK3OPgDXE1UdBFhGe3J7E=";
@@ -574,58 +537,52 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-3.3.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = tvp.packages.openssl;
-          zlib = tvp.packages.zlib_1;
-          libyaml = tvp.packages.libyaml;
-          libffi = tvp.packages.libffi_3;
-          rustc = (
-            tvp.lib.packages.withConstraint {
-              category = "construction";
-              reason = "Exact Rust distribution for the named Ruby source profile.";
-            } tvp.packages.rustc_1_97_1
-          );
-        };
+      builder = ./build-3.3.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = tvp.packages.openssl;
+        zlib = tvp.packages.zlib_1;
+        libyaml = tvp.packages.libyaml;
+        libffi = tvp.packages.libffi_3;
+        rustc = (
+          tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Exact Rust distribution for the named Ruby source profile.";
+          } tvp.packages.rustc_1_97_1
+        );
       };
       releases = {
         "3.3.12" = "sha256-sG1jvq4nGTMDPifwo4m8WCoAnnhFNX1ENlw53lJaBRs=";
       };
     }
     {
-      def = {
-        builder = ./build-3.3.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          inherit (tvp.packages) openssl libyaml;
-          zlib = tvp.packages.zlib_1;
-          libffi = tvp.packages.libffi_3;
-          rustc = tvp.packages.rustc_1;
-        };
-        opts.nativeControls = true;
+      builder = ./build-3.3.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        inherit (tvp.packages) openssl libyaml;
+        zlib = tvp.packages.zlib_1;
+        libffi = tvp.packages.libffi_3;
+        rustc = tvp.packages.rustc_1;
       };
+      opts.nativeControls = true;
       releases = {
         "3.4.10" = "sha256-7O4tByoU8tFDR91W39j+XDEwq/URe/qsvaD075zEKew=";
       };
     }
     {
-      def = {
-        builder = ./build-4.0.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          openssl = tvp.packages.openssl_3;
-          zlib = tvp.packages.zlib_1;
-          libyaml = tvp.packages.libyaml;
-          libffi = tvp.packages.libffi_3;
-          rustc = (
-            tvp.lib.packages.withConstraint {
-              category = "construction";
-              reason = "Exact Rust distribution for the named Ruby source profile.";
-            } tvp.packages.rustc_1_97_1
-          );
-        };
+      builder = ./build-4.0.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        openssl = tvp.packages.openssl_3;
+        zlib = tvp.packages.zlib_1;
+        libyaml = tvp.packages.libyaml;
+        libffi = tvp.packages.libffi_3;
+        rustc = (
+          tvp.lib.packages.withConstraint {
+            category = "construction";
+            reason = "Exact Rust distribution for the named Ruby source profile.";
+          } tvp.packages.rustc_1_97_1
+        );
       };
       releases = {
         "4.0.0" = "sha256-LoOJyMByy2WMk6E3JzLZ6shAgsiLBldQ2x5SpaxjAnE=";
@@ -637,97 +594,80 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-4.0.nix;
-        dependencyNames = s: builtins.attrNames s.dependencyProviders;
-        deps = {
-          inherit (tvp.packages) openssl libyaml;
-          zlib = tvp.packages.zlib_1;
-          libffi = tvp.packages.libffi_3;
-          rustc = tvp.packages.rustc_1;
-        };
-        opts.nativeControls = true;
+      builder = ./build-4.0.nix;
+      dependencyNames = s: builtins.attrNames s.dependencyProviders;
+      deps = {
+        inherit (tvp.packages) openssl libyaml;
+        zlib = tvp.packages.zlib_1;
+        libffi = tvp.packages.libffi_3;
+        rustc = tvp.packages.rustc_1;
       };
+      opts.nativeControls = true;
       releases = {
         "4.0.6" = "sha256-g30pno993yvjGiKaen4BnTVJeYJRF5iayzsysam+Jio=";
       };
     }
   ];
-  pname = "ruby";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    packageMeta.security =
-      { version }:
-      {
-        schema = 1;
-        forVersion = version;
-        purl = "pkg:generic/ruby";
-        cpe = {
-          vendor = "ruby-lang";
-          product = "ruby";
-        };
-      }
-      // pkgs.lib.optionalAttrs (builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+" version != null) {
-        osv = {
-          ecosystem = "GIT";
-          name = "https://github.com/ruby/ruby";
-          version = "v${builtins.replaceStrings [ "." ] [ "_" ] version}";
-        };
-      };
 
-    testDeps.consumerCompiler = tvp.lib.packages.withConstraint {
-      category = "artifact";
-      kind = "exact";
-      namespace = "bases";
-      selector = "gcc_13_3_0.full.compiler";
-      reason = "Independent GCC 13 consumer control against Ruby built by GCC 16; preserves cross-compiler extension coverage, not a compatibility limit.";
-    } tvp.bases.gcc_13_3_0.full.compiler;
-    source = tvp.lib.sources.archive {
-      url =
-        version:
-        "https://cache.ruby-lang.org/pub/ruby/${pkgs.lib.versions.majorMinor version}/ruby-${version}.tar.gz";
-      discovery = {
-        # One TSV listing every tarball back to 0.49, rather than one request per
-        # minor directory. It also carries each sha256.
-        type = "directory-index";
-        url = "https://cache.ruby-lang.org/pub/ruby/index.txt";
-        pattern = "ruby-[0-9][^[:space:]]*\\.tar\\.gz";
-
-        normalise = tvp.lib.versions.fromArchiveName {
-          prefix = "ruby-";
-          suffixes = [ ".tar.gz" ];
-        };
-
-        # Patchlevel tarballs (1.8.7-p374) are real releases and stay.
-        include =
-          version:
-          !(
-            pkgs.lib.hasInfix "preview" version
-            || pkgs.lib.hasInfix "-rc" version
-            || pkgs.lib.hasInfix "beta" version
-          );
-      };
-    };
-    tests = import ./tests;
-  };
-  canonical = tvp.lib.packages.mkVersions family;
-  variants = tvp.lib.packages.mkVariants (
-    family
-    // {
-      inherit pkgs;
-      profiles.build-steps = {
-        base = tvp.bases.gcc_16.full;
-        versions."4.0.6".deps.rustc = tvp.lib.packages.withConstraint {
-          category = "construction";
-          reason = "Exact Rust distribution for the named Ruby source profile.";
-        } tvp.packages.rustc_1_97_1;
+  packageMeta.security =
+    { version }:
+    {
+      schema = 1;
+      forVersion = version;
+      purl = "pkg:generic/ruby";
+      cpe = {
+        vendor = "ruby-lang";
+        product = "ruby";
       };
     }
-  );
-in
-{
-  recipes.ruby = family;
-  inherit canonical variants;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+    // pkgs.lib.optionalAttrs (builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+" version != null) {
+      osv = {
+        ecosystem = "GIT";
+        name = "https://github.com/ruby/ruby";
+        version = "v${builtins.replaceStrings [ "." ] [ "_" ] version}";
+      };
+    };
+
+  testDeps.consumerCompiler = tvp.lib.packages.withConstraint {
+    category = "artifact";
+    kind = "exact";
+    namespace = "bases";
+    selector = "gcc_13_3_0.full.compiler";
+    reason = "Independent GCC 13 consumer control against Ruby built by GCC 16; preserves cross-compiler extension coverage, not a compatibility limit.";
+  } tvp.bases.gcc_13_3_0.full.compiler;
+  source = tvp.lib.sources.archive {
+    url =
+      version:
+      "https://cache.ruby-lang.org/pub/ruby/${pkgs.lib.versions.majorMinor version}/ruby-${version}.tar.gz";
+    discovery = {
+      # One TSV listing every tarball back to 0.49, rather than one request per
+      # minor directory. It also carries each sha256.
+      type = "directory-index";
+      url = "https://cache.ruby-lang.org/pub/ruby/index.txt";
+      pattern = "ruby-[0-9][^[:space:]]*\\.tar\\.gz";
+
+      normalise = tvp.lib.versions.fromArchiveName {
+        prefix = "ruby-";
+        suffixes = [ ".tar.gz" ];
+      };
+
+      # Patchlevel tarballs (1.8.7-p374) are real releases and stay.
+      include =
+        version:
+        !(
+          pkgs.lib.hasInfix "preview" version
+          || pkgs.lib.hasInfix "-rc" version
+          || pkgs.lib.hasInfix "beta" version
+        );
+    };
+  };
+  tests = import ./tests;
+
+  profiles.build-steps = {
+    base = tvp.bases.gcc_16.full;
+    versions."4.0.6".deps.rustc = tvp.lib.packages.withConstraint {
+      category = "construction";
+      reason = "Exact Rust distribution for the named Ruby source profile.";
+    } tvp.packages.rustc_1_97_1;
+  };
 }

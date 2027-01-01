@@ -38,6 +38,7 @@ in
     ;
   inherit (tools) bash coreutils;
   apiVersion = lib.versions.majorMinor final.version;
+  editableFeatures = [ "installAclocalDirectory" ];
   buildFeatures = {
     automaticCcCo = false;
     installAclocalDirectory = false;

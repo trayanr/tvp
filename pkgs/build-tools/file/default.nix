@@ -1,17 +1,26 @@
 { tvp, ... }:
 let
   earlier = import ../../../bases/source-gnu { };
+  testDeps = {
+    python = earlier.tools.python;
+    sentinel = tvp.lib.tests.fixtures.sentinel;
+    alternateSource = tvp.lib.tests.fixtures.alternateSource;
+    alternateZlib = (import ../../../bootstrap/source-full-gcc-prerequisites.nix { }).zlib;
+    pkgconfig = tvp.packages.pkg-config;
+  };
+in
+tvp.lib.package {
   pname = "file";
-  versionTable = tvp.lib.packages.mkTable [
+  inherit testDeps;
+
+  versions = [
     {
-      def = {
-        builder = ./build-5.45-native.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          xz = tvp.packages.xz_5;
-          bzip2 = tvp.packages.bzip2_1;
-          zstd = tvp.packages.zstd_1;
-        };
+      builder = ./build-5.45-native.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        xz = tvp.packages.xz_5;
+        bzip2 = tvp.packages.bzip2_1;
+        zstd = tvp.packages.zstd_1;
       };
       releases = {
         "5.45" = "sha256-/Jf1ECm7DiyfTjv/79r2ePDgOe6HK53lwAKm0Jx4TYI=";
@@ -20,53 +29,34 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-5.48-native.nix;
-        deps = {
-          zlib = tvp.packages.zlib_1;
-          xz = tvp.packages.xz_5;
-          bzip2 = tvp.packages.bzip2_1;
-          zstd = tvp.packages.zstd_1;
-        };
+      builder = ./build-5.48-native.nix;
+      deps = {
+        zlib = tvp.packages.zlib_1;
+        xz = tvp.packages.xz_5;
+        bzip2 = tvp.packages.bzip2_1;
+        zstd = tvp.packages.zstd_1;
       };
       releases = {
         "5.48" = "sha256-7RRlaIOyOjZLQFfAVZXZMlLam8Rz0wEGUZUZ0NoUEoM=";
       };
     }
   ];
-  testDeps = {
-    python = earlier.tools.python;
-    sentinel = tvp.lib.tests.fixtures.sentinel;
-    alternateSource = tvp.lib.tests.fixtures.alternateSource;
-    alternateZlib = (import ../../../bootstrap/source-full-gcc-prerequisites.nix { }).zlib;
-    pkgconfig = tvp.packages.pkg-config;
-  };
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable testDeps;
 
-    source = tvp.lib.sources.directory {
-      url = "https://astron.com/pub/file/";
-      archive = "file-{version}.tar.gz";
-      discovery = {
+  source = tvp.lib.sources.directory {
+    url = "https://astron.com/pub/file/";
+    archive = "file-{version}.tar.gz";
+    discovery = {
 
-        url = "https://www.astron.com/pub/file/";
-        pattern = "file-[0-9]+[.][0-9]+[.]tar[.](gz|bz2|xz|Z|lz|zst)";
-        normalise =
-          file:
-          let
-            match = builtins.match "file-([0-9]+[.][0-9]+)[.]tar[.](gz|bz2|xz|Z|lz|zst)" file;
-          in
-          if match == null then null else builtins.head match;
-        include = version: builtins.match "[0-9]+[.][0-9]+" version != null;
-      };
+      url = "https://www.astron.com/pub/file/";
+      pattern = "file-[0-9]+[.][0-9]+[.]tar[.](gz|bz2|xz|Z|lz|zst)";
+      normalise =
+        file:
+        let
+          match = builtins.match "file-([0-9]+[.][0-9]+)[.]tar[.](gz|bz2|xz|Z|lz|zst)" file;
+        in
+        if match == null then null else builtins.head match;
+      include = version: builtins.match "[0-9]+[.][0-9]+" version != null;
     };
-    tests = import ./tests;
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes."file" = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests;
 }

@@ -39,6 +39,13 @@ in
     patches
     ;
   inherit (tools) bash coreutils;
+  editableFeatures = [
+    "cFlags"
+    "cStandard"
+    "cxx"
+    "shared"
+    "static"
+  ];
   buildFeatures = {
     cStandard = final.cStandard;
     cFlags = final.cFlags;

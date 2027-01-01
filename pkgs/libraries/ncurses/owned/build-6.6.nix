@@ -35,6 +35,8 @@ in
     version
     bash
     coreutils
+    cStandard
+    cxxStandard
     ;
   environment = {
     tools = [
@@ -53,26 +55,29 @@ in
     })
     (steps.prepareAutotools {
       name = "ncurses.prepare";
-      inherit bash python;
+      bash = final.bash;
+      inherit python;
       base = final.base;
     })
 
     (command "configure" ''
-      export CONFIG_SHELL=${bash}/bin/bash SHELL=${bash}/bin/bash
+      export CONFIG_SHELL=${final.bash}/bin/bash SHELL=${final.bash}/bin/bash
       mkdir -p "$out/lib/pkgconfig"
-      ${lib.optionalString (cStandard != null) ''export CFLAGS="''${CFLAGS:--O2} -std=${cStandard}"''}
       ${lib.optionalString (
-        cxxStandard != null
-      ) ''export CXXFLAGS="''${CXXFLAGS:--O2} -std=${cxxStandard}"''}
+        final.cStandard != null
+      ) ''export CFLAGS="''${CFLAGS:--O2} -std=${final.cStandard}"''}
+      ${lib.optionalString (
+        final.cxxStandard != null
+      ) ''export CXXFLAGS="''${CXXFLAGS:--O2} -std=${final.cxxStandard}"''}
       ./configure --prefix="$out" --with-shared --enable-widec --without-debug \
         --enable-pc-files --with-pkg-config-libdir="$out/lib/pkgconfig" \
         --with-pkg-config=${pkgConfig}/bin/pkg-config
     '')
-    (command "build" ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${bash}/bin/bash'')
+    (command "build" ''${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash'')
     # ncurses provides test programs, not an automated make check target.
     # Installed noninteractive C/C++/terminfo checks live in the composition suite.
     (command "install" ''
-      ${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${bash}/bin/bash install
+      ${gnumake}/bin/make -j"$NIX_BUILD_CORES" SHELL=${final.bash}/bin/bash install
       mkdir -p "$out/nix-support"
       cp "$TVP_SOURCE_ROOT/source-date-epoch" "$out/nix-support/source-date-epoch"
     '')
@@ -137,7 +142,7 @@ in
     widec = true;
     cxx = true;
     pkgConfig = true;
-    inherit cStandard cxxStandard;
+    inherit (final) cStandard cxxStandard;
   };
   meta.platforms = [ "x86_64-linux" ];
 }

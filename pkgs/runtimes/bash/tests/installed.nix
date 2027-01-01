@@ -76,6 +76,7 @@ context.mkSuite {
       expected = "42";
     };
     upstream-shipped = {
+      scope = "upstream";
       tools = with tools; [
         gnutar
         gzip

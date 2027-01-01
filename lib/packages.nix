@@ -4,19 +4,11 @@
   tests,
   familyContext ? null,
 }:
-rec {
+let
   # New ordinary authoring; retained construction keeps the low-level API.
   mkFamily = import ./family.nix {
-    inherit lib;
+    inherit lib makeVersion;
     defaultContext = familyContext;
-    api = {
-      inherit
-        mkDefs
-        mkTable
-        mkVersions
-        mkAliases
-        ;
-    };
   };
 
   # Evaluation-only evidence of the expression selected by a definition. Never
@@ -62,7 +54,11 @@ rec {
         output: decorate package.${output} // projectedOutputs
       );
     in
-    decorate package // projectedOutputs;
+    # Language helpers need the same selector and constraints as their package.
+    if package ? __tvpRebind then
+      package.__tvpRebind (tagSelection selection)
+    else
+      decorate package // projectedOutputs;
 
   # A constraint belongs at the dependency choice, outside derivation inputs.
   withConstraint =
@@ -170,6 +166,25 @@ rec {
     else
       throw "TVP: versions in more than one block: ${lib.concatStringsSep ", " dupes}";
 
+  # Families and PHP extensions share one release-block format. The table
+  # keeps status and hashes separate from the builder and its inputs.
+  mkReleaseTable =
+    versions:
+    let
+      toBlock =
+        entry:
+        {
+          inherit (entry) releases;
+          def = removeAttrs entry [
+            "releases"
+            "status"
+          ];
+        }
+        // lib.optionalAttrs (entry ? status) { inherit (entry) status; };
+
+    in
+    mkTable (map toBlock versions);
+
   # A version names a definition and adds only what varies per release. Naming
   # one forbids overriding it: a version whose recipe differs forks a definition.
   entryFields = [
@@ -250,10 +265,6 @@ rec {
     else
       status;
 
-  # `packageMeta` describes the package rather than a version — one upstream
-  # index serves all nine Rubies. It is written once in the package's
-  # default.nix and copied onto each version's passthru, because the package set
-  # is flat and versions are the only things with a name in it.
   mkVersions =
     {
       # What this package still borrows from nixpkgs. Anything a builder declares
@@ -274,199 +285,210 @@ rec {
       # Method exported by mkFamily; it is not a build input.
       instantiate ? null,
     }:
-    lib.mapAttrs' (
-      version: rawEntry:
-      let
-        attr = versions.attrName pname version;
-        entry = checkEntry attr rawEntry;
-        recipe = checkDef attr entry;
-
-        definition =
-          recipe.name
-            or (throw "TVP: the definition behind ${attr} carries no name. Build the version table with tvp.lib.packages.mkTable; named compatibility maps can use mkDefs.");
-
-        status = checkStatus attr (entry.status or { level = "ok"; });
-        patches = checkPatches attr (recipe.patches or [ ]);
-        inherit (recipe) base;
-
-        selectedSource = recipe.source or source;
-        sourceDescriptor = builtins.isAttrs selectedSource && (selectedSource.__tvpSource or false);
-        # Exact upstream release tags are metadata, resolved independently of build inputs.
-        packageMetadata =
-          packageMeta
-          // lib.optionalAttrs (packageMeta ? security && builtins.isFunction packageMeta.security) {
-            security = packageMeta.security { inherit version; };
-          };
-        sourceMetadata =
-          assert
-            !(sourceDescriptor && selectedSource.discovery != null && packageMeta ? upstream)
-            || throw "TVP: ${attr} declares discovery in both its source and packageMeta.upstream";
-          packageMetadata
-          // lib.optionalAttrs sourceDescriptor {
-            source = selectedSource.describe {
-              inherit version;
-              inherit (entry) sha256;
-            };
-          }
-          // lib.optionalAttrs (sourceDescriptor && selectedSource.discovery != null) {
-            upstream = selectedSource.discovery;
-          }
-          // lib.optionalAttrs (sourceDescriptor && (selectedSource.discoveryException or null) != null) {
-            upstreamDiscoveryException = selectedSource.discoveryException;
-          };
-
-        builder = import recipe.builder;
-        currentExtraArgs =
+    let
+      build = makeVersion {
+        inherit
+          infra
+          pname
           extraArgs
-          //
-            lib.optionalAttrs
-              (
-                rebindTests != null
-                && !(recipe ? testContext)
-                && extraArgs ? mkTests
-                && extraArgs.mkTests ? override
-              )
-              {
-                mkTests = rebindTests extraArgs.mkTests;
-              };
+          packageMeta
+          testDeps
+          source
+          variant
+          rebindTests
+          argumentDefaults
+          ;
+      };
+    in
+    # Naming a release must not evaluate its dependencies. Bundler may need Ruby
+    # while we are still discovering the names in the same catalogue.
+    lib.mapAttrs' (
+      version: entry: lib.nameValuePair (versions.attrName pname version) (build version entry)
+    ) versionTable;
 
-        pkg = lib.makeOverridable builder (
-          builtins.intersectAttrs (builtins.functionArgs builder) infra
-          // {
+  # Both mkVersions and family.instantiate supply prepared definitions.
+  makeVersion =
+    {
+      infra,
+      pname,
+      extraArgs,
+      packageMeta,
+      testDeps,
+      source,
+      argumentDefaults,
+      variant ? null,
+      rebindTests ? null,
+      ...
+    }:
+    version: rawEntry:
+    let
+      attr = versions.attrName pname version;
+      entry = checkEntry attr rawEntry;
+      recipe = checkDef attr entry;
+
+      definition =
+        recipe.name
+          or (throw "TVP: the definition behind ${attr} carries no name. Build the version table with tvp.lib.packages.mkTable; named compatibility maps can use mkDefs.");
+
+      status = checkStatus attr (entry.status or { level = "ok"; });
+      patches = checkPatches attr (recipe.patches or [ ]);
+      inherit (recipe) base;
+
+      selectedSource = recipe.source or source;
+      sourceDescriptor = builtins.isAttrs selectedSource && (selectedSource.__tvpSource or false);
+      # Family metadata is copied to each release. Resolve exact upstream tags
+      # here so they remain independent of build inputs.
+      packageMetadata =
+        packageMeta
+        // lib.optionalAttrs (packageMeta ? security && builtins.isFunction packageMeta.security) {
+          security = packageMeta.security { inherit version; };
+        };
+      sourceMetadata =
+        assert
+          !(sourceDescriptor && selectedSource.discovery != null && packageMeta ? upstream)
+          || throw "TVP: ${attr} declares discovery in both its source and packageMeta.upstream";
+        packageMetadata
+        // lib.optionalAttrs sourceDescriptor {
+          source = selectedSource.describe {
             inherit version;
             inherit (entry) sha256;
-          }
-          # Compatibility constructor only: ordinary family builders receive
-          # their effective owned base through argumentDefaults above.
-          // lib.optionalAttrs (base != null) { inherit (base) stdenv; }
-          // checkDeps attr recipe.deps
-          // lib.optionalAttrs (patches != [ ]) { patches = map (p: p.file) patches; }
-          // (recipe.opts or { })
-          // currentExtraArgs
-        );
-        selection = {
-          namespace = if variant == null then "canonical" else "packages.${attr}.variants";
-          selector = if variant == null then attr else variant;
-          kind = if variant == null then "exact" else "variant";
-          inherit pname version;
-          canonical = attr;
+          };
+        }
+        // lib.optionalAttrs (sourceDescriptor && selectedSource.discovery != null) {
+          upstream = selectedSource.discovery;
+        }
+        // lib.optionalAttrs (sourceDescriptor && (selectedSource.discoveryException or null) != null) {
+          upstreamDiscoveryException = selectedSource.discoveryException;
         };
-        owned = recipe ? constructor;
-        ownedPackage = recipe.constructor (
-          {
-            recipe = builder;
-            args =
-              builtins.intersectAttrs (builtins.functionArgs builder) infra
-              // (recipe.helpers or { })
-              // {
-                inherit base version;
-                src =
-                  if selectedSource == null then
-                    throw "TVP: owned definition ${attr} requires a family source factory."
-                  else
-                    selectedSource {
-                      inherit version;
-                      inherit (entry) sha256;
-                    };
-              }
-              // checkDeps attr recipe.deps
-              // lib.optionalAttrs (patches != [ ]) { patches = map (p: p.file) patches; }
-              // (recipe.opts or { })
-              // removeAttrs currentExtraArgs [ "mkTests" ];
-            dependencyNames = recipe.dependencyNames or (lib.attrNames (checkDeps attr recipe.deps));
-            infrastructure = infra;
-            inherit selection;
-            testContext = recipe.testContext or null;
-            metadata =
-              sourceMetadata
-              // {
-                inherit status definition;
-                builder = baseNameOf recipe.builder;
-                declaredTestDependencies = checkDeps "${attr} tests" testDeps;
-                dependencyReasons = recipe.dependencyReasons or { };
-              }
-              // lib.optionalAttrs (variant != null) {
-                canonical = false;
-                inherit variant;
-              }
-              // lib.optionalAttrs (patches != [ ]) {
-                patches = map (p: {
-                  inherit (p) reason;
-                  file = baseNameOf p.file;
-                }) patches;
-              }
-              // lib.optionalAttrs (recipe ? blob) { blob = checkBlob attr recipe.blob; };
-            mkTests =
-              package:
-              removeAttrs ((currentExtraArgs.mkTests or (_: { })) package) (status.knownTestFailures or [ ]);
-            passthru = lib.optionalAttrs (currentExtraArgs ? mkTests && currentExtraArgs.mkTests ? override) {
-              inherit (currentExtraArgs) mkTests;
-            };
-          }
-          // lib.optionalAttrs (argumentDefaults != null) { inherit argumentDefaults; }
-        );
-      in
-      lib.nameValuePair attr (
-        if owned then
-          tagSelection selection ownedPackage
-        else
-          tagSelection
-            {
-              namespace = "canonical";
-              selector = attr;
-              kind = "exact";
-              inherit pname version;
-              canonical = attr;
-            }
-            (
-              pkg.overrideAttrs (old: {
-                passthru =
-                  old.passthru
-                  // {
-                    tvp =
-                      (old.passthru.tvp or { })
-                      // sourceMetadata
-                      // {
-                        inherit status;
-                        # The name, not the record: passthru is read by tooling, and a
-                        # whole stdenv in it makes `nix eval` unusable.
-                        base = if base == null then null else base.name;
-                        # The filename, so `builder-names` can compare it against the lowest
-                        # version that reaches it. A path here would print a store path.
-                        builder = baseNameOf recipe.builder;
-                        inherit definition;
-                        # Names only, for the same reason.
-                        infra = lib.attrNames infra;
-                        declaredInfrastructure = infra;
-                        # Generic declared edges include build/test tools even when a
-                        # particular builder does not put them in its own tvp.deps.
-                        declaredDependencies = checkDeps attr recipe.deps;
-                        declaredTestDependencies = checkDeps "${attr} tests" testDeps;
-                        dependencyReasons = recipe.dependencyReasons or { };
-                      }
-                      // lib.optionalAttrs (patches != [ ]) {
-                        patches = map (p: {
-                          inherit (p) reason;
-                          file = baseNameOf p.file;
-                        }) patches;
-                      }
-                      // lib.optionalAttrs (recipe ? blob) { blob = checkBlob attr recipe.blob; };
 
-                    # A test a release is known to fail is dropped from the suite, never
-                    # silently, and only where the status says which and why. Keeping it
-                    # would make CI red forever and train everyone to ignore it; deleting
-                    # the test would hide the defect from every other version.
-                    tests = removeAttrs (old.passthru.tests or { }) (status.knownTestFailures or [ ]);
-                  }
-                  // lib.optionalAttrs (currentExtraArgs ? mkTests && currentExtraArgs.mkTests ? override) {
-                    # Packages opt into rebinding their test environment locally. Keep
-                    # the factory outside tvp metadata, which catalogue tools serialize.
-                    inherit (currentExtraArgs) mkTests;
-                  };
-              })
-            )
-      )
-    ) versionTable;
+      builder = import recipe.builder;
+      currentExtraArgs =
+        if rebindTests != null && !(recipe ? testContext) && extraArgs ? mkTests.override then
+          extraArgs // { mkTests = rebindTests extraArgs.mkTests; }
+        else
+          extraArgs;
+
+      dependencies = checkDeps attr recipe.deps;
+      # Builders consume patch paths. Reports retain the filenames and reasons.
+      recipeInputs =
+        dependencies
+        // lib.optionalAttrs (patches != [ ]) { patches = map (patch: patch.file) patches; }
+        // (recipe.opts or { });
+      helpers = builtins.intersectAttrs (builtins.functionArgs builder) infra;
+      # Expose rebindable tests on the package, outside the serialized metadata.
+      testFactory = lib.optionalAttrs (currentExtraArgs ? mkTests.override) {
+        inherit (currentExtraArgs) mkTests;
+      };
+      # Exclude only the tests this release explicitly records as broken.
+      selectedTests = suite: removeAttrs suite (status.knownTestFailures or [ ]);
+
+      releaseMetadata =
+        sourceMetadata
+        // {
+          inherit status definition;
+          builder = baseNameOf recipe.builder;
+          declaredTestDependencies = checkDeps "${attr} tests" testDeps;
+          dependencyReasons = recipe.dependencyReasons or { };
+        }
+        // lib.optionalAttrs (patches != [ ]) {
+          patches = map (p: {
+            inherit (p) reason;
+            file = baseNameOf p.file;
+          }) patches;
+        }
+        // lib.optionalAttrs (recipe ? blob) { blob = checkBlob attr recipe.blob; };
+
+      canonicalSelection = {
+        namespace = "canonical";
+        selector = attr;
+        kind = "exact";
+        inherit pname version;
+        canonical = attr;
+      };
+      selection =
+        if variant == null then
+          canonicalSelection
+        else
+          canonicalSelection
+          // {
+            namespace = "packages.${attr}.variants";
+            selector = variant;
+            kind = "variant";
+          };
+
+      # Ordinary recipes receive a resolved source and the selected base.
+      src =
+        if selectedSource == null then
+          throw "TVP: owned definition ${attr} requires a family source factory."
+        else
+          selectedSource {
+            inherit version;
+            inherit (entry) sha256;
+          };
+      args =
+        helpers
+        // (recipe.helpers or { })
+        // {
+          inherit base version src;
+        }
+        // recipeInputs
+        // removeAttrs currentExtraArgs [ "mkTests" ];
+
+      package = recipe.constructor (
+        {
+          recipe = builder;
+          inherit args selection;
+          dependencyNames = recipe.dependencyNames or (lib.attrNames dependencies);
+          infrastructure = infra;
+          testContext = recipe.testContext or null;
+          metadata =
+            releaseMetadata
+            // lib.optionalAttrs (variant != null) {
+              canonical = false;
+              inherit variant;
+            };
+          mkTests = package: selectedTests ((currentExtraArgs.mkTests or (_: { })) package);
+          passthru = testFactory;
+        }
+        // lib.optionalAttrs (argumentDefaults != null) { inherit argumentDefaults; }
+      );
+
+      # Compatibility builders take the hash and stdenv and attach tests themselves.
+      legacyPackage =
+        let
+          inputs =
+            helpers
+            // {
+              inherit version;
+              inherit (entry) sha256;
+            }
+            // lib.optionalAttrs (base != null) { inherit (base) stdenv; }
+            // recipeInputs
+            // currentExtraArgs;
+          legacy = lib.makeOverridable builder inputs;
+        in
+        legacy.overrideAttrs (old: {
+          passthru =
+            old.passthru
+            // {
+              tvp =
+                (old.passthru.tvp or { })
+                // releaseMetadata
+                // {
+                  base = if base == null then null else base.name;
+                  infra = lib.attrNames infra;
+                  declaredInfrastructure = infra;
+                  declaredDependencies = dependencies;
+                };
+              tests = selectedTests (old.passthru.tests or { });
+            }
+            // testFactory;
+        });
+    in
+    if recipe ? constructor then
+      tagSelection selection package
+    else
+      tagSelection canonicalSelection legacyPackage;
 
   # `//` would resolve a duplicate silently in favour of the last set. Names
   # only: forcing a package here recurses, since bundler pins a TVP Ruby.
@@ -496,7 +518,7 @@ rec {
   # derivation first. This also permits bootstrap builds whose canonical
   # counterpart depends on the base they help construct.
   mkVariants =
-    { pkgs, profiles, ... }@args:
+    { profiles, ... }@args:
     lib.mapAttrs (
       profileName: profile:
       let
@@ -523,7 +545,7 @@ rec {
                 entry
                 // {
                   def = entry.def // {
-                    base = profile.base;
+                    base = profile.base or entry.def.base;
                     deps = entry.def.deps // (overrides.deps or { });
                     opts = (entry.def.opts or { }) // (overrides.opts or { });
                   };
@@ -531,14 +553,19 @@ rec {
             ) profile.versions;
             variant = profileName;
             inherit extraArgs;
+            # Only legacy test factories need a package set for a replacement
+            # base. Ordinary tests read the selected base from the package.
             rebindTests =
-              factory:
-              factory.override {
-                pkgs = tests.compatibility.withBase {
-                  inherit pkgs;
-                  base = profile.base;
+              if !(profile ? base) then
+                null
+              else
+                factory:
+                factory.override {
+                  pkgs = tests.compatibility.withBase {
+                    inherit (args) pkgs;
+                    inherit (profile) base;
+                  };
                 };
-              };
           }
         );
       in
@@ -730,4 +757,29 @@ rec {
       ) package
     ) overrides;
 
+in
+{
+  inherit
+    mkFamily
+    tagSelection
+    withConstraint
+    statusLevels
+    mkDefs
+    checkDeps
+    mkTable
+    mkReleaseTable
+    entryFields
+    checkEntry
+    checkPatches
+    checkBlob
+    checkDef
+    blockedKinds
+    checkStatus
+    mkVersions
+    merge
+    mkVariants
+    mergeVariants
+    mergeNamespaces
+    mkAliases
+    ;
 }

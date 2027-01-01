@@ -102,6 +102,7 @@ let
       tools
       checks
       ;
+    inherit (packageSet) recipes;
     inherit (testSet) testBatchEntries;
   };
 
@@ -126,6 +127,7 @@ let
       dependencyRoots
       dependencyRootsFor
       dependencyInventory
+      packageReport
       provenanceDeclarations
       graph
       ;

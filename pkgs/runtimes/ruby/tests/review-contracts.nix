@@ -32,10 +32,49 @@ let
   construction = tvp.canonical.ruby_3_3_12.override { openssl = tvp.packages.openssl_4_0_0; };
   runtime = construction.editRuntime (r: r // { openssl = tvp.packages.openssl_4_0_1; });
   compare = lib.findFirst (s: s.name == "test.compare") null runtime.tests.openssl.buildSteps;
+
+  # Evaluate binding and inventory only. These empty manifests are never built.
+  bundleFollows =
+    ruby:
+    let
+      bundle = ruby.bundlerEnv {
+        bundler = tvp.packages.bundler_2_5_20;
+        gemfile = builtins.toFile "Gemfile" "";
+        lockfile = builtins.toFile "Gemfile.lock" "";
+        gemset = { };
+      };
+      matches =
+        selected: selected.drvPath == ruby.drvPath && selected.__tvpSelection == ruby.__tvpSelection;
+    in
+    builtins.isString bundle.drvPath
+    && matches bundle.ruby
+    && matches bundle.bundler.tvp.deps.ruby
+    && matches bundle.tvpInventory.packages.runtime;
+  alias = tvp.packages.ruby_4;
+  edited = alias.editSteps (
+    tvp.lib.steps.insertAfter "ruby.relocate" [
+      {
+        name = "fixture.verify-ruby";
+        run = ''test -x "$out/bin/ruby"'';
+      }
+    ]
+  );
 in
 {
   canonicalGnusedOverride = overrideContract tvp.canonical.ruby_4_0_6;
   variantGnusedOverride = overrideContract tvp.packages.ruby_4_0_6.variants.build-steps;
+  bundleSelections = builtins.all bundleFollows [
+    tvp.canonical.ruby_4_0_6
+    tvp.packages.ruby_4_0_6
+    tvp.packages.ruby_4_0_6.variants.build-steps
+    alias
+    construction
+    runtime
+    (alias.edit (s: s // { doCheck = false; }))
+    edited
+    (edited.out.override { zlib = tvp.packages.zlib_1_3_1; })
+  ];
+  bundleOutputs = bundleFollows alias.out && builtins.all bundleFollows edited.all;
   constructionOpenSSLExpectation =
     runtime.artifact.drvPath == construction.artifact.drvPath
     && runtime.drvPath != construction.drvPath

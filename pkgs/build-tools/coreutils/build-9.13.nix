@@ -62,6 +62,7 @@ in
     doCheck
     ;
   inherit (tools) bash coreutils;
+  editableFeatures = [ "singleBinary" ];
   buildFeatures = {
     inherit singleBinary;
     nls = true;

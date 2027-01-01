@@ -18,6 +18,7 @@ in
 (context.mkTest {
   inherit package;
   name = "upstream";
+  scope = "upstream";
   script = "printf upstream-pass";
   expected = "upstream-pass";
 }).edit

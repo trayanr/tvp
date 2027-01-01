@@ -48,6 +48,7 @@ in
 package.testContext.mkTest {
   inherit package;
   name = "upstream";
+  scope = "upstream";
   tools = [ s.coreutils ];
   script = ''
     cat ${raw}/log >&2

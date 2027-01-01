@@ -177,6 +177,7 @@ context.mkSuite {
     upstream-evidence = context.mkTest {
       inherit package;
       name = "upstream-evidence";
+      scope = "upstream";
       tools = [ tools.grep ];
       script = ''
         test -s ${raw}/raw/log

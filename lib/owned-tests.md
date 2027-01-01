@@ -39,6 +39,13 @@ these three fields can be replaced by a case declaration. The selected base
 supplies the compiler, Binutils, shell, runtime and baseline tools. There are no
 setup hooks or host dependency searches.
 
+Set `scope = "upstream";` on an upstream case in `mkSuite` or `mkTest`.
+Other cases default to `"installed"`. These are the only accepted values.
+`context.mkUpstream` marks its own tests. The test exposes the scope in
+`scope` and `passthru.scope`, outside its derivation inputs.
+`tvp.lib.tests.installedChecks` selects cases by this metadata and excludes
+any separate upstream execution records, regardless of the test name.
+
 On a returned owned test, `.override` currently accepts `package`, `tools` and
 `libraries`. `script`, `expected`, `environment` and the test name are captured
 when `mkTest` is called. Reconstruct the test or suite to change those options;
@@ -55,6 +62,25 @@ file contains the compared value followed by one newline. Stderr remains a log.
 
 Suites expose only named leaves. Batch links point to those exact outputs and
 `testSuite` retains the same leaves for the generic test plan and result verifier.
+Pass optional `productions` separately to retain final outputs and compilation
+artifacts in the batch without counting them as tests. For example, a split
+package can use the following batch.
+
+```nix
+context.mkBatch {
+  name = "catalogue-mpfr";
+  checks = tvp.lib.tests.installedChecks package.tests;
+  productions = {
+    inherit package;
+    inherit (package) artifact;
+  };
+}
+```
+
+The original `suite` argument is still accepted in place of `checks`.
+Every named output gets a `produce-<role>-<output>` link. Duplicate names
+fail evaluation.
+
 Names use letters, digits, `.`, `_`, `+`, `-` and start with a letter or digit.
 `package`, `testName`, `compiler`, `passthru` and `tvp` provenance remain inspectable;
 `tvp.declaredDependencies` records the package/tools/libraries by role. These are
@@ -66,7 +92,7 @@ strict failure behavior with the opt-in source GNU base. Its negative derivation
 are separate from the passing suite. The attached `owned-tests` check runs their
 actual runners in subprocesses, without nested Nix builds.
 
-Ordinary `mkFamily` callers declare their suite once with `tests = import ./tests;`.
+Ordinary `tvp.lib.package` callers declare their suite once with `tests = import ./tests;`.
 The function receives `{ package, lib, context }` and uses `context.mkSuite`, normally
 with `libraries = [ package ];` and scripts invoking `"$CC"` or `"$CXX"`. Each version
 gets distinct tests of its own final output. The shared suite declaration reuses code;

@@ -1,5 +1,55 @@
-`nix run .#dependencies` still reports declared selector choices. Its schema 1,
-filters, comparison and default text are unchanged.
+## Inspect a package
+
+```sh
+tvp steps ruby_2_7_0
+tvp steps ruby_2_7_0 ruby.configure --json
+tvp dependencies mpfr --by-builder
+tvp dependencies mpfr_3_1_6
+tvp dependencies mpfr_3_1_6 --details
+tvp files mpfr_4_2_2
+```
+
+Use `tvp steps NAME` to see the ordered build, including disabled commands and
+the boundary between compilation and finalization when the recipe caches an
+artifact. Pass a step name to see its command, working directory, environment,
+tools and libraries. Disabled commands can have unevaluated inputs and show
+only their status. The JSON `steps` array contains the whole plan or the
+requested record. Use `NAME.variants.PROFILE` for a named build.
+
+Use a family name with `--by-builder`. Each builder lists its releases, then
+the direct inputs they share. Brackets identify the releases using a particular
+choice. For example, the same MPFR builder uses `gmp_5_0` for 2.4.2 and 3.0.1
+and `gmp_6` for 3.1.6. Different selectors, resolved outputs or reasons stay
+separate. Use `--details` to expand each release.
+
+A single package query shows the builder, definition, compiler, declared build
+and test dependencies, runtime and development libraries, configured options and
+tests. Add `--details` for editable features, store paths and ordered build steps. Exact canonical
+names take precedence over aliases. These queries select one release or family
+before evaluating any of its dependencies. Use `--tree` for transitive build inputs.
+
+Add `--json` for schema 1 with a snapshot and either `package` or `byBuilder`.
+Each builder maps to a list of releases, including separate records for releases
+sharing a definition. These records include source, hash, status, patches,
+features, `buildFeatures`, `editableFeatures`, declared edges, test scopes,
+test support inputs, step names and enablement,
+compilation artifacts when present, and final output paths. Declared-broken
+releases retain their status and reason without requesting a build.
+
+`tvp files` lists files and symlink targets in each locally available final
+output. It reads propagated build inputs from `nix-support/propagated-build-inputs`
+when present. It never follows symlinks, builds a package or fetches outputs.
+The JSON report includes `package`, `snapshot` and `outputs`. An unavailable
+output has `files: null`, while an installed empty output has `files: []`.
+Missing or declared-broken outputs produce `state: "partial"` and exit 1.
+
+The standalone `tvp-dependencies` command accepts the same package and family
+queries. Use `tvp-dependencies --steps NAME [STEP]` for step inspection and
+`tvp-dependencies --files NAME` for file listings. The TVP source
+selected with `--flake` must export `legacyPackages.<system>.packageReport`.
+With no package argument, the existing catalogue inventory is unchanged.
+
+## Recursive queries
 
 For a readable focused query:
 
@@ -16,7 +66,7 @@ lockfile. Pass `--flake` explicitly to query another TVP source. The standalone
 `tvp-dependencies` / `.#dependencies` command retains its current-directory
 default for repository work.
 
-The package shorthand selects `packages.NAME`; `--tree` implies `--recursive`.
+With `--tree` or `--recursive`, a package selects `packages.NAME`; `--tree` implies `--recursive`.
 Root depth is zero and the default tree depth is two. Shared derivations are
 marked rather than recursively duplicated; hidden direct edges are counted at
 the depth limit. Equal recipe names with different identities receive short

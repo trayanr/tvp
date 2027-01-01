@@ -1,7 +1,6 @@
 { pkgs, tvp }:
 let
   inherit (pkgs.lib) replaceStrings versionOlder;
-  pname = "icu";
   project = "https://github.com/unicode-org/icu";
   # These releases have no ICU4C asset at the usual download URL.
   # Pin each official Git archive to the commit referenced by its release tag.
@@ -14,9 +13,13 @@ let
     "55.1" = "dd8356c7545a570b56136d3e44c62f7efdf5495f";
     "58.1" = "4f4208391a67752287ff4c73238bb91d33917c23";
   };
-  versionTable = tvp.lib.packages.mkTable [
+in
+tvp.lib.package {
+  pname = "icu";
+
+  versions = [
     {
-      def.builder = ./build-4.8.2.nix;
+      builder = ./build-4.8.2.nix;
       releases = {
         "4.8.2" = "sha256-THATG8uHIFYi7ZozSRdfKH0rZ38po4m0faRsblCyk3M=";
         "50.2" = "sha256-hzBvCIpMfACwraxrhOiGL++BwY+OxwpgywMlgGKQhEA=";
@@ -37,16 +40,14 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-50.1.2.nix;
-        opts.repairSpoofOffset = true;
-      };
+      builder = ./build-50.1.2.nix;
+      opts.repairSpoofOffset = true;
       releases = {
         "50.1.2" = "sha256-uj7Clzj6b6SCFXVcwP1gQTTePA39zl832BrcoJzZpso=";
       };
     }
     {
-      def.builder = ./build-50.1.2.nix;
+      builder = ./build-50.1.2.nix;
       releases = {
         "51.2" = "sha256-699gK9lEwPtzrR0ex8DuCbzjniA/PL51pgMWYj5YCsE=";
         "52.1" = "sha256-DsbhA/Nl0QoIvAFO5NO/3NEJQHD7NBjyAnDqeQqUBM0=";
@@ -56,21 +57,17 @@ let
       };
     }
     {
-      def = {
-        builder = ./build-50.1.2.nix;
-        # These releases include xlocale.h when strtod_l is available.
-        opts.needsLocaleHeader = true;
-      };
+      builder = ./build-50.1.2.nix;
+      # These releases include xlocale.h when strtod_l is available.
+      opts.needsLocaleHeader = true;
       releases = {
         "58.1" = "sha256-B66Coi8JHtsG/QQ0Y/mHDMONWz/Bh+H/6UYtKi4TJTo=";
       };
     }
     {
-      def = {
-        builder = ./build-4.8.2.nix;
-        # These releases include xlocale.h when strtod_l is available.
-        opts.needsLocaleHeader = true;
-      };
+      builder = ./build-4.8.2.nix;
+      # These releases include xlocale.h when strtod_l is available.
+      opts.needsLocaleHeader = true;
       releases = {
         "58.2" = "sha256-KwpEEBU6myDeDiDH2LZgSacq7yRLU2g9DXUhNxaD2gw=";
         "58.3" = "sha256-JoDzxUfNJsuh1+vYGc0zb/ks9ESicOGV/TsQv98iJ2w=";
@@ -79,18 +76,16 @@ let
       };
     }
     {
-      def = {
-        builder = ./build.nix;
-        # The configure-time data generator imports distutils.
-        deps.python = tvp.packages.python_3_11;
-      };
+      builder = ./build.nix;
+      # The configure-time data generator imports distutils.
+      deps.python = tvp.packages.python_3_11;
       releases = {
         "64.1" = "sha256-kvG3udUbOWZ5wX81ohEkIzYbjaPBud4AqpT9doriluY=";
         "64.2" = "sha256-Yn1dhHjm2W/IyQ/tSFEjkHmlYaaoueSLCJLyToLTHWw=";
       };
     }
     {
-      def.builder = ./build.nix;
+      builder = ./build.nix;
       releases = {
         "62.1" = "sha256-PdmGjWZjUN2mam4wXuzenUeftwsw1bVdeKHe/7l9WqM=";
         "62.2" = "sha256-9Rl25ok997COWU+nmBlvgM3wffiF/sEp9V96/ic7aQE=";
@@ -119,39 +114,30 @@ let
       };
     }
   ];
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
-    source = tvp.lib.sources.archive {
-      url =
-        version:
-        if builtins.hasAttr version legacyRevisions then
-          "https://codeload.github.com/unicode-org/icu/tar.gz/${legacyRevisions.${version}}"
-        # ICU 78 switched to dotted release tags and source asset names.
-        else if versionOlder version "78" then
-          "${project}/releases/download/release-${replaceStrings [ "." ] [ "-" ] version}/icu4c-${
-            replaceStrings [ "." ] [ "_" ] version
-          }-src.tgz"
-        else
-          "${project}/releases/download/release-${version}/icu4c-${version}-sources.tgz";
-      discovery = {
-        type = "git-tags";
-        url = project;
-        normalise =
-          tag:
-          let
-            matched = builtins.match "release-([0-9]+([.-][0-9]+)+)" tag;
-          in
-          if matched == null then null else replaceStrings [ "-" ] [ "." ] (builtins.head matched);
-      };
+
+  source = tvp.lib.sources.archive {
+    url =
+      version:
+      if builtins.hasAttr version legacyRevisions then
+        "https://codeload.github.com/unicode-org/icu/tar.gz/${legacyRevisions.${version}}"
+      # ICU 78 switched to dotted release tags and source asset names.
+      else if versionOlder version "78" then
+        "${project}/releases/download/release-${replaceStrings [ "." ] [ "-" ] version}/icu4c-${
+          replaceStrings [ "." ] [ "_" ] version
+        }-src.tgz"
+      else
+        "${project}/releases/download/release-${version}/icu4c-${version}-sources.tgz";
+    discovery = {
+      type = "git-tags";
+      url = project;
+      normalise =
+        tag:
+        let
+          matched = builtins.match "release-([0-9]+([.-][0-9]+)+)" tag;
+        in
+        if matched == null then null else replaceStrings [ "-" ] [ "." ] (builtins.head matched);
     };
-    tests = import ./tests.nix;
-    testDeps.pkg-config = tvp.packages.pkg-config;
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.${pname} = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
+  tests = import ./tests.nix;
+  testDeps.pkg-config = tvp.packages.pkg-config;
 }

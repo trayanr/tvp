@@ -138,7 +138,7 @@ class RecursiveTests(unittest.TestCase):
                      ["--recursive", "--scope", "ordinary"], ["--recursive", "--exceptions"],
                      ["--recursive", "--family", "x"], ["--recursive", "--list-roots", "--why", "x"],
                      ["--tree", "--json"], ["--depth", "1"], ["--tree", "--depth", "-1"],
-                     ["nodejs_22_13_0"], ["--tree", "--details"]]:
+                     ["--tree", "--details"]]:
             with patch("report.evaluate") as evaluate, redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 report.main(args)
             evaluate.assert_not_called()

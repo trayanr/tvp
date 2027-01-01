@@ -1,10 +1,10 @@
 { tvp, ... }:
-let
-  versionTable = tvp.lib.packages.mkTable [
+tvp.lib.package {
+  pname = "m4";
+
+  versions = [
     {
-      def = {
-        builder = ./build.nix;
-      };
+      builder = ./build.nix;
       status = {
         level = "broken";
         reason = "The bundled gnulib tests SIGSTKSZ in a preprocessor conditional (lib/c-stack.c), and glibc 2.34 redefined it from a constant to a sysconf() call, so the file no longer preprocesses.";
@@ -17,59 +17,41 @@ let
       };
     }
     {
-      def = {
-        builder = ./build.nix;
-        # Bundled gnulib's C23 attribute placement is fixed in 1.4.20.
-        opts.cStandard = "gnu17";
-      };
+      builder = ./build.nix;
+      # Bundled gnulib's C23 attribute placement is fixed in 1.4.20.
+      opts.cStandard = "gnu17";
       releases."1.4.19" = "sha256-O+SibYJf/f2lKlb8QyRkVpiaNjAJPM7T+930dx7linA=";
     }
     {
-      def = {
-        builder = ./build.nix;
-      };
+      builder = ./build.nix;
       releases = {
         "1.4.20" = "sha256-asT8Mc5EDevmOYfC67+de2Y05np8Mnklfcc2Hei9s+8=";
         "1.4.21" = "sha256-OK5Z96ML+cEIGTzFwl+7BgFPIeIwx+3i7/YU97fDftg=";
       };
     }
   ];
-  pname = "m4";
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
 
-    source = tvp.lib.sources.directory {
-      url = "https://mirrors.kernel.org/gnu/m4/";
-      archive = "m4-{version}.tar.gz";
-      discovery = {
+  source = tvp.lib.sources.directory {
+    url = "https://mirrors.kernel.org/gnu/m4/";
+    archive = "m4-{version}.tar.gz";
+    discovery = {
 
-        pattern = "m4-[0-9][^\"]*\\.tar\\.gz";
-        normalise = tvp.lib.versions.fromArchiveName {
-          prefix = "m4-";
-          suffixes = [ ".tar.gz" ];
-        };
-        include = version: builtins.match "[0-9].*" version != null;
+      pattern = "m4-[0-9][^\"]*\\.tar\\.gz";
+      normalise = tvp.lib.versions.fromArchiveName {
+        prefix = "m4-";
+        suffixes = [ ".tar.gz" ];
       };
+      include = version: builtins.match "[0-9].*" version != null;
     };
-    # These are test-only choices. They never participate in production defaults.
-    testDeps = {
-      runtimeShell = tvp.packages.bash_5;
-      alternateCoreutils = tvp.packages.coreutils;
-      pkgConfig = tvp.packages.pkg-config;
-      mpfr = tvp.packages.mpfr;
-      sentinel = tvp.lib.tests.fixtures.sentinel;
-      alternateSource = tvp.lib.tests.fixtures.alternateSource;
-    };
-    tests = import ./tests;
   };
-  canonical = tvp.lib.packages.mkVersions family;
-in
-{
-  recipes.m4 = family;
-  inherit canonical;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases {
-    inherit pname canonical;
-    inherit versionTable;
+  # These are test-only choices. They never participate in production defaults.
+  testDeps = {
+    runtimeShell = tvp.packages.bash_5;
+    alternateCoreutils = tvp.packages.coreutils;
+    pkgConfig = tvp.packages.pkg-config;
+    mpfr = tvp.packages.mpfr;
+    sentinel = tvp.lib.tests.fixtures.sentinel;
+    alternateSource = tvp.lib.tests.fixtures.alternateSource;
   };
+  tests = import ./tests;
 }

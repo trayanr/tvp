@@ -28,6 +28,7 @@ lib.optionalAttrs (u != null && u.enabled) {
   upstream = context.mkTest {
     package = p;
     name = "upstream";
+    scope = "upstream";
     script = "test -d ${checked}; printf upstream";
     expected = "upstream";
   };

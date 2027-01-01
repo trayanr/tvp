@@ -58,6 +58,10 @@ let
 in
 {
   pname = "zip";
+  editableFeatures = [
+    "cflags"
+    "hardeningDisable"
+  ];
   inherit buildFeatures;
   cflags = final.buildFeatures.cflags;
   hardeningDisable = final.buildFeatures.hardeningDisable;

@@ -91,6 +91,12 @@ assert !(dynamicCompiler && profiledCompiler);
     topDirectory = "lib/ghc-${final.version}";
     packageDatabase = "${final.sourceLayout.topDirectory}/package.conf.d";
   };
+  editableFeatures = [
+    "htmlManual"
+    "internalInterpreter"
+    "pdfManual"
+    "splitSections"
+  ];
   buildFeatures = {
     inherit (final)
       backend

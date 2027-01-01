@@ -6,6 +6,7 @@
   coreutils,
 }:
 let
+  batch = import ./test-batch.nix { inherit lib; };
   quote = lib.escapeShellArg;
   safeName =
     name:
@@ -36,10 +37,12 @@ rec {
       name,
       script,
       expected,
+      scope ? "installed",
       tools ? [ ],
       libraries ? [ ],
       environment ? { },
     }:
+    assert batch.validScope name scope;
     assert builtins.isString script || throw "TVP owned tests: script must be a string";
     assert builtins.isString expected || throw "TVP owned tests: expected must be a string";
     make
@@ -56,7 +59,7 @@ rec {
           inherit base coreutils;
           bash = final.base.shell;
           passthru = {
-            inherit package;
+            inherit package scope;
             testName = name;
           };
           plan = [
@@ -127,10 +130,19 @@ rec {
     ) tests;
 
   mkBatch =
-    { name, suite }:
+    {
+      name,
+      checks ? null,
+      suite ? null,
+      productions ? { },
+    }@args:
     make (
       { suite }:
-      final: {
+      final:
+      let
+        links = batch.links suite productions;
+      in
+      {
         pname = "tvp-tests-${safeName name}";
         version = "1";
         src = null;
@@ -146,13 +158,13 @@ rec {
                 mkdir -- "$out"
                 ${lib.concatStringsSep "\n" (
                   map (
-                    testName: "ln -s -- ${quote (toString suite.${testName})} \"$out\"/${quote (safeName testName)}"
-                  ) (builtins.attrNames suite)
+                    testName: "ln -s -- ${quote (toString links.${testName})} \"$out\"/${quote (safeName testName)}"
+                  ) (builtins.attrNames links)
                 )}
               '';
             }
           )
         ];
       }
-    ) { inherit suite; } [ "suite" ];
+    ) { suite = batch.checksFor args; } [ "suite" ];
 }

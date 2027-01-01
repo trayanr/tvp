@@ -59,6 +59,7 @@ context.mkSuite {
   // import ./installed-consumers.nix { inherit package lib context; }
   // {
     upstream-tags = {
+      scope = "installed";
       script =
         let
           upstream = import ../upstream.nix;

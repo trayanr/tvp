@@ -35,6 +35,7 @@ in
     generatedParserDirectory = "share/happy/generated-parsers";
     nativeExecutable = "libexec/happy/happy";
   };
+  editableFeatures = [ "templateFiles" ];
   buildFeatures = {
     profile = "native-ghc66-source-bootstrap";
     nativeGhc = true;

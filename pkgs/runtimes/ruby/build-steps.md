@@ -1,38 +1,60 @@
-# Owned Ruby procedures
+# Reading and editing Ruby builds
 
-Start with the [owned authoring guide](../../../lib/NATIVE-RECIPES.md) for the
-builder API. The public Ruby 4.0.6 [definition](default.nix) selects
-[build-4.0.nix](build-4.0.nix). Its build-steps variant uses that
-procedure with a separately selected retained base; do not assume the canonical
-and variant specifications have the same base.
+The [Ruby family](default.nix) selects [build-4.0.nix](build-4.0.nix) for
+Ruby 4.0.6. Its `variants.build-steps` profile uses the same procedure with a
+different compiler base. See the [recipe guide](../../../lib/NATIVE-RECIPES.md)
+for the shared builder API.
 
-The production plan prepares source, configures, compiles and installs, then
-splits at `ruby.finalize`. Finalization copies the artifact, relocates embedded
-prefixes, repairs launchers and ELF lookup, compresses manuals and checks paths.
-Compiled load paths require Ruby's explicit [finalizer](owned/finalize.py);
-generic text relocation alone is insufficient. Final-only provider edits can
-reuse compilation when they do not change any prefix command or input.
+## Inspect a command
 
-Use `.override { zlib = tvp.canonical.zlib_1_3_1; }` to replace a declared build
-input. Use an actual current step name for procedure edits, for example:
+List the steps, then inspect one by name.
+
+```sh
+tvp steps ruby_4_0_6
+tvp steps ruby_4_0_6 ruby.relocate
+```
+
+With `tvp` as a flake input, `tvp.lib.steps.names ruby.buildSteps` lists the
+same names. Use `(tvp.lib.steps.get "ruby.relocate" ruby.buildSteps).run` to
+read the command in Nix.
+
+## Edit the build
+
+Ruby prepares the source, configures, compiles and installs before
+`ruby.finalize`. After the split it copies the artifact, relocates compiled
+load paths with the [Ruby finalizer](owned/finalize.py), repairs launchers
+and ELF lookup, compresses manuals and checks paths.
+
+This example checks the executable after relocation. The edit reuses the
+compilation artifact.
 
 ```nix
-ruby.editSteps (tvp.builder.steps.insertAfter "ruby.relocate" [
-  { name = "local.verify-ruby"; run = ''test -x "$out/bin/ruby"''; }
+let
+  packages = tvp.packages.x86_64-linux;
+  ruby = packages.ruby_4_0_6;
+in
+ruby.editSteps (tvp.lib.steps.insertAfter "ruby.relocate" [
+  {
+    name = "local.verify-ruby";
+    run = ''test -x "$out/bin/ruby"'';
+  }
 ])
 ```
 
-Edits replay after argument overrides. Tools, library providers and JIT flags
-are explicit constructor/specification data. Disabling both YJIT and ZJIT
-removes Rust from active tools and dependency declarations. Named
-`runtime.openssl`, `runtime.zlib`, `runtime.libyaml` and `runtime.libffi` select
-scoped ELF providers. `runtime.libraries` is their derived summary; edit the
-supported named providers rather than replacing that summary. Changing lookup
-paths does not relink extensions or prove ABI compatibility.
+Use `ruby.override { zlib = packages.zlib_1_3_1; }` to replace a build input.
+Overrides replay existing edits. Disabling both YJIT and ZJIT removes Rust
+from the active tools and dependency declarations.
 
-Installed tests consume the final Ruby. The bounded upstream `test-basic` test
-is an independent [test leaf](tests/upstream.nix) in the normal suite, not a
-`ruby.check` production step. A failed upstream leaf keeps the batch red without
-invalidating the artifact or final package. This is a bounded check, not the full
-Ruby upstream suite. Test factories and native controls live in [tests](tests);
-version-specific JIT, gem, extension and host limitations remain explicit there.
+Use `.editRuntime` to change the ELF lookup providers `openssl`, `zlib`,
+`libyaml` or `libffi`. Ruby derives `runtime.libraries` from these fields.
+Changing lookup paths does not relink extensions or check ABI compatibility.
+The edited interpreter also provides [`ruby.bundlerEnv`](gems/README.md).
+
+## Check the result
+
+Catalogue CI runs [installed tests](tests/default.nix) against the final
+interpreter. The separate [`upstream-basic` test](tests/upstream.nix) runs
+Ruby's bootstrap test runner against the same interpreter. It belongs to
+the opt-in upstream scope and covers the bounded `test-basic` checks.
+Setting `doCheck = false` omits this test. See the [testing policy](../../../TESTING.md)
+for selecting individual checks.

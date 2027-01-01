@@ -137,6 +137,46 @@ let
   context = builtins.getContext projection;
   expectedContext = builtins.getContext "${tool}${library}${environment}${script}${directory}";
   checks = {
+    inspectDoesNotForceDisabled = builtins.deepSeq (steps.inspect "lazy.check" disabled) true;
+    inspectSummaryIsLazy = builtins.deepSeq (steps.inspect null [
+      {
+        name = "lazy.active";
+        run = boom;
+      }
+    ]) true;
+    inspectSingle = (builtins.head (steps.inspect "json-c.configure" original)).cwd == "source";
+    modifyPreservesFields =
+      let
+        edited = steps.apply [
+          (steps.modify "json-c.configure" (step: {
+            run = step.run + " --prefix=/dest";
+          }))
+          (steps.disable "assets.build")
+          (steps.enable "json-c.check")
+        ] original;
+        configure = steps.get "json-c.configure" edited;
+      in
+      steps.names edited == names original
+      && configure.run == "configure --prefix=/dest"
+      && configure.cwd == "source"
+      &&
+        configure.tools == [
+          "cmake"
+          "make"
+        ]
+      && !(steps.get "assets.build" edited).enabled
+      && (steps.get "json-c.check" edited).enabled;
+    missingLookup = rejects (steps.get "unknown.target" original);
+    rejectBadModification = rejects (
+      steps.modify "json-c.build" (_: { name = "json-c.install"; }) original
+    );
+    rejectDisablingSplit = rejects (steps.disable "json-c.split" [ (steps.split "json-c.split") ]);
+    modificationKeepsContext =
+      builtins.getContext
+        (steps.get "contexts.active" (
+          steps.modify "contexts.active" (s: { run = s.run + " -v"; }) contextPlan
+        )).run == builtins.getContext "${script}/bin/run";
+
     throughOrder =
       names (steps.through "json-c.check" original) == [
         "json-c.configure"

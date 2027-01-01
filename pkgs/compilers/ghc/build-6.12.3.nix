@@ -110,6 +110,10 @@ assert builtins.elem integerLibrary [
     buildLogs = "share/doc/ghc/build-logs";
     sourceComparisonDirectory = "share/doc/ghc/source-comparison";
   };
+  editableFeatures = [
+    "libraryWays"
+    "runtimeWays"
+  ];
   buildFeatures = {
     inherit (final) profile integerLibrary;
     registered = true;

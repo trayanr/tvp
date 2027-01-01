@@ -99,18 +99,8 @@ in
     bzip2
     zstd
   ];
-  upstreamCheck =
-    (
-      (final.base.environment final.environment)
-      // {
-        name = "file.upstream";
-        run = ''${final.gnumake}/bin/make -j"$NIX_BUILD_CORES" check'';
-      }
-    )
-    // {
-      enabled = final.doCheck;
-    };
-  originalPlan = steps.sequence [
+
+  plan = steps.sequence [
     (steps.unpack {
       src = final.src;
       tar = gnutar;
@@ -136,8 +126,24 @@ in
       mkdir -p "$out/nix-support"
       cp "$TVP_SOURCE_ROOT/source-date-epoch" "$out/nix-support/source-date-epoch"
     '')
+    {
+      name = "file.save-build-tree";
+      tools = [
+        baseTools.python
+        final.coreutils
+      ];
+      run = ''
+        ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/file-build-tree"
+      '';
+    }
+
     (steps.split "file.finalize")
     (outputs.copyArtifacts { coreutils = final.coreutils; })
+    {
+      name = "file.drop-build-tree";
+      tools = [ final.coreutils ];
+      run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/file-build-tree"'';
+    }
     {
       name = "file.relocate";
       tools = [ python ];
@@ -188,12 +194,7 @@ in
       paths = elfPaths;
     })
   ];
-  meta = {
-    description = "File type identification utility and libmagic";
-    license = lib.licenses.bsd2;
-    platforms = [ "x86_64-linux" ];
-    mainProgram = "file";
-  };
+
   upstreamPlan = artifact: [
     {
       name = "file.restore-build-tree";
@@ -204,33 +205,16 @@ in
       '';
     }
   ];
-  plan =
-    let
-      parts = steps.partition final.originalPlan;
-      production = parts.first;
-    in
-    production
-    ++ [
-      {
-        name = "file.save-build-tree";
-        tools = [
-          baseTools.python
-          final.coreutils
-        ];
-        run = ''
-          ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/file-build-tree"
-        '';
-      }
-    ]
-    ++ (lib.optional parts.split (steps.split "file.finalize"))
-    ++ [
-      (builtins.head parts.second)
-      {
-        name = "file.drop-build-tree";
-        tools = [ final.coreutils ];
-        run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/file-build-tree"'';
-      }
-    ]
-    ++ builtins.tail parts.second;
+  upstreamCheck = (final.base.environment final.environment) // {
+    name = "file.upstream";
+    enabled = final.doCheck;
+    run = ''${final.gnumake}/bin/make -j"$NIX_BUILD_CORES" check'';
+  };
 
+  meta = {
+    description = "File type identification utility and libmagic";
+    license = lib.licenses.bsd2;
+    platforms = [ "x86_64-linux" ];
+    mainProgram = "file";
+  };
 }

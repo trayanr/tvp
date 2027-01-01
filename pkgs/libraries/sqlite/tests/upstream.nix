@@ -124,6 +124,7 @@ in
 (context.mkTest {
   package = execution;
   name = "upstream";
+  scope = "upstream";
   tools = [ tools.python ];
   script = ''
     ${tools.python}/bin/python3 -B ${s.classifyScript} ${execution}/raw ${

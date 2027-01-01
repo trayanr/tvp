@@ -104,12 +104,8 @@ in
     final.zlib
     final.zstd
   ];
-  # Affordable shipped checks; the DejaGNU target matrix remains outside this gate.
-  upstreamCheck = (command "check" "${make} check-libiberty check-libsframe") // {
-    enabled = final.doCheck;
-  };
 
-  originalPlan = steps.sequence [
+  plan = steps.sequence [
     (steps.unpack {
       src = final.src;
       tar = final.gnutar;
@@ -167,8 +163,26 @@ in
         cwd = "build";
       }
     )
+    {
+      name = "binutils.save-build-tree";
+      tools = [
+        baseTools.python
+        final.coreutils
+      ];
+      run = ''
+        sourcePath=$(${final.coreutils}/bin/realpath "$TVP_SOURCE_ROOT/source")
+        buildPath=$(${final.coreutils}/bin/realpath "$TVP_SOURCE_ROOT/build")
+        ${baseTools.python}/bin/python3 -B ${../../../lib/utilities-checkpoint.py} save "$TVP_SOURCE_ROOT" "$out/nix-support/binutils-build-tree" "[\"$sourcePath\",\"$buildPath\"]" "$buildPath"
+      '';
+    }
+
     (steps.split "binutils.finalize")
     (outputs.copyArtifacts { coreutils = final.coreutils; })
+    {
+      name = "binutils.drop-build-tree";
+      tools = [ final.coreutils ];
+      run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/binutils-build-tree"'';
+    }
     {
       name = "binutils.relocate";
       tools = [ final.python ];
@@ -237,6 +251,21 @@ in
       ];
     })
   ];
+
+  upstreamPlan = artifact: [
+    {
+      name = "binutils.restore-build-tree";
+      tools = [ baseTools.python ];
+      run = ''
+        ${baseTools.python}/bin/python3 -B ${../../../lib/utilities-checkpoint.py} restore ${artifact}/nix-support/binutils-build-tree "$TVP_SOURCE_ROOT"
+      '';
+    }
+  ];
+  # Affordable shipped checks; the DejaGNU target matrix remains outside this gate.
+  upstreamCheck = (command "check" "${make} check-libiberty check-libsframe") // {
+    enabled = final.doCheck;
+  };
+
   tvp.features = {
     gprofng = final.gprofng;
     plugins = true;
@@ -250,43 +279,4 @@ in
     platforms = [ "x86_64-linux" ];
     priority = 10;
   };
-
-  upstreamPlan = artifact: [
-    {
-      name = "binutils.restore-build-tree";
-      tools = [ baseTools.python ];
-      run = ''
-        ${baseTools.python}/bin/python3 -B ${../../../lib/utilities-checkpoint.py} restore ${artifact}/nix-support/binutils-build-tree "$TVP_SOURCE_ROOT"
-      '';
-    }
-  ];
-  plan =
-    let
-      parts = steps.partition final.originalPlan;
-    in
-    parts.first
-    ++ [
-      {
-        name = "binutils.save-build-tree";
-        tools = [
-          baseTools.python
-          final.coreutils
-        ];
-        run = ''
-          sourcePath=$(${final.coreutils}/bin/realpath "$TVP_SOURCE_ROOT/source")
-          buildPath=$(${final.coreutils}/bin/realpath "$TVP_SOURCE_ROOT/build")
-          ${baseTools.python}/bin/python3 -B ${../../../lib/utilities-checkpoint.py} save "$TVP_SOURCE_ROOT" "$out/nix-support/binutils-build-tree" "[\"$sourcePath\",\"$buildPath\"]" "$buildPath"
-        '';
-      }
-    ]
-    ++ (lib.optional parts.split (steps.split "binutils.finalize"))
-    ++ [
-      (builtins.head parts.second)
-      {
-        name = "binutils.drop-build-tree";
-        tools = [ final.coreutils ];
-        run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/binutils-build-tree"'';
-      }
-    ]
-    ++ builtins.tail parts.second;
 }

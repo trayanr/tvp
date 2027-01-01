@@ -65,6 +65,20 @@ Examples of sufficient smoke coverage:
 Expand only when a failure or a material uncertainty warrants another targeted
 check. Keep real failed assertions visible; do not weaken them to obtain a pass.
 
+## Declaring a test
+
+A case in `context.mkSuite` or `context.mkTest` defaults to
+`scope = "installed"`. Set `scope = "upstream"` on tests that run or evaluate
+upstream suites. The checkpoint helper `context.mkUpstream` does this for both
+the execution and its acceptance check. Name tests for what they verify. For
+example, JSON-C's `upstream-tags` checks release metadata and remains an
+installed test.
+
+Catalogue CI selects installed tests by scope and excludes tests with a
+separate `upstreamExecution` record. Full suites retain both kinds. The scope
+is evaluation metadata, so changing it alone does not rebuild a test or its
+package. See [owned tests](lib/owned-tests.md) for batch construction.
+
 ## Explicitly requested comprehensive testing
 
 Full upstream regressions and complete upstream package suites are **opt-in**.

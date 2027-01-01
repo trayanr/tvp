@@ -29,6 +29,7 @@ let
     (context.mkTest {
       inherit package;
       name = "upstream";
+      scope = "upstream";
       tools = [
         s.base.tools.python
         s.base.tools.diffutils

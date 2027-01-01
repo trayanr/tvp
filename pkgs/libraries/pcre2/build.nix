@@ -47,6 +47,14 @@ in
     ;
   inherit (tools) bash coreutils;
   dependencyProviders.pkgConfig = final.pkgConfig;
+  editableFeatures = [
+    "grepBzip2"
+    "grepGzip"
+    "jit"
+    "static"
+    "testReadline"
+    "unicode"
+  ];
   buildFeatures = {
     jit = true;
     unicode = true;

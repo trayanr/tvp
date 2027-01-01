@@ -48,6 +48,7 @@ in
   // {
     inherit package;
     name = "upstream";
+    scope = "upstream";
   }
 )).edit
   (

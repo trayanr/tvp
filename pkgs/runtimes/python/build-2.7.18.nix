@@ -59,6 +59,10 @@ in
     libxcrypt
     ;
   inherit (tools) bash coreutils;
+  editableFeatures = [
+    "disabledModules"
+    "unicodeWidth"
+  ];
   buildFeatures = {
     # These extensions need providers outside the current TVP catalogue.
     disabledModules = [

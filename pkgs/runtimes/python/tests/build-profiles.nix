@@ -120,6 +120,7 @@ context.mkSuite {
       expected = "42";
     };
     upstream-ssl = {
+      scope = "upstream";
       script = ''
         mkdir result evidence
         python3 -I ${../../../../bootstrap/source-python-compat-checks.py} "$PWD/result" "$PWD/evidence" ${

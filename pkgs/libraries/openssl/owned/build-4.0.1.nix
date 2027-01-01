@@ -31,7 +31,7 @@ let
     base = final.base;
     environment = final.environment;
   };
-  make = "${gnumake}/bin/make -j\"$NIX_BUILD_CORES\" SHELL=${bash}/bin/bash";
+  make = "${gnumake}/bin/make -j\"$NIX_BUILD_CORES\" SHELL=${final.bash}/bin/bash";
 in
 {
   pname = "openssl";
@@ -41,6 +41,7 @@ in
     version
     bash
     coreutils
+    doCheck
     ;
   environment = {
     tools = [
@@ -61,7 +62,8 @@ in
   runtime.libraries = [ ];
   plan = steps.sequence [
     (steps.unpack {
-      inherit src gzip findutils;
+      src = final.src;
+      inherit gzip findutils;
       tar = gnutar;
       compression = "gzip";
     })
@@ -87,7 +89,7 @@ in
         "sh"
         "bash"
       ];
-      interpreter = "${bash}/bin/bash";
+      interpreter = "${final.bash}/bin/bash";
     })
     {
       name = "openssl.diagnostic-compiler";
@@ -120,9 +122,9 @@ in
       inherit python;
       paths = [ "util/shlib_wrap.sh" ];
       names = [ "sh" ];
-      interpreter = "${bash}/bin/bash";
+      interpreter = "${final.bash}/bin/bash";
     })
-    ((command "openssl.check" "${make} test") // { enabled = doCheck; })
+    ((command "openssl.check" "${make} test") // { enabled = final.doCheck; })
     (command "openssl.install" "${make} install_sw")
     (outputs.rpaths {
       inherit python binutils patchelf;

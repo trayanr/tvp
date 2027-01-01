@@ -32,6 +32,11 @@ in
     patches
     ;
   inherit (tools) bash coreutils;
+  editableFeatures = [
+    "cStandard"
+    "linkUnwinder"
+    "zipfsImage"
+  ];
   buildFeatures = {
     cStandard = null;
     linkUnwinder = false;

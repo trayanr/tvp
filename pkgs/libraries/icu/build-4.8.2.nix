@@ -36,6 +36,7 @@ in
     ];
     libraries = [ ];
   };
+  editableFeatures = [ "needsLocaleHeader" ];
   buildFeatures = { inherit needsLocaleHeader; };
   sourceLayout.configureDirectory = "source/source";
   runtime.libraries = [ ];

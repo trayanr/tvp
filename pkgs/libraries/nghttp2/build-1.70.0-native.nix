@@ -92,16 +92,8 @@ in
     libraries = [ ];
   };
   runtime.libraries = [ ];
-  upstreamCheck =
-    (builtins.head (
-      builtins.filter (
-        step: step.name == "nghttp2.check" || step.name == "nghttp2.check-upstream" || step.name == "check"
-      ) (steps.partition final.originalPlan).first
-    ))
-    // {
-      enabled = final.doCheck;
-    };
-  originalPlan = steps.sequence [
+
+  plan = steps.sequence [
     (steps.unpack {
       src = final.src;
       inherit xz findutils;
@@ -116,14 +108,29 @@ in
       ./configure --prefix="$out" --enable-lib-only
     '')
     (command "build" (productionMake "all"))
-    ((command "check" "${make} check") // { enabled = doCheck; })
     (command "install" ''
       ${productionMake "install"}
       mkdir -p "$out/nix-support"
       cp "$TVP_SOURCE_ROOT/source-date-epoch" "$out/nix-support/source-date-epoch"
     '')
+    {
+      name = "nghttp2.save-build-tree";
+      tools = [
+        baseTools.python
+        final.coreutils
+      ];
+      run = ''
+        ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/nghttp2-build-tree"
+      '';
+    }
+
     (steps.split "nghttp2.finalize")
     (outputs.copyArtifacts { inherit coreutils; })
+    {
+      name = "nghttp2.drop-build-tree";
+      tools = [ final.coreutils ];
+      run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/nghttp2-build-tree"'';
+    }
     (outputs.relocateText {
       inherit python;
       paths = [
@@ -161,8 +168,23 @@ in
       paths = [ "lib" ];
     })
   ];
+
+  upstreamPlan = artifact: [
+    {
+      name = "nghttp2.restore-build-tree";
+      tools = [ baseTools.python ];
+      run = ''
+        ${baseTools.python}/bin/python3 -B ${../../../lib/restore-checkpoint.py} ${artifact}/nix-support/nghttp2-build-tree "$TVP_SOURCE_ROOT"
+        printf '%s\n' ${artifact} > "$TVP_SOURCE_ROOT/production-artifact"
+      '';
+    }
+  ];
+  upstreamCheck = (command "check" "${make} check") // {
+    enabled = final.doCheck;
+  };
+
   tvp.features = {
-    inherit doCheck;
+    inherit (final) doCheck;
     libOnly = true;
     shared = true;
     static = true;
@@ -174,43 +196,4 @@ in
     license = lib.licenses.mit;
     platforms = [ "x86_64-linux" ];
   };
-  upstreamPlan = artifact: [
-    {
-      name = "nghttp2.restore-build-tree";
-      tools = [ baseTools.python ];
-      run = ''
-        ${baseTools.python}/bin/python3 -B ${../../../lib/restore-checkpoint.py} ${artifact}/nix-support/nghttp2-build-tree "$TVP_SOURCE_ROOT"
-        printf '%s\n' ${artifact} > "$TVP_SOURCE_ROOT/production-artifact"
-      '';
-    }
-  ];
-  plan =
-    let
-      parts = steps.partition final.originalPlan;
-      production = builtins.filter (step: !(builtins.elem step.name [ "nghttp2.check" ])) parts.first;
-    in
-    production
-    ++ [
-      {
-        name = "nghttp2.save-build-tree";
-        tools = [
-          baseTools.python
-          final.coreutils
-        ];
-        run = ''
-          ${baseTools.python}/bin/python3 -B ${../../../lib/build-checkpoint.py} "$TVP_SOURCE_ROOT" "$out/nix-support/nghttp2-build-tree"
-        '';
-      }
-    ]
-    ++ (lib.optional parts.split (steps.split "nghttp2.finalize"))
-    ++ [
-      (builtins.head parts.second)
-      {
-        name = "nghttp2.drop-build-tree";
-        tools = [ final.coreutils ];
-        run = ''${final.coreutils}/bin/rm -rf -- "$out/nix-support/nghttp2-build-tree"'';
-      }
-    ]
-    ++ builtins.tail parts.second;
-
 }

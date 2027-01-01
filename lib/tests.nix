@@ -1,5 +1,6 @@
 { lib }:
 rec {
+  inherit (import ./test-batch.nix { inherit lib; }) installedChecks;
   selectLatest = import ./latest-tests.nix { inherit lib; };
 
   mkLatest =

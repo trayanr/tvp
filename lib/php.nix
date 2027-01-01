@@ -119,6 +119,41 @@ in
         };
     };
 
+  # A module can ship with PHP, release independently, or do both (IMAP).
+  # Keep the original table for compatibility selection before SDK binding.
+  extension =
+    {
+      tvp,
+      versions ? [ ],
+      bundled ? { },
+      ...
+    }@args:
+    let
+      packages = tvp.lib.packages;
+      versionTable = packages.mkReleaseTable ((bundled.versions or [ ]) ++ versions);
+      family = tvp.lib.php.mkExtensionFamily (
+        removeAttrs args [
+          "versions"
+          "bundled"
+          "requires"
+        ]
+        // {
+          inherit versionTable;
+          source = args.source or bundled.source;
+        }
+      );
+      canonical = packages.mkVersions family;
+    in
+    {
+      recipes.${family.pname} = family;
+      inherit canonical versionTable;
+      aliases = packages.mkAliases {
+        inherit (family) pname;
+        inherit versionTable canonical;
+      };
+    }
+    // lib.optionalAttrs (args ? requires) { inherit (args) requires; };
+
   mkExtensionFamily =
     {
       tvp,

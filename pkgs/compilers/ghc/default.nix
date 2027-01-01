@@ -1,6 +1,5 @@
-{ pkgs, tvp, ... }:
+{ tvp, ... }:
 let
-  pname = "ghc";
   # This source era predates GCC16's stricter diagnostic-counter warnings.
   # Original failing snippets pass with this existing source-owned full base.
   ghc802Base = tvp.bases.gcc_9.full;
@@ -9,9 +8,11 @@ let
   ghc902Base = tvp.bases.gcc_9.full;
   ghc948Base = tvp.bases.gcc_9.full;
   ghc912Base = tvp.bases.gcc_9.full;
-  versionTable = tvp.lib.packages.mkTable [
-    {
-      def = {
+  ghc = tvp.lib.package {
+    pname = "ghc";
+
+    versions = [
+      {
         builder = ./build-6.6.nix;
         deps = {
           bootGhc = tvp.lib.packages.withConstraint {
@@ -74,11 +75,9 @@ let
             ./patches/0011-x86_64-plt32-relocation-6.6.patch
           ];
         };
-      };
-      releases."6.6" = "79b2a29136d56c8120a526188297603304dc80d3093cda76fde939df7d4dcc7e";
-    }
-    {
-      def = {
+        releases."6.6" = "79b2a29136d56c8120a526188297603304dc80d3093cda76fde939df7d4dcc7e";
+      }
+      {
         builder = ./build-6.10.4.nix;
         deps = {
           bootGhc = tvp.lib.packages.withConstraint {
@@ -127,11 +126,9 @@ let
             ./patches/6.10.4/0006-selector-evacuation-6.12.3-backport.patch
           ];
         };
-      };
-      releases."6.10.4" = "d66a8e52572f4ff819fe5c4e34c6dd1e84a7763e25c3fadcc222453c0bd8534d";
-    }
-    {
-      def = {
+        releases."6.10.4" = "d66a8e52572f4ff819fe5c4e34c6dd1e84a7763e25c3fadcc222453c0bd8534d";
+      }
+      {
         builder = ./build-6.12.3.nix;
         deps = {
           bootGhc = tvp.lib.packages.withConstraint {
@@ -179,11 +176,9 @@ let
             ./patches/6.12.3/0011-cmm-way-suffixes.patch
           ];
         };
-      };
-      releases."6.12.3" = "6cbdbe415011f2c7d15e4d850758d8d393f70617b88cb3237d2c602bb60e5e68";
-    }
-    {
-      def = {
+        releases."6.12.3" = "6cbdbe415011f2c7d15e4d850758d8d393f70617b88cb3237d2c602bb60e5e68";
+      }
+      {
         builder = ./build-7.4.2.nix;
         deps = {
           bootGhc = tvp.lib.packages.withConstraint {
@@ -318,11 +313,9 @@ let
             ./patches/7.4.2/0015-dynamic-th-pic-default.patch
           ];
         };
-      };
-      releases."7.4.2" = "f2ee1289a33cc70539287129841acc7eaf16112bb60c59b5a6ee91887bfd836d";
-    }
-    {
-      def = {
+        releases."7.4.2" = "f2ee1289a33cc70539287129841acc7eaf16112bb60c59b5a6ee91887bfd836d";
+      }
+      {
         builder = ./build-7.8.4.nix;
         deps = {
           bootGhc = tvp.lib.packages.withConstraint {
@@ -440,11 +433,9 @@ let
             }
           ];
         };
-      };
-      releases."7.8.4" = "c319cd94adb284177ed0e6d21546ed0b900ad84b86b87c06a99eac35152982c4";
-    }
-    {
-      def = {
+        releases."7.8.4" = "c319cd94adb284177ed0e6d21546ed0b900ad84b86b87c06a99eac35152982c4";
+      }
+      {
         builder = ./build-8.0.2.nix;
         base = ghc802Base;
         deps = {
@@ -549,11 +540,9 @@ let
             }
           ];
         };
-      };
-      releases."8.0.2" = "11625453e1d0686b3fa6739988f70ecac836cadc30b9f0c8b49ef9091d6118b1";
-    }
-    {
-      def = {
+        releases."8.0.2" = "11625453e1d0686b3fa6739988f70ecac836cadc30b9f0c8b49ef9091d6118b1";
+      }
+      {
         builder = ./build-8.8.4.nix;
         base = ghc884Base;
         deps = {
@@ -617,11 +606,9 @@ let
             }
           ];
         };
-      };
-      releases."8.8.4" = "f0505e38b2235ff9f1090b51f44d6c8efd371068e5a6bb42a2a6d8b67b5ffc2d";
-    }
-    {
-      def = {
+        releases."8.8.4" = "f0505e38b2235ff9f1090b51f44d6c8efd371068e5a6bb42a2a6d8b67b5ffc2d";
+      }
+      {
         builder = ./build-9.0.2.nix;
         base = ghc902Base;
         deps = {
@@ -647,11 +634,9 @@ let
             reason = "GHC 9.0.2 configure supports LLVM majors 9 through 12.";
           } tvp.packages.llvm_11_1_0;
         };
-      };
-      releases."9.0.2" = "140e42b96346322d1a39eb17602bcdc76e292028ad4a69286b230bab188a9197";
-    }
-    {
-      def = {
+        releases."9.0.2" = "140e42b96346322d1a39eb17602bcdc76e292028ad4a69286b230bab188a9197";
+      }
+      {
         builder = ./build-9.4.8.nix;
         base = ghc948Base;
         deps = {
@@ -677,11 +662,9 @@ let
             reason = "GHC 9.4.8 configure accepts LLVM majors 10 through 14. LLVM 11.1.0 is a source-built complete SDK with matching opt, llc and clang.";
           } tvp.packages.llvm_11_1_0;
         };
-      };
-      releases."9.4.8" = "0bf407eb67fe3e3c24b0f4c8dea8cb63e07f63ca0f76cf2058565143507ab85e";
-    }
-    {
-      def = {
+        releases."9.4.8" = "0bf407eb67fe3e3c24b0f4c8dea8cb63e07f63ca0f76cf2058565143507ab85e";
+      }
+      {
         builder = ./build-9.12.4.nix;
         base = ghc912Base;
         deps = {
@@ -715,11 +698,9 @@ let
             reason = "Use glibc 2.39 locale data matching the GCC 9 base so Happy can read the UTF-8 GHC grammar in the sandbox.";
           } tvp.packages.glibc_2_39;
         };
-      };
-      releases."9.12.4" = "02d1ee5080acf00e135b93b238f09015b06ff27254cde59669cf57c42c2bee43";
-    }
-    {
-      def = {
+        releases."9.12.4" = "02d1ee5080acf00e135b93b238f09015b06ff27254cde59669cf57c42c2bee43";
+      }
+      {
         builder = ./build-9.12.4.nix;
         base = ghc912Base;
         opts = {
@@ -759,12 +740,10 @@ let
             reason = "Use glibc 2.39 locale data matching the GCC 9 base so Happy can read the UTF-8 GHC grammar in the sandbox.";
           } tvp.packages.glibc_2_39;
         };
-      };
-      releases."9.14.2" = "1cefc8d44479043590e2a1d6d7693f71ba6a77fa99df0e0530717a0fe370c7b4";
-    }
-  ];
-  family = tvp.lib.packages.mkFamily {
-    inherit pname versionTable;
+        releases."9.14.2" = "1cefc8d44479043590e2a1d6d7693f71ba6a77fa99df0e0530717a0fe370c7b4";
+      }
+    ];
+
     source = tvp.lib.sources.archive {
       url =
         version:
@@ -805,462 +784,457 @@ let
       };
     };
     tests = import ./tests/default.nix;
+
+    profiles.nativeBignum = {
+      base = ghc902Base;
+      versions."9.0.2".opts.backend = "native";
+      versions."9.4.8".opts.backend = "native";
+      versions."9.12.4".opts.backend = "native";
+      versions."9.14.2".opts.backend = "native";
+    };
+    profiles.libffiAdjustors = {
+      base = ghc948Base;
+      versions."9.4.8".opts.libffiAdjustors = true;
+      versions."9.12.4".opts.libffiAdjustors = true;
+      versions."9.14.2".opts.libffiAdjustors = true;
+    };
+    profiles.splitObjects = {
+      base = ghc884Base;
+      versions."8.8.4".opts = {
+        splitSections = false;
+        splitObjects = true;
+      };
+    };
+    profiles.splitObjectsIntegerSimple = {
+      base = ghc884Base;
+      versions."8.8.4".opts = {
+        splitSections = false;
+        splitObjects = true;
+        integerLibrary = "integer-simple";
+      };
+    };
+    profiles.profiledCompiler = {
+      base = family.versionTable."6.10.4".def.base;
+      versions."6.10.4".opts.profile = "profiled-compiler";
+      versions."6.12.3".opts.profile = "profiled-compiler";
+      versions."7.4.2".opts.profile = "profiled-compiler";
+      versions."7.8.4".opts.profile = "profiled-compiler";
+      versions."8.0.2".opts.profile = "profiled-compiler";
+      versions."8.8.4".opts.profile = "profiled-compiler";
+      versions."9.0.2".opts = {
+        dynamicCompiler = false;
+        profiledCompiler = true;
+      };
+      versions."9.4.8".opts = {
+        dynamicCompiler = false;
+        profiledCompiler = true;
+      };
+      versions."9.12.4".opts = {
+        dynamicCompiler = false;
+        profiledCompiler = true;
+      };
+      versions."9.14.2".opts = {
+        dynamicCompiler = false;
+        profiledCompiler = true;
+      };
+    };
+    profiles.integerSimple = {
+      base = family.versionTable."6.12.3".def.base;
+      versions."6.12.3".opts.integerLibrary = "integer-simple";
+      versions."7.4.2".opts.integerLibrary = "integer-simple";
+      versions."7.8.4".opts.integerLibrary = "integer-simple";
+      versions."8.0.2".opts.integerLibrary = "integer-simple";
+      versions."8.8.4".opts.integerLibrary = "integer-simple";
+    };
+    profiles.profiledCompilerIntegerSimple = {
+      base = family.versionTable."6.12.3".def.base;
+      versions."6.12.3".opts = {
+        profile = "profiled-compiler";
+        integerLibrary = "integer-simple";
+      };
+      versions."7.4.2".opts = {
+        profile = "profiled-compiler";
+        integerLibrary = "integer-simple";
+      };
+      versions."7.8.4".opts = {
+        profile = "profiled-compiler";
+        integerLibrary = "integer-simple";
+      };
+      versions."8.0.2".opts = {
+        profile = "profiled-compiler";
+        integerLibrary = "integer-simple";
+      };
+      versions."8.8.4".opts = {
+        profile = "profiled-compiler";
+        integerLibrary = "integer-simple";
+      };
+    };
+    profiles.dynamicCompiler = {
+      base = family.versionTable."7.4.2".def.base;
+      versions."7.4.2".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = false;
+        integerLibrary = "integer-gmp";
+      };
+      versions."7.8.4".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = false;
+        integerLibrary = "integer-gmp";
+      };
+      versions."8.0.2".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = false;
+        integerLibrary = "integer-gmp";
+      };
+      versions."8.8.4".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = false;
+        integerLibrary = "integer-gmp";
+      };
+    };
+    profiles.dynamicCompilerIntegerSimple = {
+      base = family.versionTable."7.4.2".def.base;
+      versions."7.4.2".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = false;
+        integerLibrary = "integer-simple";
+      };
+      versions."7.8.4".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = false;
+        integerLibrary = "integer-simple";
+      };
+      versions."8.0.2".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = false;
+        integerLibrary = "integer-simple";
+      };
+      versions."8.8.4".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = false;
+        integerLibrary = "integer-simple";
+      };
+    };
+    profiles.unregisterised = {
+      base = family.versionTable."7.4.2".def.base;
+      versions."7.4.2".opts = {
+        profile = "registered";
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+      versions."7.8.4".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+      versions."8.0.2".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+      versions."8.8.4".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+      versions."9.0.2".opts = {
+        unregisterised = true;
+      };
+      versions."9.4.8".opts.unregisterised = true;
+      versions."9.12.4".opts.unregisterised = true;
+      versions."9.14.2".opts.unregisterised = true;
+    };
+    profiles.unregisterisedIntegerSimple = {
+      base = family.versionTable."7.4.2".def.base;
+      versions."7.4.2".opts = {
+        profile = "registered";
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+      versions."7.8.4".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+      versions."8.0.2".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+      versions."8.8.4".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+    };
+    profiles.unregisterisedProfiledCompiler = {
+      base = family.versionTable."7.4.2".def.base;
+      versions."7.4.2".opts = {
+        profile = "profiled-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+      versions."7.8.4".opts = {
+        profile = "profiled-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+      versions."8.0.2".opts = {
+        profile = "profiled-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+      versions."8.8.4".opts = {
+        profile = "profiled-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+    };
+    profiles.unregisterisedProfiledCompilerIntegerSimple = {
+      base = family.versionTable."7.4.2".def.base;
+      versions."7.4.2".opts = {
+        profile = "profiled-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+      versions."7.8.4".opts = {
+        profile = "profiled-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+      versions."8.0.2".opts = {
+        profile = "profiled-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+      versions."8.8.4".opts = {
+        profile = "profiled-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+    };
+    profiles.unregisterisedDynamicCompiler = {
+      base = family.versionTable."7.4.2".def.base;
+      versions."7.4.2".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+      versions."7.8.4".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+      versions."8.0.2".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+      versions."8.8.4".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+    };
+    profiles.unregisterisedDynamicCompilerIntegerSimple = {
+      base = family.versionTable."7.4.2".def.base;
+      versions."7.4.2".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+      versions."7.8.4".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+      versions."8.0.2".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+      versions."8.8.4".opts = {
+        profile = "dynamic-compiler";
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+    };
+    profiles.staticCompiler = {
+      base = family.versionTable."7.8.4".def.base;
+      versions."7.8.4".opts = {
+        profile = "registered";
+        unregisterised = false;
+        integerLibrary = "integer-gmp";
+      };
+      versions."8.0.2".opts = {
+        profile = "registered";
+        unregisterised = false;
+        integerLibrary = "integer-gmp";
+      };
+      versions."8.8.4".opts = {
+        profile = "registered";
+        unregisterised = false;
+        integerLibrary = "integer-gmp";
+      };
+      versions."9.0.2".opts = {
+        dynamicCompiler = false;
+      };
+      versions."9.4.8".opts.dynamicCompiler = false;
+      versions."9.12.4".opts.dynamicCompiler = false;
+      versions."9.14.2".opts.dynamicCompiler = false;
+    };
+    profiles.staticCompilerIntegerSimple = {
+      base = family.versionTable."7.8.4".def.base;
+      versions."7.8.4".opts = {
+        profile = "registered";
+        unregisterised = false;
+        integerLibrary = "integer-simple";
+      };
+      versions."8.0.2".opts = {
+        profile = "registered";
+        unregisterised = false;
+        integerLibrary = "integer-simple";
+      };
+      versions."8.8.4".opts = {
+        profile = "registered";
+        unregisterised = false;
+        integerLibrary = "integer-simple";
+      };
+    };
+    profiles.unregisterisedStaticCompiler = {
+      base = family.versionTable."7.8.4".def.base;
+      versions."7.8.4".opts = {
+        profile = "registered";
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+      versions."8.0.2".opts = {
+        profile = "registered";
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+      versions."8.8.4".opts = {
+        profile = "registered";
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+    };
+    profiles.unregisterisedStaticCompilerIntegerSimple = {
+      base = family.versionTable."7.8.4".def.base;
+      versions."7.8.4".opts = {
+        profile = "registered";
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+      versions."8.0.2".opts = {
+        profile = "registered";
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+      versions."8.8.4".opts = {
+        profile = "registered";
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+    };
+    profiles.profiledDynamicCompiler = {
+      base = family.versionTable."7.8.4".def.base;
+      versions."7.8.4".opts = {
+        profile = "profiled-dynamic-compiler";
+        # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
+        debuggedCompiler = false;
+        unregisterised = false;
+        integerLibrary = "integer-gmp";
+      };
+      versions."8.0.2".opts = {
+        profile = "profiled-dynamic-compiler";
+        # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
+        debuggedCompiler = false;
+        unregisterised = false;
+        integerLibrary = "integer-gmp";
+      };
+      versions."8.8.4".opts = {
+        profile = "profiled-dynamic-compiler";
+        # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
+        debuggedCompiler = false;
+        unregisterised = false;
+        integerLibrary = "integer-gmp";
+      };
+    };
+    profiles.profiledDynamicCompilerIntegerSimple = {
+      base = family.versionTable."7.8.4".def.base;
+      versions."7.8.4".opts = {
+        profile = "profiled-dynamic-compiler";
+        # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
+        debuggedCompiler = false;
+        unregisterised = false;
+        integerLibrary = "integer-simple";
+      };
+      versions."8.0.2".opts = {
+        profile = "profiled-dynamic-compiler";
+        # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
+        debuggedCompiler = false;
+        unregisterised = false;
+        integerLibrary = "integer-simple";
+      };
+      versions."8.8.4".opts = {
+        profile = "profiled-dynamic-compiler";
+        # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
+        debuggedCompiler = false;
+        unregisterised = false;
+        integerLibrary = "integer-simple";
+      };
+    };
+    profiles.unregisterisedProfiledDynamicCompiler = {
+      base = family.versionTable."7.8.4".def.base;
+      versions."7.8.4".opts = {
+        profile = "profiled-dynamic-compiler";
+        # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
+        debuggedCompiler = false;
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+      versions."8.0.2".opts = {
+        profile = "profiled-dynamic-compiler";
+        # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
+        debuggedCompiler = false;
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+      versions."8.8.4".opts = {
+        profile = "profiled-dynamic-compiler";
+        # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
+        debuggedCompiler = false;
+        unregisterised = true;
+        integerLibrary = "integer-gmp";
+      };
+    };
+    profiles.unregisterisedProfiledDynamicCompilerIntegerSimple = {
+      base = family.versionTable."7.8.4".def.base;
+      versions."7.8.4".opts = {
+        profile = "profiled-dynamic-compiler";
+        # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
+        debuggedCompiler = false;
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+      versions."8.0.2".opts = {
+        profile = "profiled-dynamic-compiler";
+        # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
+        debuggedCompiler = false;
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+      versions."8.8.4".opts = {
+        profile = "profiled-dynamic-compiler";
+        # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
+        debuggedCompiler = false;
+        unregisterised = true;
+        integerLibrary = "integer-simple";
+      };
+    };
   };
-  canonical = tvp.lib.packages.mkVersions family;
-  familyVariants = tvp.lib.packages.mkVariants (
-    family
-    // {
-      inherit pkgs;
-      profiles.nativeBignum = {
-        base = ghc902Base;
-        versions."9.0.2".opts.backend = "native";
-        versions."9.4.8".opts.backend = "native";
-        versions."9.12.4".opts.backend = "native";
-        versions."9.14.2".opts.backend = "native";
-      };
-      profiles.libffiAdjustors = {
-        base = ghc948Base;
-        versions."9.4.8".opts.libffiAdjustors = true;
-        versions."9.12.4".opts.libffiAdjustors = true;
-        versions."9.14.2".opts.libffiAdjustors = true;
-      };
-      profiles.splitObjects = {
-        base = ghc884Base;
-        versions."8.8.4".opts = {
-          splitSections = false;
-          splitObjects = true;
-        };
-      };
-      profiles.splitObjectsIntegerSimple = {
-        base = ghc884Base;
-        versions."8.8.4".opts = {
-          splitSections = false;
-          splitObjects = true;
-          integerLibrary = "integer-simple";
-        };
-      };
-      profiles.profiledCompiler = {
-        base = family.versionTable."6.10.4".def.base;
-        versions."6.10.4".opts.profile = "profiled-compiler";
-        versions."6.12.3".opts.profile = "profiled-compiler";
-        versions."7.4.2".opts.profile = "profiled-compiler";
-        versions."7.8.4".opts.profile = "profiled-compiler";
-        versions."8.0.2".opts.profile = "profiled-compiler";
-        versions."8.8.4".opts.profile = "profiled-compiler";
-        versions."9.0.2".opts = {
-          dynamicCompiler = false;
-          profiledCompiler = true;
-        };
-        versions."9.4.8".opts = {
-          dynamicCompiler = false;
-          profiledCompiler = true;
-        };
-        versions."9.12.4".opts = {
-          dynamicCompiler = false;
-          profiledCompiler = true;
-        };
-        versions."9.14.2".opts = {
-          dynamicCompiler = false;
-          profiledCompiler = true;
-        };
-      };
-      profiles.integerSimple = {
-        base = family.versionTable."6.12.3".def.base;
-        versions."6.12.3".opts.integerLibrary = "integer-simple";
-        versions."7.4.2".opts.integerLibrary = "integer-simple";
-        versions."7.8.4".opts.integerLibrary = "integer-simple";
-        versions."8.0.2".opts.integerLibrary = "integer-simple";
-        versions."8.8.4".opts.integerLibrary = "integer-simple";
-      };
-      profiles.profiledCompilerIntegerSimple = {
-        base = family.versionTable."6.12.3".def.base;
-        versions."6.12.3".opts = {
-          profile = "profiled-compiler";
-          integerLibrary = "integer-simple";
-        };
-        versions."7.4.2".opts = {
-          profile = "profiled-compiler";
-          integerLibrary = "integer-simple";
-        };
-        versions."7.8.4".opts = {
-          profile = "profiled-compiler";
-          integerLibrary = "integer-simple";
-        };
-        versions."8.0.2".opts = {
-          profile = "profiled-compiler";
-          integerLibrary = "integer-simple";
-        };
-        versions."8.8.4".opts = {
-          profile = "profiled-compiler";
-          integerLibrary = "integer-simple";
-        };
-      };
-      profiles.dynamicCompiler = {
-        base = family.versionTable."7.4.2".def.base;
-        versions."7.4.2".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = false;
-          integerLibrary = "integer-gmp";
-        };
-        versions."7.8.4".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = false;
-          integerLibrary = "integer-gmp";
-        };
-        versions."8.0.2".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = false;
-          integerLibrary = "integer-gmp";
-        };
-        versions."8.8.4".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = false;
-          integerLibrary = "integer-gmp";
-        };
-      };
-      profiles.dynamicCompilerIntegerSimple = {
-        base = family.versionTable."7.4.2".def.base;
-        versions."7.4.2".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = false;
-          integerLibrary = "integer-simple";
-        };
-        versions."7.8.4".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = false;
-          integerLibrary = "integer-simple";
-        };
-        versions."8.0.2".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = false;
-          integerLibrary = "integer-simple";
-        };
-        versions."8.8.4".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = false;
-          integerLibrary = "integer-simple";
-        };
-      };
-      profiles.unregisterised = {
-        base = family.versionTable."7.4.2".def.base;
-        versions."7.4.2".opts = {
-          profile = "registered";
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-        versions."7.8.4".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-        versions."8.0.2".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-        versions."8.8.4".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-        versions."9.0.2".opts = {
-          unregisterised = true;
-        };
-        versions."9.4.8".opts.unregisterised = true;
-        versions."9.12.4".opts.unregisterised = true;
-        versions."9.14.2".opts.unregisterised = true;
-      };
-      profiles.unregisterisedIntegerSimple = {
-        base = family.versionTable."7.4.2".def.base;
-        versions."7.4.2".opts = {
-          profile = "registered";
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-        versions."7.8.4".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-        versions."8.0.2".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-        versions."8.8.4".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-      };
-      profiles.unregisterisedProfiledCompiler = {
-        base = family.versionTable."7.4.2".def.base;
-        versions."7.4.2".opts = {
-          profile = "profiled-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-        versions."7.8.4".opts = {
-          profile = "profiled-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-        versions."8.0.2".opts = {
-          profile = "profiled-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-        versions."8.8.4".opts = {
-          profile = "profiled-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-      };
-      profiles.unregisterisedProfiledCompilerIntegerSimple = {
-        base = family.versionTable."7.4.2".def.base;
-        versions."7.4.2".opts = {
-          profile = "profiled-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-        versions."7.8.4".opts = {
-          profile = "profiled-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-        versions."8.0.2".opts = {
-          profile = "profiled-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-        versions."8.8.4".opts = {
-          profile = "profiled-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-      };
-      profiles.unregisterisedDynamicCompiler = {
-        base = family.versionTable."7.4.2".def.base;
-        versions."7.4.2".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-        versions."7.8.4".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-        versions."8.0.2".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-        versions."8.8.4".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-      };
-      profiles.unregisterisedDynamicCompilerIntegerSimple = {
-        base = family.versionTable."7.4.2".def.base;
-        versions."7.4.2".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-        versions."7.8.4".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-        versions."8.0.2".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-        versions."8.8.4".opts = {
-          profile = "dynamic-compiler";
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-      };
-      profiles.staticCompiler = {
-        base = family.versionTable."7.8.4".def.base;
-        versions."7.8.4".opts = {
-          profile = "registered";
-          unregisterised = false;
-          integerLibrary = "integer-gmp";
-        };
-        versions."8.0.2".opts = {
-          profile = "registered";
-          unregisterised = false;
-          integerLibrary = "integer-gmp";
-        };
-        versions."8.8.4".opts = {
-          profile = "registered";
-          unregisterised = false;
-          integerLibrary = "integer-gmp";
-        };
-        versions."9.0.2".opts = {
-          dynamicCompiler = false;
-        };
-        versions."9.4.8".opts.dynamicCompiler = false;
-        versions."9.12.4".opts.dynamicCompiler = false;
-        versions."9.14.2".opts.dynamicCompiler = false;
-      };
-      profiles.staticCompilerIntegerSimple = {
-        base = family.versionTable."7.8.4".def.base;
-        versions."7.8.4".opts = {
-          profile = "registered";
-          unregisterised = false;
-          integerLibrary = "integer-simple";
-        };
-        versions."8.0.2".opts = {
-          profile = "registered";
-          unregisterised = false;
-          integerLibrary = "integer-simple";
-        };
-        versions."8.8.4".opts = {
-          profile = "registered";
-          unregisterised = false;
-          integerLibrary = "integer-simple";
-        };
-      };
-      profiles.unregisterisedStaticCompiler = {
-        base = family.versionTable."7.8.4".def.base;
-        versions."7.8.4".opts = {
-          profile = "registered";
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-        versions."8.0.2".opts = {
-          profile = "registered";
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-        versions."8.8.4".opts = {
-          profile = "registered";
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-      };
-      profiles.unregisterisedStaticCompilerIntegerSimple = {
-        base = family.versionTable."7.8.4".def.base;
-        versions."7.8.4".opts = {
-          profile = "registered";
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-        versions."8.0.2".opts = {
-          profile = "registered";
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-        versions."8.8.4".opts = {
-          profile = "registered";
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-      };
-      profiles.profiledDynamicCompiler = {
-        base = family.versionTable."7.8.4".def.base;
-        versions."7.8.4".opts = {
-          profile = "profiled-dynamic-compiler";
-          # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
-          debuggedCompiler = false;
-          unregisterised = false;
-          integerLibrary = "integer-gmp";
-        };
-        versions."8.0.2".opts = {
-          profile = "profiled-dynamic-compiler";
-          # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
-          debuggedCompiler = false;
-          unregisterised = false;
-          integerLibrary = "integer-gmp";
-        };
-        versions."8.8.4".opts = {
-          profile = "profiled-dynamic-compiler";
-          # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
-          debuggedCompiler = false;
-          unregisterised = false;
-          integerLibrary = "integer-gmp";
-        };
-      };
-      profiles.profiledDynamicCompilerIntegerSimple = {
-        base = family.versionTable."7.8.4".def.base;
-        versions."7.8.4".opts = {
-          profile = "profiled-dynamic-compiler";
-          # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
-          debuggedCompiler = false;
-          unregisterised = false;
-          integerLibrary = "integer-simple";
-        };
-        versions."8.0.2".opts = {
-          profile = "profiled-dynamic-compiler";
-          # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
-          debuggedCompiler = false;
-          unregisterised = false;
-          integerLibrary = "integer-simple";
-        };
-        versions."8.8.4".opts = {
-          profile = "profiled-dynamic-compiler";
-          # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
-          debuggedCompiler = false;
-          unregisterised = false;
-          integerLibrary = "integer-simple";
-        };
-      };
-      profiles.unregisterisedProfiledDynamicCompiler = {
-        base = family.versionTable."7.8.4".def.base;
-        versions."7.8.4".opts = {
-          profile = "profiled-dynamic-compiler";
-          # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
-          debuggedCompiler = false;
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-        versions."8.0.2".opts = {
-          profile = "profiled-dynamic-compiler";
-          # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
-          debuggedCompiler = false;
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-        versions."8.8.4".opts = {
-          profile = "profiled-dynamic-compiler";
-          # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
-          debuggedCompiler = false;
-          unregisterised = true;
-          integerLibrary = "integer-gmp";
-        };
-      };
-      profiles.unregisterisedProfiledDynamicCompilerIntegerSimple = {
-        base = family.versionTable."7.8.4".def.base;
-        versions."7.8.4".opts = {
-          profile = "profiled-dynamic-compiler";
-          # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
-          debuggedCompiler = false;
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-        versions."8.0.2".opts = {
-          profile = "profiled-dynamic-compiler";
-          # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
-          debuggedCompiler = false;
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-        versions."8.8.4".opts = {
-          profile = "profiled-dynamic-compiler";
-          # Upstream has p_dyn/thr_p_dyn, but no debug_p_dyn RTS way.
-          debuggedCompiler = false;
-          unregisterised = true;
-          integerLibrary = "integer-simple";
-        };
-      };
-    }
-  );
+  family = ghc.recipes.ghc;
   # Profiles span older source eras too. Rebind these source eras through
   # the owned API so their GNU9 base cannot inherit an older profile's base.
   variants = builtins.mapAttrs (
@@ -1302,11 +1276,6 @@ let
       else
         { }
     )
-  ) familyVariants;
+  ) ghc.variants;
 in
-{
-  recipes.${pname} = family;
-  inherit canonical variants;
-  inherit (family) instantiate;
-  aliases = tvp.lib.packages.mkAliases { inherit pname versionTable canonical; };
-}
+ghc // { inherit variants; }
