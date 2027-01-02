@@ -10,6 +10,12 @@ tvp.lib.package {
         go = tvp.packages.go_1;
         libpam = tvp.packages.libpam;
       };
+      patches = [
+        {
+          file = ./patches/captree-psx-prerequisite.patch;
+          reason = "Populate the vendored psx module before the offline captree build.";
+        }
+      ];
       releases."2.78" = "sha256-DWIeVi/ZMsz2e5Zg+wGORopoPXuCdUHfJ4EyKMmWuxE=";
     }
   ];

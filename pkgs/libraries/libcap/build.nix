@@ -7,6 +7,7 @@
   gperf,
   go,
   libpam,
+  patches ? [ ],
   dynamicTools ? true,
 }:
 final:
@@ -33,6 +34,7 @@ in
     gperf
     go
     libpam
+    patches
     dynamicTools
     ;
   inherit (tools) bash coreutils;
@@ -92,7 +94,9 @@ in
     '')
     (command "libcap.build-captree" ''
       # Building captree directly requires both bundled modules before Go runs.
-      ${tools.patch}/bin/patch --batch --fuzz=0 -p1 < ${./patches/captree-psx-prerequisite.patch}
+      ${lib.concatMapStringsSep "\n" (
+        file: "${tools.patch}/bin/patch --batch --fuzz=0 -p1 < ${file}"
+      ) final.patches}
       export GOENV=off GOWORK=off GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local
       export GOCACHE="$PWD/.go-cache" GOMODCACHE="$PWD/.go-mod-cache"
       export GOFLAGS="-trimpath -p=$NIX_BUILD_CORES"
