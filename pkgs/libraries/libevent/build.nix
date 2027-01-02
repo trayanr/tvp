@@ -7,6 +7,7 @@
   doxygen,
   openssl,
   python,
+  patches ? [ ],
 }:
 final:
 let
@@ -30,6 +31,7 @@ in
     doxygen
     openssl
     python
+    patches
     ;
   inherit (tools) bash coreutils;
   buildFeatures = {
@@ -67,7 +69,9 @@ in
     })
     (command "libevent.prepare" ''
       grep -Fx 'AC_INIT(libevent,${final.version}-stable)' configure.ac
-      patch --batch --fuzz=0 -p1 < ${./patches/openssl-pkg-config.patch}
+      ${lib.concatMapStringsSep "\n" (
+        file: "patch --batch --fuzz=0 -p1 < ${file}"
+      ) final.patches}
     '')
     (command "libevent.configure" ''
       ${cmakeExe} -S . -B .tvp-build -G Ninja \

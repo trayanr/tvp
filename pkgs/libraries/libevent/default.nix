@@ -10,6 +10,12 @@ tvp.lib.package {
         openssl = tvp.packages.openssl;
         python = tvp.packages.python_3;
       };
+      patches = [
+        {
+          file = ./patches/openssl-pkg-config.patch;
+          reason = "Declare OpenSSL as a private pkg-config dependency so static consumers resolve it through the selected provider.";
+        }
+      ];
       releases."2.1.13" = "sha256-9+k4O4wLqoG2h+W17swBvu+vGxm2QVHZXtYWR/56MVw=";
     }
   ];
